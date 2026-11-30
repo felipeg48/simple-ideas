@@ -24,8 +24,8 @@ func TestGuessLang(t *testing.T) {
 
 func TestCloneVoiceAndRef(t *testing.T) {
 	t.Setenv("SI_HOME", t.TempDir())
-	wav, lang := cloneVoice("felipe@ES")
-	if filepath.Base(wav) != "felipe.wav" || lang != "es" {
+	wav, lang := cloneVoice("myvoice@ES")
+	if filepath.Base(wav) != "myvoice.wav" || lang != "es" {
 		t.Errorf("cloneVoice: %s %s", wav, lang)
 	}
 	os.MkdirAll(filepath.Dir(wav), 0o755)
@@ -39,7 +39,7 @@ func TestCloneVoiceAndRef(t *testing.T) {
 		t.Error("an English recording is for English lines only")
 	}
 	// a new recording under the same name is a new cache entry
-	v := Voice{Engine: "clone", Name: "felipe"}
+	v := Voice{Engine: "clone", Name: "myvoice"}
 	k1 := cacheKey(v, "hello there")
 	os.WriteFile(en, []byte("longer"), 0o644)
 	if cacheKey(v, "hello there") == k1 {
@@ -48,11 +48,24 @@ func TestCloneVoiceAndRef(t *testing.T) {
 }
 
 func TestCloneVoiceParse(t *testing.T) {
-	v, err := ParseVoice("clone:felipe")
-	if err != nil || v.Engine != "clone" || v.Name != "felipe" {
+	v, err := ParseVoice("clone:myvoice")
+	if err != nil || v.Engine != "clone" || v.Name != "myvoice" {
 		t.Errorf("ParseVoice: %+v %v", v, err)
 	}
 	if err := clone(Voice{Engine: "clone"}, []string{"hola"}, []string{"x"}, t.TempDir()); err == nil || !strings.Contains(err.Error(), "needs a name") {
 		t.Errorf("clone without a name: %v", err)
+	}
+}
+
+func TestCloneStyle(t *testing.T) {
+	s, err := cloneStyle("calm, friendly seed=3 temperature=0.6")
+	if err != nil || s["seed"] != 3 || s["temperature"] != 0.6 || s["cfg"] != 0.5 || s["exaggeration"] != 0.5 {
+		t.Errorf("cloneStyle: %v %v", s, err)
+	}
+	if _, err := cloneStyle("speed=2"); err == nil {
+		t.Error("an unknown setting passes")
+	}
+	if s, _ := cloneStyle(""); s["seed"] != 1 || s["temperature"] != 0.8 {
+		t.Errorf("defaults: %v", s)
 	}
 }

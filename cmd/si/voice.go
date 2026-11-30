@@ -20,7 +20,7 @@ import (
 )
 
 const voiceUsage = `Usage:
-  si voice say "text" [--voice engine:name] [-o out.wav] [--play]
+  si voice say "text" [--voice engine:name] [--style S] [-o out.wav] [--play]
         say one line aloud, like macOS say, with the voice si demo run would use (--voice,
         else voice: in si.conf, else Kokoro af_heart when installed, else the computer's own).
         -o saves a WAV instead of playing it (--play: both). Lines are cached, so a repeated
@@ -32,6 +32,9 @@ const voiceUsage = `Usage:
         one voice, no music): 15 s from --at (default 0) become ~/.si/voices/NAME.wav, then
         voice: clone:NAME speaks with it through Chatterbox (si voice install chatterbox),
         offline. Each line's language is guessed (Spanish or English); clone:NAME@es fixes it.
+        Every take is random: voice.style: "seed=3 temperature=0.6" (or say --style) picks a
+        take you liked (seed, default 1) and steadies the voice (temperature, default 0.8;
+        exaggeration and cfg, default 0.5).
         --lang en saves NAME.en.wav instead: a recording of you in that language, used for its
         lines (your accent there comes out closer); other languages keep NAME.wav.
   si voice install kokoro [--dir D]
@@ -76,6 +79,7 @@ func runVoice(argv []string, stdout, stderr io.Writer) int {
 	fl.Float64Var(&at, "at", 0, "")
 	fl.Float64Var(&length, "length", 15, "")
 	fl.StringVar(&voice, "voice", "", "")
+	fl.StringVar(&voiceStyleFlag, "style", "", "")
 	fl.StringVar(&out, "output", "", "")
 	fl.StringVar(&out, "o", "", "")
 	fl.StringVar(&dir, "dir", "", "")
@@ -115,7 +119,7 @@ func runVoice(argv []string, stdout, stderr io.Writer) int {
 		return voiceList(rest, stdout, stderr)
 	case "clone":
 		if len(rest) != 2 {
-			return usageVoice(stderr, "clone needs a name and a recording: si voice clone felipe me.m4a")
+			return usageVoice(stderr, "clone needs a name and a recording: si voice clone myvoice me.m4a")
 		}
 		return voiceClone(rest[0], rest[1], lang, at, length, stdout, stderr)
 	case "install", "uninstall":
@@ -194,6 +198,9 @@ func chooseVoice(specs ...string) (webdemo.Voice, error) {
 	return webdemo.DefaultVoice(), nil
 }
 
+// voiceStyleFlag is si voice say --style (over voice.style: in si.conf).
+var voiceStyleFlag string
+
 // voiceSay voices text with the configured voice and plays it (and/or saves it).
 func voiceSay(text, flagVoice, out string, play bool, stdout, stderr io.Writer) int {
 	cfg := config.Load("", "si.conf")
@@ -206,6 +213,9 @@ func voiceSay(text, flagVoice, out string, play bool, stdout, stderr io.Writer) 
 		return exitUsage
 	}
 	v.Style = cfg.VoiceStyle
+	if voiceStyleFlag != "" {
+		v.Style = voiceStyleFlag
+	}
 	if why := v.Ready(); why != "" {
 		first, _, _ := strings.Cut(why, "\n")
 		fmt.Fprintf(stderr, "si voice: %s; speaking with the system voice (si doctor)\n", strings.TrimSuffix(first, "."))
@@ -321,7 +331,7 @@ func voiceList(args []string, stdout, stderr io.Writer) int {
 			var names []string
 			for _, e := range ents {
 				if n, ok := strings.CutSuffix(e.Name(), ".wav"); ok && !e.IsDir() {
-					if base, l, ok := strings.Cut(n, "."); ok { // felipe.en: felipe's English recording
+					if base, l, ok := strings.Cut(n, "."); ok { // myvoice.en: myvoice's English recording
 						n = base + " (" + l + " recording)"
 					}
 					names = append(names, n)

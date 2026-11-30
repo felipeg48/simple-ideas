@@ -613,7 +613,7 @@ Points:
 - `spotlight "Pay"` (alias `focus`), `· circle`, `· blur`, `· label "…"`, `· for 3s`, `spotlight off`
 - `window "si-presenter"` films the teleprompter popup; `window main` comes back; `drag from "A" to "B"` draws
 - Kokoro is si's own voice: `si voice install kokoro`, one command; without it, the computer's voice
-- Your own voice, offline: `si voice install chatterbox`, `si voice clone felipe me.m4a`, then `voice: clone:felipe` (Spanish or English per line, `clone:felipe@es` to fix it; `--lang en` keeps an English recording for English lines)
+- Your own voice, offline: `si voice install chatterbox`, `si voice clone myvoice me.m4a`, then `voice: clone:myvoice` (Spanish or English per line, `clone:myvoice@es` to fix it; `--lang en` keeps an English recording for English lines)
 - Try a voice aloud: `si voice say "Hello" --voice kokoro:bf_emma`; `si voice list`
 - Cloud keys: `si voice login openai` keeps the key in your own si.conf, never the project's
 - `voice:` in si.conf sets the default voice

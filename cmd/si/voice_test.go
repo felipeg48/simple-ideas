@@ -228,10 +228,10 @@ func TestVoiceClone(t *testing.T) {
 	t.Setenv("SI_HOME", t.TempDir())
 	var out, errb bytes.Buffer
 	for _, bad := range [][]string{
-		{"voice", "clone", "felipe"},
+		{"voice", "clone", "myvoice"},
 		{"voice", "clone", "../x", "a.wav"},
-		{"voice", "clone", "felipe", "a.wav", "--length", "2"},
-		{"voice", "clone", "felipe", "a.wav", "--lang", "xx"},
+		{"voice", "clone", "myvoice", "a.wav", "--length", "2"},
+		{"voice", "clone", "myvoice", "a.wav", "--lang", "xx"},
 	} {
 		if code := run(bad, &out, &errb); code != exitUsage {
 			t.Errorf("%v: %d, want usage", bad, code)
@@ -244,19 +244,19 @@ func TestVoiceClone(t *testing.T) {
 	if b, err := exec.Command(tools.Find("ffmpeg"), "-loglevel", "error", "-f", "lavfi", "-i", "sine=frequency=220:duration=20", rec).CombinedOutput(); err != nil {
 		t.Fatalf("ffmpeg: %v %s", err, b)
 	}
-	if code := run([]string{"voice", "clone", "felipe", rec, "--at", "2"}, &out, &errb); code != exitOK {
+	if code := run([]string{"voice", "clone", "myvoice", rec, "--at", "2"}, &out, &errb); code != exitOK {
 		t.Fatalf("clone: %d %s", code, errb.String())
 	}
-	if code := run([]string{"voice", "clone", "felipe", rec, "--lang", "en"}, &out, &errb); code != exitOK {
+	if code := run([]string{"voice", "clone", "myvoice", rec, "--lang", "en"}, &out, &errb); code != exitOK {
 		t.Fatalf("clone --lang en: %d %s", code, errb.String())
 	}
-	for _, f := range []string{"felipe.wav", "felipe.en.wav"} {
+	for _, f := range []string{"myvoice.wav", "myvoice.en.wav"} {
 		if _, err := os.Stat(filepath.Join(tools.VoicesDir(), f)); err != nil {
 			t.Errorf("%s: %v", f, err)
 		}
 	}
 	out.Reset()
-	if code := run([]string{"voice", "list", "clone"}, &out, &errb); code != exitOK || !strings.Contains(out.String(), "felipe (en recording)") {
+	if code := run([]string{"voice", "list", "clone"}, &out, &errb); code != exitOK || !strings.Contains(out.String(), "myvoice (en recording)") {
 		t.Errorf("list clone: %d %s", code, out.String())
 	}
 }

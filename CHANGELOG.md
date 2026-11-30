@@ -3,13 +3,18 @@
 What changed in each release of si, newest first. Every release, with its
 binaries and the Mac app: https://github.com/felipeg48/simple-ideas/releases
 
+- **v4.6.1:** `voice: clone:` takes are steadier and can be chosen:
+  `voice-style: seed=3 temperature=0.6` (also `voice.style:` in si.conf and
+  `si voice say --style`) picks a take and keeps it, and sets how steady
+  (temperature), lively (exaggeration) and close to the text (cfg) the
+  voice is. The examples use a neutral voice name.
 - **v4.6.0:** Your own voice, offline: `voice: clone:<name>`.
   `si voice install chatterbox` sets up Chatterbox (Resemble AI, MIT) in
-  `~/.si/chatterbox`; `si voice clone felipe me.m4a --at 30` keeps 15
-  seconds of a recording of you as `~/.si/voices/felipe.wav`. Every line
+  `~/.si/chatterbox`; `si voice clone myvoice me.m4a --at 30` keeps 15
+  seconds of a recording of you as `~/.si/voices/myvoice.wav`. Every line
   is said in that voice on your computer, no account or API key, and
   cached. Each line's language is guessed (Spanish or English), so one
-  voice narrates decks in both; `clone:felipe@es` fixes it, and `--lang en`
+  voice narrates decks in both; `clone:myvoice@es` fixes it, and `--lang en`
   keeps an English recording of you for English lines. `si voice list
   clone` lists your voices.
 - **v4.5.2:** The teleprompter's Focus has four looks, chosen with the

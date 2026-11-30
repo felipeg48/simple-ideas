@@ -272,7 +272,7 @@ Say: Three workers register and the panel lists them.
 | Engine | What | Default voice |
 |---|---|---|
 | `kokoro` | open source (Apache 2.0), local, natural: si's own voice | `af_heart` |
-| `clone` | open source (Chatterbox, MIT), local: **your own voice**, cloned from a recording of you (`si voice clone`); Spanish, English and 21 more languages | a name you gave: `clone:felipe` |
+| `clone` | open source (Chatterbox, MIT), local: **your own voice**, cloned from a recording of you (`si voice clone`); Spanish, English and 21 more languages | a name you gave: `clone:myvoice` |
 | `system` | the computer's own: `say` on macOS, espeak-ng on Linux, Windows' voices | the system's (`system:Samantha`) |
 | `elevenlabs` | cloud, an API key (`si voice login elevenlabs`) | a voice id (`elevenlabs:21m00Tcm4TlvDq8ikWAM`) |
 | `openai` | cloud, an API key (`si voice login openai`); `gpt-4o-mini-tts`, a tone from `voice-style: calm, friendly` | `alloy` |
@@ -304,8 +304,8 @@ speaking alone, clean, without music (an m4a, a WAV, a voice memo):
 
 ```
 si voice install chatterbox
-si voice clone felipe ~/Voice/me.m4a --at 30
-si voice say "Hola, esta es mi voz." --voice clone:felipe
+si voice clone myvoice ~/Voice/me.m4a --at 30
+si voice say "Hola, esta es mi voz." --voice clone:myvoice
 ```
 
 `install chatterbox` makes a Python venv with `chatterbox-tts` and PyTorch (a
@@ -316,13 +316,24 @@ recording from `--at` seconds (`--length` 5 to 60; 10 to 20 works best) as
 works wherever a voice does: demos, auto-play, `--mp4 --voice`, Listen.
 
 Each line's language is guessed from its words, Spanish or English, so one
-voice says a Spanish deck and an English one; `clone:felipe@es` fixes the
+voice says a Spanish deck and an English one; `clone:myvoice@es` fixes the
 language (any of `ar da de el en es fi fr he hi it ja ko ms nl no pl pt ru sv
 sw tr zh`). A voice cloned from Spanish speaks English with your Spanish
 accent; record yourself in English too and keep it beside the other with
-`si voice clone felipe english.m4a --lang en` (`felipe.en.wav`): English lines
-use it, the rest keep `felipe.wav`. A new recording under the same name voices
-every line again. It is slower than Kokoro (about 20 to 60 seconds a line on
+`si voice clone myvoice english.m4a --lang en` (`myvoice.en.wav`): English lines
+use it, the rest keep `myvoice.wav`. A new recording under the same name voices
+every line again.
+
+Every take is random, so the same line can come out better or worse.
+`voice-style:` in the script (or `voice.style:` in si.conf, `si voice say
+--style`) tunes it: `seed=3` picks another take and keeps it (default 1),
+`temperature=0.6` makes the voice steadier (default 0.8), `exaggeration` and
+`cfg` (default 0.5 each) set how lively and how close to the text it reads.
+Words without `=` are left for the cloud engines' tone. Try a few seeds on one
+line with `si voice say "…" --voice clone:myvoice --style "seed=2"` and keep the
+one you like.
+
+It is slower than Kokoro (about 20 to 60 seconds a line on
 a recent Mac, using its GPU), and every line is cached, so only changed lines
 cost that. `si voice list clone` lists your voices; `si voice uninstall
 chatterbox` removes the engine and keeps them. Chatterbox marks its audio with

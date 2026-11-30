@@ -8,6 +8,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"strconv"
 	"strings"
 
 	"github.com/felipeg48/simple-ideas/internal/tools"
@@ -79,6 +80,26 @@ func cloneReady(name string) string {
 	return ""
 }
 
+// cloneStyle reads voice-style: for clone: "temperature=0.6 seed=7
+// exaggeration=0.5 cfg=0.5" (any of them, spaces or commas between). Each
+// take is random: the seed (default 1) makes a line come out the same every
+// time, another seed is another take; a lower temperature is a steadier voice.
+func cloneStyle(style string) (map[string]float64, error) {
+	set := map[string]float64{"seed": 1, "temperature": 0.8, "exaggeration": 0.5, "cfg": 0.5}
+	for _, kv := range strings.FieldsFunc(style, func(r rune) bool { return r == ' ' || r == ',' || r == ';' }) {
+		k, v, ok := strings.Cut(kv, "=")
+		if !ok { // words are another engine's tone (openai: calm, friendly)
+			continue
+		}
+		f, err := strconv.ParseFloat(strings.TrimSpace(v), 64)
+		if _, known := set[strings.TrimSpace(k)]; !known || err != nil {
+			return nil, fmt.Errorf("voice-style for clone: %q is not key=number with key seed, temperature, exaggeration or cfg", kv)
+		}
+		set[strings.TrimSpace(k)] = f
+	}
+	return set, nil
+}
+
 // clonePy voices a JSON list of {text, lang, out} in one process (the model
 // loads once). Chatterbox takes about 40 s of speech at a time, so a long
 // line is said in sentence groups joined by a short pause.
@@ -100,10 +121,12 @@ def parts(t):
             cur = (cur + " " + s).strip()
     return out + ([cur] if cur else [])
 for i, j in enumerate(jobs):
+    s = j["set"]
+    torch.manual_seed(int(s["seed"]))
     gap = torch.zeros(1, int(m.sr * 0.18))
     wavs = []
     for p in parts(j["text"]):
-        wavs += [m.generate(p, language_id=j["lang"], audio_prompt_path=j["ref"]).cpu(), gap]
+        wavs += [m.generate(p, language_id=j["lang"], audio_prompt_path=j["ref"], temperature=s["temperature"], exaggeration=s["exaggeration"], cfg_weight=s["cfg"]).cpu(), gap]
     torchaudio.save(j["out"], torch.cat(wavs[:-1], dim=1), m.sr)
     print("  voice %d/%d (clone, %s)" % (i + 1, len(jobs), j["lang"]), flush=True)
 `
@@ -126,15 +149,20 @@ func clone(v Voice, texts, raw []string, tmp string) error {
 		return fmt.Errorf("%s", why)
 	}
 	wav, lang := cloneVoice(v.Name)
+	set, err := cloneStyle(v.Style)
+	if err != nil {
+		return err
+	}
 	py := filepath.Join(tmp, "si-clone.py")
 	if err := os.WriteFile(py, []byte(clonePy), 0o644); err != nil {
 		return err
 	}
 	type job struct {
-		Text string `json:"text"`
-		Lang string `json:"lang"`
-		Ref  string `json:"ref"`
-		Out  string `json:"out"`
+		Text string             `json:"text"`
+		Lang string             `json:"lang"`
+		Ref  string             `json:"ref"`
+		Set  map[string]float64 `json:"set"`
+		Out  string             `json:"out"`
 	}
 	var jobs []job
 	for i, t := range texts {
@@ -143,7 +171,7 @@ func clone(v Voice, texts, raw []string, tmp string) error {
 		if l == "" {
 			l = guessLang(t)
 		}
-		jobs = append(jobs, job{t, l, cloneRef(wav, l), raw[i]})
+		jobs = append(jobs, job{t, l, cloneRef(wav, l), set, raw[i]})
 	}
 	in, _ := json.Marshal(jobs)
 	c := exec.Command(tools.ChatterboxPython(), py)
