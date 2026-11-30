@@ -124,6 +124,13 @@ var All = []Tool{
 		URL:     "https://github.com/thewh1teagle/kokoro-onnx/releases/tag/model-files-v1.0",
 	},
 	{
+		Name: "chatterbox", Label: "Chatterbox (a local voice cloned from your recording)",
+		For:     "voice: clone:<name>: narration in your own voice, Spanish, English and 21 more languages, offline",
+		Probe:   findChatterbox,
+		Install: chatterboxInstall(),
+		URL:     "https://github.com/resemble-ai/chatterbox",
+	},
+	{
 		Name: "espeak-ng", Label: "eSpeak NG",
 		For:   "si demo run on Linux: the computer's own voice (voice: system)",
 		Bins:  []string{"espeak-ng", "espeak"},

@@ -34,7 +34,7 @@ import (
 type Voice struct{ Engine, Name, Style string }
 
 // Engines are the voice engines si knows.
-var Engines = []string{"system", "kokoro", "elevenlabs", "openai"}
+var Engines = []string{"system", "kokoro", "clone", "elevenlabs", "openai"}
 
 // defaultNames are each engine's voice when the script names none.
 var defaultNames = map[string]string{"kokoro": "af_heart", "openai": "alloy", "elevenlabs": "21m00Tcm4TlvDq8ikWAM"}
@@ -98,7 +98,17 @@ func Spoken(text string, ps []Pronounce) string {
 
 // cacheKey names a voiced line in the cache.
 func cacheKey(v Voice, spoken string) string {
-	h := sha256.Sum256([]byte(v.Engine + "\x00" + v.Name + "\x00" + v.Style + "\x00" + spoken))
+	name := v.Name
+	if v.Engine == "clone" { // a new recording under the same name is a new voice
+		wav, lang := cloneVoice(v.Name)
+		if lang == "" {
+			lang = guessLang(spoken)
+		}
+		if st, err := os.Stat(cloneRef(wav, lang)); err == nil {
+			name += fmt.Sprintf("\x00%s\x00%d\x00%d", st.Name(), st.Size(), st.ModTime().UnixNano())
+		}
+	}
+	h := sha256.Sum256([]byte(v.Engine + "\x00" + name + "\x00" + v.Style + "\x00" + spoken))
 	return hex.EncodeToString(h[:16])
 }
 
@@ -112,6 +122,8 @@ func (v Voice) Ready() string {
 		if tools.Find("kokoro") == "" {
 			return tools.Need("kokoro", "voice: kokoro")
 		}
+	case "clone":
+		return cloneReady(v.Name)
 	case "system":
 		switch runtime.GOOS {
 		case "darwin":
@@ -240,6 +252,8 @@ func (sy *Synth) engine(v Voice, texts, raw []string, tmp string) error {
 	switch v.Engine {
 	case "kokoro":
 		return kokoro(v, texts, raw, tmp)
+	case "clone":
+		return clone(v, texts, raw, tmp)
 	case "system":
 		for i, t := range texts {
 			fmt.Fprintf(sy.log(), "  voice %d/%d\n", i+1, len(texts))

@@ -9,7 +9,9 @@ import (
 	"os/exec"
 	"os/signal"
 	"path/filepath"
+	"regexp"
 	"runtime"
+	"slices"
 	"strings"
 
 	"github.com/felipeg48/simple-ideas/internal/config"
@@ -23,14 +25,24 @@ const voiceUsage = `Usage:
         else voice: in si.conf, else Kokoro af_heart when installed, else the computer's own).
         -o saves a WAV instead of playing it (--play: both). Lines are cached, so a repeated
         line plays at once. An engine that cannot speak here falls back to system, with a note.
-  si voice list [kokoro|system|elevenlabs|openai]
+  si voice list [kokoro|clone|system|elevenlabs|openai]
         the voices each engine has
+  si voice clone NAME RECORDING [--at SECONDS] [--length SECONDS] [--lang LANG]
+        make your own voice from a recording of you speaking (any audio ffmpeg reads; clean,
+        one voice, no music): 15 s from --at (default 0) become ~/.si/voices/NAME.wav, then
+        voice: clone:NAME speaks with it through Chatterbox (si voice install chatterbox),
+        offline. Each line's language is guessed (Spanish or English); clone:NAME@es fixes it.
+        --lang en saves NAME.en.wav instead: a recording of you in that language, used for its
+        lines (your accent there comes out closer); other languages keep NAME.wav.
   si voice install kokoro [--dir D]
         set up Kokoro, the natural offline voice: a Python venv with kokoro-onnx and the two
         model files (about 350 MB, checked by SHA-256) in <user cache>/si/kokoro (or --dir D;
         then set SI_KOKORO_DIR=D). Needs Python 3.10 to 3.13. Run it again to repair.
-  si voice uninstall kokoro [--dir D]
-        remove what install put there
+  si voice install chatterbox
+        set up Chatterbox, the engine behind voice: clone: a Python venv with chatterbox-tts and
+        PyTorch (a few GB) in ~/.si/chatterbox; its model downloads on first use. Python 3.10-3.13.
+  si voice uninstall kokoro|chatterbox [--dir D]
+        remove what install put there (cloned voices stay in ~/.si/voices)
   si voice login elevenlabs|openai
         store the engine's API key in your own si.conf (` + "`si voice login`" + ` prints where), readable by
         you only; it asks without echo (or reads one line from a pipe). ELEVENLABS_API_KEY and
@@ -58,6 +70,11 @@ func runVoice(argv []string, stdout, stderr io.Writer) int {
 	fl.SetOutput(io.Discard)
 	var voice, out, dir string
 	var help, play bool
+	var at, length float64
+	var lang string
+	fl.StringVar(&lang, "lang", "", "")
+	fl.Float64Var(&at, "at", 0, "")
+	fl.Float64Var(&length, "length", 15, "")
 	fl.StringVar(&voice, "voice", "", "")
 	fl.StringVar(&out, "output", "", "")
 	fl.StringVar(&out, "o", "", "")
@@ -96,9 +113,32 @@ func runVoice(argv []string, stdout, stderr io.Writer) int {
 			return usageVoice(stderr, "list takes at most one engine")
 		}
 		return voiceList(rest, stdout, stderr)
+	case "clone":
+		if len(rest) != 2 {
+			return usageVoice(stderr, "clone needs a name and a recording: si voice clone felipe me.m4a")
+		}
+		return voiceClone(rest[0], rest[1], lang, at, length, stdout, stderr)
 	case "install", "uninstall":
+		if len(rest) == 1 && rest[0] == "chatterbox" {
+			d := tools.ChatterboxDir()
+			if cmd == "uninstall" {
+				if err := tools.UninstallChatterbox(d); err != nil {
+					fmt.Fprintf(stderr, "si: %v\n", err)
+					return exitProblems
+				}
+				fmt.Fprintf(stdout, "Chatterbox removed from %s (cloned voices stay in %s)\n", d, tools.VoicesDir())
+				return exitOK
+			}
+			fmt.Fprintf(stderr, "si voice: installing Chatterbox in %s\n", d)
+			if err := tools.InstallChatterbox(d, stderr, nil); err != nil {
+				fmt.Fprintf(stderr, "si: %v\n", err)
+				return exitProblems
+			}
+			fmt.Fprintf(stdout, "Chatterbox is ready. Make a voice: si voice clone <name> <recording>, then voice: clone:<name>\n")
+			return exitOK
+		}
 		if len(rest) != 1 || rest[0] != "kokoro" {
-			return usageVoice(stderr, cmd+" knows kokoro (the other engines need nothing installed)")
+			return usageVoice(stderr, cmd+" knows kokoro and chatterbox (the other engines need nothing installed)")
 		}
 		if dir == "" {
 			dir = tools.KokoroDir()
@@ -276,6 +316,23 @@ func voiceList(args []string, stdout, stderr io.Writer) int {
 				return exitProblems
 			}
 			fmt.Fprintln(stdout, "  use one as system:<name> (system alone: the computer's default)")
+		case "clone":
+			ents, _ := os.ReadDir(tools.VoicesDir())
+			var names []string
+			for _, e := range ents {
+				if n, ok := strings.CutSuffix(e.Name(), ".wav"); ok && !e.IsDir() {
+					if base, l, ok := strings.Cut(n, "."); ok { // felipe.en: felipe's English recording
+						n = base + " (" + l + " recording)"
+					}
+					names = append(names, n)
+				}
+			}
+			if len(names) == 0 {
+				fmt.Fprintln(stdout, "  no voices yet: si voice clone <name> <recording>")
+			} else {
+				fmt.Fprintf(stdout, "  %s\n", strings.Join(names, " "))
+			}
+			fmt.Fprintf(stdout, "  use one as clone:<name> (clone:<name>@es fixes the language: %s)\n", strings.Join(webdemo.CloneLangs, " "))
 		case "elevenlabs":
 			fmt.Fprintln(stdout, "  any voice of your ElevenLabs account, by its id: elevenlabs:<voice id> (elevenlabs.io › Voices)")
 			fmt.Fprintln(stdout, "  Default: elevenlabs:21m00Tcm4TlvDq8ikWAM (Rachel)")
@@ -369,4 +426,50 @@ func readSecret(prompt string, stderr io.Writer) (string, error) {
 		return "", err
 	}
 	return strings.TrimSpace(line), nil
+}
+
+// cloneNameRE is a voice name: a file name in ~/.si/voices, no paths.
+var cloneNameRE = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_-]{0,39}$`)
+
+// voiceClone cuts length seconds of rec from at into ~/.si/voices/name.wav:
+// 24 kHz mono, loudness evened out (what Chatterbox listens to).
+func voiceClone(name, rec, lang string, at, length float64, stdout, stderr io.Writer) int {
+	if lang = strings.ToLower(lang); lang != "" && !slices.Contains(webdemo.CloneLangs, lang) {
+		return usageVoice(stderr, fmt.Sprintf("clone: no language %q (one of %s)", lang, strings.Join(webdemo.CloneLangs, " ")))
+	}
+	if !cloneNameRE.MatchString(name) {
+		return usageVoice(stderr, fmt.Sprintf("clone: %q is not a voice name (letters, digits, - and _)", name))
+	}
+	if length < 5 || length > 60 {
+		return usageVoice(stderr, "clone: --length is 5 to 60 seconds (10 to 20 works best)")
+	}
+	if _, err := os.Stat(rec); err != nil {
+		fmt.Fprintf(stderr, "si: %v\n", err)
+		return exitProblems
+	}
+	ff := tools.Find("ffmpeg")
+	if ff == "" {
+		fmt.Fprintln(stderr, tools.Need("ffmpeg", "si voice clone"))
+		return exitProblems
+	}
+	if err := os.MkdirAll(tools.VoicesDir(), 0o755); err != nil {
+		fmt.Fprintf(stderr, "si: %v\n", err)
+		return exitProblems
+	}
+	file := name + ".wav"
+	if lang != "" {
+		file = name + "." + lang + ".wav"
+	}
+	out := filepath.Join(tools.VoicesDir(), file)
+	c := exec.Command(ff, "-nostdin", "-y", "-hide_banner", "-loglevel", "error", "-ss", fmt.Sprint(at), "-t", fmt.Sprint(length), "-i", rec,
+		"-af", "loudnorm=I=-18:TP=-1.5", "-ar", "24000", "-ac", "1", "-c:a", "pcm_s16le", out)
+	if b, err := c.CombinedOutput(); err != nil {
+		fmt.Fprintf(stderr, "si: ffmpeg: %v %s\n", err, strings.TrimSpace(string(b)))
+		return exitProblems
+	}
+	fmt.Fprintf(stdout, "Voice %s: %s\nTry it: si voice say \"Hola, esta es mi voz.\" --voice clone:%s\n", name, out, name)
+	if tools.Find("chatterbox") == "" {
+		fmt.Fprintln(stdout, "(first: si voice install chatterbox)")
+	}
+	return exitOK
 }

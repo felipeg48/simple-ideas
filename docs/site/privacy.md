@@ -27,7 +27,7 @@ draw their diagrams.
 | Your Markdown, decks, pages and builds | your folders |
 | Settings | `si.conf` in your project, and `~/.si/si.conf` |
 | Logins and API keys for publishing and cloud voices | `~/.si` (files only you can read, mode 0600); never in a project's `si.conf` |
-| Kokoro voices, the voice cache, the download caches | `~/.si` |
+| Kokoro voices, your cloned voices and Chatterbox, the voice cache, the download caches | `~/.si` |
 | Review comments, poll and Q&A results, class rosters | `.si/` in your project |
 | Speed, voice and other viewer choices on a built page | the viewer's browser (localStorage) |
 
@@ -48,6 +48,7 @@ draw their diagrams.
 | include `gist:`, `github:` or `https://` sources | GitHub or that address | a download request for the pinned file |
 | set a results webhook (courses, labs, demo tests) | the address you give | the results you chose to send |
 | run `si voice install kokoro` | Python's package index and GitHub | download requests for the voice and its models |
+| run `si voice install chatterbox`, then its first line | Python's package index, then Hugging Face | download requests for the engine and its model; your recordings never leave the computer |
 | run a sandbox lab or class | Docker registries | image pulls for the lab's box |
 | run `si selfupdate`, or open si Studio for the Mac | api.github.com | a check for the latest release |
 

@@ -3921,6 +3921,7 @@ Say: Three workers register and the panel lists them.
 | Engine | What | Default voice |
 |---|---|---|
 | `kokoro` | open source (Apache 2.0), local, natural: si's own voice | `af_heart` |
+| `clone` | open source (Chatterbox, MIT), local: **your own voice**, cloned from a recording of you (`si voice clone`); Spanish, English and 21 more languages | a name you gave: `clone:felipe` |
 | `system` | the computer's own: `say` on macOS, espeak-ng on Linux, Windows' voices | the system's (`system:Samantha`) |
 | `elevenlabs` | cloud, an API key (`si voice login elevenlabs`) | a voice id (`elevenlabs:21m00Tcm4TlvDq8ikWAM`) |
 | `openai` | cloud, an API key (`si voice login openai`); `gpt-4o-mini-tts`, a tone from `voice-style: calm, friendly` | `alloy` |
@@ -3944,6 +3945,37 @@ again to repair, `si voice uninstall kokoro` to remove it. si uses that venv
 on its own (`SI_KOKORO_PYTHON` picks another Python), and when your
 `~/.si/si.conf` names no voice yet it writes `voice: kokoro:af_heart` there,
 so every demo, auto-play and `si voice say` uses Kokoro by default.
+
+**Your own voice, offline.** Chatterbox (Resemble AI, MIT) speaks in a voice
+cloned from a short recording, on your computer: no account, no API key, no
+calls per line. Set it up once, then make a voice from any recording of you
+speaking alone, clean, without music (an m4a, a WAV, a voice memo):
+
+```
+si voice install chatterbox
+si voice clone felipe ~/Voice/me.m4a --at 30
+si voice say "Hola, esta es mi voz." --voice clone:felipe
+```
+
+`install chatterbox` makes a Python venv with `chatterbox-tts` and PyTorch (a
+few GB) in `~/.si/chatterbox`; the model downloads into the same folder on the
+first line it says. `si voice clone NAME RECORDING` keeps 15 seconds of the
+recording from `--at` seconds (`--length` 5 to 60; 10 to 20 works best) as
+`~/.si/voices/NAME.wav`, its loudness evened out. Then `voice: clone:NAME`
+works wherever a voice does: demos, auto-play, `--mp4 --voice`, Listen.
+
+Each line's language is guessed from its words, Spanish or English, so one
+voice says a Spanish deck and an English one; `clone:felipe@es` fixes the
+language (any of `ar da de el en es fi fr he hi it ja ko ms nl no pl pt ru sv
+sw tr zh`). A voice cloned from Spanish speaks English with your Spanish
+accent; record yourself in English too and keep it beside the other with
+`si voice clone felipe english.m4a --lang en` (`felipe.en.wav`): English lines
+use it, the rest keep `felipe.wav`. A new recording under the same name voices
+every line again. It is slower than Kokoro (about 20 to 60 seconds a line on
+a recent Mac, using its GPU), and every line is cached, so only changed lines
+cost that. `si voice list clone` lists your voices; `si voice uninstall
+chatterbox` removes the engine and keeps them. Chatterbox marks its audio with
+an inaudible watermark.
 
 The cloud engines need an API key. `si voice login openai` (or `elevenlabs`)
 asks for it without echo and keeps it in your own si.conf, readable by you

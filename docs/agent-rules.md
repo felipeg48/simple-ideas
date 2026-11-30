@@ -499,6 +499,8 @@ Not everything is a slide deck. Pick the type by what the reader does:
   key in the script or in a project si.conf (si ignores it there): the author
   runs `si voice login openai|elevenlabs`. Kokoro installs with `si voice
   install kokoro`; `si voice say "line" --voice kokoro:af_heart` tries a voice.
+  The speaker's own voice, offline: `voice: clone:<name>` after `si voice
+  install chatterbox` and `si voice clone <name> <recording>`.
 - **Web demos with a terminal** (RULES.md §27, Terminals and programs): a
   server the app needs goes in front matter `start: <command> · wait for
   "ready text"` (or `· wait for port N`), never in a `run` step of a feature
