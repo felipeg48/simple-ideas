@@ -1,6 +1,7 @@
-// The teleprompter's Focus: the line on the reading line and one line either
-// side stay bright, the rest dims; f and the Focus button toggle it, it is
-// remembered, and the script's first line starts on the reading line.
+// The teleprompter's Focus looks: dim (the reading line and one line either
+// side bright, the rest dimmed), blur, studio, line; f cycles them, the Focus
+// picker sets one, the choice is remembered, and the script's first line
+// starts on the reading line.
 // Fit time (k): auto-scroll brings the last line to the reading line as the
 // slide's Notes: (N min) run out.
 // Headless; needs ../../bin/si (make build). Run: node e2e/focus.e2e.mjs [shots-dir]
@@ -36,17 +37,45 @@ try {
       const pv = document.getElementById("pv"), n = document.getElementById("notes"), pr = document.getElementById("prompt");
       const line = pr.getBoundingClientRect().top + parseFloat(getComputedStyle(pr).getPropertyValue("--pv-line"));
       const r = document.createRange(), t = n.querySelector("p").firstChild; r.setStart(t, 0); r.setEnd(t, 5); const first = r.getClientRects()[0];
-      return { on: pv.classList.contains("focus"), pressed: document.getElementById("focus").getAttribute("aria-pressed"),
+      return { on: pv.classList.contains("focus"), pressed: pv.getAttribute("data-focus") === "dim" && document.getElementById("focus").value === "dim" ? "true" : "false",
         mask: getComputedStyle(n).maskImage || getComputedStyle(n).webkitMaskImage, line, mid: (first.top + first.bottom) / 2, lh: first.height };
     });
-    check(s.on && s.pressed === "true", `${w}x${h} f turns Focus on`);
+    check(s.on && s.pressed === "true", `${w}x${h} f turns Focus on (dim)`);
     check(/gradient/.test(s.mask), `${w}x${h} the script is masked`);
     check(Math.abs(s.mid - s.line) < s.lh * 0.75, `${w}x${h} first line on the reading line (${Math.round(s.mid)} vs ${Math.round(s.line)})`);
     if (shots) await tp.screenshot({ path: join(shots, `focus-${w}x${h}.png`) });
     await tp.reload(); await sleep(600);
-    check(await tp.evaluate(() => document.getElementById("pv").classList.contains("focus")), `${w}x${h} Focus remembered`);
-    await tp.click("#focus"); await sleep(100);
-    check(!(await tp.evaluate(() => document.getElementById("pv").classList.contains("focus"))), `${w}x${h} the button turns it off`);
+    check(await tp.evaluate(() => document.getElementById("pv").getAttribute("data-focus")) === "dim", `${w}x${h} Focus remembered`);
+    await tp.keyboard.press("f"); await sleep(200);
+    const b = await tp.evaluate(() => {
+      const pr = document.getElementById("prompt"), a = getComputedStyle(pr, "::before"), z = getComputedStyle(pr, "::after");
+      return { look: document.getElementById("pv").getAttribute("data-focus"), top: a.backdropFilter || a.webkitBackdropFilter, bot: z.backdropFilter || z.webkitBackdropFilter };
+    });
+    check(b.look === "blur" && /blur/.test(b.top) && /blur/.test(b.bot), `${w}x${h} f again: blur above and below (${b.look})`);
+    if (shots) await tp.screenshot({ path: join(shots, `focus-blur-${w}x${h}.png`) });
+    await tp.keyboard.press("f"); await sleep(200);
+    const st = await tp.evaluate(() => {
+      const pr = document.getElementById("prompt");
+      return { look: document.getElementById("pv").getAttribute("data-focus"), bg: getComputedStyle(pr).backgroundColor, cue: getComputedStyle(pr, "::before").borderLeftColor };
+    });
+    check(st.look === "studio" && st.bg === "rgb(14, 13, 18)" && st.cue === "rgb(255, 207, 61)", `${w}x${h} studio: black field, yellow cue (${st.bg}, ${st.cue})`);
+    if (shots) await tp.screenshot({ path: join(shots, `focus-studio-${w}x${h}.png`) });
+    await tp.keyboard.press("f"); await sleep(300);
+    const ln = await tp.evaluate(() => {
+      const n = document.getElementById("notes"), now = n.querySelectorAll(".pv-w.now"), pr = document.getElementById("prompt");
+      const line = pr.getBoundingClientRect().top + parseFloat(getComputedStyle(pr).getPropertyValue("--pv-line"));
+      const r = now[0] && now[0].getBoundingClientRect();
+      return { look: document.getElementById("pv").getAttribute("data-focus"), words: n.querySelectorAll(".pv-w").length, now: now.length, mid: r ? (r.top + r.bottom) / 2 : 0, line, lh: r ? r.height : 0 };
+    });
+    check(ln.look === "line" && ln.words > 20 && ln.now > 3 && Math.abs(ln.mid - ln.line) < ln.lh, `${w}x${h} line: the words on the reading line marked (${ln.now} of ${ln.words})`);
+    await tp.evaluate(() => { document.getElementById("notes").scrollTop += 200; }); await sleep(200);
+    check(await tp.evaluate(() => document.querySelectorAll("#notes .pv-w.past").length > 3), `${w}x${h} line: scrolled lines turn grey`);
+    if (shots) await tp.screenshot({ path: join(shots, `focus-line-${w}x${h}.png`) });
+    await tp.keyboard.press("f"); await sleep(100);
+    check(!(await tp.evaluate(() => document.getElementById("pv").classList.contains("focus"))) && await tp.evaluate(() => !document.querySelector("#notes .pv-w")), `${w}x${h} f again turns it off, words unwrapped`);
+    await tp.selectOption("#focus", "studio"); await sleep(100);
+    check(await tp.evaluate(() => document.getElementById("pv").getAttribute("data-focus")) === "studio", `${w}x${h} the picker sets a look`);
+    await tp.selectOption("#focus", ""); await sleep(100);
     check(errors.length === 0, `${w}x${h} no page errors ${errors.join("; ")}`);
     await ctx.close();
   }

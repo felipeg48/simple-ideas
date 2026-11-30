@@ -40,7 +40,7 @@ try {
   await deck.keyboard.press("Escape");
   const tp = await ctx.newPage(); tp.on("pageerror", (e) => errors.push(e.message));
   await tp.goto(base + "talk.html?si-view=tp"); await sleep(900);
-  check(await txt(tp, "#fit") === "Ajustar al tiempo" && await txt(tp, "#focus") === "Enfoque", "teleprompter: Fit time, Focus");
+  check(await txt(tp, "#fit") === "Ajustar al tiempo" && await txt(tp, "#focus option[value=dim]") === "Enfoque · atenuar", "teleprompter: Fit time, Focus");
   check(await txt(tp, "#tab-notes") === "Notas del orador", "teleprompter: tabs");
   check(/^diapositiva 1 \/ 2/.test(await txt(tp, "#pos")), `teleprompter: position (${await txt(tp, "#pos")})`);
   await tp.keyboard.press("a"); await sleep(400);

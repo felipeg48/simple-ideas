@@ -435,7 +435,7 @@ Six build animations add depth: `tilt`, `steps: carousel`, `explode`,
 |---|---|
 | → ← Space | next / previous step or slide |
 | `o` | overview — one column per topic (section); ← → across topics, ↑ ↓ within one, Enter opens the selected slide |
-| `p` | teleprompter — script + speaker-notes tabs, timers, rehearsal pacing, ● Record (Shift+R); in it `a` auto-scroll, `+`/`-` its speed, `k` Fit time (auto-scroll sets its own speed so the script ends when the slide's `Notes: (N min)` do), `f` Focus (the line you read and the lines before and after it bright, the rest dimmed) |
+| `p` | teleprompter — script + speaker-notes tabs, timers, rehearsal pacing, ● Record (Shift+R); in it `a` auto-scroll, `+`/`-` its speed, `k` Fit time (auto-scroll sets its own speed so the script ends when the slide's `Notes: (N min)` do), `f` Focus, cycling its looks: dim (the line you read and the lines before and after it bright, the rest dimmed), blur (a clear window, the rest blurred), studio (light text on black, cue arrows), line (the line you read in the accent colour, lines read grey), off |
 | `t` | break timer (configurable presets + animation layer) |
 | `a` | draw over the slide |
 | `d` / `f` / `?` | light-dark / full screen / help |

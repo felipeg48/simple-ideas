@@ -3,6 +3,13 @@
 What changed in each release of si, newest first. Every release, with its
 binaries and the Mac app: https://github.com/felipeg48/simple-ideas/releases
 
+- **v4.5.2:** The teleprompter's Focus has four looks, chosen with the
+  Focus picker or cycled with `f`: dim (as before), blur (a clear window
+  two lines tall, the script blurred above and below), studio (light text
+  on black, yellow cue arrows at both margins, the script fading out at
+  the top and bottom) and line (the line being read in the accent colour,
+  lines already read grey). On a portrait tablet the script now scrolls
+  inside its box, so auto-scroll works there too.
 - **v4.5.1:** Install on Windows with winget (`winget install
   simple-ideas.si`, in Microsoft's review) or Scoop (`scoop bucket add
   simple-ideas https://github.com/felipeg48/scoop-bucket`, then `scoop

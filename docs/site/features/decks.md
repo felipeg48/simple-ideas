@@ -135,8 +135,9 @@ help and the teleprompter in Spanish (a deck with `lang: es` does it alone).
 `[CLICK]` cues where you advance, auto-scroll at your pace (`+` / `-`) or
 Fit time (<kbd>k</kbd>: the speed that ends the script as the slide's
 `Notes: (N min)` run out),
-Focus (<kbd>f</kbd>: the line you are reading and the lines before and after it
-stay bright, the rest dims), mirror for teleprompter glass, the clock for this slide and the whole talk, and the slide
+Focus (<kbd>f</kbd> cycles four looks for the line you are reading: dim the rest,
+blur the rest, a studio prompter in light type on black with cue arrows, or the
+line itself in colour with what you have read in grey), mirror for teleprompter glass, the clock for this slide and the whole talk, and the slide
 now and next.
 
 ![The teleprompter with two speakers' parts](img/decks/teleprompter.jpg)

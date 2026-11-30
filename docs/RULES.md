@@ -811,7 +811,7 @@ static HTML (`file://`), and either window drives both. It has two tabs:
 | Notes | large type for reading at a distance; a guide line at reading height while auto-scroll runs (teleprompter tab only) |
 | Auto-scroll | `a` on/off, `+` / `-` speed 1 to 10 (lines per ten seconds, follows the text size) |
 | Fit time | `k` (or **Fit time**): auto-scroll at the speed that brings the last line to the reading line as the slide's `Notes: (N min)` run out, worked out again all the time (a hand scroll or a paused timer is caught up); a slide with no minutes, or past them, scrolls at the `+` / `-` speed |
-| Focus | `f` (or **Focus**): the line on the reading line and the lines before and after it stay bright, the rest of the script dims; the reading line becomes a soft band and the script starts on it; with or without auto-scroll |
+| Focus | `f` cycles the looks (or the **Focus** picker): **dim** (the line on the reading line and the lines before and after it stay bright, the rest dims, a soft band behind the line), **blur** (a clear window two lines tall, the script blurred above and below it), **studio** (light text on black with yellow cue arrows at both margins, the script fading out at the top and bottom), **line** (the line being read in the accent colour, lines already read grey, lines ahead plain); in every look the script starts on the reading line; with or without auto-scroll; then off again |
 | Manual scroll | ↑ ↓, mouse wheel, trackpad; `r` back to the top (scrolls whichever tab is showing) |
 | Text size | `[` / `]` (both tabs) |
 | Mirror | `m` flips the script for teleprompter glass |
