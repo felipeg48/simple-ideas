@@ -18,7 +18,7 @@ install: build
 	@case ":$$PATH:" in \
 	  *":$(INSTALL_DIR):"*) echo "$(INSTALL_DIR) is already on your PATH";; \
 	  *) rc="$$HOME/.bashrc"; case "$$SHELL" in *zsh) rc="$$HOME/.zshrc";; esac; \
-	     printf 'Add %s to PATH in %s? [y/N] ' "$(INSTALL_DIR)" "$$rc"; read ans; \
+	     printf 'Add %s to PATH in %s? [y/N] ' "$(INSTALL_DIR)" "$$rc"; ans=; [ -t 0 ] && read ans; \
 	     if [ "$$ans" = y ] || [ "$$ans" = Y ]; then \
 	       printf '\nexport PATH="%s:$$PATH"\n' "$(INSTALL_DIR)" >> "$$rc"; \
 	       echo "added to $$rc — run: source $$rc"; \
