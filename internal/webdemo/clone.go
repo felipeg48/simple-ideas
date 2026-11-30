@@ -100,9 +100,95 @@ func cloneStyle(style string) (map[string]float64, error) {
 	return set, nil
 }
 
-// clonePy voices a JSON list of {text, lang, out} in one process (the model
-// loads once). Chatterbox takes about 40 s of speech at a time, so a long
-// line is said in sentence groups joined by a short pause.
+// A line in one language often carries terms in another: "Esto es lo que te
+// da statement timeout". Said with the line's language they come out wrong, so
+// they are said in their own language and spliced in: [en: a term] anywhere
+// (best through pronounce:, so the teleprompter never shows it), and in a line
+// that is not English, the English terms si knows (EnglishTerms) and any
+// snake_case or camelCase word.
+
+// EnglishTerms are English words and phrases a Spanish (or other) talk about
+// software keeps in English. Words Spanish shares (error, local, total, plan,
+// control) are not here: they are said as Spanish.
+var EnglishTerms = strings.Split("statement timeout|idle in transaction|pull request|load balancer|health check|rate limit|round trip|primary key|foreign key|query plan|"+
+	"timeout|timeouts|statement|query|queries|cluster|clusters|deploy|deployment|pipeline|backend|frontend|cache|script|scripts|commit|push|pull|merge|"+
+	"branch|feature|features|bug|bugs|release|rollback|dashboard|log|logs|container|containers|workload|workloads|throughput|retry|retries|failover|"+
+	"sharding|shard|shards|lock|locks|deadlock|idle|transaction|transactions|session|sessions|timestamp|replica|replicas|leader|follower|range|ranges|"+
+	"node|nodes|server|servers|client|clients|database|schema|table|tables|row|rows|column|columns|key|keys|value|store|storage|scheduler|worker|workers|"+
+	"job|jobs|benchmark|stack|framework|endpoint|endpoints|software|hardware|data|test|tests|run|lease|leases|raft|gateway|proxy|driver|drivers", "|")
+
+var (
+	markRE  = regexp.MustCompile(`\[([a-z]{2}):\s*([^\]]+)\]`)
+	termsRE = func() *regexp.Regexp {
+		var alt []string
+		for _, t := range EnglishTerms {
+			alt = append(alt, strings.ReplaceAll(regexp.QuoteMeta(t), " ", `\s+`))
+		}
+		// a code-like word (snake_case, camelCase) or a known term, whole words
+		terms := `(?i:` + strings.Join(alt, "|") + `)`
+		return regexp.MustCompile(`(^|[^\pL\pN_])((?:[A-Za-z]+_[A-Za-z0-9_]+|[a-z]+[A-Z][A-Za-z]+|` + terms + `)(?:\s+` + terms + `)*)($|[^\pL\pN_])`)
+	}()
+	camelRE = regexp.MustCompile(`([a-z])([A-Z])`)
+)
+
+// seg is a run of a line said in one language.
+type seg struct {
+	Lang string `json:"lang"`
+	Text string `json:"text"`
+}
+
+// cloneSegs splits a line said in lang into runs by language: [xx: …]
+// marks, and English terms in a line that is not English. Neighbours in one
+// language join.
+func cloneSegs(text, lang string) []seg {
+	var out []seg
+	add := func(l, t string) {
+		if strings.TrimSpace(t) == "" {
+			return
+		}
+		if n := len(out); n > 0 && out[n-1].Lang == l {
+			out[n-1].Text += " " + strings.TrimSpace(t)
+			return
+		}
+		out = append(out, seg{l, strings.TrimSpace(t)})
+	}
+	plain := func(t string) {
+		if lang == "en" {
+			add(lang, t)
+			return
+		}
+		for {
+			m := termsRE.FindStringSubmatchIndex(t)
+			if m == nil {
+				add(lang, t)
+				return
+			}
+			add(lang, t[:m[4]])
+			term := camelRE.ReplaceAllString(strings.ReplaceAll(t[m[4]:m[5]], "_", " "), "$1 $2")
+			add("en", term)
+			t = t[m[5]:]
+		}
+	}
+	for {
+		m := markRE.FindStringSubmatchIndex(text)
+		if m == nil {
+			plain(text)
+			return out
+		}
+		plain(text[:m[0]])
+		if l := text[m[2]:m[3]]; contains(CloneLangs, l) {
+			add(l, text[m[4]:m[5]])
+		} else {
+			plain(text[m[4]:m[5]])
+		}
+		text = text[m[1]:]
+	}
+}
+
+// clonePy voices a JSON list of {segs: [{lang, text}], ref per language, out}
+// in one process (the model loads once). Chatterbox takes about 40 s of speech
+// at a time, so a long run is said in sentence groups joined by a short pause;
+// runs in other languages are spliced in with their edges' silence trimmed.
 const clonePy = `import json, os, re, sys
 import torch, torchaudio
 from chatterbox.mtl_tts import ChatterboxMultilingualTTS
@@ -120,15 +206,23 @@ def parts(t):
         else:
             cur = (cur + " " + s).strip()
     return out + ([cur] if cur else [])
+def trim(w):
+    loud = (w.abs() > 0.01).nonzero()
+    if not len(loud):
+        return w
+    pad = int(m.sr * 0.04)
+    return w[:, max(0, loud[0, 1].item() - pad):loud[-1, 1].item() + pad]
 for i, j in enumerate(jobs):
     s = j["set"]
-    torch.manual_seed(int(s["seed"]))
-    gap = torch.zeros(1, int(m.sr * 0.18))
+    gap, join = torch.zeros(1, int(m.sr * 0.18)), torch.zeros(1, int(m.sr * 0.05))
     wavs = []
-    for p in parts(j["text"]):
-        wavs += [m.generate(p, language_id=j["lang"], audio_prompt_path=j["ref"], temperature=s["temperature"], exaggeration=s["exaggeration"], cfg_weight=s["cfg"]).cpu(), gap]
+    for g in j["segs"]:
+        for p in parts(g["text"]):
+            torch.manual_seed(int(s["seed"]))
+            w = m.generate(p, language_id=g["lang"], audio_prompt_path=j["refs"][g["lang"]], temperature=s["temperature"], exaggeration=s["exaggeration"], cfg_weight=s["cfg"]).cpu()
+            wavs += [trim(w) if len(j["segs"]) > 1 else w, gap if len(j["segs"]) == 1 else join]
     torchaudio.save(j["out"], torch.cat(wavs[:-1], dim=1), m.sr)
-    print("  voice %d/%d (clone, %s)" % (i + 1, len(jobs), j["lang"]), flush=True)
+    print("  voice %d/%d (clone, %s)" % (i + 1, len(jobs), "+".join(g["lang"] for g in j["segs"])), flush=True)
 `
 
 // cloneRef is the recording for lang: <name>.<lang>.wav when there is one.
@@ -158,9 +252,8 @@ func clone(v Voice, texts, raw []string, tmp string) error {
 		return err
 	}
 	type job struct {
-		Text string             `json:"text"`
-		Lang string             `json:"lang"`
-		Ref  string             `json:"ref"`
+		Segs []seg              `json:"segs"`
+		Refs map[string]string  `json:"refs"`
 		Set  map[string]float64 `json:"set"`
 		Out  string             `json:"out"`
 	}
@@ -169,9 +262,13 @@ func clone(v Voice, texts, raw []string, tmp string) error {
 		raw[i] += ".wav"
 		l := lang
 		if l == "" {
-			l = guessLang(t)
+			l = guessLang(markRE.ReplaceAllString(t, ""))
 		}
-		jobs = append(jobs, job{t, l, cloneRef(wav, l), set, raw[i]})
+		j := job{Segs: cloneSegs(t, l), Refs: map[string]string{}, Set: set, Out: raw[i]}
+		for _, g := range j.Segs {
+			j.Refs[g.Lang] = cloneRef(wav, g.Lang)
+		}
+		jobs = append(jobs, j)
 	}
 	in, _ := json.Marshal(jobs)
 	c := exec.Command(tools.ChatterboxPython(), py)

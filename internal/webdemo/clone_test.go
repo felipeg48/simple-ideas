@@ -69,3 +69,25 @@ func TestCloneStyle(t *testing.T) {
 		t.Errorf("defaults: %v", s)
 	}
 }
+
+func TestCloneSegs(t *testing.T) {
+	show := func(ss []seg) string {
+		var b []string
+		for _, s := range ss {
+			b = append(b, s.Lang+":"+s.Text)
+		}
+		return strings.Join(b, " | ")
+	}
+	for _, c := range []struct{ text, lang, want string }{
+		{"Esto es lo que te da statement timeout. Cuando una consulta tarda", "es", "es:Esto es lo que te da | en:statement timeout | es:. Cuando una consulta tarda"},
+		{"Usa statement_timeout y idleTimeout aquí.", "es", "es:Usa | en:statement timeout | es:y | en:idle Timeout | es:aquí."},
+		{"El error es local y total.", "es", "es:El error es local y total."},
+		{"Hablemos de [en: Acme Cloud] hoy.", "es", "es:Hablemos de | en:Acme Cloud | es:hoy."},
+		{"This is the statement timeout.", "en", "en:This is the statement timeout."},
+		{"Say [xx: hola] now", "en", "en:Say hola now"},
+	} {
+		if got := show(cloneSegs(c.text, c.lang)); got != c.want {
+			t.Errorf("cloneSegs(%q)\n got %s\nwant %s", c.text, got, c.want)
+		}
+	}
+}

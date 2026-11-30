@@ -102,8 +102,9 @@ func cacheKey(v Voice, spoken string) string {
 	if v.Engine == "clone" { // a new recording under the same name is a new voice
 		wav, lang := cloneVoice(v.Name)
 		if lang == "" {
-			lang = guessLang(spoken)
+			lang = guessLang(markRE.ReplaceAllString(spoken, ""))
 		}
+		name += "\x00mixed" // v4.6.2: terms in another language are spliced in
 		if st, err := os.Stat(cloneRef(wav, lang)); err == nil {
 			name += fmt.Sprintf("\x00%s\x00%d\x00%d", st.Name(), st.Size(), st.ModTime().UnixNano())
 		}
@@ -249,6 +250,13 @@ func normArgs(in, out string) []string {
 
 // engine writes one audio file per text to raw[i] (any format ffmpeg reads).
 func (sy *Synth) engine(v Voice, texts, raw []string, tmp string) error {
+	if v.Engine != "clone" { // [en: term] marks are for clone; the others say the term
+		plain := make([]string, len(texts))
+		for i, t := range texts {
+			plain[i] = markRE.ReplaceAllString(t, "$2")
+		}
+		texts = plain
+	}
 	switch v.Engine {
 	case "kokoro":
 		return kokoro(v, texts, raw, tmp)

@@ -324,6 +324,22 @@ accent; record yourself in English too and keep it beside the other with
 use it, the rest keep `myvoice.wav`. A new recording under the same name voices
 every line again.
 
+A Spanish line often carries English terms ("Esto es lo que te da statement
+timeout"). Read with Spanish sounds they come out wrong, so `clone:` says
+them in English, in the same voice, and splices them into the line: the
+common English terms of software talks (statement timeout, cluster, query,
+deploy, pull request, node, timeout and more; words Spanish shares, like
+error, local or total, stay Spanish) and any `snake_case` or `camelCase` word
+(`statement_timeout` is said "statement timeout"). Mark any other term with
+`[en: …]` (or `[fr: …]`, any language above), best in `pronounce:` so the
+teleprompter never shows it:
+
+```markdown
+pronounce: Acme Cloud = [en: Acme Cloud]
+```
+
+The other engines say what is inside a mark and ignore the brackets.
+
 Every take is random, so the same line can come out better or worse.
 `voice-style:` in the script (or `voice.style:` in si.conf, `si voice say
 --style`) tunes it: `seed=3` picks another take and keeps it (default 1),

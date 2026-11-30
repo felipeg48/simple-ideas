@@ -3,6 +3,12 @@
 What changed in each release of si, newest first. Every release, with its
 binaries and the Mac app: https://github.com/felipeg48/simple-ideas/releases
 
+- **v4.6.2:** `voice: clone:` says English terms in a Spanish line in
+  English, in the same voice, spliced into the sentence: the common
+  terms of software talks (statement timeout, cluster, query, deploy,
+  node…), any `snake_case` or `camelCase` word, and anything marked
+  `[en: …]` (best through `pronounce:`, so the teleprompter never shows
+  it; other engines just say the term).
 - **v4.6.1:** `voice: clone:` takes are steadier and can be chosen:
   `voice-style: seed=3 temperature=0.6` (also `voice.style:` in si.conf and
   `si voice say --style`) picks a take and keeps it, and sets how steady
