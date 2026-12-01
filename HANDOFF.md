@@ -5,6 +5,70 @@ Markdown/AsciiDoc into animated, self-contained HTML slide decks.
 
 ## Current state (2026-11-30, end of session)
 
+**IDEAS QUEUE (2026-12-01): nothing below is built. The founder will say when to start, and which idea first. Write a spec in `docs/superpowers/specs/` before coding.** si 4.6.2 is tagged and installed. `main` is clean and pushed.
+
+1. **Flash cards, `type: flashcard`.** The founder wants all of it, every phase.
+   - Design mockup: `docs/superpowers/specs/2026-12-01-flashcards-design.html`; the same page is published as a private artifact, https://claude.ai/code/artifact/4964b60f-ae0f-43de-9b23-1dfaee6b4a1a.
+   - Two sizes: slide size (the card fills the slide) and card size (a card inside a normal slide, with a Show answer button).
+   - Looks:
+     - **lined**, the default: index card, red margin, blue rules.
+     - grid (graph paper)
+     - tile (accent front, dark back with code)
+     - cloze: `{{gap}}` filled one click at a time, each gap a build step.
+     - sticky, chalk, blueprint: these keep their own colours; the others follow the theme and dark mode.
+   - Study page:
+     - Turn with Space, rate Again/Hard/Good/Easy with keys 1-4. Spaced repetition, due dates in localStorage.
+     - `shuffle: on`.
+     - Grid view of the whole set, with Turn all and Shuffle.
+     - Pomodoro timer: `pomodoro: 25/5`, a 15-minute break after four rounds; cards are dimmed during a break.
+   - Syntax:
+     - One card per `##`. A line with only `?` splits the front from the back. Per-card options: `· look=tile · tag=Command`.
+     - In decks: a ```flashcard fence (`look=`, `button=`), `<!-- layout: flashcard -->` for a whole-slide card, and `<!-- flashcard: file.md#3 -->` to reuse a card from a flash card page.
+   - Phases (the founder approved all of them):
+     - **Phase 1:**
+       - Turning a card is a build step, counted by `[CLICK]`.
+       - Study mode with spaced repetition.
+       - Reuse cards with `flashcard: file.md#N`.
+       - Printable double-sided PDF with cut lines.
+     - **Phase 2:**
+       - Audience guesses first, through `si play --audience` polls.
+       - Read aloud with the voice engines.
+       - Anki export/import (TSV).
+       - `si flashcard from talk.md` drafts cards from each slide's `Points:`.
+       - A flash card page as a lesson kind in courses.
+     - **Later:**
+       - Terminal study in `si play --terminal`.
+       - Images or SVG canvases as the front.
+       - `--mp4` reels.
+2. **Tasks, `type: task` + `si task`.**
+   - Commands:
+     - `si task add "text"`
+     - `si task add project "Simple Ideas"` (returns the project id)
+     - `si task add "…" --project 1`
+     - `si task modify "text" --task 4`
+     - `si task done 3`
+     - `si task list`
+     - `si task list --output html`
+   - Also: priority, projects, time per task (`si task start/stop`).
+   - Outputs: md/adoc, slides, HTML reports, kanban, gantt.
+   - Proposal:
+     - The Markdown file is the store (git-friendly), with stable `#N` ids. The CLI edits it like `internal/mindmap.Apply`.
+     - Reuse the status board (RULES §36) and the kanban/gantt fences (§38).
+     - Pure Go.
+3. **Audio notes.**
+   - Steps:
+     - Audio in, transcribed locally with whisper (a venv like Kokoro/Chatterbox).
+     - Speakers told apart with pyannote (needs a Hugging Face token).
+     - Summary and action items from an agent (`--ai` as in `si migrate`, or `si mcp`); si has no LLM.
+   - Outputs: md/adoc, an article-style HTML page, or a deck with actions.
+   - Action items become `si task` entries.
+
+Suggested order (the founder has not decided): tasks, then flash cards, then audio notes.
+
+Housekeeping 2026-12-01:
+- `make install` no longer hangs on the PATH prompt without a terminal (`[ -t 0 ]`).
+- Windows box Baraka is now wired: `ssh lab` (192.168.72.129). The Wi-Fi entry `acemq-lab` is still there.
+
 **NEWER (2026-11-30, later): v4.6.0 tagged and installed: `voice: clone:<name>`, a voice cloned from the user's recording, offline.** `internal/tools/chatterbox.go` (`si voice install chatterbox`: venv with `chatterbox-tts==0.1.7` + `setuptools<81` for the watermarker's `pkg_resources`, in `~/.si/chatterbox`; model weights into `~/.si/chatterbox/hf` via `HF_HOME`, about 3 GB, unpinned revision), `internal/webdemo/clone.go` (engine `clone`, `guessLang` es/en per line, `clone:name@lang` fixes it, `<name>.<lang>.wav` per-language recording, cache key includes the recording's size+mtime, Python `ChatterboxMultilingualTTS` on MPS, long lines split near 220 chars), `cmd/si/voice.go` (`si voice clone NAME REC [--at] [--length] [--lang]`, `list clone`). The founder tried it with a private recording (kept only in `~/.si/voices`, never in the repo) and decided to stay on Kokoro, with ElevenLabs when needed; the clone engine stays for the community. A Spanish recording speaks English with its accent: `--lang en` with an English recording is the fix. v4.6.1: `voice-style: seed=N temperature=0.6 exaggeration cfg` (`cloneStyle`), `si voice say --style`. v4.6.2: `cloneSegs` splits a line into language runs (`EnglishTerms`, snake/camel words, `[xx: …]` marks; marks stripped for other engines in `Synth.engine`), each run generated and spliced with edge silence trimmed. The founder liked the seed takes and may use the clone voice after all. Speed: ~20-60 s a line on the Mac, cached after. The founder's default `voice:` in `~/.si/si.conf` is still Kokoro (not changed); `~/.si/si.conf` carries commented lines showing how to use Chatterbox.
 
 **LATEST (read first, 2026-11-30): v4.5.2 is the newest tag; main `d3a6f67`, CI, release and docs-site green, `si` installed at 4.5.2, on branch main.** Since v4.4.4: v4.5.0 teleprompter Focus + Fit time (`k`), the board (whiteboard/chalk), buttons in Spanish (`ui.lang: es`, `internal/assets/web/l10n/es.json`), Homebrew tap, .deb/.rpm; v4.5.1 board papers and patterns, Copy/PNG, winget + Scoop; docs site Draw/board page. **v4.5.2 (this session):** Focus is a picker `<select id="focus">` with four looks, `f` cycles off → dim → blur → studio → line → off (`presenter.html`: `LOOKS`, `nextFocus`, `data-focus` on `#pv`; an old saved `true` becomes `dim`). dim = the v4.5.0 mask + band; blur = `.pv-prompt::before/::after` with backdrop-filter above/below a two-line window (`--pv-top` set in `readLine()`); studio = black prompt, yellow cue arrows as the two pseudo-elements, script masked to fade top/bottom (script tab only, `:not(.points)`); line = `words()` wraps each script word in `span.pv-w` only while that look is on, `lineMark()` in the rAF loop marks `past`/`now` against the reading line. Also fixed: on a portrait tablet (`orientation:portrait` media) the prompt row is `62dvh` so the script scrolls inside its box (auto-scroll did nothing there before). Tests: `web/studio/e2e/focus.e2e.mjs` covers all looks at 3 sizes; `l10n.e2e.mjs` checks `#focus option[value=dim]`. A deck built with an older si still shows the old dashed line: rebuild it. The live site (Decks page, rules §11) describes the looks in words only; offered next (founder undecided): pictures or short clips of the four looks on the Decks page (screenshots are easy with focus.e2e.mjs `[shots-dir]`). Picker mockup was a private artifact https://claude.ai/code/artifact/acb0509d-4a27-4514-a7fa-a5536cc78729. Untracked `.serena/` and `si-docs-site/` are not ours; leave them. LinkedIn campaign in `docs/campaign/` (local, git-ignored) still waits on the founder.

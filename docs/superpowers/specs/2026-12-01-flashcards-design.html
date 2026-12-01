@@ -1,0 +1,510 @@
+<title>si Flash Cards</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Caveat:wght@600&display=swap">
+<style>
+/* layout: a design sheet. Each look shown twice (whole slide, then a card inside a slide), then study mode, syntax, ideas */
+:root{
+  --bg:#f2f4f7; --panel:#ffffff; --ink:#17202b; --muted:#5d6876; --line:#d9dee6;
+  --accent:#0d7a6b; --accent-ink:#ffffff; --tile:#0d7a6b; --tile-back:#13202c;
+  --paper:#fffdf6; --rule:#b9d3ef; --margin:#e0626b; --hl:#fff1b8;
+  --again:#c2410c; --good:#0d7a6b; --tomato:#e0533f;
+  --f-display:"Bricolage Grotesque","Inter",system-ui,sans-serif;
+  --f-text:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0f1419; --panel:#182029; --ink:#e7ecf2; --muted:#98a4b3; --line:#2a3542;
+  --accent:#3cc4ad; --accent-ink:#06201b; --tile:#137a6b; --tile-back:#0a1117;
+  --paper:#1f2630; --rule:#2c4562; --margin:#b2474f; --hl:#5a4a12;
+  --again:#f08a5d; --good:#3cc4ad; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f1419; --panel:#182029; --ink:#e7ecf2; --muted:#98a4b3; --line:#2a3542;
+  --accent:#3cc4ad; --accent-ink:#06201b; --tile:#137a6b; --tile-back:#0a1117;
+  --paper:#1f2630; --rule:#2c4562; --margin:#b2474f; --hl:#5a4a12;
+  --again:#f08a5d; --good:#3cc4ad; color-scheme:dark}
+
+body{background:var(--bg);color:var(--ink);font-family:var(--f-text);line-height:1.5;
+  padding-block:32px 56px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1180px;margin:0 auto;display:grid;gap:56px}
+header{display:grid;gap:10px;max-width:70ch}
+h1{font-family:var(--f-display);font-size:clamp(2rem,4vw,2.8rem);line-height:1.05;margin:0;text-wrap:balance}
+h2{font-family:var(--f-display);font-size:1.5rem;margin:0;text-wrap:balance}
+h3{font-size:.75rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0;font-weight:600}
+p{margin:0}
+.lead{color:var(--muted);font-size:1.05rem}
+section{display:grid;gap:20px}
+.sec-head{display:grid;gap:6px;max-width:70ch}
+.sec-head p{color:var(--muted)}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:20px}
+figure{margin:0;display:grid;gap:8px;align-content:start}
+figcaption{font-size:.85rem;color:var(--muted)}
+code{font-family:var(--f-mono);font-size:.9em}
+kbd{font-family:var(--f-mono);font-size:.75rem;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 5px;background:var(--panel)}
+
+/* a 16:9 slide frame; inside it type follows the frame (cqi) */
+.slide{aspect-ratio:16/9;max-width:100%;container-type:inline-size;background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;position:relative;display:grid}
+.slide .num{position:absolute;right:2.2cqi;bottom:1.6cqi;font:500 1.3cqi var(--f-mono);color:var(--muted)}
+
+/* flip machinery shared by every look */
+.flip{perspective:1400px;cursor:pointer;outline:none}
+.flip .inner{position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:transform .6s cubic-bezier(.3,.7,.2,1)}
+.flip.on .inner{transform:rotateY(180deg)}
+.flip .face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;display:grid}
+.flip .back{transform:rotateY(180deg)}
+.flip:focus-visible .face{outline:3px solid var(--accent);outline-offset:3px}
+
+/* look A: index card */
+.idx .face{background:var(--paper);border-radius:1cqi;box-shadow:0 .4cqi 1.6cqi rgb(0 0 0 / .12);
+  background-image:linear-gradient(var(--margin),var(--margin)),repeating-linear-gradient(to bottom,transparent 0 calc(4.2cqi - 1px),var(--rule) calc(4.2cqi - 1px) 4.2cqi);
+  background-size:100% 2px,100% 100%;background-position:0 9cqi,0 9cqi;background-repeat:no-repeat,no-repeat;
+  padding:2.4cqi 4cqi;align-content:start;gap:1.2cqi}
+.idx .tag{font:500 1.3cqi var(--f-mono);color:var(--muted);letter-spacing:.06em;text-transform:uppercase;height:5.4cqi;display:flex;align-items:flex-end}
+.idx .q{font-family:var(--f-display);font-weight:700;font-size:4.2cqi;line-height:1.2;margin-top:1.6cqi;text-wrap:balance}
+.idx .a{font-size:2.6cqi;line-height:1.62}
+.idx .a b{background:var(--hl);padding:0 .3em;border-radius:.2em;font-weight:600}
+.idx .hint{position:absolute;left:4cqi;bottom:2.4cqi;font:500 1.3cqi var(--f-mono);color:var(--muted)}
+
+/* look B: bold tile */
+.tile .face{border-radius:1.4cqi;padding:4cqi 5cqi;align-content:center;gap:2cqi}
+.tile .front{background:var(--tile);color:#fff}
+.tile .back{background:var(--tile-back);color:#e7ecf2}
+.tile .k{font:500 1.4cqi var(--f-mono);letter-spacing:.1em;text-transform:uppercase;opacity:.75}
+.tile .q{font-family:var(--f-display);font-weight:700;font-size:5.6cqi;line-height:1.05;text-wrap:balance}
+.tile .a{font-size:2.6cqi;line-height:1.5;max-width:60ch}
+.tile pre{margin:0;font:400 2cqi/1.55 var(--f-mono);background:rgb(255 255 255 / .07);border-radius:.8cqi;padding:1.6cqi 2cqi;color:#bfe9df;overflow-x:auto}
+.tile .corner{position:absolute;right:3cqi;top:2.6cqi;font:500 1.3cqi var(--f-mono);opacity:.7}
+
+/* look C: cloze, gaps filled one click at a time */
+.cloze{background:var(--panel);display:grid;align-content:center;gap:3cqi;padding:5cqi 7cqi}
+.cloze .k{font:500 1.4cqi var(--f-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--accent)}
+.cloze .s{font-family:var(--f-display);font-weight:500;font-size:4.4cqi;line-height:1.45;text-wrap:pretty}
+.gap{display:inline-block;min-width:9ch;border-bottom:.35cqi solid var(--accent);color:transparent;transition:color .3s,background .3s;border-radius:.3em .3em 0 0;padding:0 .2em;text-align:center}
+.gap.open{color:var(--ink);background:color-mix(in srgb,var(--accent) 14%,transparent)}
+.cloze .foot{display:flex;gap:1.6cqi;align-items:center;font:500 1.5cqi var(--f-mono);color:var(--muted)}
+.dots{display:flex;gap:.8cqi}.dots i{width:1.2cqi;height:1.2cqi;border-radius:50%;background:var(--line)}.dots i.on{background:var(--accent)}
+
+/* whole-slide variants */
+.full{padding:4cqi 7cqi}
+.full .flip{width:100%;height:100%}
+
+/* embedded: a normal slide with the card at the side */
+.emb{grid-template-columns:1.15fr 1fr;gap:4cqi;padding:5cqi 5cqi 6cqi;align-items:center}
+.emb .copy{display:grid;gap:2cqi;align-content:center}
+.emb .copy h4{font-family:var(--f-display);font-weight:700;font-size:4.4cqi;line-height:1.1;margin:0;text-wrap:balance}
+.emb .copy ul{margin:0;padding-left:1.2em;font-size:2.3cqi;display:grid;gap:1cqi;color:var(--muted)}
+.emb .copy li::marker{color:var(--accent)}
+.emb .holder{display:grid;gap:1.6cqi;justify-items:center}
+.emb .flip{width:100%;aspect-ratio:5/3;container-type:inline-size}
+.emb .flip .idx .q,.emb .idx .q{font-size:7cqi}
+.reveal{font:600 1.6cqi var(--f-text);border:0;border-radius:99px;padding:1cqi 2.4cqi;background:var(--accent);color:var(--accent-ink);cursor:pointer;display:inline-flex;gap:.8cqi;align-items:center}
+.reveal:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+/* the embedded card scales its own type by its own width */
+.emb .flip .face{border-radius:2cqi}
+.emb .idx .face{padding:4cqi 6cqi;background-position:0 15cqi,0 15cqi;background-image:linear-gradient(var(--margin),var(--margin)),repeating-linear-gradient(to bottom,transparent 0 calc(8cqi - 1px),var(--rule) calc(8cqi - 1px) 8cqi)}
+.emb .idx .tag{font-size:2.6cqi;height:10cqi}
+.emb .idx .a{font-size:5cqi}
+.emb .idx .hint{display:none}
+.emb .tile .face{padding:6cqi 8cqi}
+.emb .tile .k{font-size:2.8cqi}.emb .tile .q{font-size:8.6cqi}.emb .tile .a{font-size:4.6cqi}
+.emb .tile pre{font-size:3.6cqi;padding:3cqi}
+
+/* study mode page */
+.study{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px clamp(16px,3vw,32px) 24px;display:grid;gap:18px}
+.study .top{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between}
+.study .title{font-family:var(--f-display);font-weight:700;font-size:1.2rem}
+.counts{display:flex;gap:14px;font:500 .8rem var(--f-mono);color:var(--muted);font-variant-numeric:tabular-nums}
+.counts b{color:var(--ink)}
+.bar{height:6px;background:var(--line);border-radius:99px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent);width:0;transition:width .4s}
+.stage{container-type:inline-size;max-width:760px;width:100%;margin:0 auto}
+.stage .flip{aspect-ratio:5/3}
+.stage .idx .face{padding:4cqi 6cqi;background-position:0 15cqi,0 15cqi;background-image:linear-gradient(var(--margin),var(--margin)),repeating-linear-gradient(to bottom,transparent 0 calc(7cqi - 1px),var(--rule) calc(7cqi - 1px) 7cqi)}
+.stage .idx .tag{font-size:2cqi;height:10cqi}
+.stage .idx .q{font-size:5.6cqi}
+.stage .idx .a{font-size:3.6cqi}
+.stage .idx .hint{font-size:1.9cqi;left:6cqi;bottom:3.5cqi}
+.rate{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;max-width:760px;width:100%;margin:0 auto}
+.rate button{font:600 .9rem var(--f-text);border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;padding:10px 6px;cursor:pointer;display:grid;gap:2px;justify-items:center}
+.rate button small{font:400 .7rem var(--f-mono);color:var(--muted)}
+.rate button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.rate button[data-r="0"]{color:var(--again)}
+.rate button[data-r="2"]{border-color:var(--good)}
+.rate[aria-disabled="true"] button{opacity:.4;pointer-events:none}
+.keys{font-size:.8rem;color:var(--muted);text-align:center}
+.done{text-align:center;padding:40px 0;display:grid;gap:10px}
+.done b{font-family:var(--f-display);font-size:1.6rem}
+.ghost{font:600 .85rem var(--f-text);border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:99px;padding:6px 14px;cursor:pointer;justify-self:center}
+
+/* syntax + ideas */
+.code{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow-x:auto}
+.code pre{margin:0;padding:18px 20px;font:400 .84rem/1.65 var(--f-mono);color:var(--ink)}
+.code .c{color:var(--muted)}.code .h{color:var(--accent);font-weight:500}
+.ideas{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px 28px;margin:0;padding:0;list-style:none}
+.ideas li{display:grid;gap:3px;padding-block:12px;border-top:1px solid var(--line)}
+.ideas b{font-weight:600}
+.ideas span{color:var(--muted);font-size:.92rem}
+.ideas em{font-style:normal;font:500 .7rem var(--f-mono);color:var(--accent);letter-spacing:.06em;text-transform:uppercase}
+
+/* gallery of looks: each card sizes its type by its own width */
+.gal{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:26px 22px}
+.gcard{container-type:inline-size;display:grid;gap:10px;align-content:start;margin:0}
+.gcard .flip{aspect-ratio:5/3}
+.gcard .face{padding:6cqi 8cqi;align-content:center;gap:3cqi;border-radius:2cqi;box-shadow:0 .8cqi 3cqi rgb(0 0 0 / .14)}
+.gcard .tg{font:500 2.6cqi var(--f-mono);letter-spacing:.08em;text-transform:uppercase;opacity:.72}
+.gcard .q{font:700 6.6cqi/1.15 var(--f-display);text-wrap:balance}
+.gcard .a{font-size:4.8cqi;line-height:1.5}
+.gcard figcaption b{color:var(--ink);font-weight:600}
+.gcard .def{font:500 .68rem var(--f-mono);color:var(--accent-ink);background:var(--accent);border-radius:4px;padding:1px 6px;margin-left:6px;letter-spacing:.04em}
+.lk-lined .face,.lk-grid .face{background-color:var(--paper);color:var(--ink)}
+.lk-lined .face{background-image:linear-gradient(var(--margin),var(--margin)),repeating-linear-gradient(to bottom,transparent 0 calc(8cqi - 1px),var(--rule) calc(8cqi - 1px) 8cqi);background-size:100% 2px,100% 100%;background-position:0 14cqi,0 14cqi;background-repeat:no-repeat;align-content:start;padding-top:3cqi}
+.lk-lined .tg{height:10cqi;display:flex;align-items:flex-end}
+.lk-lined .q{margin-top:1cqi}
+.lk-grid .face{background-image:linear-gradient(var(--rule) 1px,transparent 1px),linear-gradient(90deg,var(--rule) 1px,transparent 1px);background-size:5cqi 5cqi;background-position:-1px -1px}
+.lk-lined b,.lk-grid b{background:var(--hl);padding:0 .25em;border-radius:.2em;font-weight:600}
+.lk-sticky .flip{transform:rotate(-1.4deg)}
+.lk-sticky .face{background:#ffe680;color:#2b2410;border-radius:.6cqi;box-shadow:0 2.4cqi 3cqi -1.4cqi rgb(0 0 0 / .35)}
+.lk-sticky .back{background:#ffd3de;color:#3a1622}
+.lk-sticky .face::before{content:"";position:absolute;top:-2.4cqi;left:40%;width:20%;height:5cqi;background:rgb(255 255 255 / .55);transform:rotate(-3deg)}
+.lk-sticky .q{font:600 10cqi/1 "Caveat","Bradley Hand",cursive}
+.lk-sticky .a{font:600 8cqi/1.1 "Caveat","Bradley Hand",cursive}
+.lk-chalk .face{background:#22372d radial-gradient(circle at 30% 20%,rgb(255 255 255 / .06),transparent 60%);color:#efede4;border:2.2cqi solid #7a5a3a}
+.lk-chalk .q{font:600 10cqi/1.05 "Caveat","Chalkboard SE",cursive}
+.lk-chalk .a{font:600 8cqi/1.15 "Caveat","Chalkboard SE",cursive}
+.lk-chalk b{color:#ffd86b;font-weight:600}
+.lk-blue .face{background-color:#123f73;color:#e8f1ff;background-image:linear-gradient(rgb(255 255 255 / .22) 1px,transparent 1px),linear-gradient(90deg,rgb(255 255 255 / .22) 1px,transparent 1px),linear-gradient(rgb(255 255 255 / .08) 1px,transparent 1px),linear-gradient(90deg,rgb(255 255 255 / .08) 1px,transparent 1px);background-size:20cqi 20cqi,20cqi 20cqi,4cqi 4cqi,4cqi 4cqi;outline:.4cqi solid rgb(255 255 255 / .5);outline-offset:-3cqi}
+.lk-blue .tg{color:#9cc3ff;opacity:1}
+.lk-blue .q{font:500 6cqi/1.25 var(--f-mono)}
+.lk-blue .a{font-family:var(--f-mono);font-size:5.4cqi}
+.lk-tile .front{background:var(--tile);color:#fff}
+.lk-tile .back{background:var(--tile-back);color:#e7ecf2}
+.lk-tile code{color:#bfe9df}
+
+/* grid view of a whole set */
+.ovbar{display:flex;flex-wrap:wrap;gap:8px}
+.overview{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));gap:16px}
+.overview .q{font-size:8cqi}.overview .a{font-size:6.4cqi}.overview .tg{font-size:3.4cqi}
+
+/* pomodoro */
+.pomo{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:99px;padding:4px 6px 4px 4px;background:var(--bg)}
+.pomo svg{width:40px;height:40px;transform:rotate(-90deg)}
+.pomo .trk{fill:none;stroke:var(--line);stroke-width:4}
+.pomo .prg{fill:none;stroke:var(--tomato);stroke-width:4;stroke-linecap:round;transition:stroke-dashoffset 1s linear}
+.pomo[data-mode="break"] .prg{stroke:var(--good)}
+.pomo .txt{display:grid;line-height:1.15}
+.pomo .t{font:600 .95rem var(--f-mono);font-variant-numeric:tabular-nums}
+.pomo .m{font:500 .66rem var(--f-mono);color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+.pomo .ticks{display:flex;gap:4px;margin-inline:4px}
+.pomo .ticks i{width:7px;height:7px;border-radius:50%;background:var(--line)}
+.pomo .ticks i.on{background:var(--tomato)}
+.pomo button{font:600 .78rem var(--f-text);border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:99px;padding:5px 11px;cursor:pointer}
+.pomo button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.study.resting .stage{opacity:.35;pointer-events:none}
+.restnote{text-align:center;color:var(--good);font-weight:600;font-size:.9rem}
+
+@media (prefers-reduced-motion:reduce){.pomo .prg{transition:none}.flip .inner{transition:none}.gap,.bar i{transition:none}}
+</style>
+
+<div class="wrap">
+  <header>
+    <h3>si · design proposal · <code>type: flashcard</code></h3>
+    <h1>Flash cards, seven looks</h1>
+    <p class="lead">Each look is shown twice: as a whole slide, and as a card inside a normal slide with a Show answer button. Click any card or press <kbd>Space</kbd> on it to turn it. Study mode, the Markdown and more ideas follow below.</p>
+  </header>
+
+  <!-- A -->
+  <section>
+    <div class="sec-head"><h2>A · Lined card <span class="def" style="font:500 .7rem var(--f-mono);color:var(--accent-ink);background:var(--accent);border-radius:4px;padding:2px 7px;vertical-align:middle">default</span></h2><p>Paper, a red margin line and blue rules. Question on the front, answer with one highlighted phrase on the back. The calmest look, good for definitions.</p></div>
+    <div class="pair">
+      <figure><div class="slide full"><div class="flip" tabindex="0" role="button" aria-label="Flash card: turn to see the answer">
+        <div class="inner idx">
+          <div class="face front"><div class="tag">Postgres timeouts · 1 of 12</div><div class="q">What does <code>statement_timeout</code> cancel?</div><div class="hint">click or Space to turn</div></div>
+          <div class="face back"><div class="tag">Answer</div><div class="a">Any single query that runs longer than the limit. The server cancels it and <b>hands the resources back</b>, so one client can't pin a node.</div></div>
+        </div></div><span class="num">4</span></div>
+        <figcaption>Slide size: the card fills the slide.</figcaption></figure>
+      <figure><div class="slide emb">
+        <div class="copy"><h4>Set timeouts per role</h4><ul><li>Reporting can wait thirty seconds</li><li>Checkout should fail in two</li><li>A timeout is an error, never a hang</li></ul></div>
+        <div class="holder"><div class="flip" tabindex="0" role="button" aria-label="Flash card: turn to see the answer" id="embA">
+          <div class="inner idx">
+            <div class="face front"><div class="tag">Check yourself</div><div class="q">Which timeout catches an idle open transaction?</div></div>
+            <div class="face back"><div class="tag">Answer</div><div class="a"><b>idle_in_transaction_session_timeout</b>: it ends a session that holds locks and does nothing.</div></div>
+          </div></div>
+          <button class="reveal" data-for="embA">Show answer</button></div>
+        <span class="num">5</span></div>
+        <figcaption>Card size inside a slide: the button turns the card (and can be a build step).</figcaption></figure>
+    </div>
+  </section>
+
+  <!-- B -->
+  <section>
+    <div class="sec-head"><h2>B · Bold tile</h2><p>A solid accent front with a large question; the back turns dark and can carry code. Takes the deck's theme colours. Good for terms and commands.</p></div>
+    <div class="pair">
+      <figure><div class="slide full"><div class="flip" tabindex="0" role="button" aria-label="Flash card: turn to see the answer">
+        <div class="inner tile">
+          <div class="face front"><span class="corner">3 / 12</span><div class="k">Command</div><div class="q">Give the reporting role a 30-second limit.</div></div>
+          <div class="face back"><span class="corner">3 / 12</span><div class="k">Answer</div>
+<pre>ALTER ROLE reporting
+  SET statement_timeout = '30s';</pre>
+            <div class="a">Per role, not per cluster: new sessions of that role pick it up.</div></div>
+        </div></div><span class="num">7</span></div>
+        <figcaption>Slide size, with code on the back.</figcaption></figure>
+      <figure><div class="slide emb">
+        <div class="copy"><h4>When the limit fires</h4><ul><li>The client sees an error</li><li>Log it, count it</li><li>The slow query finds you first</li></ul></div>
+        <div class="holder"><div class="flip" tabindex="0" role="button" aria-label="Flash card: turn to see the answer" id="embB">
+          <div class="inner tile">
+            <div class="face front"><div class="k">Quick check</div><div class="q">What SQLSTATE does a timeout raise?</div></div>
+            <div class="face back"><div class="k">Answer</div><div class="q" style="font-family:var(--f-mono)">57014</div><div class="a">query_canceled</div></div>
+          </div></div>
+          <button class="reveal" data-for="embB">Show answer</button></div>
+        <span class="num">8</span></div>
+        <figcaption>Card size: same tile, scaled to its own width.</figcaption></figure>
+    </div>
+  </section>
+
+  <!-- C -->
+  <section>
+    <div class="sec-head"><h2>C · Fill the gaps</h2><p>No flip: a sentence with gaps that fill one click at a time, each gap a build step. Good for rules and facts the room says out loud.</p></div>
+    <div class="pair">
+      <figure><div class="slide cloze" id="clozeA" tabindex="0" role="button" aria-label="Fill the next gap">
+        <div class="k">Fill the gaps</div>
+        <div class="s">Set <span class="gap">timeouts</span> per <span class="gap">role</span>, not per cluster. Checkout should fail in <span class="gap">two seconds</span>.</div>
+        <div class="foot"><span class="dots"><i></i><i></i><i></i></span><span class="cnt">0 of 3 · click or Space</span></div>
+        <span class="num">9</span></div>
+        <figcaption>Slide size. Each click opens the next gap; the dots count them.</figcaption></figure>
+      <figure><div class="slide emb">
+        <div class="copy"><h4>Two timeouts</h4><ul><li>One for queries</li><li>One for idle transactions</li><li>Both set per role</li></ul></div>
+        <div class="holder" style="width:100%"><div class="cloze" id="clozeB" style="container-type:inline-size;width:100%;aspect-ratio:5/3;border:1px solid var(--line);border-radius:1.6cqi;padding:6cqi;gap:4cqi">
+          <div class="k" style="font-size:2.8cqi">Fill the gaps</div>
+          <div class="s" style="font-size:6.6cqi"><span class="gap">statement_timeout</span> stops a slow query; <span class="gap">idle_in_transaction</span> stops a silent one.</div>
+        </div>
+          <button class="reveal" data-cloze="clozeB">Show next</button></div>
+        <span class="num">10</span></div>
+        <figcaption>Card size: the button fills the next gap.</figcaption></figure>
+    </div>
+  </section>
+
+  <!-- gallery -->
+  <section>
+    <div class="sec-head"><h2>All the looks</h2><p>Every look works at both sizes. Lined, grid paper and bold tile take the deck's theme and dark mode; sticky note, chalkboard and blueprint keep their own colours. Click a card to turn it.</p></div>
+    <div class="gal">
+      <figure class="gcard lk-lined"><div class="flip" tabindex="0" role="button" aria-label="Lined card: turn"><div class="inner"><div class="face front"><div class="tg">Postgres · 1</div><div class="q">What does statement_timeout cancel?</div></div><div class="face back"><div class="tg">Answer</div><div class="a">Any single query past the limit; the server <b>hands the resources back</b>.</div></div></div></div><figcaption><b>Lined</b><span class="def">default</span> · <code>look: lined</code></figcaption></figure>
+      <figure class="gcard lk-grid"><div class="flip" tabindex="0" role="button" aria-label="Grid paper card: turn"><div class="inner"><div class="face front"><div class="tg">Postgres · 2</div><div class="q">Which timeout ends an idle open transaction?</div></div><div class="face back"><div class="tg">Answer</div><div class="a"><b>idle_in_transaction_session_timeout</b></div></div></div></div><figcaption><b>Grid paper</b> · <code>look: grid</code> · good for maths, diagrams, code</figcaption></figure>
+      <figure class="gcard lk-sticky"><div class="flip" tabindex="0" role="button" aria-label="Sticky note card: turn"><div class="inner"><div class="face front"><div class="q">Where do timeouts go?</div></div><div class="face back"><div class="a">Per role, not per cluster!</div></div></div></div><figcaption><b>Sticky note</b> · <code>look: sticky</code> · yellow front, pink back</figcaption></figure>
+      <figure class="gcard lk-chalk"><div class="flip" tabindex="0" role="button" aria-label="Chalkboard card: turn"><div class="inner"><div class="face front"><div class="q">Checkout should fail in…?</div></div><div class="face back"><div class="a">about <b>2 seconds</b>, long before a customer gives up</div></div></div></div><figcaption><b>Chalkboard</b> · <code>look: chalk</code> · classroom feel</figcaption></figure>
+      <figure class="gcard lk-blue"><div class="flip" tabindex="0" role="button" aria-label="Blueprint card: turn"><div class="inner"><div class="face front"><div class="tg">Spec · 5</div><div class="q">SQLSTATE of a cancelled query?</div></div><div class="face back"><div class="tg">Answer</div><div class="a">57014 · query_canceled</div></div></div></div><figcaption><b>Blueprint</b> · <code>look: blueprint</code> · for architecture and specs</figcaption></figure>
+      <figure class="gcard lk-tile"><div class="flip" tabindex="0" role="button" aria-label="Bold tile card: turn"><div class="inner"><div class="face front"><div class="tg">Command</div><div class="q">Limit the reporting role to 30 s.</div></div><div class="face back"><div class="tg">Answer</div><div class="a"><code>SET statement_timeout = '30s'</code></div></div></div></div><figcaption><b>Bold tile</b> · <code>look: tile</code> · the theme's accent</figcaption></figure>
+    </div>
+  </section>
+
+  <!-- grid view -->
+  <section>
+    <div class="sec-head"><h2>Grid view</h2><p>The whole set at once, for a quick review or a slide that ends a section. In si, <kbd>G</kbd> would switch study mode to this view.</p></div>
+    <div class="ovbar"><button class="ghost" id="turnAll" style="justify-self:start">Turn all</button><button class="ghost" id="shufAll" style="justify-self:start">Shuffle</button></div>
+    <div class="overview" id="overview"></div>
+  </section>
+
+  <!-- study -->
+  <section>
+    <div class="sec-head"><h2>Study mode: the <code>type: flashcard</code> page</h2><p>The same cards as a page to learn from. Turn the card, then say how well you knew it. Cards you missed come back in this session; progress stays in the browser, like course progress does.</p></div>
+    <div class="study">
+      <div class="top"><span class="title">Postgres timeouts</span>
+        <div class="pomo" id="pomo" data-mode="focus" aria-label="Pomodoro timer"><svg viewBox="0 0 40 40" aria-hidden="true"><circle class="trk" cx="20" cy="20" r="17"/><circle class="prg" id="pmRing" cx="20" cy="20" r="17" stroke-dasharray="106.8" stroke-dashoffset="0"/></svg>
+          <span class="txt"><span class="t" id="pmT">25:00</span><span class="m" id="pmM">focus</span></span>
+          <span class="ticks" id="pmTicks" title="Pomodoros done"><i></i><i></i><i></i><i></i></span>
+          <button id="pmGo">Start</button><button id="pmSkip">Skip</button></div>
+        <span class="counts"><span>new <b id="cNew">5</b></span><span>again <b id="cAgain">0</b></span><span>known <b id="cDone">0</b></span></span></div>
+      <div class="bar"><i id="prog"></i></div>
+      <p class="restnote" id="restnote" hidden>Break time: cards wait until the next focus round.</p>
+      <div class="stage" id="stage"></div>
+      <div class="rate" id="rate" aria-disabled="true">
+        <button data-r="0">Again<small>1 · this session</small></button>
+        <button data-r="1">Hard<small>2 · tomorrow</small></button>
+        <button data-r="2">Good<small>3 · in 3 days</small></button>
+        <button data-r="3">Easy<small>4 · in a week</small></button>
+      </div>
+      <p class="keys"><kbd>Space</kbd> turn · <kbd>1</kbd>–<kbd>4</kbd> rate · <kbd>S</kbd> shuffle · <kbd>R</kbd> start again · <kbd>P</kbd> pomodoro</p>
+    </div>
+  </section>
+
+  <!-- syntax -->
+  <section>
+    <div class="sec-head"><h2>The Markdown</h2><p>A flash card page is one card per <code>##</code>. A line with only <code>?</code> splits the front from the back. Gaps use <code>{{ }}</code>. On a slide, the same card goes in a <code>flashcard</code> fence.</p></div>
+    <div class="pair">
+      <div class="code"><pre><span class="c">---</span>
+type: flashcard
+title: Postgres timeouts
+look: lined            <span class="c"># lined (default) | grid | sticky | chalk | blueprint | tile | cloze</span>
+shuffle: on
+pomodoro: 25/5         <span class="c"># focus/break minutes; off to hide</span>
+<span class="c">---</span>
+
+<span class="h">## What does `statement_timeout` cancel?</span>
+?
+Any single query that runs longer than the limit.
+The server ==hands the resources back==.
+
+<span class="h">## Give the reporting role a 30-second limit.</span> · look=tile · tag=Command
+?
+```sql
+ALTER ROLE reporting SET statement_timeout = '30s';
+```
+
+<span class="h">## Fill the gaps</span>
+Set {{timeouts}} per {{role}}, not per cluster.</pre></div>
+      <div class="code"><pre><span class="c">&lt;!-- in a deck: card at the side, button to turn --&gt;</span>
+<span class="h">## Set timeouts per role</span>
+
+<span class="c">&lt;!-- columns --&gt;</span>
+- Reporting can wait thirty seconds
+- Checkout should fail in two
+
+```flashcard look=index button="Show answer"
+Which timeout catches an idle open transaction?
+?
+idle_in_transaction_session_timeout
+```
+
+<span class="c">&lt;!-- a whole slide is a card: --&gt;</span>
+<span class="c">&lt;!-- layout: flashcard --&gt;</span>
+
+<span class="c">&lt;!-- or reuse cards from a flash card page --&gt;</span>
+<span class="c">&lt;!-- flashcard: timeouts.md#3 --&gt;</span>
+
+Notes: Before I show it, which one would you pick? [CLICK]</pre></div>
+    </div>
+  </section>
+
+  <!-- ideas -->
+  <section>
+    <div class="sec-head"><h2>Ideas to make it better</h2><p>Ordered roughly by value for the effort. The first group fits phase one.</p></div>
+    <ul class="ideas">
+      <li><em>Phase 1</em><b>The turn is a build step</b><span>In a deck, Show answer is one <code>[CLICK]</code>, so the clicker and the teleprompter count it like any other step.</span></li>
+      <li><em>Phase 1</em><b>Study mode with spaced repetition</b><span>Again, Hard, Good, Easy with keys 1–4; due dates in localStorage, no server.</span></li>
+      <li><em>Phase 1</em><b>Reuse one card set</b><span><code>&lt;!-- flashcard: file.md#3 --&gt;</code> pulls a card into a slide, so the deck and the study page share one source.</span></li>
+      <li><em>Phase 1</em><b>Printable cards</b><span><code>si build --pdf</code> prints fronts and backs on matching sides for double-sided paper, cut lines included.</span></li>
+      <li><em>Phase 2</em><b>Audience guesses first</b><span>With <code>si play --audience</code>, phones vote an answer before the turn; the reveal shows how the room did.</span></li>
+      <li><em>Phase 2</em><b>Read aloud</b><span>The voice engines (Kokoro, your clone) read the question, wait, then the answer: a listening mode for the car.</span></li>
+      <li><em>Phase 2</em><b>Anki import and export</b><span><code>si flashcard export --anki</code> writes a TSV Anki opens; import turns an Anki deck into Markdown.</span></li>
+      <li><em>Phase 2</em><b>Cards from a deck</b><span><code>si flashcard from talk.md</code> drafts cards from each slide's <code>Points:</code>, for the speaker to edit.</span></li>
+      <li><em>Phase 2</em><b>In courses</b><span>A flash card page as a lesson kind in <code>_course.md</code>, counted in progress like a quiz.</span></li>
+      <li><em>Later</em><b>Terminal study</b><span><code>si play --terminal</code> on a flash card page: turn with Space, rate with 1–4, no browser.</span></li>
+      <li><em>Later</em><b>Image and diagram fronts</b><span>An SVG canvas or mind map branch as the question: "name the part that is lit".</span></li>
+      <li><em>Later</em><b>Short videos</b><span><code>--mp4</code> of a card set for reels: question, pause, turn, answer.</span></li>
+    </ul>
+  </section>
+</div>
+
+<script>
+// turning cards
+function turn(el){ el.classList.toggle('on'); }
+document.querySelectorAll('.flip').forEach(f => {
+  f.addEventListener('click', () => { if (!f.closest('#stage')) turn(f); });
+  f.addEventListener('keydown', e => { if ((e.key === ' ' || e.key === 'Enter') && !f.closest('#stage')) { e.preventDefault(); turn(f); } });
+});
+document.querySelectorAll('.reveal[data-for]').forEach(b => {
+  const card = document.getElementById(b.dataset.for);
+  const sync = () => b.textContent = card.classList.contains('on') ? 'Show question' : 'Show answer';
+  b.addEventListener('click', () => { turn(card); sync(); });
+  card.addEventListener('click', sync);
+});
+// cloze: open the next gap; after the last, close them all
+function clozeNext(box){
+  const gaps = [...box.querySelectorAll('.gap')], i = gaps.findIndex(g => !g.classList.contains('open'));
+  if (i < 0) gaps.forEach(g => g.classList.remove('open')); else gaps[i].classList.add('open');
+  const n = gaps.filter(g => g.classList.contains('open')).length;
+  box.querySelectorAll('.dots i').forEach((d, k) => d.classList.toggle('on', k < n));
+  const c = box.querySelector('.cnt'); if (c) c.textContent = n + ' of ' + gaps.length + ' · click or Space';
+  return n === gaps.length;
+}
+const cz = document.getElementById('clozeA');
+cz.addEventListener('click', () => clozeNext(cz));
+cz.addEventListener('keydown', e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); clozeNext(cz); } });
+document.querySelectorAll('.reveal[data-cloze]').forEach(b => {
+  const box = document.getElementById(b.dataset.cloze);
+  b.addEventListener('click', () => { b.textContent = clozeNext(box) ? 'Start again' : 'Show next'; });
+});
+
+// study mode
+const CARDS = [
+  ['What does <code>statement_timeout</code> cancel?', 'Any single query that runs longer than the limit. The server <b>hands the resources back</b>.'],
+  ['Which timeout catches an idle open transaction?', '<b>idle_in_transaction_session_timeout</b>: it ends a session that holds locks and does nothing.'],
+  ['Where should timeouts be set?', 'Per <b>role</b>, not per cluster: reporting and checkout need different limits.'],
+  ['What does the client see when the limit fires?', 'An <b>error</b>, never a hang. SQLSTATE 57014, query_canceled.'],
+  ['How long should checkout wait?', 'About <b>two seconds</b>: fail long before a customer gives up.']
+];
+let queue, again, known, cur, shown;
+const $ = id => document.getElementById(id);
+function start(shuffle){
+  queue = CARDS.map((c, i) => i); if (shuffle) queue.sort(() => Math.random() - .5);
+  again = []; known = 0; next();
+}
+function render(){
+  const stage = $('stage');
+  if (cur == null) {
+    stage.innerHTML = '<div class="done"><b>All 5 cards known</b><span style="color:var(--muted)">Hard, Good and Easy cards come back on their due dates.</span><button class="ghost" id="again">Study again</button></div>';
+    $('again').onclick = () => start(false);
+  } else {
+    const [q, a] = CARDS[cur];
+    stage.innerHTML = '<div class="flip' + (shown ? ' on' : '') + '" tabindex="0" role="button" aria-label="Turn the card"><div class="inner idx">' +
+      '<div class="face front"><div class="tag">Postgres timeouts · card ' + (cur + 1) + '</div><div class="q">' + q + '</div><div class="hint">Space to turn</div></div>' +
+      '<div class="face back"><div class="tag">Answer</div><div class="a">' + a + '</div></div></div></div>';
+    const f = stage.firstChild; f.onclick = flipStudy;
+  }
+  $('rate').setAttribute('aria-disabled', !(shown && cur != null));
+  $('cNew').textContent = queue.length + (fromQueue ? 1 : 0);
+  $('cAgain').textContent = again.length;
+  $('cDone').textContent = known;
+  $('prog').style.width = (known / CARDS.length * 100) + '%';
+}
+function flipStudy(){ if (cur == null) return; shown = !shown; $('stage').firstChild.classList.toggle('on', shown); $('rate').setAttribute('aria-disabled', !shown); }
+let fromQueue = false;
+function next(){ shown = false; fromQueue = queue.length > 0; cur = queue.length ? queue.shift() : (again.length ? again.shift() : null); render(); }
+function rate(r){ if (!shown || cur == null) return; if (r === 0) again.push(cur); else known++; next(); }
+document.querySelectorAll('#rate button').forEach(b => b.onclick = () => rate(+b.dataset.r));
+document.addEventListener('keydown', e => {
+  const t = e.target; if (t.closest && (t.closest('.slide') || t.tagName === 'BUTTON')) return;
+  if (e.key === ' ') { if (document.activeElement === document.body || $('stage').contains(t)) { e.preventDefault(); flipStudy(); } }
+  else if ('1234'.includes(e.key) && e.key.length === 1) rate(+e.key - 1);
+  else if (e.key === 's' || e.key === 'S') start(true);
+  else if (e.key === 'r' || e.key === 'R') start(false);
+  else if (e.key === 'p' || e.key === 'P') pmToggle();
+});
+
+// grid view
+function drawOverview(order){
+  const ov = $('overview');
+  ov.innerHTML = order.map(i => '<div class="gcard lk-lined"><div class="flip" tabindex="0" role="button" aria-label="Turn card ' + (i + 1) + '"><div class="inner"><div class="face front"><div class="tg">Card ' + (i + 1) + '</div><div class="q">' + CARDS[i][0] + '</div></div><div class="face back"><div class="tg">Answer</div><div class="a">' + CARDS[i][1] + '</div></div></div></div></div>').join('');
+  ov.querySelectorAll('.flip').forEach(f => { f.onclick = () => turn(f); f.onkeydown = e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); turn(f); } }; });
+}
+drawOverview(CARDS.map((c, i) => i));
+$('turnAll').onclick = () => { const fs = [...$('overview').querySelectorAll('.flip')], on = !fs.every(f => f.classList.contains('on')); fs.forEach(f => f.classList.toggle('on', on)); $('turnAll').textContent = on ? 'Show questions' : 'Turn all'; };
+$('shufAll').onclick = () => { drawOverview(CARDS.map((c, i) => i).sort(() => Math.random() - .5)); $('turnAll').textContent = 'Turn all'; };
+
+// pomodoro: 25 min focus, 5 min break, a long 15 min break after four
+const FOCUS = 25 * 60, BREAK = 5 * 60, LONG = 15 * 60, C = 106.8;
+let pm = { mode: 'focus', left: FOCUS, total: FOCUS, run: false, done: 0, t: null };
+function pmDraw(){
+  const m = Math.floor(pm.left / 60), s = pm.left % 60;
+  $('pmT').textContent = m + ':' + String(s).padStart(2, '0');
+  $('pmM').textContent = pm.mode === 'focus' ? 'focus' : 'break';
+  $('pmRing').style.strokeDashoffset = C * (1 - pm.left / pm.total);
+  $('pomo').dataset.mode = pm.mode;
+  $('pmGo').textContent = pm.run ? 'Pause' : 'Start';
+  $('pmTicks').querySelectorAll('i').forEach((d, k) => d.classList.toggle('on', k < pm.done % 4 || (pm.done && pm.done % 4 === 0 && pm.mode === 'break')));
+  const resting = pm.mode === 'break' && pm.run;
+  document.querySelector('.study').classList.toggle('resting', resting); $('restnote').hidden = !resting;
+}
+function pmNext(){
+  if (pm.mode === 'focus') { pm.done++; pm.mode = 'break'; pm.total = pm.done % 4 === 0 ? LONG : BREAK; }
+  else { pm.mode = 'focus'; pm.total = FOCUS; }
+  pm.left = pm.total; pmDraw();
+}
+function pmToggle(){
+  pm.run = !pm.run; clearInterval(pm.t);
+  if (pm.run) pm.t = setInterval(() => { if (--pm.left <= 0) pmNext(); else pmDraw(); }, 1000);
+  pmDraw();
+}
+$('pmGo').onclick = pmToggle;
+$('pmSkip').onclick = pmNext;
+pmDraw();
+start(false);
+</script>
