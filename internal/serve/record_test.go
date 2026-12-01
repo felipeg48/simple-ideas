@@ -5,9 +5,12 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/felipeg48/simple-ideas/internal/tools"
 )
 
 // A recording: start, audio chunks appended, marks (a repeat dropped), stop
@@ -73,5 +76,31 @@ func TestRecord(t *testing.T) {
 	req.Header.Set("Origin", "https://evil.example")
 	if res, _ := http.DefaultClient.Do(req); res.StatusCode != http.StatusForbidden {
 		t.Errorf("cross-origin start: %d", res.StatusCode)
+	}
+}
+
+// voice.m4a: a recording made into AAC, never left half-written.
+func TestToM4A(t *testing.T) {
+	ff := tools.Find("ffmpeg")
+	if ff == "" {
+		t.Skip("no ffmpeg")
+	}
+	dir := t.TempDir()
+	src := filepath.Join(dir, "audio.webm")
+	if out, err := exec.Command(ff, "-loglevel", "error", "-f", "lavfi", "-i", "sine=d=1", "-c:a", "libopus", src).CombinedOutput(); err != nil {
+		t.Skipf("no opus encoder: %v %s", err, out)
+	}
+	dst := filepath.Join(dir, "voice.m4a")
+	if err := toM4A(ff, src, dst); err != nil {
+		t.Fatal(err)
+	}
+	if st, err := os.Stat(dst); err != nil || st.Size() < 1000 {
+		t.Fatalf("voice.m4a: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "voice.part.m4a")); err == nil {
+		t.Error("the temporary file is left")
+	}
+	if toM4A(ff, filepath.Join(dir, "missing.webm"), filepath.Join(dir, "x.m4a")) == nil {
+		t.Error("a missing source: no error")
 	}
 }

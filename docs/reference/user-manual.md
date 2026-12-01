@@ -978,7 +978,8 @@ si play talk.md --audience
   writes video that plays anywhere, with the transitions and morphs as they
   move, made with ffmpeg if it is installed.
 - **Record your talk:** **● Record** in the teleprompter (under `si play`)
-  records your voice with every slide change; `si build talk.md --narration
+  records your voice with every slide change (and saves it as `voice.m4a`
+  when ffmpeg is installed); `si build talk.md --narration
   latest` turns it into the video, paced and voiced as you gave it, and `si
   rehearse talk.md` shows where you ran long or rushed. No recording?
   `si build talk.md --mp4 --voice kokoro` narrates the video from the

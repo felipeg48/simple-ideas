@@ -3,6 +3,9 @@
 What changed in each release of si, newest first. Every release, with its
 binaries and the Mac app: https://github.com/felipeg48/simple-ideas/releases
 
+- **v4.6.3:** **● Record** in the teleprompter also saves your voice as
+  `voice.m4a` beside the recording (AAC, opens in every player and
+  editor) when ffmpeg is installed, made in the background after Stop.
 - **v4.6.2:** `voice: clone:` says English terms in a Spanish line in
   English, in the same voice, spliced into the sentence: the common
   terms of software talks (statement timeout, cluster, query, deploy,

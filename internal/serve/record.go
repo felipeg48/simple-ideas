@@ -4,23 +4,28 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"fmt"
 
 	"io"
 	"net/http"
 	"os"
+	"os/exec"
 	"path"
 	"path/filepath"
 	"regexp"
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/felipeg48/simple-ideas/internal/tools"
 )
 
 // Record your talk (si play, loopback only): the teleprompter records the
 // microphone while you present and sends the audio in chunks (a crash loses
 // at most one) and a mark for every slide and step change. On stop the
 // recording is .si/recordings/<talk>-<date-time>/ beside the deck:
-// audio.webm (or .m4a), timeline.json and meta.json. One recording at a time.
+// audio.webm (or .m4a), timeline.json and meta.json, plus voice.m4a (AAC, a
+// file every player opens) when ffmpeg is installed. One recording at a time.
 
 const (
 	maxChunk = 4 << 20   // bytes per chunk (two seconds of Opus is far less)
@@ -163,8 +168,25 @@ func (s *Server) recordStop(w http.ResponseWriter, r *http.Request) {
 	b, _ := json.MarshalIndent(s.rec.meta, "", "  ")
 	os.WriteFile(filepath.Join(s.rec.dir, "meta.json"), b, 0o644)
 	rel, _ := filepath.Rel(s.dir, s.rec.dir)
+	if ff := tools.Find("ffmpeg"); ff != "" {
+		go toM4A(ff, s.rec.audio, filepath.Join(s.rec.dir, "voice.m4a")) // in the background: an hour of audio takes a while
+	} else {
+		s.warnOnce(tools.Need("ffmpeg", "voice.m4a beside a recording"))
+	}
 	s.rec.dir = ""
 	writeJSONTo(w, map[string]any{"dir": filepath.ToSlash(rel), "marks": len(s.rec.marks)})
+}
+
+// toM4A writes the recording as AAC in an .m4a. It writes to a temporary
+// name first, so a half-written voice.m4a never shows up.
+func toM4A(ff, src, dst string) error {
+	tmp := strings.TrimSuffix(dst, ".m4a") + ".part.m4a"
+	out, err := exec.Command(ff, "-y", "-loglevel", "error", "-i", src, "-vn", "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", tmp).CombinedOutput()
+	if err != nil {
+		os.Remove(tmp)
+		return fmt.Errorf("ffmpeg: %v: %s", err, out)
+	}
+	return os.Rename(tmp, dst)
 }
 
 // writeTimeline keeps timeline.json current, so a crash keeps the marks too
