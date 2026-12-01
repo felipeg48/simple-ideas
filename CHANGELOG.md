@@ -3,6 +3,10 @@
 What changed in each release of si, newest first. Every release, with its
 binaries and the Mac app: https://github.com/felipeg48/simple-ideas/releases
 
+- **v4.6.4:** **● Record** saves into `recordings/<talk>-<date-time>/`
+  beside the talk, in sight (it was the hidden `.si/recordings/`); live
+  reload skips those folders, and `--narration latest` and `si rehearse`
+  find recordings in either place.
 - **v4.6.3:** **● Record** in the teleprompter also saves your voice as
   `voice.m4a` beside the recording (AAC, opens in every player and
   editor) when ffmpeg is installed, made in the background after Stop.

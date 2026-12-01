@@ -18,7 +18,7 @@ import (
 )
 
 // A recording made with the teleprompter's Record button (si play):
-// .si/recordings/<talk>-<date-time>/ with audio.*, timeline.json and
+// recordings/<talk>-<date-time>/ (before v4.6.4: .si/recordings/) with audio.*, timeline.json and
 // meta.json. It paces `si build --mp4 --narration` (each view held as long as
 // it was spoken) and feeds the pace report of `si rehearse`.
 type narration struct {
@@ -38,7 +38,7 @@ type recMark struct {
 }
 
 // findRecording is the recording of the deck at src: arg "latest" is the
-// newest one for that deck in .si/recordings beside it; otherwise arg is a
+// newest one for that deck in recordings/ beside it (or the older .si/recordings); otherwise arg is a
 // recording folder, used only when it was made from that deck ("" when none).
 func findRecording(arg, src string) string {
 	name := strings.TrimSuffix(filepath.Base(src), filepath.Ext(src))
@@ -50,7 +50,9 @@ func findRecording(arg, src string) string {
 		}
 		return arg
 	}
-	dirs, _ := filepath.Glob(filepath.Join(filepath.Dir(src), ".si", "recordings", name+"-*"))
+	dirs, _ := filepath.Glob(filepath.Join(filepath.Dir(src), "recordings", name+"-*"))
+	old, _ := filepath.Glob(filepath.Join(filepath.Dir(src), ".si", "recordings", name+"-*"))
+	dirs = append(dirs, old...)
 	var ok []string
 	for _, d := range dirs { // <talk>-<date-time>: the date part sorts by time
 		_, err := os.Stat(filepath.Join(d, "meta.json"))
@@ -61,7 +63,7 @@ func findRecording(arg, src string) string {
 	if len(ok) == 0 {
 		return ""
 	}
-	sort.Strings(ok)
+	sort.Slice(ok, func(i, j int) bool { return filepath.Base(ok[i]) < filepath.Base(ok[j]) }) // by date, whichever folder
 	return ok[len(ok)-1]
 }
 

@@ -11,13 +11,16 @@ import (
 
 // A recording paces the video: each view's spoken time (a view visited twice
 // adds up), less the transition into it after the first; latest finds the
-// newest recording of that deck only.
+// newest recording of that deck only, in recordings/ or the older .si/recordings/.
 func TestNarration(t *testing.T) {
 	dir := t.TempDir()
 	src := filepath.Join(dir, "talk.md")
 	os.WriteFile(src, []byte("# Talk\n"), 0o644)
 	rec := func(name, timeline string) string {
-		d := filepath.Join(dir, ".si", "recordings", name)
+		d := filepath.Join(dir, "recordings", name)
+		if strings.HasSuffix(name, "100000") {
+			d = filepath.Join(dir, ".si", "recordings", name) // before v4.6.4
+		}
 		os.MkdirAll(d, 0o755)
 		deck := name[:len(name)-len("-2026-11-09-100000")] + ".md"
 		os.WriteFile(filepath.Join(d, "meta.json"), []byte(`{"deck":"`+deck+`","audio":"audio.webm","seconds":10}`), 0o644)
@@ -30,7 +33,7 @@ func TestNarration(t *testing.T) {
 	if got := findRecording("latest", src); got != newest {
 		t.Fatalf("latest: %s", got)
 	}
-	if got := findRecording(filepath.Join(dir, ".si", "recordings", "other-2026-11-10-120000"), src); got != "" {
+	if got := findRecording(filepath.Join(dir, "recordings", "other-2026-11-10-120000"), src); got != "" {
 		t.Errorf("a recording of another deck: %s", got)
 	}
 	n, err := loadNarration(newest)

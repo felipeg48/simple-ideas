@@ -44,7 +44,7 @@ func TestRecord(t *testing.T) {
 		t.Errorf("a bad extension: %d", code)
 	}
 	code, m := post("/_si/record/start", `{"path":"/talk.html","ext":"webm"}`)
-	if code != 200 || !strings.HasPrefix(m["dir"].(string), ".si/recordings/talk-") {
+	if code != 200 || !strings.HasPrefix(m["dir"].(string), "recordings/talk-") {
 		t.Fatalf("start: %d %v", code, m)
 	}
 	if code, _ := post("/_si/record/start", `{"path":"/talk.html","ext":"webm"}`); code != http.StatusConflict {
@@ -102,5 +102,30 @@ func TestToM4A(t *testing.T) {
 	}
 	if toM4A(ff, filepath.Join(dir, "missing.webm"), filepath.Join(dir, "x.m4a")) == nil {
 		t.Error("a missing source: no error")
+	}
+}
+
+// Audio growing in a recording folder never reloads the slides; other files
+// beside the deck still do.
+func TestRecordingNotWatched(t *testing.T) {
+	dir := t.TempDir()
+	os.WriteFile(filepath.Join(dir, "talk.md"), []byte("# Talk\n"), 0o644)
+	s, err := New(dir, nil, "", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	rec := filepath.Join(dir, "recordings", "talk-2026-12-01-183227")
+	os.MkdirAll(rec, 0o755)
+	before := s.signature()
+	os.WriteFile(filepath.Join(rec, "audio.webm"), []byte("AAA"), 0o644)
+	if s.signature() != before {
+		t.Error("a recording's audio changed the watch signature")
+	}
+	if !isRecording(rec) || isRecording(filepath.Join(dir, "recordings", "intro")) || isRecording(filepath.Join(dir, "clips", "talk-2026-12-01-183227")) {
+		t.Error("isRecording")
+	}
+	os.WriteFile(filepath.Join(dir, "recordings", "intro.png"), []byte("x"), 0o644)
+	if s.signature() == before {
+		t.Error("another file did not change the signature")
 	}
 }

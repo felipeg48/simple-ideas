@@ -23,7 +23,7 @@ import (
 // Record your talk (si play, loopback only): the teleprompter records the
 // microphone while you present and sends the audio in chunks (a crash loses
 // at most one) and a mark for every slide and step change. On stop the
-// recording is .si/recordings/<talk>-<date-time>/ beside the deck:
+// recording is recordings/<talk>-<date-time>/ beside the deck:
 // audio.webm (or .m4a), timeline.json and meta.json, plus voice.m4a (AAC, a
 // file every player opens) when ffmpeg is installed. One recording at a time.
 
@@ -81,7 +81,7 @@ func (s *Server) recordStart(w http.ResponseWriter, r *http.Request) {
 	}
 	talk := strings.TrimSuffix(filepath.Base(src), filepath.Ext(src))
 	now := time.Now()
-	dir := filepath.Join(s.dir, ".si", "recordings", talk+"-"+now.Format("2006-01-02-150405"))
+	dir := filepath.Join(filepath.Dir(src), "recordings", talk+"-"+now.Format("2006-01-02-150405")) // in sight, beside the deck
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return

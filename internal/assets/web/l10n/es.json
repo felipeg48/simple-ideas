@@ -136,7 +136,7 @@
   "Reset the timer": "Reinicia el cronómetro",
   "● Record": "● Grabar",
   "Stop *": "Detener *",
-  "Record your voice with the slide timings (Shift+R); saved beside the talk in .si/recordings/": "Graba tu voz con los tiempos de cada diapositiva (Mayús+R); se guarda junto a la charla en .si/recordings/",
+  "Record your voice with the slide timings (Shift+R); saved beside the talk in recordings/": "Graba tu voz con los tiempos de cada diapositiva (Mayús+R); se guarda junto a la charla en recordings/",
   "← → space: navigate · 1/2 tabs · ↑ ↓: scroll · a auto · +/- speed · k fit time · f focus · [ ] size · m mirror · x notes only · s speaker": "← → espacio: navegar · 1/2 pestañas · ↑ ↓: desplazar · a automático · +/- velocidad · k ajustar al tiempo · f enfoque · [ ] tamaño · m espejo · x solo notas · s orador",
   "No speaker notes for you on this slide.": "No tienes notas del orador en esta diapositiva.",
   "Off screen": "Quitar de pantalla",

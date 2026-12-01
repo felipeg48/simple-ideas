@@ -15,6 +15,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"sync"
@@ -529,6 +530,16 @@ func (s *Server) watchIncludes(files []string) {
 	}
 }
 
+// recordingRE is a recording folder's name: <talk>-<date-time>.
+var recordingRE = regexp.MustCompile(`-\d{4}-\d{2}-\d{2}-\d{6}$`)
+
+// isRecording is a folder ● Record writes into (recordings/<talk>-<date-time>):
+// its audio grows every few seconds and is no deck input, so the watcher
+// skips it (or the slides would reload mid-talk).
+func isRecording(dir string) bool {
+	return filepath.Base(filepath.Dir(dir)) == "recordings" && recordingRE.MatchString(filepath.Base(dir))
+}
+
 func (s *Server) signature() uint64 {
 	h, n := fnv.New64a(), 0
 	add := func(p string, info fs.FileInfo) {
@@ -541,7 +552,7 @@ func (s *Server) signature() uint64 {
 				return nil
 			}
 			name := e.Name()
-			if p != root && (strings.HasPrefix(name, ".") || name == "node_modules") {
+			if p != root && (strings.HasPrefix(name, ".") || name == "node_modules" || e.IsDir() && isRecording(p)) {
 				if e.IsDir() {
 					return filepath.SkipDir
 				}
