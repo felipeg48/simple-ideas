@@ -71,7 +71,7 @@ Markdown/AsciiDoc into animated, self-contained HTML slide decks.
    - Caution: bare `si file.md` builds HTML into `html/` today. Ship `si view` first; making bare `si <file>` view instead is a breaking change, so decide it with the founder.
    - Reuse `internal/tui` (text rendering, palette, pictures; Charm is allowed there) and `render/highlight.go`. No new dependency (no glamour).
 
-Suggested order (the founder has not decided): file viewer (small, quick), tasks, then flash cards, then audio notes.
+Order (decided by the founder 2026-12-02): file viewer (`si view`; bare `si <file>` keeps building for now), tasks, flash cards, audio notes. The founder still says when to start.
 
 Housekeeping 2026-12-01:
 - `make install` no longer hangs on the PATH prompt without a terminal (`[ -t 0 ]`).
