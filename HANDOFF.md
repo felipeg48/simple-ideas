@@ -63,7 +63,15 @@ Markdown/AsciiDoc into animated, self-contained HTML slide decks.
    - Outputs: md/adoc, an article-style HTML page, or a deck with actions.
    - Action items become `si task` entries.
 
-Suggested order (the founder has not decided): tasks, then flash cards, then audio notes.
+4. **File viewer, `si view <file>` (2026-12-02).** Like `bat`, in the terminal.
+   - si file (front matter `type:`): an info card first: type, title, slides, minutes, steps, speakers, includes, theme, `si check` problems. Keys then: view as text slides (`si play --terminal`), play, build.
+   - Plain Markdown or AsciiDoc: a pager with colour, highlighted code, tables, line numbers, `/` search.
+   - Links: Tab moves between links, Enter follows a local `.md`/`.adoc` (Backspace goes back), `#anchor` jumps, a picture shows through `internal/tui/pictures.go`, other files open highlighted. `http(s)` asks, then opens the browser.
+   - Piped (not a terminal): plain text, like `bat`.
+   - Caution: bare `si file.md` builds HTML into `html/` today. Ship `si view` first; making bare `si <file>` view instead is a breaking change, so decide it with the founder.
+   - Reuse `internal/tui` (text rendering, palette, pictures; Charm is allowed there) and `render/highlight.go`. No new dependency (no glamour).
+
+Suggested order (the founder has not decided): file viewer (small, quick), tasks, then flash cards, then audio notes.
 
 Housekeeping 2026-12-01:
 - `make install` no longer hangs on the PATH prompt without a terminal (`[ -t 0 ]`).
