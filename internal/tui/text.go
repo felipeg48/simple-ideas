@@ -27,6 +27,8 @@ type blk struct {
 	col   int
 	media bool
 	kind  string
+	// anchor: a heading's id ("#id") or its text, for links to it
+	anchor string
 }
 
 // textRenderer turns markdown into terminal lines for one width.
@@ -40,6 +42,7 @@ type textRenderer struct {
 	k       int       // build steps shown: a block of step n shows when n <= k
 	steps   int       // build steps counted so far
 	pics    *Pictures // real pictures (Kitty / iTerm2), nil for half blocks
+	noPics  bool      // plain text out (si view piped): a picture is its name
 	// canvases: their state on this slide (by the path the directive names),
 	// the state they come from (a tween while p < 1), and the time
 	opts *SlideOpts
@@ -167,7 +170,16 @@ func (r *textRenderer) body(markdown string) []blk {
 		}
 		lines, media := r.block(n)
 		if len(lines) > 0 {
-			add(blk{lines: lines, media: media})
+			b := blk{lines: lines, media: media}
+			if h, ok := n.(*ast.Heading); ok { // its anchor, for si view's #links
+				b.anchor = render.TextOf(h, r.src)
+				if id, ok := h.AttributeString("id"); ok {
+					if v, ok := id.([]byte); ok {
+						b.anchor = "#" + string(v)
+					}
+				}
+			}
+			add(b)
 		}
 	}
 	return out
@@ -433,7 +445,7 @@ func (r *textRenderer) fence(f *ast.FencedCodeBlock) []string {
 // code draws a code block in a box: highlighted, with a title, line numbers
 // (linenos), highlighted lines (hl="2,4-5") and callouts (<1> → ❶).
 func (r *textRenderer) code(code, lang string, attrs map[string]string) []string {
-	code = strings.TrimRight(code, "\n")
+	code = strings.ReplaceAll(strings.TrimRight(code, "\n"), "\t", "    ")
 	lines := strings.Split(code, "\n")
 	for i, l := range lines {
 		if m := calloutRE.FindStringSubmatchIndex(l); m != nil {

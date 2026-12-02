@@ -904,6 +904,7 @@ si play <dir>              # serve with live reload (--dev: in-place hot reload)
 si build <dir> --pdf       # self-contained HTML (+ PDF)
 si build talk.md --handout # handouts/talk.pdf: slides only; =lines, =points, =notes add space or speaker text
 si check <dir>             # validate; exit 1 on a problem
+si view <file>             # read a file in the terminal, like bat: an si file's card, Markdown in colour, links followed
 si demo test shop.md       # run a web demo script against a web app as a test (report.html, --junit, --webhook URL)
 si demo run shop.md        # the same, filmed and narrated: shop.mp4 with chapters; --with captions,subtitles,clips,report,… for more
 si doctor                  # the optional programs (Chrome, ffmpeg, git…): found or not, how to install each
@@ -943,6 +944,22 @@ SI_VIEW=steps si build talks/      # or ui.view: steps in si.conf
 - Piped, in CI, with `NO_COLOR=1` or `TERM=dumb`: the plain lines, unchanged
 - **`si play` monitor:** press `m` for CPU, memory, shells, links, the pages open by role, the current slide with its timers and recent reloads, redrawn every second; `m` again goes back, `p` shows the network and audience links as QR codes, `w` opens the web monitor, `o` the deck, `q` quits
 
+
+---
+
+## Read any file: si view
+
+```bash
+si view talk.md            # what it is, then every slide and its script
+si view README.md          # Markdown or AsciiDoc as a coloured page
+si view notes.md | less    # piped: the same page as plain text
+```
+
+- An **si file** (front matter with `type:`, `theme:` or `speakers:`, or a `Notes:` script) opens with a card: its kind, title, theme, slides and minutes, speakers, included files and the problems found while reading it. Then each slide with its `Notes:` and `Points:`. `s` shows the slides in the terminal, `p` plays them in the browser, `B` builds
+- **Plain Markdown and AsciiDoc** read as one page: headings, lists, tables, highlighted code, pictures drawn in the terminal. Any other text file is highlighted code with line numbers
+- **Links:** `Tab` picks the next one (its address shows at the bottom), `Enter` follows it. A file beside it opens in place, `#heading` jumps there, `Backspace` goes back. A web address asks first, then opens your browser
+- `/` searches (`n` next, `N` back), `r` shows the source, `e` opens your `$EDITOR`, `q` quits; the page reloads when the file changes
+- Bare `si talk.md` still builds the HTML, as before
 ---
 
 ## The control room

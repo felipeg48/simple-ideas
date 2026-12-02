@@ -58,7 +58,7 @@ import (
 	"github.com/felipeg48/simple-ideas/internal/ui"
 )
 
-const version = "4.6.4"
+const version = "4.7.0"
 
 // Exit codes.
 const (
@@ -199,6 +199,11 @@ Usage:
   si doctor
         the optional programs si can use (Chrome, ffmpeg, git, …): found or not, and
         how to install each on this computer
+  si view <file> [--theme name]
+        a file in the terminal, like bat: an si file opens with a card of what it is
+        (type, slides, minutes, speakers, problems), Markdown and AsciiDoc as a coloured
+        page, other text highlighted; Tab picks a link, Enter follows it (a web address
+        asks first, then opens the browser), Backspace goes back. Piped: plain text
   si rehearse <file.md> [--narration <dir|latest>]
         the pace of a recording (the teleprompter's Record button): per slide, planned
         (Notes: (N min)), spoken, and the words per minute of its script
@@ -826,6 +831,11 @@ func run(argv []string, stdout, stderr io.Writer) int {
 		return runPublish(rest, o, stdout, stderr)
 	case "qr":
 		return runQR(rest, o, stdout, stderr)
+	case "view":
+		if len(rest) != 1 {
+			return usageErr(stderr, "view needs one file: si view <file.md|file.adoc|any file>")
+		}
+		return runView(rest[0], o, stdout, stderr)
 	case "ca":
 		return runCA(rest, stdout, stderr)
 	case "mcp":

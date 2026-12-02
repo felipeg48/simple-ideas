@@ -63,7 +63,7 @@ Markdown/AsciiDoc into animated, self-contained HTML slide decks.
    - Outputs: md/adoc, an article-style HTML page, or a deck with actions.
    - Action items become `si task` entries.
 
-4. **File viewer, `si view <file>` (2026-12-02).** Like `bat`, in the terminal.
+4. **DONE v4.7.0: file viewer, `si view <file>` (2026-12-02; `internal/tui/view.go`, `cmd/si/view.go`).** Next ideas for it: a folder picker (`si view dir/`), Kitty/iTerm2 real pictures. Like `bat`, in the terminal.
    - si file (front matter `type:`): an info card first: type, title, slides, minutes, steps, speakers, includes, theme, `si check` problems. Keys then: view as text slides (`si play --terminal`), play, build.
    - Plain Markdown or AsciiDoc: a pager with colour, highlighted code, tables, line numbers, `/` search.
    - Links: Tab moves between links, Enter follows a local `.md`/`.adoc` (Backspace goes back), `#anchor` jumps, a picture shows through `internal/tui/pictures.go`, other files open highlighted. `http(s)` asks, then opens the browser.
@@ -71,7 +71,7 @@ Markdown/AsciiDoc into animated, self-contained HTML slide decks.
    - Caution: bare `si file.md` builds HTML into `html/` today. Ship `si view` first; making bare `si <file>` view instead is a breaking change, so decide it with the founder.
    - Reuse `internal/tui` (text rendering, palette, pictures; Charm is allowed there) and `render/highlight.go`. No new dependency (no glamour).
 
-Order (decided by the founder 2026-12-02): file viewer (`si view`; bare `si <file>` keeps building for now), tasks, flash cards, audio notes. The founder still says when to start.
+Order (decided by the founder 2026-12-02): file viewer (DONE v4.7.0), tasks, flash cards, audio notes. The founder still says when to start.
 
 Housekeeping 2026-12-01:
 - `make install` no longer hangs on the PATH prompt without a terminal (`[ -t 0 ]`).

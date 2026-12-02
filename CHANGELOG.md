@@ -3,6 +3,15 @@
 What changed in each release of si, newest first. Every release, with its
 binaries and the Mac app: https://github.com/felipeg48/simple-ideas/releases
 
+- **v4.7.0:** **`si view <file>`** reads a file in the terminal, like
+  `bat`. An si file opens with a card of what it is (kind, title, theme,
+  slides and minutes, speakers, includes, problems) and then every slide
+  with its script; `s` presents it, `p` plays it in the browser, `B`
+  builds it. Plain Markdown and AsciiDoc read as a coloured page, other
+  text as highlighted code. `Tab` picks a link and `Enter` follows it: a
+  file beside it opens in place (`Backspace` goes back), `#heading` jumps,
+  a web address asks, then opens the browser. `/` search, `r` source, `e`
+  edit, live reload; piped, plain text. Bare `si file.md` still builds.
 - **v4.6.4:** **● Record** saves into `recordings/<talk>-<date-time>/`
   beside the talk, in sight (it was the hidden `.si/recordings/`); live
   reload skips those folders, and `--narration latest` and `si rehearse`

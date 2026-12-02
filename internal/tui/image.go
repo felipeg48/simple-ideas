@@ -19,7 +19,7 @@ func (r *textRenderer) image(src, alt string) []string {
 	if r.collect {
 		return nil
 	}
-	if strings.Contains(src, "://") || strings.HasPrefix(src, "data:") {
+	if strings.Contains(src, "://") || r.noPics || strings.HasPrefix(src, "data:") {
 		return r.placeholder("▣ "+orName(alt, "image"), []string{src})
 	}
 	p := src

@@ -64,6 +64,24 @@ after the frame is on screen the presenter writes the picture there
 (`tea.Raw`), clearing the screen on each slide change so nothing is left
 behind. `SI_PICTURES=kitty|iterm|halfblock` overrides the guess.
 
+## Read a file: `si view <file>`
+
+`si view` reads one file in the terminal, the way `bat` does.
+
+- An si file (front matter with `type:`, `theme:` or `speakers:`, or a
+  `Notes:` script) opens with a card: kind, title, theme, slides and
+  minutes, speakers, included files, the problems found while reading it.
+  Below it, every slide with its script. `s` presents it here (`si play
+  --terminal`), `p` plays it in the browser, `B` builds it.
+- Plain Markdown and AsciiDoc read as one coloured page; other text files
+  are highlighted with line numbers; a PNG, JPEG or GIF is drawn.
+- `Tab` / `Shift+Tab` pick a link, `Enter` follows it: a local file opens in
+  place (`Backspace` comes back), `#heading` jumps, a web address asks
+  `y/n` and opens the browser.
+- `/` search (`n`, `N`), `r` the source, `e` your `$EDITOR`, `q` quit. The
+  page reloads when the file (or a file it includes) changes.
+- Piped (`si view notes.md | less`), it prints the page as plain text.
+
 ## Studio: `si --terminal [dir]`
 
 The Studio as a keyboard app, the twin of `si --web [dir]`.
