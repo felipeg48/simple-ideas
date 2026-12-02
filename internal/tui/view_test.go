@@ -11,7 +11,7 @@ import (
 
 func TestIsSIFile(t *testing.T) {
 	for _, c := range []struct {
-		name, src string
+		name, src  string
 		adoc, want bool
 	}{
 		{"plain", "# Hello\n\ntext\n", false, false},
@@ -123,7 +123,7 @@ func TestViewWrappedLinkCountsOnce(t *testing.T) {
 
 func TestViewTextSIFile(t *testing.T) {
 	dir := writeFiles(t, map[string]string{
-		"talk.md": "---\ntheme: harbor\nspeakers: Ana, Ben\n---\n# The talk\n\nNotes[Ana]:\nWelcome, everyone.\n\n---\n\n## Second\n\n- a point\n",
+		"talk.md":  "---\ntheme: harbor\nspeakers: Ana, Ben\n---\n# The talk\n\nNotes[Ana]:\nWelcome, everyone.\n\n---\n\n## Second\n\n- a point\n",
 		"plain.md": "# Plain\n\n![logo](missing.png)\n",
 	})
 	out, err := ViewText(filepath.Join(dir, "talk.md"), 80, ViewOptions{})
