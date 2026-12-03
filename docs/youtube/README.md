@@ -24,6 +24,7 @@ description, and schedule it for Sunday 10:00.
 
 | # | Video | Script |
 |---|---|---|
+| 0 | Introducing Simple Ideas: a tour of simple-ideas.org (the channel trailer) | `docs/youtube/introducing-si.md` |
 | 1 | Getting started: a deck from the command line to the room | `docs/demos/decks.md` |
 | 2 | Presenting: teleprompter, keys, drawing, breaks | `docs/demos/presenting.md` |
 | 3 | The Studio: write with a live preview | `docs/demos/studio.md` |
