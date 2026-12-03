@@ -58,7 +58,7 @@ import (
 	"github.com/felipeg48/simple-ideas/internal/ui"
 )
 
-const version = "4.12.1"
+const version = "4.13.0"
 
 // Exit codes.
 const (
@@ -148,8 +148,11 @@ Usage:
   si publish <course> --to skilljar [--base-url URL] [--yes]
         a course (_course.md) to Skilljar: sections, HTML lessons, videos and SCORM lessons; the videos
         and packages go to <course>/.si/publish/skilljar/, which Skilljar fetches from --base-url
-  si publish login linkedin|devto|hashnode|ghost|wordpress|skilljar [--token T] [--client-id ID --client-secret S] [--url site] [--user name]
-  si publish logout [linkedin|devto|hashnode|ghost|wordpress|skilljar]
+  si publish <video folder> --to youtube [--private] [--yes]
+        a filmed video to your YouTube channel: title, description, tags, files and the
+        publish date from the folder's youtube.txt; private until that date; the .srt as subtitles
+  si publish login linkedin|devto|hashnode|ghost|wordpress|skilljar|youtube [--token T] [--client-id ID --client-secret S] [--client-file F] [--url site] [--user name]
+  si publish logout [linkedin|devto|hashnode|ghost|wordpress|skilljar|youtube]
         store or forget a login (in your config dir, mode 0600; see docs/publish.md)
   si qr <text|URL|-> [-o name[.png|.jpg|.svg|.pdf]] [--png --jpg --svg --pdf | --type png,svg] [--terminal]
         a QR code (default qr.png, 1024 px); --wifi SSID [--password P] [--security WPA|WEP]
@@ -461,7 +464,7 @@ type options struct {
 	autoplay                                                               autoplayFlag // si play --autoplay; si build --autoplay[=inline]
 	voice                                                                  string       // si build --mp4 --voice engine[:name]: narrate from the Notes:
 	open, help, ver, verbose, feature                                      bool
-	noInline, pdf, slides, dev, web, noOpen                                bool
+	noInline, pdf, slides, dev, web, noOpen, private                       bool
 	share                                                                  bool // --share-assets
 	md, docx, rtf, epub                                                    bool // si build <book|guide|article> --md --docx --rtf --epub
 	write                                                                  bool // si fix --write
@@ -485,7 +488,7 @@ type options struct {
 	fps                                                                    int        // si build infographic.md --gif --fps (15)
 	sizeSet, scaleSet                                                      bool       // --size, --scale given (an infographic's sizes; its GIF/MP4 width)
 	showID                                                                 string     // si code --id
-	url, token, clientID, clientSecret, user                               string     // si publish
+	url, token, clientID, clientSecret, user, clientFile                   string     // si publish
 	canonical, baseURL                                                     string     // si publish
 	yes, copy, public, mp4                                                 bool       // si publish --yes/--copy/--public; --mp4
 	dissolve                                                               bool       // --mp4 --dissolve: stills that dissolve, not the filmed motion
@@ -577,6 +580,8 @@ func parseArgs(argv []string, stderr io.Writer) (*options, error) {
 	fl.StringVar(&o.user, "user", "", "")
 	fl.StringVar(&o.clientID, "client-id", "", "")
 	fl.StringVar(&o.clientSecret, "client-secret", "", "")
+	fl.StringVar(&o.clientFile, "client-file", "", "")
+	fl.BoolVar(&o.private, "private", false, "")
 	fl.StringVar(&o.canonical, "canonical", "", "")
 	fl.StringVar(&o.baseURL, "base-url", "", "")
 	fl.BoolVar(&o.yes, "yes", false, "")

@@ -16,8 +16,10 @@ import (
 	"time"
 
 	"github.com/felipeg48/simple-ideas/internal/deck"
+	"github.com/felipeg48/simple-ideas/internal/home"
 	"github.com/felipeg48/simple-ideas/internal/publish"
 	"github.com/felipeg48/simple-ideas/internal/render"
+	"github.com/felipeg48/simple-ideas/internal/ui"
 )
 
 // si publish: a deck to LinkedIn as a document post (its PDF), an article as
@@ -26,12 +28,12 @@ import (
 
 func runPublish(rest []string, o *options, stdout, stderr io.Writer) int {
 	if len(rest) == 0 {
-		return usageErr(stderr, "publish needs <file.md> --to linkedin|devto|hashnode|ghost|wordpress, or login|logout <service>")
+		return usageErr(stderr, "publish needs <file.md> --to linkedin|devto|hashnode|ghost|wordpress, <video folder> --to youtube, or login|logout <service>")
 	}
 	switch rest[0] {
 	case "login":
 		if len(rest) != 2 {
-			return usageErr(stderr, "publish login needs linkedin, devto, hashnode, ghost, wordpress or skilljar")
+			return usageErr(stderr, "publish login needs linkedin, devto, hashnode, ghost, wordpress, skilljar or youtube")
 		}
 		return publishLogin(rest[1], o, stdout, stderr)
 	case "logout":
@@ -41,6 +43,9 @@ func runPublish(rest []string, o *options, stdout, stderr io.Writer) int {
 		return usageErr(stderr, "publish needs one <file.md>")
 	}
 	path := rest[0]
+	if o.to == "youtube" {
+		return publishYouTube(path, o, stdout, stderr)
+	}
 	if _, err := os.Stat(filepath.Join(path, deck.CourseFile)); err == nil { // a course: si publish course/ --to skilljar
 		return publishCourse(path, o, stdout, stderr)
 	}
@@ -392,6 +397,26 @@ func publishLogin(svc string, o *options, stdout, stderr io.Writer) int {
 			return exitUsage
 		}
 		c.WordPress.Site, c.WordPress.User, c.WordPress.Password = strings.TrimRight(o.url, "/"), o.user, o.token
+	case "youtube":
+		file := firstNonBlank(o.clientFile, home.Path("youtube-client.json", home.Config))
+		id, secret, err := publish.GoogleClient(file)
+		if err != nil {
+			fmt.Fprintf(stderr, "si: YouTube login needs a Google Cloud Desktop app client: %v\n    (download its JSON to ~/.si/youtube-client.json, or pass --client-file; see docs/publish.md)\n", err)
+			return exitUsage
+		}
+		y := publish.NewYouTube("")
+		verifier := publish.Verifier()
+		code, redirect, err := loopbackLogin(ctx, "YouTube", "127.0.0.1", o.port, !o.noOpen, stdout, func(redirect, state string) string {
+			return y.AuthURL(id, redirect, state, verifier)
+		})
+		if err == nil {
+			c.YouTube.Refresh, err = y.Exchange(ctx, id, secret, code, redirect, verifier)
+		}
+		if err != nil {
+			fmt.Fprintf(stderr, "si: %v\n", err)
+			return exitProblems
+		}
+		c.YouTube.ClientID, c.YouTube.Secret = id, secret
 	case "skilljar":
 		if o.token == "" {
 			fmt.Fprintln(stderr, "si: Skilljar login needs --token <API key> (Skilljar dashboard: Organization settings, API Credentials)")
@@ -399,7 +424,7 @@ func publishLogin(svc string, o *options, stdout, stderr io.Writer) int {
 		}
 		c.SkillJar.Key = o.token
 	default:
-		return usageErr(stderr, fmt.Sprintf("unknown service %q (use linkedin, devto, hashnode, ghost, wordpress or skilljar)", svc))
+		return usageErr(stderr, fmt.Sprintf("unknown service %q (use linkedin, devto, hashnode, ghost, wordpress, skilljar or youtube)", svc))
 	}
 	if err := publish.Save(c); err != nil {
 		fmt.Fprintf(stderr, "si: %v\n", err)
@@ -413,12 +438,24 @@ func publishLogin(svc string, o *options, stdout, stderr io.Writer) int {
 // linkedinOAuth runs the 3-legged flow with a loopback redirect
 // (http://localhost:<port>/callback, which the LinkedIn app must list).
 func linkedinOAuth(ctx context.Context, l *publish.LinkedIn, clientID, secret string, port int, open bool, stdout io.Writer) (string, int64, error) {
+	code, redirect, err := loopbackLogin(ctx, "LinkedIn", "localhost", port, open, stdout, func(redirect, state string) string {
+		return l.AuthURL(clientID, redirect, state)
+	})
+	if err != nil {
+		return "", 0, err
+	}
+	return l.Exchange(ctx, clientID, secret, code, redirect)
+}
+
+// loopbackLogin opens a service's consent page and waits for its answer on
+// http://<host>:<port>/callback; it returns the code and that redirect.
+func loopbackLogin(ctx context.Context, svc, host string, port int, open bool, stdout io.Writer, authURL func(redirect, state string) string) (string, string, error) {
 	ln, err := net.Listen("tcp", fmt.Sprintf("127.0.0.1:%d", port))
 	if err != nil {
-		return "", 0, fmt.Errorf("listen on port %d: %v (use --port)", port, err)
+		return "", "", fmt.Errorf("listen on port %d: %v (use --port)", port, err)
 	}
 	defer ln.Close()
-	redirect := fmt.Sprintf("http://localhost:%d/callback", port)
+	redirect := fmt.Sprintf("http://%s:%d/callback", host, port)
 	state := publish.NewState()
 	type answer struct {
 		code string
@@ -426,7 +463,7 @@ func linkedinOAuth(ctx context.Context, l *publish.LinkedIn, clientID, secret st
 	}
 	got := make(chan answer, 1)
 	mux := http.NewServeMux()
-	mux.Handle("/callback", publish.Callback(state, func(code string, err error) {
+	mux.Handle("/callback", publish.Callback(svc, state, func(code string, err error) {
 		select {
 		case got <- answer{code, err}:
 		default:
@@ -435,7 +472,7 @@ func linkedinOAuth(ctx context.Context, l *publish.LinkedIn, clientID, secret st
 	srv := &http.Server{Handler: mux, ReadHeaderTimeout: 10 * time.Second}
 	go srv.Serve(ln)
 	defer srv.Close()
-	u := l.AuthURL(clientID, redirect, state)
+	u := authURL(redirect, state)
 	fmt.Fprintf(stdout, "Open this page to let si post for you (it waits for the answer):\n  %s\n", u)
 	if open {
 		if p, err := exec.LookPath("open"); err == nil {
@@ -444,12 +481,9 @@ func linkedinOAuth(ctx context.Context, l *publish.LinkedIn, clientID, secret st
 	}
 	select {
 	case a := <-got:
-		if a.err != nil {
-			return "", 0, a.err
-		}
-		return l.Exchange(ctx, clientID, secret, a.code, redirect)
+		return a.code, redirect, a.err
 	case <-ctx.Done():
-		return "", 0, fmt.Errorf("no answer from LinkedIn in time")
+		return "", "", fmt.Errorf("no answer from %s in time", svc)
 	}
 }
 
@@ -461,7 +495,7 @@ func publishLogout(rest []string, stdout, stderr io.Writer) int {
 	}
 	svcs := rest
 	if len(svcs) == 0 {
-		svcs = []string{"linkedin", "devto", "hashnode", "ghost", "wordpress", "skilljar"}
+		svcs = []string{"linkedin", "devto", "hashnode", "ghost", "wordpress", "skilljar", "youtube"}
 	}
 	for _, s := range svcs {
 		switch s {
@@ -475,6 +509,8 @@ func publishLogout(rest []string, stdout, stderr io.Writer) int {
 			c.Ghost = publish.Creds{}.Ghost
 		case "wordpress":
 			c.WordPress = publish.Creds{}.WordPress
+		case "youtube":
+			c.YouTube = publish.Creds{}.YouTube
 		case "skilljar":
 			c.SkillJar = publish.Creds{}.SkillJar
 		default:
@@ -486,5 +522,96 @@ func publishLogout(rest []string, stdout, stderr io.Writer) int {
 		return exitProblems
 	}
 	fmt.Fprintf(stdout, "logged out of %s\n", strings.Join(svcs, ", "))
+	return exitOK
+}
+
+// publishYouTube is si publish <folder|youtube.txt> --to youtube: the folder's
+// youtube.txt names the video, the subtitles, the title, description, tags
+// and the publish date (private until then; none: public now, or private
+// with --private). A dry run unless --yes.
+func publishYouTube(path string, o *options, stdout, stderr io.Writer) int {
+	txt := path
+	if st, err := os.Stat(path); err == nil && st.IsDir() {
+		txt = filepath.Join(path, "youtube.txt")
+	}
+	f, err := os.Open(txt)
+	if err != nil {
+		fmt.Fprintf(stderr, "si: %v (si publish --to youtube takes a video folder with a youtube.txt)\n", err)
+		return exitProblems
+	}
+	v, err := publish.ReadYouTubeTxt(f)
+	f.Close()
+	if err != nil {
+		fmt.Fprintf(stderr, "si: %s: %v\n", txt, err)
+		return exitProblems
+	}
+	dir := filepath.Dir(txt)
+	if v.File == "" {
+		fmt.Fprintf(stderr, "si: %s: FILES has no \"Video: name.mp4\" line\n", txt)
+		return exitProblems
+	}
+	v.File = filepath.Join(dir, v.File)
+	if v.Subtitles != "" {
+		v.Subtitles = filepath.Join(dir, v.Subtitles)
+	}
+	switch {
+	case o.private:
+		v.Privacy, v.PublishAt = "private", time.Time{}
+	case !v.PublishAt.IsZero() && v.PublishAt.Before(time.Now()):
+		fmt.Fprintf(stderr, "si: %s: PUBLISH %s is in the past; change it, or add --private\n", txt, v.PublishAt.Format("2006-01-02 15:04"))
+		return exitProblems
+	}
+	when := "public now"
+	switch {
+	case v.Privacy == "private":
+		when = "private"
+	case !v.PublishAt.IsZero():
+		when = "private, public on " + v.PublishAt.Format("Mon 2006-01-02 15:04 MST")
+	}
+	fmt.Fprintf(stdout, "%q: %s, %s\n\n", v.Title, filepath.Base(v.File), when)
+
+	creds, err := publish.Load()
+	if err != nil {
+		fmt.Fprintf(stderr, "si: %v\n", err)
+		return exitProblems
+	}
+	y := publish.NewYouTube("<not logged in>")
+	var dry io.Writer = stdout
+	if o.yes {
+		dry = nil
+	} else {
+		fmt.Fprintln(stdout, "Dry run: nothing is sent. These are the requests si would make (add --yes to send them):")
+		fmt.Fprintln(stdout)
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Hour)
+	defer cancel()
+	var bar io.Writer
+	if o.yes {
+		if creds.YouTube.Refresh == "" {
+			return needLogin(stderr, "youtube")
+		}
+		if err := y.Refresh(ctx, creds.YouTube.ClientID, creds.YouTube.Secret, creds.YouTube.Refresh); err != nil {
+			fmt.Fprintf(stderr, "si: %v\n", err)
+			return exitProblems
+		}
+		if ui.Terminal(stderr) {
+			st, _ := os.Stat(v.File)
+			if st != nil {
+				fmt.Fprintf(stderr, "Uploading %s\n", filepath.Base(v.File))
+				p := &progress{w: stderr, total: st.Size()}
+				defer p.draw(true)
+				bar = p
+			}
+		}
+	}
+	id, err := y.Publish(ctx, v, dry, bar)
+	if err != nil {
+		fmt.Fprintf(stderr, "si: %v\n", err)
+		return exitProblems
+	}
+	if o.yes {
+		fmt.Fprintf(stdout, "uploaded to YouTube: https://youtu.be/%s (%s)\nStudio: https://studio.youtube.com/video/%s/edit\n", id, when, id)
+		fmt.Fprintln(stdout, "A Google Cloud project that has not passed YouTube's API audit can only upload private videos: if this one is locked private, see docs/publish.md.")
+	}
 	return exitOK
 }

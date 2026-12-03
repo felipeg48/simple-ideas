@@ -44,6 +44,11 @@ type Creds struct {
 		User     string `json:"user,omitempty"`
 		Password string `json:"password,omitempty"` // an application password
 	} `json:"wordpress"`
+	YouTube struct {
+		ClientID string `json:"client_id,omitempty"` // the Desktop app client from the Google Cloud console
+		Secret   string `json:"client_secret,omitempty"`
+		Refresh  string `json:"refresh_token,omitempty"`
+	} `json:"youtube"`
 	SkillJar struct {
 		Key string `json:"key,omitempty"` // an API key (Skilljar dashboard: Organization › API Credentials)
 	} `json:"skilljar"`

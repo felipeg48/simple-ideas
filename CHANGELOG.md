@@ -3,6 +3,14 @@
 What changed in each release of si, newest first. Every release, with its
 binaries and the Mac app: https://github.com/felipeg48/simple-ideas/releases
 
+- **v4.13.0:** `si publish <video folder> --to youtube`: a filmed video goes
+  to your own YouTube channel, with the title, description, tags and publish
+  date from a `youtube.txt` beside it (private until that date, then public;
+  `--private` keeps it private) and the `.srt` as subtitles; a resumable
+  upload with a progress bar. `si publish login youtube` logs in with your own
+  Google Cloud Desktop app client (`~/.si/youtube-client.json`). Always a dry
+  run unless `--yes`. Demo chapters drop the backticks of a card's `code`
+  spans (`What is si?`, not ``What is `si`?``).
 - **v4.12.1:** `si play cards.md --terminal` no longer crashes on start: the
   study screen drew once before the terminal's size was known.
 - **v4.12.0:** `si selfinstall [dir]`: a downloaded binary installs itself.

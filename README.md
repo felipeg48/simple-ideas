@@ -393,7 +393,8 @@ commands into a real terminal on camera, check their output, then switch to
 the browser. For a promo of a site, `si demo draft <url>` writes a first
 script from the site's own words, and the film can carry your intro and outro
 cards, music under the voice, name captions, and a vertical and a one-minute
-cut from the same take. [Web demos →](https://simple-ideas.org/features/webdemos.html)
+cut from the same take; `si publish --to youtube` uploads it to your channel,
+scheduled, with its subtitles. [Web demos →](https://simple-ideas.org/features/webdemos.html)
 
 ![A frame of a web demo video](docs/site/features/img/webdemos/film.jpg)
 

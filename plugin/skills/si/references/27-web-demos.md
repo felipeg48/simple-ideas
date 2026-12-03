@@ -979,3 +979,51 @@ other page, and a closing call to action (the hero's button, also the
 sentence), each under a `<!-- draft: polish this line -->` mark; its steps
 use selectors that match one element each, so `si demo test` passes on the
 site as it was read. Without `--out` it prints the script.
+
+### Publish to YouTube: `si publish --to youtube`
+
+A filmed demo goes to your own YouTube channel from the folder it was filmed
+into. A `youtube.txt` beside the video says what YouTube shows:
+
+```text
+TITLE
+Flash cards from Markdown
+
+DESCRIPTION
+One Markdown file becomes a deck of flash cards.
+
+Chapters:
+0:00 Write the cards
+
+TAGS
+markdown, flash cards, study
+
+FILES
+Video: flash-cards.mp4
+Subtitles: flash-cards.srt
+
+PUBLISH
+Sunday 2026-12-06 10:00
+```
+
+```bash
+si publish login youtube                                  # once: Google's consent page, a loopback answer
+si publish videos/flash-cards --to youtube                 # a dry run: the requests, the token masked
+si publish videos/flash-cards --to youtube --yes           # upload, schedule, add the subtitles
+si publish videos/flash-cards --to youtube --private --yes # private, whatever PUBLISH says
+```
+
+- **Sections** are the capitalised lines `TITLE`, `DESCRIPTION`, `TAGS`
+  (comma-separated), `FILES` (`Video:` and `Subtitles:`, the first word after
+  the colon, next to `youtube.txt`) and `PUBLISH`. A title is at most 100
+  characters, a description 5000 bytes, neither with `<` or `>`.
+- **PUBLISH** with a `2026-12-06 10:00` date (your local time) uploads it
+  private and YouTube makes it public then; without a date it is public at
+  once; a date in the past is refused. `--private` keeps it private.
+- **The login** uses your own Google Cloud project: the YouTube Data API v3
+  turned on, a Desktop app OAuth client whose JSON is in
+  `~/.si/youtube-client.json` (or `--client-file`), the scopes
+  `youtube.upload` and `youtube.force-ssl` (the subtitles need the second).
+  si keeps the refresh token in `~/.si/publish.json` (0600).
+- **Until your project passes YouTube's API audit**, YouTube keeps every
+  video it uploads private (locked); that is Google's rule, not si's.

@@ -1,7 +1,7 @@
 # si publish
 
 `si publish` sends a deck or an article to LinkedIn, dev.to, Hashnode, Ghost or
-WordPress, and a course to Skilljar. It is
+WordPress, a course to Skilljar, and a filmed video to YouTube. It is
 always a **dry run** (it prints the exact requests, secrets masked) unless you
 add `--yes`. Logins live in your config dir (`~/Library/Application
 Support/si/publish.json` on macOS, `~/.config/si/publish.json` on Linux), file
@@ -17,8 +17,9 @@ si publish article.md --to hashnode --canonical https://me.dev/retry --yes
 si publish article.md --to ghost --yes             # a draft on your Ghost site; --public publishes
 si publish article.md --to wordpress --yes         # a draft on your WordPress site
 si publish web-course --to skilljar --base-url https://files.example.com/web-course/   # a course; see below
-si publish login linkedin|devto|hashnode|ghost|wordpress|skilljar …   # see below
-si publish logout [linkedin|devto|hashnode|ghost|wordpress|skilljar]
+si publish videos/flash-cards --to youtube         # a video folder with youtube.txt; see below
+si publish login linkedin|devto|hashnode|ghost|wordpress|skilljar|youtube …   # see below
+si publish logout [linkedin|devto|hashnode|ghost|wordpress|skilljar|youtube]
 ```
 
 ## What is sent
@@ -171,6 +172,45 @@ processing; it does not say whether a `SECTION` must come first or whether
 `order` must be contiguous (si sends 1, 2, 3 … with each section before its
 lessons). Old assets and packages are left in Skilljar after a changed file
 is fetched again (the API refuses to delete one still in use).
+
+## YouTube (Data API v3, checked 2026-12-03)
+
+`si publish <folder> --to youtube` reads the folder's `youtube.txt` (RULES
+§27, Publish to YouTube) and makes three requests:
+
+1. `POST /upload/youtube/v3/videos?uploadType=resumable&part=snippet,status`:
+   title, description, tags, category 28 (Science & Technology), language
+   `en`, and the status: `private` with `publishAt` when PUBLISH has a date,
+   else `public` (`--private` forces private).
+2. `PUT` the file to the upload address YouTube answers with (one request,
+   with a progress bar in a terminal).
+3. `POST /upload/youtube/v3/captions?uploadType=multipart&part=snippet`: the
+   `.srt` from `Subtitles:`, language `en`.
+
+The login (`si publish login youtube`) is the OAuth flow for installed apps:
+Google's consent page, the answer on `http://127.0.0.1:8723/callback`
+(`--port`), PKCE, `access_type=offline` and `prompt=consent` so a refresh
+token comes back. si stores the client id, secret and refresh token in
+`publish.json` and gets a fresh access token before each upload.
+
+Set up once, in the Google Cloud console, with the account that owns the
+channel:
+
+1. A project; APIs & Services › Library › **YouTube Data API v3** › Enable.
+2. Google Auth Platform: app name, support email, audience **External**;
+   Data access: the scopes `…/auth/youtube.upload` and
+   `…/auth/youtube.force-ssl`; Audience: **Publish app** (in "Testing" the
+   refresh token dies after 7 days). Google shows "unverified app" at the
+   login: Advanced › Go to the app.
+3. Clients › Create client › **Desktop app** › Download JSON to
+   `~/.si/youtube-client.json` (`chmod 600`).
+
+**Private until the audit.** YouTube locks every video uploaded through a
+project that has not passed its API audit as private. Ask for the audit with
+the YouTube API Services Audit and Quota Extension Form. Until it passes, a
+video si uploads cannot be made public, not even in YouTube Studio, so upload
+public videos by hand in Studio. The default quota
+(10,000 units a day) covers about six uploads a day.
 
 ## Tests
 

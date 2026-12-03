@@ -261,7 +261,7 @@ func TestOAuth(t *testing.T) {
 		t.Fatalf("%q %v", p, err)
 	}
 	var code string
-	h := Callback("st", func(c string, err error) { code = c })
+	h := Callback("LinkedIn", "st", func(c string, err error) { code = c })
 	rec := httptest.NewRecorder()
 	h(rec, httptest.NewRequest("GET", "/callback?state=evil&code=x", nil))
 	if rec.Code != 400 || code != "" {

@@ -205,8 +205,9 @@ func (l *LinkedIn) Exchange(ctx context.Context, clientID, secret, code, redirec
 }
 
 // Callback is the loopback redirect handler: it checks state and hands the
-// code (or the error LinkedIn sent) to got, once.
-func Callback(state string, got func(code string, err error)) http.HandlerFunc {
+// code (or the error the service sent) to got, once. svc names the service
+// in the page and the error ("LinkedIn", "YouTube").
+func Callback(svc, state string, got func(code string, err error)) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		q := r.URL.Query()
 		if q.Get("state") != state {
@@ -214,11 +215,11 @@ func Callback(state string, got func(code string, err error)) http.HandlerFunc {
 			return
 		}
 		if e := q.Get("error"); e != "" {
-			fmt.Fprintf(w, "si: LinkedIn said %s: %s. You can close this tab.", e, q.Get("error_description"))
-			got("", fmt.Errorf("linkedin: %s: %s", e, q.Get("error_description")))
+			fmt.Fprintf(w, "si: %s said %s: %s. You can close this tab.", svc, e, q.Get("error_description"))
+			got("", fmt.Errorf("%s: %s: %s", strings.ToLower(svc), e, q.Get("error_description")))
 			return
 		}
-		fmt.Fprint(w, "si is logged in to LinkedIn. You can close this tab.")
+		fmt.Fprintf(w, "si is logged in to %s. You can close this tab.", svc)
 		got(q.Get("code"), nil)
 	}
 }

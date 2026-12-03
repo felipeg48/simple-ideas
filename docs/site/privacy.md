@@ -40,7 +40,7 @@ draw their diagrams.
 | When you… | si contacts | What is sent |
 |---|---|---|
 | use a cloud voice (`voice: openai:…`, `elevenlabs:…`) | that provider | the text to be spoken, with your API key |
-| run `si publish` | LinkedIn, dev.to, Hashnode, Ghost, WordPress or SkillJar | the post or document you publish (always a dry run unless `--yes`) |
+| run `si publish` | LinkedIn, dev.to, Hashnode, Ghost, WordPress, SkillJar or YouTube | the post or document you publish (always a dry run unless `--yes`) |
 | start `--tunnel` | Cloudflare (a quick tunnel) | the pages and traffic of that session |
 | use `--https=tailscale` | your Tailscale network | the session's traffic |
 | set `fonts:` | Google Fonts, Bunny, Fontshare or Fontsource (jsDelivr) | a download request for the font, at build time |
@@ -50,6 +50,7 @@ draw their diagrams.
 | run `si voice install kokoro` | Python's package index and GitHub | download requests for the voice and its models |
 | run `si voice install chatterbox`, then its first line | Python's package index, then Hugging Face | download requests for the engine and its model; your recordings never leave the computer |
 | run a sandbox lab or class | Docker registries | image pulls for the lab's box |
+| run `si publish --to youtube` | Google (the YouTube Data API) | the video, its title, description, tags and subtitles; the login (a refresh token) stays in `~/.si/publish.json` |
 | run `si selfupdate`, or open si Studio for the Mac | github.com (api.github.com for the Mac app) | a check for the latest release, then the download |
 
 Every one of these services has its own terms and privacy policy, and they
