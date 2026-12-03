@@ -20,6 +20,16 @@
 .si-fc pre.si-code{white-space:pre-wrap;font-size:calc(3.6cqi * var(--_fc-s));margin:0}
 .si-fc .si-code-head{display:none}
 .si-fc mark{background:var(--_fc-hl);color:inherit;padding:0 .25em;border-radius:.2em;font-weight:600}
+/* a picture or a canvas on a face fills its width, at most 42% of it tall */
+.si-fc .si-figure{margin:0;inline-size:100%;max-inline-size:none}
+.si-fc :is(.si-figure>svg,img){display:block;inline-size:100%;block-size:auto;max-block-size:42cqi;object-fit:contain;margin-inline:auto}
+/* a canvas on a page's card: the canvas helpers' base rules (a deck has
+   them in layout.css; the per-state rules come with the page) */
+.si-fc .si-canvas [data-show],.si-fc .si-canvas .si-packets{opacity:0}
+.si-fc .si-canvas [data-grow]{transform:scaleY(0);transform-origin:bottom;transform-box:fill-box}
+.si-fc .si-canvas [data-move]{offset-distance:0%;offset-rotate:0deg}
+@keyframes si-pulse{50%{stroke-opacity:.3}}
+@keyframes si-flow{to{stroke-dashoffset:-48}}
 /* cloze: one face, gaps that open one at a time */
 .si-fc-cloze{cursor:default}
 .si-fc-cloze .si-fc-q>p{font:500 calc(6cqi * var(--_fc-s))/1.5 var(--si-font-heading);margin:0;text-wrap:pretty}

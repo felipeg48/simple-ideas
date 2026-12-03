@@ -422,7 +422,7 @@ func (dr *deckRenderer) docPage(body string, toc []tocEntry, problems []deck.Pro
 		mmCSS += assets.BuildCSS
 	}
 	if dr.flashcard {
-		mmCSS += assets.FlashcardCSS
+		mmCSS += assets.FlashcardCSS + dr.helperCSS() // a card's canvas: its state rules
 	}
 	b.WriteString(`<style id="si-css">` + "\n" + assets.LayerOrder + assets.DocCSS + dr.themeCSS + dr.accentCSS() + mmCSS + "</style>\n")
 	dr.codewinCSS(&b)

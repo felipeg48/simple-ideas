@@ -1005,6 +1005,8 @@ Any single statement that runs longer than the limit.
 - **R** on the page reads each side aloud (si play's voices, else the browser's)
 - In a course, a flash card page is a *Flash cards* lesson, done when studied through
 - `si flashcard from talk.md` drafts cards from the slides' `Points:`; `si flashcard export cards.md` writes Anki's import file, `si flashcard import notes.txt` reads one back
+- A front can be a picture or a canvas in a state: `<!-- svg: waits.svg +lock -->`
+- `si play cards.md --terminal` studies the cards in the terminal; `si build cards.md --mp4 [--size story]` films them, front, turn and back
 ---
 
 ## The control room

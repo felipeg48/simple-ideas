@@ -81,7 +81,7 @@ func (dr *deckRenderer) cardHTML(c deck.Card, look string, sc *slideCtx, extra s
 		}
 		b.WriteString(` tabindex="0" aria-label="Flash card: fill the gaps"><div class="si-fc-inner"><div class="si-fc-face si-fc-front">`)
 		b.WriteString(fcTag(c.Tag, "Fill the gaps"))
-		b.WriteString(`<div class="si-fc-q">` + dr.toHTML(front, nil) + `</div></div></div></div>`)
+		b.WriteString(`<div class="si-fc-q">` + dr.cardMD(front, sc) + `</div></div></div></div>`)
 		return b.String()
 	}
 	if sc != nil {
@@ -91,9 +91,9 @@ func (dr *deckRenderer) cardHTML(c deck.Card, look string, sc *slideCtx, extra s
 	}
 	b.WriteString(` tabindex="0" role="button" aria-label="Flash card: turn"><div class="si-fc-inner"><div class="si-fc-face si-fc-front">`)
 	b.WriteString(fcTag(c.Tag, "Question"))
-	b.WriteString(`<div class="si-fc-q">` + dr.toHTML(c.Front, nil) + `</div></div>`)
+	b.WriteString(`<div class="si-fc-q">` + dr.cardMD(c.Front, sc) + `</div></div>`)
 	b.WriteString(`<div class="si-fc-face si-fc-back">` + fcTag("", "Answer"))
-	b.WriteString(`<div class="si-fc-a">` + dr.toHTML(fcMark(c.Back), nil) + `</div></div></div></div>`)
+	b.WriteString(`<div class="si-fc-a">` + dr.cardMD(fcMark(c.Back), sc) + `</div></div></div></div>`)
 	return b.String()
 }
 
@@ -104,6 +104,52 @@ func (dr *deckRenderer) guessPoll(c deck.Card, sc *slideCtx) string {
 	sum := sha256.Sum256([]byte(c.Front))
 	p := dr.pollHTML("card-"+hex.EncodeToString(sum[:4])+" · "+strings.Join(c.Guess, " · "), sc, true)
 	return strings.Replace(p, `>`, fmt.Sprintf(` data-hidden><span class="si-step si-poll-reveal" data-step="%d" hidden></span>`, sc.steps), 1)
+}
+
+var fcSVGRE = regexp.MustCompile(`^\s*<!--\s*svg:\s*(.+?)\s*-->\s*$`)
+
+// cardMD is a card face's Markdown as HTML: a <!-- svg: file +words -->
+// line is that canvas in that state (RULES §10), drawn from the card's
+// file's folder; the rest is Markdown.
+func (dr *deckRenderer) cardMD(md string, sc *slideCtx) string {
+	if !strings.Contains(md, "svg:") {
+		return dr.toHTML(md, nil)
+	}
+	dir := dr.fcDir
+	if dir == "" && sc != nil && sc.s != nil {
+		dir = sc.s.Dir
+	}
+	if dir == "" {
+		dir = filepath.Dir(dr.d.Path)
+	}
+	csc := &slideCtx{s: &deck.Slide{Dir: dir}}
+	if sc != nil {
+		csc.s.File, csc.s.Line = sc.s.File, sc.s.Line
+	}
+	var b strings.Builder
+	var run []string
+	flush := func() {
+		if len(run) > 0 {
+			b.WriteString(dr.toHTML(strings.Join(run, "\n"), nil))
+			run = nil
+		}
+	}
+	fence := ""
+	for _, l := range strings.Split(md, "\n") {
+		t := strings.TrimSpace(l)
+		if fence == "" && (strings.HasPrefix(t, "```") || strings.HasPrefix(t, "~~~")) {
+			fence = t[:3]
+		} else if fence != "" && strings.HasPrefix(t, fence) {
+			fence = ""
+		} else if m := fcSVGRE.FindStringSubmatch(l); m != nil && fence == "" {
+			flush()
+			b.WriteString(dr.canvas(m[1], csc).html)
+			continue
+		}
+		run = append(run, l)
+	}
+	flush()
+	return b.String()
 }
 
 func fcTag(tag, def string) string {
@@ -225,6 +271,8 @@ func (dr *deckRenderer) flashcardRef(val string, sc *slideCtx) string {
 	if len(cards) == 0 {
 		return ""
 	}
+	defer func(prev string) { dr.fcDir = prev }(dr.fcDir)
+	dr.fcDir = filepath.Dir(p) // a card's canvas is beside its own file
 	return dr.cardsHTML(cards, look, "", sc)
 }
 
@@ -335,7 +383,7 @@ func (dr *deckRenderer) printSheets(cards []deck.Card, look string) string {
 		if back {
 			cls, side = "si-fc-a", "si-fc-back"
 		}
-		return `<div class="si-fcp-cell si-fc si-fc-` + l + `"><div class="si-fc-face ` + side + `">` + fcTag(tag, "") + `<div class="` + cls + `">` + dr.toHTML(md, nil) + `</div></div></div>`
+		return `<div class="si-fcp-cell si-fc si-fc-` + l + `"><div class="si-fc-face ` + side + `">` + fcTag(tag, "") + `<div class="` + cls + `">` + dr.cardMD(md, nil) + `</div></div></div>`
 	}
 	for at := 0; at < len(cards); at += 8 {
 		end := min(at+8, len(cards))

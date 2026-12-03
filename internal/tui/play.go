@@ -29,6 +29,14 @@ func Dump(path string, n, w, h int, opt Options) (string, error) {
 	if err != nil {
 		return "", err
 	}
+	if d.Meta.Type == "flashcard" { // card n as the study screen shows it, front up
+		m := newStudy(path, d, deckPalette(d, opt), time.Now)
+		if n < 1 || n > len(m.cards) {
+			return "", fmt.Errorf("card %d: the page has %d", n, len(m.cards))
+		}
+		m.now = n - 1
+		return m.render(w, h), nil
+	}
 	if n < 1 || n > len(d.Slides) {
 		return "", fmt.Errorf("slide %d: the deck has %d", n, len(d.Slides))
 	}
@@ -60,6 +68,9 @@ func Play(path string, opt Options) error {
 	d, err := deck.Parse(path)
 	if err != nil {
 		return err
+	}
+	if d.Meta.Type == "flashcard" { // a flash card page: study it
+		return Study(path, d, opt)
 	}
 	m := &presenter{path: path, opt: opt, d: d, pal: deckPalette(d, opt), start: time.Now(), slideStart: time.Now(), proto: PictureProtocol()}
 	m.mtimes = fileTimes(d)

@@ -1,14 +1,14 @@
 ---
 type: flashcard
 title: Postgres timeouts
-description: Seven cards on the timeouts that keep a busy database healthy.
+description: Eight cards on the timeouts that keep a busy database healthy.
 shuffle: off
 pomodoro: 25/5
 ---
 
 # Postgres timeouts
 
-Seven cards on the limits Northwind's checkout database runs with. Turn a
+Eight cards on the limits Northwind's checkout database runs with. Turn a
 card, then say how well you knew it: the ones you missed come back first.
 
 ## What does `statement_timeout` cancel?
@@ -34,6 +34,12 @@ Set {{timeouts}} per {{role}}, not per cluster.
 ?
 How long a statement ==waits for a lock== before it gives up. The work it
 would have done never starts.
+
+## Which limit ends the part in red? · tag=Picture
+<!-- svg: waits.svg +lock -->
+?
+`lock_timeout`. The statement stops waiting for the lock; time spent
+==running== is `statement_timeout`'s.
 
 ## Where should checkout's limit be shorter than reporting's?
 ?

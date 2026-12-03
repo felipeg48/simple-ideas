@@ -104,6 +104,8 @@ func (r *textRenderer) body(markdown string) []blk {
 				r.tokens = strings.Fields(val)
 			case "column":
 				col++
+			case "flashcard":
+				add(blk{lines: r.flashcardRef(val)})
 			case "badge":
 				add(blk{lines: []string{r.badge(val)}, kind: "badge"})
 			case "logo":
@@ -430,6 +432,8 @@ func (r *textRenderer) fence(f *ast.FencedCodeBlock) []string {
 		return r.infographic(code)
 	case "chart":
 		return r.chart(code, attrs)
+	case "flashcard":
+		return r.flashcardFence(code, attrs)
 	case "scene":
 		return r.scene(code, attrs)
 	case "mermaid":

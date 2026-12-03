@@ -134,7 +134,11 @@ func exportDeckMotion(chrome, page, out string, d *deckInfo, dwell float64, nar 
 		return 0, err
 	}
 	defer os.RemoveAll(tmp)
-	c, err := cdp.Start(chrome, 1920, 1080)
+	w, h := 1920, 1080
+	if d.w > 0 && d.h > 0 { // a flash card reel: portrait or square
+		w, h = d.w, d.h
+	}
+	c, err := cdp.Start(chrome, w, h)
 	if err != nil {
 		return 0, err
 	}
@@ -212,6 +216,7 @@ type deckInfo struct {
 	minutes func(i int) float64
 	morph   func(i int) float64 // seconds slide i's morph takes to arrive, 0 if it does not morph
 	anim    []float64           // seconds slide i's animated infographic plays (igSlideSeconds)
+	w, h    int                 // the frame, 1920×1080 when 0
 }
 
 // viewAct is a Notes: script's presenter-tool cues at a time (seconds) into

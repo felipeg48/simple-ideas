@@ -118,7 +118,7 @@ func TestClassViewHeadless(t *testing.T) {
 	}
 	// filter by module: Module 2 only
 	eval(`var m = document.getElementById('cv-module'); m.value = m.options[2].value; m.dispatchEvent(new Event('change')); 'ok'`)
-	if got := eval("document.querySelectorAll('.cv-grid thead tr:last-child th').length"); got != "5" { // learner + 4 lessons of module 2
+	if got := eval("document.querySelectorAll('.cv-grid thead tr:last-child th').length"); got != "6" { // learner + 5 lessons of module 2
 		t.Errorf("module filter: %s columns", got)
 	}
 	eval(`var m = document.getElementById('cv-module'); m.value = ''; m.dispatchEvent(new Event('change')); 'ok'`)

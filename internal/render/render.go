@@ -141,6 +141,7 @@ type deckRenderer struct {
 	svgN          int
 	stageN        int
 	quizN         int               // quizzes on the page, for unique input names
+	fcDir         string            // the folder of the flash card file being drawn (<!-- flashcard: other.md#3 -->)
 	flashcard     bool              // flash cards on the page: flashcard.css (and flashcard.js in a document)
 	callouts      map[ast.Node]bool // fenced code blocks followed by a <N> callout list
 	sec, fig, tbl int               // book: section, figure and table counters of the chapter

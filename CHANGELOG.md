@@ -3,6 +3,14 @@
 What changed in each release of si, newest first. Every release, with its
 binaries and the Mac app: https://github.com/felipeg48/simple-ideas/releases
 
+- **v4.11.0:** Flash cards, the last phase (RULES §41). A card's front or
+  back can be a picture or a canvas in one of its states (`<!-- svg:
+  waits.svg +lock -->`). `si play cards.md --terminal` studies the set in
+  the terminal on the same schedule (kept in `~/.si/cards/`), and a card on
+  a slide in the terminal turns as a build step. `si build cards.md --mp4`
+  films the cards (front, turn, back); `--size story` or `square` for a
+  phone. The example course has a flash card lesson; the timeouts example a
+  canvas card.
 - **v4.10.0:** Flash cards, phase 2 (RULES §41). ` · guess=A|B|C` on a
   card (or `guess=` on a one-card fence): under `si play --audience` the room
   votes on their phones before the turn, and the click that turns the card

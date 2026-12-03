@@ -407,7 +407,7 @@ func (d *Deck) buildLab(lines []srcLine) {
 		}
 		if f := strings.Fields(val); ok && name == "steps" && len(f) > 0 && contains(StepModes, f[0]) {
 			// a list mode plays when scrolled into view; plain steps stay deck-only
-		} else if ok && !docDirectives[name] { // tabs, slides and the plugins work in documents
+		} else if ok && !docDirectives[name] && !(name == "svg" && d.Meta.Type == "flashcard") { // tabs, slides and the plugins work in documents; a card's front may be a canvas
 			msg := fmt.Sprintf("%q has no effect in a %s document", name, d.Meta.Type)
 			if _, known := Directives[name]; !known {
 				msg = fmt.Sprintf("unknown directive %q", name)

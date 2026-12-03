@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 220" role="img" aria-label="One statement's time: waiting for a connection, waiting for a lock, then running">
+<style>
+.lane{fill:color-mix(in srgb,var(--si-fg) 8%,transparent)}
+.part{fill:color-mix(in srgb,var(--si-accent) 22%,transparent);stroke:var(--si-accent);stroke-width:3}
+.lbl{font:600 22px system-ui,sans-serif;fill:var(--si-fg)}
+.sub{font:500 18px ui-monospace,monospace;fill:var(--si-muted)}
+.tick{stroke:var(--si-muted);stroke-width:2}
+</style>
+<rect class="lane" x="20" y="60" width="760" height="70" rx="14"/>
+<rect class="part" x="30" y="70" width="190" height="50" rx="10" data-alert="pool"/>
+<rect class="part" x="230" y="70" width="250" height="50" rx="10" data-alert="lock"/>
+<rect class="part" x="490" y="70" width="280" height="50" rx="10" data-alert="run"/>
+<text class="lbl" x="125" y="103" text-anchor="middle">a connection</text>
+<text class="lbl" x="355" y="103" text-anchor="middle">a lock</text>
+<text class="lbl" x="630" y="103" text-anchor="middle">running</text>
+<line class="tick" x1="30" y1="150" x2="30" y2="170"/><line class="tick" x1="770" y1="150" x2="770" y2="170"/>
+<text class="sub" x="30" y="200">sent</text>
+<text class="sub" x="770" y="200" text-anchor="end">answered</text>
+<text class="sub" x="400" y="38" text-anchor="middle">one statement, waiting, then working</text>
+</svg>

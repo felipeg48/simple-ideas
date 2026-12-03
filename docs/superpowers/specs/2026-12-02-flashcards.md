@@ -79,9 +79,9 @@ blueprint keep their own colours.
 
 ## Phases
 
-1. **Phase 1 (this release):** the page, study mode, the fence, reuse, the
+1. **Phase 1 (DONE v4.9.0):** the page, study mode, the fence, reuse, the
    full-slide layout, the turn and gaps as build steps, printing.
-2. **Phase 2:** the audience guesses first (`si play --audience` polls), read
+2. **Phase 2 (DONE v4.10.0):** the audience guesses first (`si play --audience` polls), read
    aloud with the voice engines, Anki TSV export/import, `si flashcard from
    talk.md` (drafts from `Points:`), a flash card page as a course lesson.
-3. **Later:** terminal study, image or canvas fronts, `--mp4` reels.
+3. **Later (DONE v4.11.0):** terminal study, image or canvas fronts, `--mp4` reels.

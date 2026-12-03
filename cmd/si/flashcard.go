@@ -10,6 +10,7 @@ import (
 
 	"github.com/felipeg48/simple-ideas/internal/anki"
 	"github.com/felipeg48/simple-ideas/internal/deck"
+	"github.com/felipeg48/simple-ideas/internal/render"
 )
 
 const flashcardUsage = `si flashcard: flash card pages (type: flashcard, RULES §41)
@@ -121,4 +122,81 @@ func runFlashcard(args []string, o *options, stdout, stderr io.Writer) int {
 func flashErr(w io.Writer, err error) int {
 	fmt.Fprintf(w, "si flashcard: %v\n", err)
 	return exitProblems
+}
+
+// reelSizes are the frames of a flash card reel (si build cards.md --mp4
+// --size story): landscape by default.
+var reelSizes = map[string][2]int{"landscape": {1920, 1080}, "story": {1080, 1920}, "portrait": {1080, 1920}, "phone": {1080, 1920}, "square": {1080, 1080}}
+
+// filmCards writes <name>.mp4 of a flash card page: a slide per card, its
+// front held, then the turn (or each gap) filmed as it plays, then the back
+// held; through the deck filmer, on a deck made of the cards.
+func filmCards(chrome string, d *deck.Deck, out string, o *options, stdout io.Writer) error {
+	body := ""
+	for _, s := range d.Slides {
+		body += s.Body + "\n"
+	}
+	_, cards, _ := deck.ParseCards(body)
+	if len(cards) == 0 {
+		return fmt.Errorf("no cards to film")
+	}
+	tmp, err := os.MkdirTemp("", "si-cardreel-")
+	if err != nil {
+		return err
+	}
+	defer os.RemoveAll(tmp)
+	var b strings.Builder
+	b.WriteString("---\ntitle: " + d.Title() + "\n")
+	if t := d.Meta.Theme; t != "" {
+		if strings.HasSuffix(t, ".css") && !filepath.IsAbs(t) {
+			t = filepath.Join(filepath.Dir(d.Path), t)
+		}
+		b.WriteString("theme: " + t + "\n")
+	}
+	b.WriteString("---\n")
+	for i, c := range cards {
+		look := firstNonEmpty(c.Look, d.Meta.Look, "lined")
+		head, rest, _ := strings.Cut(c.Front, "\n")
+		head = strings.TrimPrefix(head, "### ")
+		if c.Tag != "" {
+			head += " · tag=" + c.Tag
+		}
+		card := "## " + head + "\n" + rest
+		if !c.Cloze {
+			card += "\n?\n" + c.Back
+		}
+		if i > 0 {
+			b.WriteString("\n---\n")
+		}
+		fmt.Fprintf(&b, "\n<!-- layout: flashcard -->\n## %s · %d/%d\n\n``````flashcard look=%s button=off\n%s\n``````\n", d.Title(), i+1, len(cards), look, card)
+	}
+	src := filepath.Join(tmp, d.Name+".md")
+	if err := os.WriteFile(src, []byte(b.String()), 0o644); err != nil {
+		return err
+	}
+	reel, err := deck.Parse(src)
+	if err != nil {
+		return err
+	}
+	for _, s := range reel.Slides { // pictures and canvases beside the cards' own file
+		s.Dir = filepath.Dir(d.Path)
+	}
+	reel.Name = d.Name
+	page := filepath.Join(tmp, d.Name+".html")
+	if err := os.WriteFile(page, render.Deck(reel, render.Options{}).HTML, 0o644); err != nil {
+		return err
+	}
+	raw, _ := os.ReadFile(page)
+	size, ok := reelSizes[o.size]
+	if !ok {
+		size = reelSizes["landscape"]
+	}
+	info := &deckInfo{name: d.Name, steps: slideSteps(string(raw)), slides: reel.Slides, w: size[0], h: size[1],
+		minutes: func(int) float64 { return 0 }, morph: func(int) float64 { return 0 }}
+	n, err := exportDeckMotion(chrome, page, out, info, o.dwell, nil)
+	if err != nil {
+		return err
+	}
+	fmt.Fprintf(stdout, "  %-28s (mp4, %d cards, %d views, %d KB)\n", d.Name+".mp4", len(cards), n, fileKB(filepath.Join(out, d.Name+".mp4")))
+	return nil
 }

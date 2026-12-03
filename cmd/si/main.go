@@ -58,7 +58,7 @@ import (
 	"github.com/felipeg48/simple-ideas/internal/ui"
 )
 
-const version = "4.10.0"
+const version = "4.11.0"
 
 // Exit codes.
 const (
@@ -135,6 +135,10 @@ Usage:
         flowchart, class, wbs, storymap; type: diagram): the frame as
         <name>.png / .jpg / .svg and pdfs/<name>.pdf at its last step, the animation as .gif / .mp4;
         in any page --png / --svg also writes <name>-diagram-<n>-step-<k>.png per step
+  si [build] <cards.md> [--pdf] [--mp4 [--dwell 2] [--size story|square]]
+        a flash card page: --pdf prints cut-out sheets (backs lined up for double-sided
+        paper), --mp4 films each card's front, turn and back (1920x1080; story 1080x1920);
+        si play cards.md --terminal studies it in the terminal
   si code <file.md> [--id show] [--png [--scale 2]] [--svg] [--gif] [--mp4] [-o dir]
         code windows and shows: one <file>-<id>-<n>.png / .svg per step (window,
         backdrop and callouts) and <file>-<id>.gif / .mp4, the whole show animated
@@ -1201,6 +1205,12 @@ func build(src string, o *options, stdout, stderr io.Writer) int {
 					fmt.Fprintf(stderr, "si: pdf %s failed\n", d.Name)
 					failed = true
 				}
+			}
+		}
+		if chrome != "" && o.mp4 && d.Meta.Type == "flashcard" { // a reel: each card's front, its turn, its back
+			if err := filmCards(chrome, d, out, o, stdout); err != nil {
+				fmt.Fprintf(stderr, "si: %s: mp4: %v\n", d.Name, err)
+				failed = true
 			}
 		}
 		if chrome != "" && o.mp4 && !d.IsDoc() && !d.IsInfographic() { // the deck as a video: every slide and build step

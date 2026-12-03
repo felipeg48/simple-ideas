@@ -120,3 +120,28 @@ points on the back; turn each heading into a question. `export` writes the
 cards as Anki's "Notes in Plain Text" (HTML fields, each gap of a cloze card
 its own `{{c1::…}}`, a card's tag as its Anki tag). `import` reads that file,
 or any tab-separated front/back file, into a `type: flashcard` page.
+
+**Pictures and canvases on a card.** A card's front or back takes a
+picture (`![Route 7](route.png)`) or a canvas in one of its states (§10):
+`<!-- svg: waits.svg +lock -->` on its own line draws `waits.svg` with the
+`lock` state on, from the card file's folder, so a card can ask about a part
+of a diagram. The picture fills the card's width.
+
+````markdown
+## Which limit ends the part in red? · tag=Picture
+<!-- svg: waits.svg +lock -->
+?
+`lock_timeout`. Time spent ==running== is `statement_timeout`'s.
+````
+
+**In the terminal.** `si play cards.md --terminal` studies the page in the
+terminal: Space turns (a cloze card opens its next gap), 1–4 rate it on the
+same schedule as the page, `s` shuffles, `a` starts over once all are done.
+The schedule is kept in `~/.si/cards/`. On a deck's slides in the terminal a
+card is a box whose turn is a build step, like in the browser.
+
+**A video of the cards.** `si build cards.md --mp4` films the set: each
+card's front, its turn, its back (`--dwell 2` holds each side two seconds).
+`--size story` (or `portrait`, `phone`) films it 1080×1920 for a phone,
+`--size square` 1080×1080; the default is 1920×1080. It needs Chrome and
+ffmpeg, like any `--mp4` (§14).

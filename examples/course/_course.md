@@ -1,6 +1,6 @@
 ---
 title: A first web page
-description: How a browser turns a file into a page, then write one in HTML and style it with CSS. Readings, slides, a short video, two labs and quizzes.
+description: How a browser turns a file into a page, then write one in HTML and style it with CSS. Readings, slides, a short video, two labs, flash cards and quizzes.
 level: beginner
 nav: left · accordion · sticky
 theme: studio
@@ -21,6 +21,7 @@ prerequisites: a text editor and a web browser
   - [Tags, elements and attributes](02-html/tags.md)
   - [Inspect a page live](02-html/inspect.md)
   - [Build your first page](02-html/first-page.md)
+  - [Tags to remember](02-html/tag-cards.md)
   - [Check yourself](02-html/quiz.md)
 - Module 3: Styling with CSS
   - [Selectors and the cascade](03-css/cascade.md)
