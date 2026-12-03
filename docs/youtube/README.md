@@ -109,7 +109,16 @@ plays it in a loop, so the script is a loop too:
 - the last line: "Easy, right? So, did you know that with Simple Ideas you can…"
   which runs straight back into the first line as the Short starts again.
 
-No intro or outro cards (they break the loop) and one feature only (no
+Film it at the phone size and scale the clip up to 1080×1920 (si films at
+2× and scales down to the viewport, so the phone layout stays sharp):
+
+```bash
+cd docs/youtube/shorts
+si demo run flash-cards.md -o ~/Downloads/si-youtube/videos/short-01-flash-cards --with clips,subtitles
+ffmpeg -i <feature>.mp4 -vf scale=1080:1920:flags=lanczos -crf 18 -c:a copy flash-cards-short.mp4
+```
+
+(`viewport: 540x960` in the script.) No intro or outro cards (they break the loop) and one feature only (no
 chapters in Shorts). Title: `<the feature> in 30 seconds #Shorts`; the
 description points to the Sunday video (links in a Short's description
 cannot be clicked, so name it).
