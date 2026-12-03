@@ -3,6 +3,8 @@
 What changed in each release of si, newest first. Every release, with its
 binaries and the Mac app: https://github.com/felipeg48/simple-ideas/releases
 
+- **v4.12.1:** `si play cards.md --terminal` no longer crashes on start: the
+  study screen drew once before the terminal's size was known.
 - **v4.12.0:** `si selfinstall [dir]`: a downloaded binary installs itself.
   It asks where (Enter takes the default: the folder of an si already on
   the `PATH`, else `~/.local/bin`, or `%LOCALAPPDATA%\Programs\si` on

@@ -322,6 +322,9 @@ func (m *study) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 // render is the screen: the counts, the card, the rating keys.
 func (m *study) render(w, h int) string {
+	if w < 24 || h < 8 { // before the first window size (0×0), or a tiny pane
+		w, h = max(w, 80), max(h, 24)
+	}
 	r := &textRenderer{pal: m.pal, dir: filepath.Dir(m.path), w: w, maxH: max(4, h-10), noPics: true}
 	st := r.st()
 	muted := st.Foreground(m.pal.Muted)

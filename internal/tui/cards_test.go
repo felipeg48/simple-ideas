@@ -23,6 +23,11 @@ func TestStudy(t *testing.T) {
 	now := time.Date(2026, 12, 3, 9, 0, 0, 0, time.UTC)
 	m := newStudy(p, d, deckPalette(d, Options{}), func() time.Time { return now })
 	screen := func() string { return ansi.Strip(m.render(90, 30)) }
+	for _, wh := range [][2]int{{0, 0}, {10, 3}} { // before the first window size: no panic
+		if s := ansi.Strip(m.render(wh[0], wh[1])); !strings.Contains(s, "What cancels?") {
+			t.Errorf("render(%d, %d):\n%s", wh[0], wh[1], s)
+		}
+	}
 	if s := screen(); !strings.Contains(s, "What cancels?") || !strings.Contains(s, "0 due · 2 new") {
 		t.Fatalf("first screen:\n%s", s)
 	}
