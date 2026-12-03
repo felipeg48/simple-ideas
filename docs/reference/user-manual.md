@@ -905,6 +905,7 @@ si build <dir> --pdf       # self-contained HTML (+ PDF)
 si build talk.md --handout # handouts/talk.pdf: slides only; =lines, =points, =notes add space or speaker text
 si check <dir>             # validate; exit 1 on a problem
 si task add "text"         # a task list in tasks.md: projects, priority, due dates, time per task (si task list)
+si new cards.md --type flashcard   # flash cards: study with spaced repetition, print, or put on a slide
 si view <file>             # read a file in the terminal, like bat: an si file's card, Markdown in colour, links followed
 si demo test shop.md       # run a web demo script against a web app as a test (report.html, --junit, --webhook URL)
 si demo run shop.md        # the same, filmed and narrated: shop.mp4 with chapters; --with captions,subtitles,clips,report,… for more
@@ -979,6 +980,27 @@ si task list --output html                         # tasks.html: a board and a t
 - `modify "text" --task 3` changes it (`--priority`, `--due`, `--who`, `--est`, `--project` to move it), `done`, `reopen`, `start` / `stop` the timer, `rm`
 - `si play tasks.md` shows it as a page: the summary, then each project with its board (To do, Doing, Done) and a table, late ones marked
 - `--output kanban` or `gantt` prints a fence to paste into a deck; `md`, `adoc` and `json` too
+
+---
+
+## Flash cards
+
+```markdown
+---
+type: flashcard
+title: Postgres timeouts
+---
+
+## What does `statement_timeout` cancel?
+?
+Any single statement that runs longer than the limit.
+```
+
+- One card per `##`: the heading is the question, a line with only `?` splits off the answer; `{{gap}}` and no `?` makes a fill-the-gaps card
+- `si play cards.md` to study: Space turns, keys 1–4 rate it (Again, Hard, Good, Easy), and the cards you missed come back first; **G** shows the whole set; a pomodoro timer
+- Looks: `lined` (the default), `grid`, `tile`, `sticky`, `chalk`, `blueprint`; `look:` for the set, ` · look=tile` on one card
+- Print it (`si build cards.md --pdf`) for cards to cut out: fronts, then backs that line up when printed double-sided
+- On a slide: a ```` ```flashcard ```` fence, or `<!-- flashcard: cards.md#3 -->` to reuse card 3; turning it is one `[CLICK]`
 ---
 
 ## The control room

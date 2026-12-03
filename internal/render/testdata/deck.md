@@ -260,4 +260,14 @@ CP -->|place session| VM2[VM 2]
 
 ---
 
+## Check yourself
+
+```flashcard look=lined
+Which timeout ends an idle open transaction?
+?
+`idle_in_transaction_session_timeout`, so its ==locks are released==.
+```
+
+---
+
 # The end

@@ -52,7 +52,7 @@ func TestTaskCommand(t *testing.T) {
 		t.Error("the page has no board")
 	}
 	raw, _ := os.ReadFile(filepath.Join(dir, "tasks.md"))
-	if !strings.Contains(string(raw), "- [x] #2 get some ideas for a new promo · high · @ana · done ") {
+	if s := string(raw); !strings.Contains(s, "- [x] #2 get some ideas for a new promo · high · @ana · ") || !strings.Contains(s, " · done 2") { // start then done may add "spent 1m" between
 		t.Errorf("file:\n%s", raw)
 	}
 	if out, code := si("task", "done", "9"); code == 0 || !strings.Contains(out, "no task #9") {

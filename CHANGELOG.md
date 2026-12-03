@@ -3,6 +3,20 @@
 What changed in each release of si, newest first. Every release, with its
 binaries and the Mac app: https://github.com/felipeg48/simple-ideas/releases
 
+- **v4.9.0:** **Flash cards** (`type: flashcard`, RULES §41): one card
+  per `##`, a line with only `?` between the question and the answer,
+  `{{gaps}}` for fill-the-gaps cards, `==text==` highlighted, six looks
+  (`lined` by default, `grid`, `tile`, `sticky`, `chalk`, `blueprint`).
+  The page studies one card at a time: Space turns it, keys 1–4 rate it
+  (Again, Hard, Good, Easy) on a spaced-repetition schedule kept in the
+  browser; **G** shows the whole set (Shuffle, Turn all); a pomodoro timer
+  dims the cards in a break. `si build cards.md --pdf` prints sheets to cut
+  out, the backs lined up for double-sided paper. On slides a
+  ```` ```flashcard ```` fence or `<!-- flashcard: cards.md#3 -->` reuses a
+  card; each turn and each gap is a build step `[CLICK]` counts, and
+  `<!-- layout: flashcard -->` fills the slide. `si new --type flashcard`,
+  `si view` shows the card count, `--export example --type flashcard`
+  (and `--type task`, which the deck examples carried by mistake).
 - **v4.8.0:** **`si task`**: a task list in plain Markdown (`tasks.md`,
   `type: task`, RULES §40). `si task add "text"` (`--project`,
   `--priority`, `--due`, `--who`, `--est`), `add project "Name"`,

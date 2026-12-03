@@ -35,7 +35,7 @@ const (
 
 // Layouts and transitions accepted by the per-slide directives.
 var (
-	Layouts     = []string{"default", "center", "two-col", "split", "quote", "big-number", "image"}
+	Layouts     = []string{"default", "center", "two-col", "split", "quote", "big-number", "image", "flashcard"}
 	Transitions = []string{"fade", "slide", "zoom", "none", "morph", "cube", "flip", "iris", "wipe", "shatter", "depth", "blinds", "portal", "glitch", "stack"}
 	// MotionTransitions are the transitions the runtime plays itself (Web
 	// Animations), forward and mirrored back; they and morph take a length.
@@ -88,6 +88,7 @@ var Directives = map[string]string{
 	"poll":       "body",  // a live poll: the room votes on their phones (si play --audience)
 	"cloud":      "body",  // a word cloud: the room's short answers, sized by count (si play --audience)
 	"cards":      "body",  // the ### headings that follow become a grid of cards (slides, documents)
+	"flashcard":  "body",  // a card of a flash card page here: file.md#3 (slides, documents)
 	"layout":     "slide", // slide layout
 	"transition": "slide", // slide transition
 	"background": "slide", // slide background
@@ -207,6 +208,9 @@ type Meta struct {
 	InstructorDemos string // course: hide (default) or show-placeholder: what a learner build does with the instructor demos
 	Certificate     string // course: on adds a printable certificate to the completion page
 	Pass            string // quiz: the pass mark, "70%"
+	Look            string // flashcard: the cards' look (Looks), lined by default
+	Shuffle         string // flashcard: on mixes the cards each visit
+	Pomodoro        string // flashcard: focus/break minutes, 25/5, or off
 	Minutes         string // lesson: its length in minutes (else estimated)
 	Prerequisites   string // course or lesson: what to know first (shown, not enforced)
 	Instructor      string // lesson: a note only the instructor build shows, in a box above the lesson
@@ -243,7 +247,7 @@ var DemoKeys = []string{"region", "header-offset", "intro", "outro", "music", "u
 func init() { MetaKeys = append(MetaKeys, DemoKeys...) }
 
 // MetaKeys are the accepted front matter keys.
-var MetaKeys = []string{"title", "author", "date", "theme", "mode", "accent", "transition", "aspect", "mermaid", "lang", "background", "status", "version", "year", "copyright", "footer", "footer-position", "watermark", "watermark-opacity", "labs-label", "runbook", "demos", "browser", "type", "description", "edit-url", "header", "footer-page", "repo", "subtitle", "edition", "session", "slides", "duration", "navigator", "logo", "cta", "fonts", "fonts-subset", "layout", "lines", "nodes", "map-theme", "watermark-position", "favicon", "touch-icon", "og-image", "view", "camera", "floors", "kind", "flow", "linkedin", "tags", "canonical", "cover", "handout", "handout-url", "speakers", "app", "viewport", "timeout", "setup", "voice", "voices", "voice-style", "pronounce", "start", "stop", "shell", "with", "prepare", "step", "cleanup", "nav", "level", "instructor-demos", "certificate", "pass", "minutes", "prerequisites", "instructor", "webhook", "webhook-format", "webhook-events", "webhook-token", "webhook-auth", "webhook-learner", "webhook-consent", "webhook-notice", "webhook-base", "orientation", "sources", "steps", "animate", "files", "number", "updated", "meta", "tiles", "sandbox", "sandbox-files", "sandbox-setup", "sandbox-cleanup", "sandbox-ports", "sandbox-limits", "feature", "features", "t2s-highlight", "t2s-rate", "t2s-voice"}
+var MetaKeys = []string{"title", "author", "date", "theme", "mode", "accent", "transition", "aspect", "mermaid", "lang", "background", "status", "version", "year", "copyright", "footer", "footer-position", "watermark", "watermark-opacity", "labs-label", "runbook", "demos", "browser", "type", "description", "edit-url", "header", "footer-page", "repo", "subtitle", "edition", "session", "slides", "duration", "navigator", "logo", "cta", "fonts", "fonts-subset", "layout", "lines", "nodes", "map-theme", "watermark-position", "favicon", "touch-icon", "og-image", "view", "camera", "floors", "kind", "flow", "linkedin", "tags", "canonical", "cover", "handout", "handout-url", "speakers", "app", "viewport", "timeout", "setup", "voice", "voices", "voice-style", "pronounce", "start", "stop", "shell", "with", "prepare", "step", "cleanup", "nav", "level", "instructor-demos", "certificate", "pass", "minutes", "prerequisites", "instructor", "webhook", "webhook-format", "webhook-events", "webhook-token", "webhook-auth", "webhook-learner", "webhook-consent", "webhook-notice", "webhook-base", "orientation", "sources", "steps", "animate", "files", "number", "updated", "meta", "tiles", "sandbox", "sandbox-files", "sandbox-setup", "sandbox-cleanup", "sandbox-ports", "sandbox-limits", "feature", "features", "t2s-highlight", "t2s-rate", "t2s-voice", "look", "shuffle", "pomodoro"}
 
 // MetaLine is one front matter line kept as written: its key, its value and
 // its line in the file.
@@ -337,10 +341,10 @@ type Deck struct {
 }
 
 // Types are the accepted values of the `type` front matter key.
-var Types = []string{"deck", "lab", "article", "guide", "book", "demo", "site", "page", "mindmap", "quiz", "course", "timeline", "infographic", "video", "architecture", "status", "diagram", "task"}
+var Types = []string{"deck", "lab", "article", "guide", "book", "demo", "site", "page", "mindmap", "quiz", "course", "timeline", "infographic", "video", "architecture", "status", "diagram", "task", "flashcard"}
 
 // TypeAliases are other names a `type:` may be written with.
-var TypeAliases = map[string]string{"status-board": "status", "tasks": "task"}
+var TypeAliases = map[string]string{"status-board": "status", "tasks": "task", "flashcards": "flashcard", "cards": "flashcard"}
 
 // IsLab reports whether the file is a lab document (`type: lab`).
 func (d *Deck) IsLab() bool { return d.Meta.Type == "lab" }
@@ -348,7 +352,7 @@ func (d *Deck) IsLab() bool { return d.Meta.Type == "lab" }
 // IsDoc reports whether the file is a document (lab, article or guide page):
 // one readable page, not slides.
 func (d *Deck) IsDoc() bool {
-	return d.Meta.Type == "lab" || d.Meta.Type == "article" || d.Meta.Type == "guide" || d.Meta.Type == "demo" || d.Meta.Type == "page" || d.Meta.Type == "mindmap" || d.Meta.Type == "quiz" || d.Meta.Type == "architecture" || d.Meta.Type == "status" || d.Meta.Type == "diagram" || d.Meta.Type == "task" || d.isPoster() ||
+	return d.Meta.Type == "lab" || d.Meta.Type == "article" || d.Meta.Type == "guide" || d.Meta.Type == "demo" || d.Meta.Type == "page" || d.Meta.Type == "mindmap" || d.Meta.Type == "quiz" || d.Meta.Type == "architecture" || d.Meta.Type == "status" || d.Meta.Type == "diagram" || d.Meta.Type == "task" || d.Meta.Type == "flashcard" || d.isPoster() ||
 		(d.Meta.Type == "infographic" && d.Meta.IGPortrait()) // a landscape infographic is a slide
 }
 
@@ -703,7 +707,7 @@ func (d *Deck) setMeta(key, val string) bool {
 		"navigator": &m.Navigator, "logo": &m.Logo, "cta": &m.CTA,
 		"linkedin": &m.LinkedIn, "tags": &m.Tags, "canonical": &m.Canonical, "cover": &m.Cover, "poster": &m.Poster, "handout": &m.Handout, "handout-url": &m.HandoutURL, "speakers": &m.Speakers, "app": &m.App, "viewport": &m.Viewport, "timeout": &m.Timeout, "setup": &m.Setup, "voice": &m.Voice, "voices": &m.Voices, "voice-style": &m.VoiceStyle, "pronounce": &m.Pronounce, "start": &m.Start, "stop": &m.Stop, "shell": &m.Shell, "with": &m.With, "prepare": &m.Prepare, "step": &m.Prepare, "cleanup": &m.Cleanup,
 		"layout": &m.MapLayout, "lines": &m.MapLines, "nodes": &m.MapNodes, "map-theme": &m.MapTheme, "watermark-position": &m.WatermarkPos, "favicon": &m.Favicon, "touch-icon": &m.TouchIcon, "og-image": &m.OGImage,
-		"nav": &m.Nav, "level": &m.Level, "instructor-demos": &m.InstructorDemos, "certificate": &m.Certificate, "pass": &m.Pass, "minutes": &m.Minutes, "prerequisites": &m.Prerequisites, "instructor": &m.Instructor,
+		"nav": &m.Nav, "level": &m.Level, "instructor-demos": &m.InstructorDemos, "certificate": &m.Certificate, "pass": &m.Pass, "look": &m.Look, "shuffle": &m.Shuffle, "pomodoro": &m.Pomodoro, "minutes": &m.Minutes, "prerequisites": &m.Prerequisites, "instructor": &m.Instructor,
 		"webhook": &m.Webhook, "webhook-format": &m.WebhookFormat, "webhook-events": &m.WebhookEvents, "webhook-token": &m.WebhookToken, "webhook-auth": &m.WebhookAuth, "webhook-learner": &m.WebhookLearner, "webhook-consent": &m.WebhookConsent, "webhook-notice": &m.WebhookNotice, "webhook-base": &m.WebhookBase,
 		"view": &m.MapView, "camera": &m.MapCamera, "floors": &m.MapFloors, "kind": &m.MapKind, "flow": &m.MapFlow,
 		"orientation": &m.Orientation, "sources": &m.Sources, "steps": &m.Steps, "animate": &m.Animate,
@@ -754,6 +758,14 @@ func validateMeta(key, val string) string {
 		return oneOf("instructor-demos", val, []string{"hide", "show-placeholder"})
 	case "certificate":
 		return oneOf("certificate", val, []string{"on", "off"})
+	case "look":
+		return oneOf("look", val, Looks)
+	case "shuffle":
+		return oneOf("shuffle", val, []string{"on", "off"})
+	case "pomodoro":
+		if val != "off" && !pomodoroRE.MatchString(val) {
+			return fmt.Sprintf("pomodoro: want focus/break minutes, like 25/5, or off, not %q", val)
+		}
 	case "pass":
 		if _, ok := ParsePass(val); !ok {
 			return fmt.Sprintf("pass: want a mark from 0%% to 100%%, like 70%%, not %q", val)
@@ -1404,7 +1416,7 @@ var durationRE = regexp.MustCompile(`(\d+(?:\.\d+)?)\s*min`)
 
 // docDirectives are the directives a document uses (the rest are deck-only).
 var docDirectives = map[string]bool{"tabs": true, "callout": true, "slides": true, "alert": true, "badge": true, "logo": true, "qr": true, "poll": true, "cloud": true, "cards": true, "accordion": true,
-	"modal": true, "solution": true, "check": true, "end": true, "carousel": true, "event": true, "embed": true, "image": true, "animate": true}
+	"modal": true, "solution": true, "check": true, "end": true, "carousel": true, "event": true, "embed": true, "image": true, "animate": true, "flashcard": true}
 
 // HasFeature reports whether the front matter's feature: list names f
 // (none, anywhere in the list, turns every inherited feature off).

@@ -51,6 +51,11 @@ func Document(d *deck.Deck, opt Options) Result {
 			q.Body = quizPage(s.Body, d.Meta.Pass)
 			s = &q
 		}
+		if d.Meta.Type == "flashcard" {
+			q := *s
+			q.Body = flashcardPage(s.Body, d.Meta)
+			s = &q
+		}
 		h, t := dr.docBody(s, sl, &title)
 		body.WriteString(h)
 		toc = append(toc, t...)
@@ -416,6 +421,9 @@ func (dr *deckRenderer) docPage(body string, toc []tocEntry, problems []deck.Pro
 	if dr.motion {
 		mmCSS += assets.BuildCSS
 	}
+	if dr.flashcard {
+		mmCSS += assets.FlashcardCSS
+	}
 	b.WriteString(`<style id="si-css">` + "\n" + assets.LayerOrder + assets.DocCSS + dr.themeCSS + dr.accentCSS() + mmCSS + "</style>\n")
 	dr.codewinCSS(&b)
 	dr.videoplayerCSS(&b)
@@ -493,7 +501,7 @@ func (dr *deckRenderer) docPage(body string, toc []tocEntry, problems []deck.Pro
 			h2s++
 		}
 	}
-	if len(toc) > 0 && kind != "status" && kind != "architecture" && kind != "task" && (kind != "article" || h2s >= 3) {
+	if len(toc) > 0 && kind != "status" && kind != "architecture" && kind != "task" && kind != "flashcard" && (kind != "article" || h2s >= 3) {
 		var t strings.Builder
 		t.WriteString("<nav class=\"si-doc-toc\" aria-label=\"On this page\"><details open><summary>On this page</summary>\n<ol>\n")
 		for _, e := range toc {
@@ -581,7 +589,7 @@ func (dr *deckRenderer) docPage(body string, toc []tocEntry, problems []deck.Pro
 			b.WriteString(demoFacts(m))
 		}
 		b.WriteString(modeBtn + "</div></header>\n<div class=\"si-doc-layout\">\n")
-		if kind == "article" || kind == "architecture" || kind == "status" || kind == "task" {
+		if kind == "article" || kind == "architecture" || kind == "status" || kind == "task" || kind == "flashcard" {
 			b.WriteString("<main class=\"si-doc-body\">\n" + body + dr.pager() + "</main>\n" + tocHTML + "</div>\n")
 		} else {
 			b.WriteString(tocHTML + "<main class=\"si-doc-body\">\n" + body + dr.pager() + "</main>\n</div>\n")
@@ -609,6 +617,9 @@ func (dr *deckRenderer) docPage(body string, toc []tocEntry, problems []deck.Pro
 	}
 	if dr.motion {
 		b.WriteString("<script>\n" + assets.BuildJS + "</script>\n")
+	}
+	if dr.flashcard {
+		b.WriteString("<script>\n" + assets.FlashcardJS + "</script>\n")
 	}
 	if g != nil && g.IsCourse() {
 		if w := dr.webhookConfig(g); w != "" { // before course.js, which reports to it

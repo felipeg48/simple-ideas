@@ -294,6 +294,27 @@ func siCard(d *deck.Deck, w int, pal Palette) []string {
 			add("projects", strconv.Itoa(len(f.Projects)))
 		}
 	}
+	if d.Meta.Type == "flashcard" {
+		if raw, err := os.ReadFile(d.Path); err == nil {
+			_, cards, _ := deck.ParseCards(string(raw))
+			cloze := 0
+			for _, c := range cards {
+				if c.Cloze {
+					cloze++
+				}
+			}
+			n := plural(len(cards), "card")
+			if cloze > 0 {
+				n += fmt.Sprintf(" · %d fill the gaps", cloze)
+			}
+			add("cards", n)
+			look := d.Meta.Look
+			if look == "" {
+				look = "lined"
+			}
+			add("look", look)
+		}
+	}
 	if n := len(d.Includes); n > 0 {
 		add("includes", plural(n, "file"))
 	}

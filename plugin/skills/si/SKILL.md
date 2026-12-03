@@ -678,3 +678,4 @@ Not everything is a slide deck. Pick the type by what the reader does:
 - [38. Delivery diagrams](references/38-delivery-diagrams.md)
 - [39. Listen: text to speech](references/39-listen-text-to-speech.md)
 - [40. Task lists](references/40-task-lists.md)
+- [41. Flash cards](references/41-flash-cards.md)

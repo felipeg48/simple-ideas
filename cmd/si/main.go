@@ -58,7 +58,7 @@ import (
 	"github.com/felipeg48/simple-ideas/internal/ui"
 )
 
-const version = "4.8.0"
+const version = "4.9.0"
 
 // Exit codes.
 const (
@@ -1302,7 +1302,7 @@ func build(src string, o *options, stdout, stderr io.Writer) int {
 				entry.PDF = rel
 			}
 		}
-		if chrome != "" && o.pdf && (!d.IsDoc() || d.IsArchitecture() || d.IsStatus()) && !d.IsInfographic() && !d.IsTimeline() { // the slides PDF; of documents only an architecture page or a status board prints this way (one page each, print CSS)
+		if chrome != "" && o.pdf && (!d.IsDoc() || d.IsArchitecture() || d.IsStatus() || d.Meta.Type == "flashcard") && !d.IsInfographic() && !d.IsTimeline() { // the slides PDF; of documents only an architecture page, a status board or a flash card page (its cut-out sheets) prints this way (print CSS)
 			rel := filepath.Join("pdfs", d.Name+".pdf") // a pdfs/ folder beside the decks; linked from the index tiles
 			pdf := filepath.Join(out, rel)
 			if err := os.MkdirAll(filepath.Dir(pdf), 0o755); err != nil {
@@ -2533,7 +2533,7 @@ func scaffold(name string, stdout, stderr io.Writer) int {
 // exampleKinds maps --type (and its aliases) to an example set.
 var exampleKinds = map[string]string{"": "deck", "deck": "deck", "slides": "deck", "article": "article",
 	"guide": "guide", "guides": "guide", "tutorial": "guide", "tutorials": "guide", "lab": "lab",
-	"book": "book", "reference": "book", "demo": "demo", "site": "site", "website": "site", "all": "all", "mindmap": "deck", "mindmaps": "deck", "course": "course", "courses": "course", "timeline": "timeline", "timelines": "timeline", "infographic": "infographic", "infographics": "infographic", "video": "video", "videos": "video", "architecture": "architecture", "status": "status", "status-board": "status", "sandbox": "sandbox", "sandbox-lab": "sandbox", "diagram": "diagram", "diagrams": "diagram", "kanban": "diagram", "gantt": "diagram", "sequence": "diagram"}
+	"book": "book", "reference": "book", "demo": "demo", "site": "site", "website": "site", "all": "all", "mindmap": "deck", "mindmaps": "deck", "course": "course", "courses": "course", "timeline": "timeline", "timelines": "timeline", "infographic": "infographic", "infographics": "infographic", "video": "video", "videos": "video", "architecture": "architecture", "status": "status", "status-board": "status", "sandbox": "sandbox", "sandbox-lab": "sandbox", "diagram": "diagram", "diagrams": "diagram", "kanban": "diagram", "gantt": "diagram", "sequence": "diagram", "task": "task", "tasks": "task", "flashcard": "flashcard", "flashcards": "flashcard", "cards": "flashcard"}
 
 // writeExampleKind writes one example set into dir (which must not exist or
 // be empty): deck = the showcase decks (today's export), article = the article
@@ -2547,7 +2547,7 @@ func writeExampleKind(dir, kind string) error {
 		top, _, _ := strings.Cut(p, "/")
 		switch kind {
 		case "deck":
-			return p, top != "article" && top != "guide" && top != "book" && top != "site" && top != "course" && top != "timeline" && top != "infographic" && top != "video" && top != "architecture" && top != "status" && top != "sandbox" && top != "diagram"
+			return p, top != "article" && top != "guide" && top != "book" && top != "site" && top != "course" && top != "timeline" && top != "infographic" && top != "video" && top != "architecture" && top != "status" && top != "sandbox" && top != "diagram" && top != "task" && top != "flashcard"
 		case "book":
 			r, ok := strings.CutPrefix(p, "book/")
 			return r, ok
@@ -2575,7 +2575,7 @@ func writeExampleKind(dir, kind string) error {
 		case "video":
 			r, ok := strings.CutPrefix(p, "video/")
 			return r, ok
-		case "architecture", "status", "sandbox", "diagram":
+		case "architecture", "status", "sandbox", "diagram", "task", "flashcard":
 			r, ok := strings.CutPrefix(p, kind+"/")
 			return r, ok
 		case "lab":
@@ -2618,7 +2618,7 @@ func writeExamples(dir, mainName string) error {
 		if strings.HasSuffix(p, ".go") {
 			return nil
 		}
-		if top, _, _ := strings.Cut(p, "/"); top == "article" || top == "guide" || top == "book" || top == "course" || top == "timeline" || top == "infographic" || top == "video" || top == "architecture" || top == "status" {
+		if top, _, _ := strings.Cut(p, "/"); top == "article" || top == "guide" || top == "book" || top == "course" || top == "timeline" || top == "infographic" || top == "video" || top == "architecture" || top == "status" || top == "task" || top == "flashcard" {
 			if e.IsDir() {
 				return fs.SkipDir // si new scaffolds a deck; the document examples are --export example --type
 			}
@@ -2795,7 +2795,7 @@ func newStarter(name, kind string, stdout, stderr io.Writer) int {
 		fmt.Fprintf(stdout, "si: created %s/ (lab.md with sandbox:, env/ copied into the box, a Dockerfile for your own image)\n  si sandbox host init   (once: the Colima VM the boxes run in)\n  si play %s/lab.md --open\n", dir, dir)
 		return exitOK
 	}
-	if alias, ok := map[string]string{"slides": "deck", "tutorial": "guide", "reference": "book", "mindmap-3d": "mindmap3d", "code": "codeshow", "website": "site", "status-board": "status"}[kind]; ok {
+	if alias, ok := map[string]string{"slides": "deck", "tutorial": "guide", "reference": "book", "mindmap-3d": "mindmap3d", "code": "codeshow", "website": "site", "status-board": "status", "flashcards": "flashcard", "cards": "flashcard"}[kind]; ok {
 		kind = alias
 	}
 	folder := studio.StarterFolder(kind)

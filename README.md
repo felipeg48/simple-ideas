@@ -470,6 +470,7 @@ Other agents: `si --export skill`, `si --export agent-rules` (AGENTS.md), or
 | `si check <dir\|file>` | every problem, with file and line |
 | `si task add "text"` · `si task list` | a task list in `tasks.md`: projects, priority, due dates, time per task; a page with boards, kanban and gantt fences |
 | `si view <file>` | read it in the terminal, like `bat`: an si file's card, Markdown and AsciiDoc in colour, links followed |
+| `si new cards.md --type flashcard` | flash cards: study one at a time with spaced repetition and a pomodoro timer, print them to cut out, or turn them on a slide |
 | `si --web [dir]` · `si --terminal [dir]` | the Studio, in the browser or the terminal |
 | `si demo test\|run <script>` | a web app's features as a test, or as narrated videos |
 | `si publish <file> --to linkedin\|devto\|hashnode\|ghost\|wordpress` | post it (a dry run unless `--yes`) |

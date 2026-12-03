@@ -1,0 +1,121 @@
+/* Flash cards (render/flashcard.go, RULES §41). A card is a container: its
+   type is in cqi of its own width. Both faces sit in one grid cell, so the
+   card is as tall as its longer face, never less than 5:3. .is-turned (a
+   page) or .is-visible (a slide: the card is a build step) turns it. */
+.si-fc{--_fc-paper:color-mix(in srgb,var(--si-fg) 4%,var(--si-bg));--_fc-rule:color-mix(in srgb,#4a8fd9 38%,transparent);
+  --_fc-margin:color-mix(in srgb,#e0626b 75%,transparent);--_fc-hl:color-mix(in srgb,#ffd84d 50%,transparent);
+  --_fc-s:1;container-type:inline-size;position:relative;inline-size:100%;perspective:1600px;cursor:pointer;outline:none;text-align:start}
+.si-fc-inner{display:grid;aspect-ratio:5/3;transform-style:preserve-3d;transition:transform .6s cubic-bezier(.3,.7,.2,1)}
+.si-fc-face{grid-area:1/1;align-self:stretch;box-sizing:border-box;min-inline-size:0;display:flex;flex-direction:column;justify-content:center;gap:2.6cqi;
+  padding:6cqi 8cqi;border-radius:2cqi;background:var(--_fc-paper);color:var(--si-fg);box-shadow:0 .8cqi 3cqi rgb(0 0 0 / .14);
+  backface-visibility:hidden;-webkit-backface-visibility:hidden;overflow-wrap:anywhere}
+.si-fc-back{transform:rotateY(180deg)}
+.si-fc.is-turned .si-fc-inner,.si-fc[data-step].is-visible .si-fc-inner{transform:rotateY(180deg)}
+.si-fc:focus-visible .si-fc-face{outline:.6cqi solid var(--si-accent);outline-offset:.8cqi}
+.si-fc-tag{font:500 max(.62rem,calc(2.6cqi * var(--_fc-s)))/1.2 var(--si-font-mono);letter-spacing:.08em;text-transform:uppercase;opacity:.72}
+.si-fc-q,.si-fc-a{display:grid;gap:2cqi;font-size:max(.8rem,calc(4.8cqi * var(--_fc-s)));line-height:1.5}
+.si-fc-q>h3,.si-fc-q>p:first-child{font:700 calc(6.6cqi * var(--_fc-s))/1.18 var(--si-font-heading);margin:0;color:inherit;text-transform:none;letter-spacing:normal;text-wrap:balance}
+.si-fc :is(p,ul,ol,pre,.si-codeblock){margin:0}
+.si-fc :is(ul,ol){padding-inline-start:1.2em}
+.si-fc pre.si-code{white-space:pre-wrap;font-size:calc(3.6cqi * var(--_fc-s));margin:0}
+.si-fc .si-code-head{display:none}
+.si-fc mark{background:var(--_fc-hl);color:inherit;padding:0 .25em;border-radius:.2em;font-weight:600}
+/* cloze: one face, gaps that open one at a time */
+.si-fc-cloze{cursor:default}
+.si-fc-cloze .si-fc-q>p{font:500 calc(6cqi * var(--_fc-s))/1.5 var(--si-font-heading);margin:0;text-wrap:pretty}
+.si-fc-gap{display:inline-block;min-inline-size:5ch;padding:0 .2em;border-bottom:.5cqi solid var(--si-accent);border-radius:.3em .3em 0 0;
+  color:transparent;text-align:center;transition:color .3s,background-color .3s}
+.si-fc-gap.is-open,.si-fc-gap.is-visible{color:inherit;background:color-mix(in srgb,var(--si-accent) 14%,transparent)}
+
+/* looks: lined (default), grid and tile follow the theme; sticky, chalk and
+   blueprint keep their own colours */
+.si-fc-lined .si-fc-face{justify-content:flex-start;padding-top:3cqi;
+  background-image:linear-gradient(var(--_fc-margin),var(--_fc-margin)),repeating-linear-gradient(to bottom,transparent 0 calc(8cqi - 1px),var(--_fc-rule) calc(8cqi - 1px) 8cqi);
+  background-size:100% 2px,100% 100%;background-position:0 14cqi,0 14cqi;background-repeat:no-repeat}
+.si-fc-lined .si-fc-tag{min-block-size:9cqi;display:flex;align-items:flex-end}
+.si-fc-grid .si-fc-face{background-image:linear-gradient(var(--_fc-rule) 1px,transparent 1px),linear-gradient(90deg,var(--_fc-rule) 1px,transparent 1px);background-size:5cqi 5cqi;background-position:-1px -1px}
+.si-fc-tile .si-fc-front{background:var(--si-accent);color:var(--si-bg)}
+.si-fc-tile .si-fc-back{background:color-mix(in srgb,var(--si-accent) 18%,#0c141b);color:#e7ecf2}
+.si-fc-tile .si-fc-q>h3,.si-fc-tile .si-fc-q>p:first-child{font-size:calc(7.6cqi * var(--_fc-s));line-height:1.08}
+.si-fc-tile .si-fc-back pre.si-code{color:var(--si-fg)}
+.si-fc-sticky .si-fc-inner{transform:rotate(-1.4deg)}
+.si-fc-sticky.is-turned .si-fc-inner,.si-fc-sticky[data-step].is-visible .si-fc-inner{transform:rotate(-1.4deg) rotateY(180deg)}
+.si-fc-sticky .si-fc-face{background:#ffe680;color:#2b2410;border-radius:.6cqi;box-shadow:0 2.4cqi 3cqi -1.4cqi rgb(0 0 0 / .35)}
+.si-fc-sticky .si-fc-back{background:#ffd3de;color:#3a1622}
+.si-fc-sticky :is(.si-fc-q,.si-fc-a){font-family:"Bradley Hand","Segoe Print","Comic Sans MS",cursive;font-size:calc(6cqi * var(--_fc-s));line-height:1.25}
+.si-fc-sticky .si-fc-q>:is(h3,p:first-child){font-family:inherit;font-size:calc(7.6cqi * var(--_fc-s))}
+.si-fc-chalk .si-fc-face{background:#22372d radial-gradient(circle at 30% 20%,rgb(255 255 255 / .07),transparent 60%);color:#efede4;border:2.2cqi solid #7a5a3a;border-radius:1cqi}
+.si-fc-chalk :is(.si-fc-q,.si-fc-a){font-family:"Chalkboard SE","Chalkboard","Segoe Print",cursive}
+.si-fc-chalk .si-fc-q>:is(h3,p:first-child){font-family:inherit}
+.si-fc-chalk mark{background:none;color:#ffd86b}
+.si-fc-blueprint .si-fc-face{background-color:#123f73;color:#e8f1ff;border-radius:.6cqi;
+  background-image:linear-gradient(rgb(255 255 255 / .22) 1px,transparent 1px),linear-gradient(90deg,rgb(255 255 255 / .22) 1px,transparent 1px),linear-gradient(rgb(255 255 255 / .08) 1px,transparent 1px),linear-gradient(90deg,rgb(255 255 255 / .08) 1px,transparent 1px);
+  background-size:20cqi 20cqi,20cqi 20cqi,4cqi 4cqi,4cqi 4cqi;outline:.4cqi solid rgb(255 255 255 / .5);outline-offset:-3cqi}
+.si-fc-blueprint .si-fc-tag{color:#9cc3ff;opacity:1}
+.si-fc-blueprint :is(.si-fc-q,.si-fc-a),.si-fc-blueprint .si-fc-q>:is(h3,p:first-child){font-family:var(--si-font-mono)}
+.si-fc-blueprint mark{background:rgb(255 255 255 / .18)}
+
+/* cards outside a study set: a grid in a page, centred on a slide */
+.si-fcg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr));gap:1.2rem;margin-block:1em}
+.si-fc-hold{margin:0;display:flex;flex-direction:column;align-items:center;gap:.8em;min-inline-size:0}
+.si-slide .si-fcg{display:flex;flex-wrap:wrap;justify-content:center;gap:3cqi;margin:0}
+.si-slide .si-fc-hold{flex:1 1 28cqi;max-inline-size:min(100%,60cqi)}
+.si-slide .si-fc-full{flex:1;align-items:center}
+.si-slide .si-fc-full .si-fc-hold{flex:0 1 auto;inline-size:min(100%,118cqb);max-inline-size:none}
+.si-slide[data-layout="flashcard"] .si-inner{justify-content:center}
+.si-fc-turn{font:600 clamp(.75rem,1.7cqi,2rem) var(--si-font-body);border:0;border-radius:99px;padding:.55em 1.4em;background:var(--si-accent);color:var(--si-bg);cursor:pointer}
+.si-fc-turn:focus-visible{outline:2px solid var(--si-fg);outline-offset:2px}
+.si-fc-hold:has(.si-fc.is-visible) .si-fc-turn{visibility:hidden}
+
+/* the study page */
+.si-fcs [hidden]{display:none!important}
+.si-fcs[data-mode="study"] .si-fc{--_fc-s:.74}
+.si-fcs{display:grid;gap:1rem;margin-block:1.5rem}
+.si-fcs-top{display:flex;flex-wrap:wrap;gap:.75rem 1.25rem;align-items:center;justify-content:space-between}
+.si-fcs-counts{display:flex;gap:1rem;font:500 .8rem var(--si-font-mono);color:var(--si-muted);font-variant-numeric:tabular-nums}
+.si-fcs-counts b{color:var(--si-fg)}
+.si-fcs-tools{display:flex;flex-wrap:wrap;gap:.4rem}
+.si-fcs button{font:600 .85rem var(--si-font-body);border:1px solid var(--si-line);background:transparent;color:var(--si-fg);border-radius:99px;padding:.35rem .9rem;cursor:pointer}
+.si-fcs button:focus-visible{outline:2px solid var(--si-accent);outline-offset:2px}
+.si-fcs button[aria-pressed="true"]{background:var(--si-accent);border-color:var(--si-accent);color:var(--si-bg)}
+.si-fcs-bar{block-size:6px;background:var(--si-line);border-radius:99px;overflow:hidden}
+.si-fcs-bar>i{display:block;block-size:100%;inline-size:0;background:var(--si-accent);transition:inline-size .4s}
+.si-fcs-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,15rem),1fr));gap:1rem}
+.si-fcs[data-mode="study"] .si-fcs-cards{grid-template-columns:minmax(0,min(46rem,max(18rem,(100svh - 15rem) * 5 / 3)));justify-content:center}
+.si-fcs[data-mode="study"] .si-fc:not(.is-now){display:none}
+.si-fcs-rate{display:grid;grid-template-columns:repeat(4,1fr);gap:.6rem;inline-size:100%;max-inline-size:46rem;margin-inline:auto}
+.si-fcs .si-fcs-rate button{border-radius:.5rem;display:grid;justify-items:center;gap:.1rem;padding:.6rem .3rem;background:var(--si-bg)}
+.si-fcs-rate small{font:400 .7rem var(--si-font-mono);color:var(--si-muted)}
+.si-fcs-rate[aria-disabled="true"] button{opacity:.4;pointer-events:none}
+.si-fcs .si-fcs-rate [data-r="0"]{color:var(--si-crit)}
+.si-fcs .si-fcs-rate [data-r="2"]{border-color:var(--si-done)}
+.si-fcs-done{display:grid;gap:.6rem;justify-items:center;text-align:center;padding-block:2rem}
+.si-fcs-done>b{font:700 1.5rem var(--si-font-heading)}
+.si-fcs-next{color:var(--si-muted)}
+.si-fcs-keys{text-align:center;font-size:.8rem;color:var(--si-muted);margin:0}
+.si-fcs-pomo{display:flex;align-items:center;gap:.6rem;border:1px solid var(--si-line);border-radius:99px;padding:.25rem .4rem .25rem .25rem}
+.si-fcs-pomo>svg{inline-size:2.4rem;block-size:2.4rem;transform:rotate(-90deg)}
+.si-fcs-trk{fill:none;stroke:var(--si-line);stroke-width:4}
+.si-fcs-prg{fill:none;stroke:var(--si-crit);stroke-width:4;stroke-linecap:round;transition:stroke-dashoffset 1s linear}
+.si-fcs-pomo[data-state="break"] .si-fcs-prg{stroke:var(--si-done)}
+.si-fcs-ptxt{display:grid;line-height:1.15}
+.si-fcs-time{font:600 .95rem var(--si-font-mono);font-variant-numeric:tabular-nums}
+.si-fcs-pmode{font:500 .66rem var(--si-font-mono);color:var(--si-muted);text-transform:uppercase;letter-spacing:.08em}
+.si-fcs-ticks{display:flex;gap:4px}
+.si-fcs-ticks>i{inline-size:7px;block-size:7px;border-radius:50%;background:var(--si-line)}
+.si-fcs-ticks>i.is-on{background:var(--si-crit)}
+.si-fcs.is-resting .si-fcs-cards,.si-fcs.is-resting .si-fcs-rate{opacity:.35;pointer-events:none}
+.si-fcp{display:none}
+@media (prefers-reduced-motion:reduce){.si-fc-inner,.si-fc-gap,.si-fcs-bar>i,.si-fcs-prg{transition:none}}
+
+/* printed: sheets of 8 cards, fronts then backs (columns swapped for
+   long-edge double-sided paper), dashed cut lines; nothing else */
+@media print{
+  html:has(.si-fcp) :is(body,body *):has(.si-fcp)>:not(.si-fcp):not(:has(.si-fcp)){display:none!important}
+  html:has(.si-fcp) :is(body,body *):has(.si-fcp){margin:0!important;padding:0!important;border:0!important;max-inline-size:none!important;inline-size:auto!important;block-size:auto!important;min-block-size:0!important;overflow:visible!important;position:static!important;display:block!important;background:#fff!important}
+  .si-fcp{display:block}
+  .si-fcp-sheet{display:grid;grid-template-columns:95mm 95mm;grid-auto-rows:57mm;justify-content:center;align-content:start;break-after:page;padding-top:10mm}
+  .si-fcp-cell{outline:.2mm dashed #888;outline-offset:-.1mm;cursor:auto;perspective:none}
+  .si-fcp .si-fc-face{block-size:100%;border-radius:0;box-shadow:none;transform:none;backface-visibility:visible;-webkit-backface-visibility:visible;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+  .si-fcp .si-fc-gap{color:transparent}
+}

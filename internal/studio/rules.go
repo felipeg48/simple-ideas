@@ -22,6 +22,7 @@ var help = map[string]string{
 	"logo":       "a logo lockup: [path/to/logo.svg] × Partner · alt=Brand (no image: the theme's logo); in _site.md: the site's logo, text or an image",
 	"poll":       "a live poll the room answers on their phones (si play --audience): id · option · option … · multiple · hidden",
 	"cloud":      "a word cloud of the room's short answers (si play --audience): id · hidden",
+	"flashcard":  "a card of a flash card page: cards.md#3 · #2-4 · #1,3 · no # for all of them",
 	"qr":         "a QR code for a link or text: https://… · caption=The slides · size=small|medium|large · dots · logo=path/mark.svg · ec=L|M|Q|H",
 	"cards":      "the ### headings that follow become cards: ### Title · tag · teal|orange|ok|crit|hi (cards: 2|3|4 columns)",
 	"accordion":  "the ### questions that follow, one open at a time",

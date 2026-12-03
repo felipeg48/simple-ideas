@@ -7,7 +7,7 @@ Markdown/AsciiDoc into animated, self-contained HTML slide decks.
 
 **IDEAS QUEUE (2026-12-01): nothing below is built. The founder will say when to start, and which idea first. Write a spec in `docs/superpowers/specs/` before coding.** si 4.6.2 is tagged and installed. `main` is clean and pushed.
 
-1. **Flash cards, `type: flashcard`.** The founder wants all of it, every phase.
+1. **Flash cards, `type: flashcard`.** The founder wants all of it, every phase. **Phase 1 DONE v4.9.0** (2026-12-03; `internal/deck/flashcard.go`, `internal/render/flashcard.go`, `web/flashcard.*`, spec `docs/superpowers/specs/2026-12-02-flashcards.md`).
    - Design mockup: `docs/superpowers/specs/2026-12-01-flashcards-design.html`; the same page is published as a private artifact, https://claude.ai/code/artifact/4964b60f-ae0f-43de-9b23-1dfaee6b4a1a.
    - Two sizes: slide size (the card fills the slide) and card size (a card inside a normal slide, with a Show answer button).
    - Looks:
@@ -40,7 +40,7 @@ Markdown/AsciiDoc into animated, self-contained HTML slide decks.
        - Terminal study in `si play --terminal`.
        - Images or SVG canvases as the front.
        - `--mp4` reels.
-2. **Tasks, `type: task` + `si task`.**
+2. **DONE v4.8.0: Tasks, `type: task` + `si task`.**
    - Commands:
      - `si task add "text"`
      - `si task add project "Simple Ideas"` (returns the project id)

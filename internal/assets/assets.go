@@ -105,6 +105,16 @@ var DiagramCSS string
 //go:embed web/diagram.js
 var DiagramJS string
 
+// FlashcardCSS and FlashcardJS are flash cards (RULES §41): the looks and
+// the turn, and the study page (spaced repetition, grid, pomodoro). Only
+// pages with a card carry them; a slide turns its cards by build steps.
+//
+//go:embed web/flashcard.css
+var FlashcardCSS string
+
+//go:embed web/flashcard.js
+var FlashcardJS string
+
 //go:embed web/mindmap.js
 var MindmapJS string
 

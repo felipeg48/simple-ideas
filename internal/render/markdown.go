@@ -178,6 +178,14 @@ func (r *nodeRenderer) fence(
 		w.WriteString(r.dr.infographicFence(body, attrs, dir))
 		return ast.WalkSkipChildren, nil
 	}
+	if lang == "flashcard" {
+		attrs := map[string]string{}
+		if n.Info != nil {
+			attrs = fenceAttrs(string(n.Info.Segment.Value(src)))
+		}
+		w.WriteString(r.dr.flashcardFence(body, attrs, r.dr.cur))
+		return ast.WalkSkipChildren, nil
+	}
 	if lang == "quiz" && r.dr.doc {
 		attrs := map[string]string{}
 		if n.Info != nil {
@@ -363,6 +371,8 @@ func (dr *deckRenderer) transform(doc ast.Node, src []byte, sc *slideCtx) {
 					c = &rawNode{html: dr.logoHTML(val, sc.s, sc)}
 				case "qr":
 					c = &rawNode{html: dr.qrHTML(val, sc.s, sc)}
+				case "flashcard":
+					c = &rawNode{html: dr.flashcardRef(val, sc)}
 				case "poll":
 					c = &rawNode{html: dr.pollHTML(val, sc, true)}
 				case "cloud":
