@@ -50,7 +50,7 @@ draw their diagrams.
 | run `si voice install kokoro` | Python's package index and GitHub | download requests for the voice and its models |
 | run `si voice install chatterbox`, then its first line | Python's package index, then Hugging Face | download requests for the engine and its model; your recordings never leave the computer |
 | run a sandbox lab or class | Docker registries | image pulls for the lab's box |
-| run `si selfupdate`, or open si Studio for the Mac | api.github.com | a check for the latest release |
+| run `si selfupdate`, or open si Studio for the Mac | github.com (api.github.com for the Mac app) | a check for the latest release, then the download |
 
 Every one of these services has its own terms and privacy policy, and they
 apply to what you send them.
