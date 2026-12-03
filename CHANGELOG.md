@@ -3,6 +3,12 @@
 What changed in each release of si, newest first. Every release, with its
 binaries and the Mac app: https://github.com/felipeg48/simple-ideas/releases
 
+- **v4.11.2:** The lined look puts every line of a card on a rule: each line
+  is one rule tall and its baseline sits on the rule, in study, grid and on
+  slides. A flash card page embedded in another page (`<!-- embed: cards.md
+  full -->`) brings its styles and runtime with it. The docs site has a
+  Flash cards feature page and the example in Examples, and the home page
+  lists flash cards and `si view` among what you can make.
 - **v4.11.1:** A flash card page builds the same on every machine: its
   study progress is keyed by the file's name and title, not its folder
   (progress kept by v4.9.0–v4.11.0 builds starts over once).

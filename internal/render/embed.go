@@ -262,4 +262,7 @@ func (dr *deckRenderer) adopt(body string) {
 	if strings.Contains(body, `<figure class="si-ig"`) {
 		dr.infographic = true
 	}
+	if strings.Contains(body, ` class="si-fc`) {
+		dr.flashcard = true
+	}
 }

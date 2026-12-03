@@ -199,7 +199,7 @@ func TestCardsOnSlidesAndInDocuments(t *testing.T) {
 // that embeds it loads their runtimes.
 func TestEmbedFullLoadsRuntimes(t *testing.T) {
 	dir := t.TempDir()
-	other := "---\ntype: article\ntitle: Other\n---\n# Other\n\n```mindmap view=3d\n# M\n\n- a\n```\n\n```go window=mac\nfunc f() {}\n```\n"
+	other := "---\ntype: article\ntitle: Other\n---\n# Other\n\n```mindmap view=3d\n# M\n\n- a\n```\n\n```go window=mac\nfunc f() {}\n```\n\n```flashcard\n## Q\n?\nA\n```\n"
 	host := "---\ntype: article\ntitle: Host\n---\n# Host\n\n<!-- embed: other.md full -->\n"
 	os.WriteFile(filepath.Join(dir, "other.md"), []byte(other), 0o644)
 	os.WriteFile(filepath.Join(dir, "host.md"), []byte(host), 0o644)
@@ -208,7 +208,7 @@ func TestEmbedFullLoadsRuntimes(t *testing.T) {
 		t.Fatal(err)
 	}
 	out := string(Deck(d, Options{}).HTML)
-	for name, js := range map[string]string{"mindmap": assets.MindmapJS, "3D": assets.Mindmap3DJS, "code window": assets.CodewinJS} {
+	for name, js := range map[string]string{"mindmap": assets.MindmapJS, "3D": assets.Mindmap3DJS, "code window": assets.CodewinJS, "flash card": assets.FlashcardJS} {
 		if !strings.Contains(out, js[:200]) {
 			t.Errorf("the embedding page does not load the %s runtime", name)
 		}

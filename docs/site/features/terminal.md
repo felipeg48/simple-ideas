@@ -69,6 +69,21 @@ under the topic above, `<` takes it out a level, `u` undoes.
 **Lab** (`4`) lists the deck's commands (its runbook and demo scripts) beside
 a shell: in tmux a pane below, where Enter types a command and `x` runs it.
 
+## Read any file: si view
+
+```bash
+si view talk.md            # what it is, then every slide and its script
+si view README.md          # Markdown or AsciiDoc as a coloured page
+si view notes.md | less    # piped: the same page as plain text
+```
+
+Plain Markdown and AsciiDoc read as one page: headings, lists, tables,
+highlighted code, and pictures drawn in the terminal. An si file opens with a
+card first (its kind, title, theme, slides, minutes and problems), then each
+slide with its script; `s` shows the slides, `p` plays them in the browser.
+`Tab` picks a link and `Enter` follows it, `/` searches, `e` opens your
+`$EDITOR`, and the page reloads when the file changes.
+
 <!-- si-deps: tmux -->
 
 ## The rules

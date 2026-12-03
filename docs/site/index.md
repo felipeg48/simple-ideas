@@ -74,6 +74,16 @@ Pills, tiles and one card per area, every bar counted from your checklists.
 Readings, slides, videos, labs and quizzes in modules, with progress, SCORM
 and a certificate. [See courses](features/courses.md)
 
+### Flash cards · study · teal
+
+Cards to study with spaced repetition, turning on a slide, printed
+double-sided or filmed as a reel. [See flash cards](features/flashcards.md)
+
+### View Markdown and AsciiDoc · si view · hi
+
+Any Markdown or AsciiDoc file read in the terminal, in colour, with pictures
+and links you can follow. [See si view](features/terminal.md#read-any-file-si-view)
+
 ### Web demos · videos · teal
 
 One script drives your web app in a browser: a narrated video, and the same

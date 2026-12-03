@@ -39,10 +39,17 @@
 
 /* looks: lined (default), grid and tile follow the theme; sticky, chalk and
    blueprint keep their own colours */
-.si-fc-lined .si-fc-face{justify-content:flex-start;padding-top:3cqi;
-  background-image:linear-gradient(var(--_fc-margin),var(--_fc-margin)),repeating-linear-gradient(to bottom,transparent 0 calc(8cqi - 1px),var(--_fc-rule) calc(8cqi - 1px) 8cqi);
-  background-size:100% 2px,100% 100%;background-position:0 14cqi,0 14cqi;background-repeat:no-repeat}
-.si-fc-lined .si-fc-tag{min-block-size:9cqi;display:flex;align-items:flex-end}
+/* lined: the tag above the red line, then one text line per rule. Every line
+   box is one rule tall (--_fc-l) and is moved down so its baseline sits on
+   the rule below it (half a line, less the font's baseline offset, ~.36em) */
+.si-fc-lined .si-fc-face{--_fc-l:calc(8cqi * var(--_fc-s));--_fc-t:calc(12cqi * var(--_fc-s));justify-content:flex-start;gap:0;padding-top:0;
+  background-image:linear-gradient(var(--_fc-margin),var(--_fc-margin)),repeating-linear-gradient(to bottom,transparent 0 calc(var(--_fc-l) - 1px),var(--_fc-rule) calc(var(--_fc-l) - 1px) var(--_fc-l));
+  background-size:100% 2px,100% 100%;background-position:0 calc(var(--_fc-t) - 1px),0 var(--_fc-t);background-repeat:no-repeat}
+.si-fc-lined .si-fc-tag{flex:none;block-size:var(--_fc-t);display:flex;align-items:center}
+.si-fc-lined :is(.si-fc-q,.si-fc-a){gap:0;line-height:var(--_fc-l)}
+.si-fc-lined :is(.si-fc-q,.si-fc-a)>*{position:relative;top:calc(var(--_fc-l) / 2 - .36em)}
+.si-fc-lined :is(.si-fc-q,.si-fc-a) :is(h3,p,li,pre){line-height:var(--_fc-l)}
+.si-fc-lined .si-fc-gap{line-height:1.2}
 .si-fc-grid .si-fc-face{background-image:linear-gradient(var(--_fc-rule) 1px,transparent 1px),linear-gradient(90deg,var(--_fc-rule) 1px,transparent 1px);background-size:5cqi 5cqi;background-position:-1px -1px}
 .si-fc-tile .si-fc-front{background:var(--si-accent);color:var(--si-bg)}
 .si-fc-tile .si-fc-back{background:color-mix(in srgb,var(--si-accent) 18%,#0c141b);color:#e7ecf2}
