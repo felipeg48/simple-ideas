@@ -12,6 +12,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/felipeg48/simple-ideas/internal/ui"
 )
 
 // releases is the repo's releases page. selfupdate reads the latest tag from
@@ -52,14 +54,19 @@ func selfUpdate(stdout, stderr io.Writer) int {
 	base := releases + "/download/" + tag + "/"
 	binURL, sumsURL := base+name, base+"SHA256SUMS.txt"
 
-	data, err := download(client, binURL)
+	fmt.Fprintf(stdout, "Downloading si %s for %s/%s\n", tag, runtime.GOOS, runtime.GOARCH)
+	var bar io.Writer
+	if ui.Terminal(stderr) {
+		bar = stderr
+	}
+	data, err := download(client, binURL, bar)
 	if err != nil {
 		fmt.Fprintf(stderr, "si: selfupdate: %s has no binary for %s/%s: %v\n", tag, runtime.GOOS, runtime.GOARCH, err)
 		return exitProblems
 	}
 	// Verify the checksum: a tampered or truncated binary must never be installed.
 	{
-		sums, err := download(client, sumsURL)
+		sums, err := download(client, sumsURL, nil)
 		if err != nil {
 			fmt.Fprintf(stderr, "si: selfupdate: checksums: %v\n", err)
 			return exitProblems
@@ -111,7 +118,9 @@ func latestTag(client *http.Client) (string, error) {
 	return tag, nil
 }
 
-func download(client *http.Client, url string) ([]byte, error) {
+// download fetches url; with bar (a terminal) it draws a text progress bar
+// as the bytes arrive, then ends the line.
+func download(client *http.Client, url string, bar io.Writer) ([]byte, error) {
 	req, _ := http.NewRequest(http.MethodGet, url, nil)
 	req.Header.Set("User-Agent", "si-selfupdate")
 	resp, err := client.Do(req)
@@ -122,7 +131,49 @@ func download(client *http.Client, url string) ([]byte, error) {
 	if resp.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("%s: %s", url, resp.Status)
 	}
-	return io.ReadAll(resp.Body)
+	if bar == nil {
+		return io.ReadAll(resp.Body)
+	}
+	p := &progress{w: bar, total: resp.ContentLength}
+	data, err := io.ReadAll(io.TeeReader(resp.Body, p))
+	p.draw(true)
+	return data, err
+}
+
+// progress draws "[██████░░░░░░] 45%  14.9 / 33.1 MB" on one line, at most
+// once per whole percent (or per 512 KB when the size is unknown).
+type progress struct {
+	w           io.Writer
+	total, done int64
+	last        int64
+}
+
+func (p *progress) Write(b []byte) (int, error) {
+	p.done += int64(len(b))
+	p.draw(false)
+	return len(b), nil
+}
+
+func (p *progress) draw(end bool) {
+	mb := func(n int64) string { return strconv.FormatFloat(float64(n)/(1<<20), 'f', 1, 64) }
+	if p.total <= 0 {
+		if end || p.done-p.last >= 512<<10 {
+			p.last = p.done
+			fmt.Fprintf(p.w, "\r  %s MB", mb(p.done))
+		}
+	} else {
+		pct := p.done * 100 / p.total
+		if !end && pct == p.last && p.done != p.total {
+			return
+		}
+		p.last = pct
+		const width = 30
+		n := int(pct) * width / 100
+		fmt.Fprintf(p.w, "\r  [%s%s] %3d%%  %s / %s MB", strings.Repeat("█", n), strings.Repeat("░", width-n), pct, mb(p.done), mb(p.total))
+	}
+	if end {
+		fmt.Fprintln(p.w)
+	}
 }
 
 // semverLess reports whether version a is older than b, comparing dotted numeric
@@ -183,7 +234,7 @@ func replaceExecutable(exe string, data []byte) error {
 	if err := os.Chmod(tmpName, 0o755); err != nil {
 		return err
 	}
-	if runtime.GOOS == "windows" {
+	if _, err := os.Stat(exe); err == nil && runtime.GOOS == "windows" { // a running .exe cannot be overwritten, only renamed
 		_ = os.Remove(exe + ".old")
 		if err := os.Rename(exe, exe+".old"); err != nil {
 			return err

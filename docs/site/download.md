@@ -61,8 +61,10 @@ scoop install si
 `PATH`; open a new terminal and run `si --version`.
 
 Or by hand: download `si_v$SI_VERSION_windows_amd64.exe` (or `_arm64.exe`)
-from the [latest release](https://github.com/felipeg48/simple-ideas/releases/latest),
-rename it `si.exe` and put it in a folder on your `PATH`.
+from the [latest release](https://github.com/felipeg48/simple-ideas/releases/latest)
+and run `.\si_v$SI_VERSION_windows_amd64.exe selfinstall`: it copies itself to
+`%LOCALAPPDATA%\Programs\si\si.exe` and prints the line that puts that folder
+on your `PATH`.
 
 ## One file, any system
 
@@ -70,11 +72,20 @@ Every release has the plain binaries, `si_v<version>_<os>_<arch>`, checked by
 `SHA256SUMS.txt`:
 
 ```bash
-chmod +x si_* && sudo mv si_* /usr/local/bin/si
-si --version
+chmod +x si_* && ./si_* selfinstall
 ```
 
-Installed this way, si updates itself in place, checksum verified:
+On a Mac, a file downloaded in a browser is quarantined; clear it first with
+`xattr -d com.apple.quarantine si_*` (one downloaded with `curl` is not).
+
+`selfinstall` asks where to put si (Enter takes the default: the folder of an
+si already on your `PATH`, else `~/.local/bin`; no sudo), copies it there, and
+says whether that folder is on your `PATH`, with the line for your shell when
+it is not. `si selfinstall /usr/local/bin` names the folder, `--yes` takes the
+default without asking.
+
+Installed this way, si updates itself in place, checksum verified, with a
+progress bar:
 
 ```bash
 si selfupdate

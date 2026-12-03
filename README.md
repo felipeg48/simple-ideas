@@ -43,8 +43,8 @@ The `.deb` and `.rpm` (amd64 and arm64) are on the
 **a plain binary** for every system (no Go needed):
 
 ```bash
-chmod +x si_* && sudo mv si_* /usr/local/bin/si      # macOS / Linux
-# Windows by hand: rename si_*.exe to si.exe, somewhere on your PATH
+chmod +x si_* && ./si_* selfinstall                 # macOS / Linux: asks where (~/.local/bin), checks your PATH
+# Windows: .\si_*.exe selfinstall                     # %LOCALAPPDATA%\Programs\si
 si selfupdate                                         # later: update in place, checksum-verified
 ```
 

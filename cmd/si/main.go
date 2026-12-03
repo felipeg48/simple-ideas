@@ -58,7 +58,7 @@ import (
 	"github.com/felipeg48/simple-ideas/internal/ui"
 )
 
-const version = "4.11.3"
+const version = "4.12.0"
 
 // Exit codes.
 const (
@@ -245,6 +245,9 @@ Usage:
         AI agent, or run it with --ai "claude -p" / --ai "gemini", etc.)
   si manual [--slides] [--pdf] [--output dir]
         render the built-in user manual as self-contained HTML (and PDF with --pdf)
+  si selfinstall [dir] [--yes]
+        copy this si binary into a bin folder (asks, default: where si already is,
+        else ~/.local/bin), then say whether it is on your PATH and how to add it
   si selfupdate
         download the latest release binary for this OS/arch (checksum-verified) and
         replace the running si; needs write access to si's install directory
@@ -849,6 +852,8 @@ func run(argv []string, stdout, stderr io.Writer) int {
 		return runManual(o, stdout, stderr)
 	case "selfupdate":
 		return selfUpdate(stdout, stderr)
+	case "selfinstall":
+		return selfInstall(rest, o, os.Stdin, stdout, stderr)
 	case "mindmap":
 		return runMindmap(rest, o, stdout, stderr)
 	case "publish":

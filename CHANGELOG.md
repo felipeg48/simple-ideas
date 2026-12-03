@@ -3,6 +3,13 @@
 What changed in each release of si, newest first. Every release, with its
 binaries and the Mac app: https://github.com/felipeg48/simple-ideas/releases
 
+- **v4.12.0:** `si selfinstall [dir]`: a downloaded binary installs itself.
+  It asks where (Enter takes the default: the folder of an si already on
+  the `PATH`, else `~/.local/bin`, or `%LOCALAPPDATA%\Programs\si` on
+  Windows; `--yes` or a folder skips the question), copies itself there, and
+  says whether the folder is on your `PATH`, with the line for zsh, bash,
+  fish, another shell or PowerShell when it is not, and warns when another
+  `si` comes first. `si selfupdate` draws a progress bar while it downloads.
 - **v4.11.3:** `si selfupdate` no longer calls the GitHub API, whose limit
   of 60 calls an hour per address answered 403 on shared office or VPN
   addresses: it reads the latest tag from github.com's releases page and
