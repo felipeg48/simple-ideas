@@ -1,6 +1,8 @@
 package main
 
 import (
+	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 )
@@ -48,5 +50,29 @@ func TestPackagedSelfUpdate(t *testing.T) {
 		if h := packaged(exe); h != "" {
 			t.Errorf("%s should update in place, got %q", exe, h)
 		}
+	}
+}
+
+// latestTag reads the tag from the releases/latest redirect, never the API
+// (rate limited: 403 for a shared address).
+func TestLatestTagFromRedirect(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/r/latest" {
+			http.NotFound(w, r)
+			return
+		}
+		http.Redirect(w, r, "/r/tag/v9.1.0", http.StatusFound)
+	}))
+	defer srv.Close()
+	old := releases
+	releases = srv.URL + "/r"
+	defer func() { releases = old }()
+	tag, err := latestTag(srv.Client())
+	if err != nil || tag != "v9.1.0" {
+		t.Fatalf("latestTag = %q, %v; want v9.1.0", tag, err)
+	}
+	releases = srv.URL + "/none"
+	if _, err := latestTag(srv.Client()); err == nil {
+		t.Error("no redirect: want an error")
 	}
 }

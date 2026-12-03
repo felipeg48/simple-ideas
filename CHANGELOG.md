@@ -3,6 +3,10 @@
 What changed in each release of si, newest first. Every release, with its
 binaries and the Mac app: https://github.com/felipeg48/simple-ideas/releases
 
+- **v4.11.3:** `si selfupdate` no longer calls the GitHub API, whose limit
+  of 60 calls an hour per address answered 403 on shared office or VPN
+  addresses: it reads the latest tag from github.com's releases page and
+  downloads from it, still checked against `SHA256SUMS.txt`.
 - **v4.11.2:** The lined look puts every line of a card on a rule: each line
   is one rule tall and its baseline sits on the rule, in study, grid and on
   slides. A flash card page embedded in another page (`<!-- embed: cards.md

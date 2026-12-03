@@ -3,7 +3,6 @@ package main
 import (
 	"crypto/sha256"
 	"encoding/hex"
-	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
@@ -15,17 +14,11 @@ import (
 	"time"
 )
 
-const releaseAPI = "https://api.github.com/repos/felipeg48/simple-ideas/releases/latest"
-
-type ghAsset struct {
-	Name string `json:"name"`
-	URL  string `json:"browser_download_url"`
-}
-
-type ghRelease struct {
-	Tag    string    `json:"tag_name"`
-	Assets []ghAsset `json:"assets"`
-}
+// releases is the repo's releases page. selfupdate reads the latest tag from
+// the redirect of releases/latest and downloads from releases/download/<tag>/:
+// plain github.com, so the API's 60 calls an hour per address (a shared
+// office or VPN address runs out of them: 403) never apply.
+var releases = "https://github.com/felipeg48/simple-ideas/releases"
 
 // selfUpdate downloads the latest release binary for this OS/arch, verifies it
 // against the release SHA256SUMS.txt, and replaces the running executable.
@@ -42,41 +35,30 @@ func selfUpdate(stdout, stderr io.Writer) int {
 	}
 	client := &http.Client{Timeout: 90 * time.Second}
 
-	rel, err := latestRelease(client)
+	tag, err := latestTag(client)
 	if err != nil {
 		fmt.Fprintf(stderr, "si: selfupdate: %v\n", err)
 		return exitProblems
 	}
-	if !semverLess(version, strings.TrimPrefix(rel.Tag, "v")) {
-		fmt.Fprintf(stdout, "si %s is already up to date (latest release %s)\n", version, rel.Tag)
+	if !semverLess(version, strings.TrimPrefix(tag, "v")) {
+		fmt.Fprintf(stdout, "si %s is already up to date (latest release %s)\n", version, tag)
 		return exitOK
 	}
 
-	name := fmt.Sprintf("si_%s_%s_%s", rel.Tag, runtime.GOOS, runtime.GOARCH)
+	name := fmt.Sprintf("si_%s_%s_%s", tag, runtime.GOOS, runtime.GOARCH)
 	if runtime.GOOS == "windows" {
 		name += ".exe"
 	}
-	var binURL, sumsURL string
-	for _, a := range rel.Assets {
-		switch a.Name {
-		case name:
-			binURL = a.URL
-		case "SHA256SUMS.txt":
-			sumsURL = a.URL
-		}
-	}
-	if binURL == "" {
-		fmt.Fprintf(stderr, "si: selfupdate: %s has no binary for %s/%s\n", rel.Tag, runtime.GOOS, runtime.GOARCH)
-		return exitProblems
-	}
+	base := releases + "/download/" + tag + "/"
+	binURL, sumsURL := base+name, base+"SHA256SUMS.txt"
 
 	data, err := download(client, binURL)
 	if err != nil {
-		fmt.Fprintf(stderr, "si: selfupdate: download: %v\n", err)
+		fmt.Fprintf(stderr, "si: selfupdate: %s has no binary for %s/%s: %v\n", tag, runtime.GOOS, runtime.GOARCH, err)
 		return exitProblems
 	}
 	// Verify the checksum: a tampered or truncated binary must never be installed.
-	if sumsURL != "" {
+	{
 		sums, err := download(client, sumsURL)
 		if err != nil {
 			fmt.Fprintf(stderr, "si: selfupdate: checksums: %v\n", err)
@@ -106,30 +88,27 @@ func selfUpdate(stdout, stderr io.Writer) int {
 		fmt.Fprintf(stderr, "si: selfupdate: %v\n", err)
 		return exitProblems
 	}
-	fmt.Fprintf(stdout, "si updated %s -> %s (%s)\n", version, rel.Tag, exe)
+	fmt.Fprintf(stdout, "si updated %s -> %s (%s)\n", version, tag, exe)
 	return exitOK
 }
 
-func latestRelease(client *http.Client) (*ghRelease, error) {
-	req, _ := http.NewRequest(http.MethodGet, releaseAPI, nil)
+// latestTag is the newest release's tag, read from where releases/latest
+// redirects (…/releases/tag/v4.11.2) without following it.
+func latestTag(client *http.Client) (string, error) {
+	c := *client
+	c.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+	req, _ := http.NewRequest(http.MethodHead, releases+"/latest", nil)
 	req.Header.Set("User-Agent", "si-selfupdate")
-	req.Header.Set("Accept", "application/vnd.github+json")
-	resp, err := client.Do(req)
+	resp, err := c.Do(req)
 	if err != nil {
-		return nil, err
+		return "", err
 	}
-	defer resp.Body.Close()
-	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("GitHub API returned %s", resp.Status)
+	resp.Body.Close()
+	_, tag, ok := strings.Cut(resp.Header.Get("Location"), "/tag/")
+	if !ok || tag == "" {
+		return "", fmt.Errorf("no latest release at %s/latest (%s)", releases, resp.Status)
 	}
-	var rel ghRelease
-	if err := json.NewDecoder(resp.Body).Decode(&rel); err != nil {
-		return nil, err
-	}
-	if rel.Tag == "" {
-		return nil, fmt.Errorf("no release found")
-	}
-	return &rel, nil
+	return tag, nil
 }
 
 func download(client *http.Client, url string) ([]byte, error) {
