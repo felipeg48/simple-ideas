@@ -205,6 +205,9 @@ Usage:
         a task list kept in tasks.md (type: task, found here or in a folder above):
         projects, priority, owner, due dates, time per task (start/stop); si play
         tasks.md shows it as a page with a board and a table per project
+  si flashcard from talk.md | export cards.md | import notes.txt [-o file] [--title T]
+        flash cards: draft a page from a talk's Points:, write Anki's import file,
+        or read an Anki (or tab-separated) file into a type: flashcard page
   si view <file> [--theme name]
         a file in the terminal, like bat: an si file opens with a card of what it is
         (type, slides, minutes, speakers, problems), Markdown and AsciiDoc as a coloured
@@ -850,6 +853,8 @@ func run(argv []string, stdout, stderr io.Writer) int {
 		return runQR(rest, o, stdout, stderr)
 	case "task", "tasks":
 		return runTask(rest, o, stdout, stderr)
+	case "flashcard", "flashcards", "cards":
+		return runFlashcard(rest, o, stdout, stderr)
 	case "view":
 		if len(rest) != 1 {
 			return usageErr(stderr, "view needs one file: si view <file.md|file.adoc|any file>")

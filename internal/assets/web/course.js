@@ -282,6 +282,8 @@
         if (Array.prototype.every.call(main.querySelectorAll('.si-quiz'), function (f) { return f.hasAttribute('data-passed'); })) mark(page);
       });
       if (kind !== 'quiz') whenRead();
+    } else if (kind === 'cards') { // flash cards: done when the set is studied through once
+      document.addEventListener('si-fc-studied', function () { mark(page); });
     } else if (kind === 'lab' && boxes.length) { // a lab with a task list: done when every box is ticked
       var ticks = st.ticks[page] || [];
       var check = function () {

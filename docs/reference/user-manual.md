@@ -1001,6 +1001,10 @@ Any single statement that runs longer than the limit.
 - Looks: `lined` (the default), `grid`, `tile`, `sticky`, `chalk`, `blueprint`; `look:` for the set, ` · look=tile` on one card
 - Print it (`si build cards.md --pdf`) for cards to cut out: fronts, then backs that line up when printed double-sided
 - On a slide: a ```` ```flashcard ```` fence, or `<!-- flashcard: cards.md#3 -->` to reuse card 3; turning it is one `[CLICK]`
+- ` · guess=Once|Twice|Never` on a card: under `si play --audience` the room votes before the turn, and the turn shows the votes
+- **R** on the page reads each side aloud (si play's voices, else the browser's)
+- In a course, a flash card page is a *Flash cards* lesson, done when studied through
+- `si flashcard from talk.md` drafts cards from the slides' `Points:`; `si flashcard export cards.md` writes Anki's import file, `si flashcard import notes.txt` reads one back
 ---
 
 ## The control room

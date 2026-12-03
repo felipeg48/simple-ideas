@@ -454,14 +454,14 @@ Points:
 <!-- class: habits -->
 ## Before you go: the retry rule
 
-```flashcard look=tile button="Show the rule"
+```flashcard look=tile button="Show the rule" guess="Retry at once|Retry once, later|Tell the customer"
 A payment times out. What does checkout do now?
 ?
 Retry **once**, thirty seconds later, with the ==same idempotency key==. A second decline is final, and the customer gets a message.
 ```
 
 Notes: (0.5 min)
-One question before the habits. A payment times out: what does checkout do now? [CLICK] One retry, the same key, and a message if it fails again.
+One question before the habits. A payment times out: what does checkout do now? Vote on your phone. [CLICK] One retry, the same key, and a message if it fails again.
 
 ---
 

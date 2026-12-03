@@ -18,7 +18,8 @@ func TestLoadCourse(t *testing.T) {
 			"  - [Live](01/demo.md)\n" +
 			"  - [Filmed](01/film.md)\n" +
 			"  - [Check](01/quiz.md)\n" +
-			"  - [Forced](01/forced.md) · kind=lab · minutes=7\n",
+			"  - [Forced](01/forced.md) · kind=lab · minutes=7\n" +
+			"  - [Recall](01/cards.md)\n",
 		"01/read.md":   "---\nminutes: 12\nprerequisites: a browser\n---\n# Browsers\n\nWords.\n",
 		"01/talk.md":   "---\ntype: deck\n---\n# Talk\n\nNotes: (3 min) Hello.\n\n---\n\n## Two\n\nNotes: (2 min) Bye.\n",
 		"01/clip.mp4":  "not really a video",
@@ -27,6 +28,7 @@ func TestLoadCourse(t *testing.T) {
 		"01/film.md":   "---\ntype: demo\napp: https://example.com\n---\n# Filmed\n",
 		"01/quiz.md":   "---\ntype: quiz\npass: 70%\n---\n# Check\n\n## One?\n- [x] a\n- [ ] b\n",
 		"01/forced.md": "# Forced\n",
+		"01/cards.md":  "---\ntype: flashcard\n---\n# Recall\n\n## A?\n?\na\n\n## B?\n?\nb\n\n## C?\n?\nc\n",
 	})
 	g, err := LoadGuide(dir)
 	if err != nil {
@@ -41,7 +43,7 @@ func TestLoadCourse(t *testing.T) {
 	want := []struct {
 		kind    string
 		minutes int
-	}{{"reading", 12}, {"slides", 5}, {"video", 0}, {"lab", 10}, {"demo", 8}, {"video", 0}, {"quiz", 1}, {"lab", 7}}
+	}{{"reading", 12}, {"slides", 5}, {"video", 0}, {"lab", 10}, {"demo", 8}, {"video", 0}, {"quiz", 1}, {"lab", 7}, {"cards", 2}}
 	ls := g.Lessons()
 	if len(ls) != len(want) || len(g.Pages) != len(want) {
 		t.Fatalf("lessons: %d, pages %d", len(ls), len(g.Pages))

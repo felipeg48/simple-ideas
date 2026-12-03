@@ -39,6 +39,26 @@
     function id(c) { return c.getAttribute('data-id'); }
     function due(c) { var s = st[id(c)]; return !s || s.d <= Date.now(); }
     function shuffle(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+    /* read aloud: the side in view, through si play's voices (/_si/t2s) when
+       served, else the browser's own voice; a gap not open yet is "blank" */
+    var voiceOn = false, audio = null;
+    function sideText(c) {
+      var el = c.querySelector(c.classList.contains('si-fc-cloze') ? '.si-fc-q' : c.classList.contains('is-turned') ? '.si-fc-a' : '.si-fc-q');
+      if (!el) return '';
+      var cl = el.cloneNode(true);
+      each(cl.querySelectorAll('.si-fc-gap:not(.is-open)'), function (g) { g.textContent = 'blank'; });
+      return (cl.textContent || '').replace(/\s+/g, ' ').trim();
+    }
+    function hush() { if (audio) { audio.pause(); audio = null; } try { speechSynthesis.cancel(); } catch (e) {} }
+    function say(t) {
+      hush();
+      if (!voiceOn || !t) return;
+      var browser = function () { try { var u = new SpeechSynthesisUtterance(t); u.lang = document.documentElement.lang || 'en'; speechSynthesis.speak(u); } catch (e) {} };
+      if (!set.hasAttribute('data-voice-server')) { browser(); return; }
+      audio = new Audio('/_si/t2s?page=' + encodeURIComponent(location.pathname) + '&t=' + encodeURIComponent(t));
+      audio.onerror = browser;
+      audio.play().catch(function () {});
+    }
     function counts() {
       var d = 0, n = 0;
       cards.forEach(function (c) { var s = st[id(c)]; if (!s) n++; else if (s.d <= Date.now()) d++; });
@@ -52,11 +72,12 @@
       now = queue.shift() || null;
       fin.hidden = !!now;
       rate.hidden = !now;
-      if (now) { reset(now); now.classList.add('is-now'); rate.setAttribute('aria-disabled', 'true'); }
+      if (now) { reset(now); now.classList.add('is-now'); rate.setAttribute('aria-disabled', 'true'); say(sideText(now)); }
       else {
         var next = Infinity;
         cards.forEach(function (c) { var s = st[id(c)]; if (s && s.d < next) next = s.d; });
         var days = next === Infinity ? 0 : Math.max(1, Math.round((next - Date.now()) / DAY));
+        if (today) set.dispatchEvent(new CustomEvent('si-fc-studied', { bubbles: true })); /* a course lesson is done */
         set.querySelector('.si-fcs-next').textContent = next === Infinity ? '' : 'The next card is due in ' + days + (days === 1 ? ' day.' : ' days.');
       }
       counts();
@@ -83,6 +104,11 @@
       save(key, st);
       show();
     }
+    function toggleVoice() {
+      voiceOn = !voiceOn;
+      set.querySelector('[data-fc="voice"]').setAttribute('aria-pressed', String(voiceOn));
+      if (voiceOn && now && set.getAttribute('data-mode') === 'study') say(sideText(now)); else hush();
+    }
     function mode(m) {
       set.setAttribute('data-mode', m);
       each(set.querySelectorAll('[data-fc="study"],[data-fc="grid"]'), function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-fc') === m)); });
@@ -92,7 +118,7 @@
       else start(false);
     }
     set.addEventListener('si-fc-turn', function (e) {
-      if (e.target === now && set.getAttribute('data-mode') === 'study') rate.setAttribute('aria-disabled', String(!done(now)));
+      if (e.target === now && set.getAttribute('data-mode') === 'study') { rate.setAttribute('aria-disabled', String(!done(now))); say(sideText(now)); }
     });
     set.addEventListener('click', function (e) {
       var b = e.target.closest('button'); if (!b) return;
@@ -102,9 +128,11 @@
       else if (a === 'shuffle') { shuffle(cards).forEach(function (c) { list.appendChild(c); }); if (set.getAttribute('data-mode') === 'study') { set.setAttribute('data-shuffle', ''); start(false); } }
       else if (a === 'all') { var on = !cards.every(done); cards.forEach(function (c) { reset(c); if (on) { c.classList.add('is-turned'); each(c.querySelectorAll('.si-fc-gap'), function (g) { g.classList.add('is-open'); }); } }); }
       else if (a === 'again') start(true);
+      else if (a === 'voice') toggleVoice();
     });
     document.addEventListener('keydown', function (e) {
       if (e.metaKey || e.ctrlKey || e.altKey || /input|textarea|select/i.test((e.target.tagName || '')) || e.target.isContentEditable) return;
+      if (e.key === 'r' || e.key === 'R') { toggleVoice(); return; }
       if (e.key === 'g' || e.key === 'G') { mode(set.getAttribute('data-mode') === 'grid' ? 'study' : 'grid'); return; }
       if (set.getAttribute('data-mode') !== 'study' || !now) return;
       if ((e.key === ' ' || e.key === 'Enter') && !e.target.closest('.si-fc,button')) { e.preventDefault(); turn(now); }

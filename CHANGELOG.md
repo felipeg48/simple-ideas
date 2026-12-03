@@ -3,6 +3,15 @@
 What changed in each release of si, newest first. Every release, with its
 binaries and the Mac app: https://github.com/felipeg48/simple-ideas/releases
 
+- **v4.10.0:** Flash cards, phase 2 (RULES §41). ` · guess=A|B|C` on a
+  card (or `guess=` on a one-card fence): under `si play --audience` the room
+  votes on their phones before the turn, and the click that turns the card
+  shows the votes. **R** reads each side aloud on the study page (si play's
+  voices, else the browser's). A flash card page is a course lesson of its
+  own kind (*Flash cards*, done once studied through). `si flashcard from
+  talk.md` drafts a card per slide from its `Points:`; `si flashcard export`
+  and `import` write and read Anki's "Notes in Plain Text" (Basic and Cloze
+  notes, tags).
 - **v4.9.0:** **Flash cards** (`type: flashcard`, RULES §41): one card
   per `##`, a line with only `?` between the question and the answer,
   `{{gaps}}` for fill-the-gaps cards, `==text==` highlighted, six looks

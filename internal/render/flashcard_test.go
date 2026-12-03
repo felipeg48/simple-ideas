@@ -31,6 +31,12 @@ func TestFlashcardPage(t *testing.T) {
 	if i, j := strings.Index(backs, "SET"), strings.Index(backs, "long statement"); i < 0 || j < 0 || i > j {
 		t.Error("the backs sheet does not swap a row's cards")
 	}
+	if !strings.Contains(page, `data-fc="voice"`) || strings.Contains(page, `data-voice-server aria-label`) {
+		t.Error("read aloud: a built page has the button and the browser's voice")
+	}
+	if _, served := renderLab(t, filepath.Join(dir, "cards.md"), Options{VoiceServer: true}); !strings.Contains(served, `data-voice-server aria-label`) {
+		t.Error("si play's page does not ask for its voices")
+	}
 	if strings.Contains(page, `data-step=`) {
 		t.Error("a page's card is not a build step")
 	}
@@ -39,13 +45,14 @@ func TestFlashcardPage(t *testing.T) {
 func TestFlashcardSlides(t *testing.T) {
 	dir := writeFiles(t, map[string]string{
 		"cards.md": testCards,
-		"talk.md":  "---\ntitle: T\n---\n\n# T\n\n---\n\n## One\n\n- a\n\n<!-- step -->\n- b\n\n```flashcard look=sticky button=\"Turn it\"\nQ?\n?\nA\n```\n\nNotes: x [CLICK] y [CLICK]\n\n---\n\n<!-- layout: flashcard -->\n## Two\n\n<!-- flashcard: cards.md#2-3 -->\n\n---\n\n## Three\n\n<!-- flashcard: cards.md#7 -->\n",
+		"talk.md":  "---\ntitle: T\n---\n\n# T\n\n---\n\n## One\n\n- a\n\n<!-- step -->\n- b\n\n```flashcard look=sticky button=\"Turn it\" guess=\"Once|Twice|Never\"\nQ?\n?\nA\n```\n\nNotes: x [CLICK] y [CLICK]\n\n---\n\n<!-- layout: flashcard -->\n## Two\n\n<!-- flashcard: cards.md#2-3 -->\n\n---\n\n## Three\n\n<!-- flashcard: cards.md#7 -->\n",
 	})
 	res, page := renderLab(t, filepath.Join(dir, "talk.md"), Options{})
 	for _, want := range []string{
 		`class="si-fc si-fc-sticky" data-look="sticky" data-step="2"`, `<button type="button" class="si-fc-turn">Turn it</button>`,
 		`<div class="si-fcg si-fc-full">`, `class="si-fc si-fc-tile" data-look="tile" data-step="1"`,
 		`<span class="si-fc-gap" data-step="2">timeouts</span>`, `<span class="si-fc-gap" data-step="3">role</span>`,
+		`data-hidden><span class="si-step si-poll-reveal" data-step="2" hidden></span>`, `<span class="si-poll-label">Twice</span>`,
 	} {
 		if !strings.Contains(page, want) {
 			t.Errorf("deck lacks %q", want)

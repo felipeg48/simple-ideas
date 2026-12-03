@@ -31,10 +31,10 @@ import (
 const CourseFile = "_course.md"
 
 // LessonKinds are the kinds of lesson, in the order the docs list them.
-var LessonKinds = []string{"reading", "slides", "video", "lab", "demo", "quiz"}
+var LessonKinds = []string{"reading", "slides", "video", "lab", "demo", "quiz", "cards"}
 
 // KindLabel is the short label the menu shows for a lesson kind.
-var KindLabel = map[string]string{"reading": "Read", "slides": "Slides", "video": "Video", "lab": "Lab", "demo": "Demo", "quiz": "Quiz"}
+var KindLabel = map[string]string{"reading": "Read", "slides": "Slides", "video": "Video", "lab": "Lab", "demo": "Demo", "quiz": "Quiz", "cards": "Cards"}
 
 // IsCourse reports whether the guide is a course (`_course.md`, or `type: course`).
 func (g *Guide) IsCourse() bool { return g.Meta.Type == "course" }
@@ -223,6 +223,8 @@ func lessonKind(d *Deck) string {
 		return "lab"
 	case "quiz":
 		return "quiz"
+	case "flashcard":
+		return "cards"
 	case "demo":
 		if d.Meta.App != "" {
 			return "video"
@@ -267,6 +269,8 @@ func estimateMinutes(d *Deck, kind string) int {
 		return atLeast(h2*5, 5)
 	case "quiz":
 		return atLeast(h2, 1)
+	case "cards": // half a minute a card
+		return atLeast((h2+1)/2, 1)
 	case "demo":
 		if m := leadNumRE.FindStringSubmatch(d.Meta.Duration); m != nil {
 			f, _ := strconv.ParseFloat(m[1], 64)

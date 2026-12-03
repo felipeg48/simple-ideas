@@ -97,6 +97,15 @@ func (dr *deckRenderer) cardHTML(c deck.Card, look string, sc *slideCtx, extra s
 	return b.String()
 }
 
+// guessPoll is a card's guess=: a poll the room answers on their phones
+// (si play --audience) before the turn; its bars show with the answer, on
+// the same click (the card's step).
+func (dr *deckRenderer) guessPoll(c deck.Card, sc *slideCtx) string {
+	sum := sha256.Sum256([]byte(c.Front))
+	p := dr.pollHTML("card-"+hex.EncodeToString(sum[:4])+" · "+strings.Join(c.Guess, " · "), sc, true)
+	return strings.Replace(p, `>`, fmt.Sprintf(` data-hidden><span class="si-step si-poll-reveal" data-step="%d" hidden></span>`, sc.steps), 1)
+}
+
 func fcTag(tag, def string) string {
 	if tag == "" {
 		tag = def
@@ -124,6 +133,14 @@ func (dr *deckRenderer) flashcardFence(body string, attrs map[string]string, sc 
 	if intro != "" {
 		b.WriteString(dr.toHTML(intro, nil))
 	}
+	if g := attrs["guess"]; g != "" {
+		if len(cards) != 1 {
+			dr.problem(sc, "flashcard: guess= on the fence needs one card; give a card its own · guess= in its ## heading")
+		} else if cards[0].Guess = deck.SplitGuess(g); len(cards[0].Guess) < 2 || len(cards[0].Guess) > 6 {
+			dr.problem(sc, "flashcard: guess= takes 2 to 6 choices split by | (guess=\"Once|Twice|Never\")")
+			cards[0].Guess = nil
+		}
+	}
 	b.WriteString(dr.cardsHTML(cards, look, attrs["button"], sc))
 	return b.String()
 }
@@ -144,6 +161,9 @@ func (dr *deckRenderer) cardsHTML(cards []deck.Card, look, button string, sc *sl
 	for _, c := range cards {
 		b.WriteString(`<figure class="si-fc-hold">`)
 		b.WriteString(dr.cardHTML(c, look, sc, ""))
+		if slide && !c.Cloze && len(c.Guess) > 0 {
+			b.WriteString(dr.guessPoll(c, sc))
+		}
 		if slide && !c.Cloze && button != "off" {
 			if button == "" {
 				button = "Show answer"
@@ -256,6 +276,9 @@ func (dr *deckRenderer) studySet(intro string, cards []deck.Card, look string) s
 	if m.Shuffle == "on" {
 		b.WriteString(` data-shuffle`)
 	}
+	if dr.opt.VoiceServer {
+		b.WriteString(` data-voice-server`) // si play voices the cards at /_si/t2s
+	}
 	b.WriteString(` aria-label="Flash cards">`)
 	b.WriteString(`<div class="si-fcs-top">`)
 	b.WriteString(`<div class="si-fcs-counts" aria-live="polite"><span><b data-c="due">0</b> due</span><span><b data-c="new">0</b> new</span><span><b data-c="done">0</b> done today</span></div>`)
@@ -264,7 +287,7 @@ func (dr *deckRenderer) studySet(intro string, cards []deck.Card, look string) s
 			`<span class="si-fcs-ptxt"><b class="si-fcs-time">25:00</b><small class="si-fcs-pmode">Focus</small></span><span class="si-fcs-ticks"><i></i><i></i><i></i><i></i></span>` +
 			`<button type="button" data-fc="pomo">Start</button><button type="button" data-fc="skip" title="Skip to the next part">Skip</button></div>`)
 	}
-	b.WriteString(`<div class="si-fcs-tools" hidden><button type="button" data-fc="study">Study</button><button type="button" data-fc="grid">Grid</button><button type="button" data-fc="shuffle">Shuffle</button><button type="button" data-fc="all">Turn all</button></div></div>`)
+	b.WriteString(`<div class="si-fcs-tools" hidden><button type="button" data-fc="study">Study</button><button type="button" data-fc="grid">Grid</button><button type="button" data-fc="shuffle">Shuffle</button><button type="button" data-fc="all">Turn all</button><button type="button" data-fc="voice" aria-pressed="false" title="Read each side aloud (R)">Read aloud</button></div></div>`)
 	b.WriteString(`<div class="si-fcs-bar" hidden><i></i></div>`)
 	b.WriteString(`<div class="si-fcs-cards">`)
 	for i, c := range cards {
@@ -276,7 +299,7 @@ func (dr *deckRenderer) studySet(intro string, cards []deck.Card, look string) s
 		`<button type="button" data-r="0">Again<small>1</small></button><button type="button" data-r="1">Hard<small>2</small></button>` +
 		`<button type="button" data-r="2">Good<small>3</small></button><button type="button" data-r="3">Easy<small>4</small></button></div>`)
 	b.WriteString(`<div class="si-fcs-done" hidden><b>All caught up</b><p class="si-fcs-next"></p><button type="button" data-fc="again">Study all of them again</button></div>`)
-	b.WriteString(`<p class="si-fcs-keys" hidden>Space or a click turns · 1 Again · 2 Hard · 3 Good · 4 Easy · G grid</p>`)
+	b.WriteString(`<p class="si-fcs-keys" hidden>Space or a click turns · 1 Again · 2 Hard · 3 Good · 4 Easy · G grid · R read aloud</p>`)
 	b.WriteString(`</section>`)
 	b.WriteString(dr.printSheets(cards, look))
 	return b.String()

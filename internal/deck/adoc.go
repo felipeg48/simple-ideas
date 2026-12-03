@@ -119,7 +119,7 @@ func adocToMarkdown(src string) string {
 		// [source,go] / [source] / [,go] attribute line before a block
 		if m := adocSourceRE.FindStringSubmatch(line); m != nil {
 			pendingLang = m[1]
-			for _, a := range strings.Split(strings.TrimPrefix(m[2], ","), ",") {
+			for _, a := range splitQuoted(strings.TrimPrefix(m[2], ",")) {
 				a = strings.TrimSpace(a)
 				switch k, v, _ := strings.Cut(a, "="); {
 				case a == "":
@@ -430,3 +430,20 @@ func adocRanges(v string) string {
 // AdocToMarkdown converts AsciiDoc to the Markdown si reads (see
 // adocToMarkdown); web demo scripts written in AsciiDoc go through it too.
 func AdocToMarkdown(src string) string { return adocToMarkdown(src) }
+
+// splitQuoted splits attributes on commas outside double quotes
+// (button="Show it",guess="Once, later|Never" is two).
+func splitQuoted(s string) []string {
+	var out []string
+	q, start := false, 0
+	for i, r := range s {
+		switch {
+		case r == '"':
+			q = !q
+		case r == ',' && !q:
+			out = append(out, s[start:i])
+			start = i + 1
+		}
+	}
+	return append(out, s[start:])
+}

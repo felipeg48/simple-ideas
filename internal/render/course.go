@@ -93,7 +93,7 @@ func (dr *deckRenderer) webhookConfig(g *deck.Guide) string {
 }
 
 // kindName is a lesson kind as the crumb names it.
-var kindName = map[string]string{"reading": "Reading", "slides": "Slides", "video": "Video", "lab": "Lab", "demo": "Demo", "quiz": "Quiz"}
+var kindName = map[string]string{"reading": "Reading", "slides": "Slides", "video": "Video", "lab": "Lab", "demo": "Demo", "quiz": "Quiz", "cards": "Flash cards"}
 
 // courseLayout is the course navigator: nav: in _course.md, else si.conf
 // nav:, else left · accordion · sticky.

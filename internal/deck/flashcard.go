@@ -17,12 +17,13 @@ var Looks = []string{"lined", "grid", "tile", "sticky", "chalk", "blueprint"}
 
 // Card is one flash card.
 type Card struct {
-	Front string // Markdown: the heading (first line) and the lines before `?`
-	Back  string // Markdown after `?` (empty for a cloze card)
-	Look  string // a per-card look, or ""
-	Tag   string // the small label over the front, or ""
-	Cloze bool   // {{gaps}}, no back
-	Line  int    // 1-based line of the card in its source
+	Front string   // Markdown: the heading (first line) and the lines before `?`
+	Back  string   // Markdown after `?` (empty for a cloze card)
+	Look  string   // a per-card look, or ""
+	Tag   string   // the small label over the front, or ""
+	Cloze bool     // {{gaps}}, no back
+	Guess []string // guess=A|B|C: the room votes before the turn (si play --audience)
+	Line  int      // 1-based line of the card in its source
 }
 
 // Gaps counts the {{gaps}} of a cloze card.
@@ -95,6 +96,12 @@ func ParseCards(src string) (intro string, cards []Card, problems []Problem) {
 					cur.Look = v
 				case "tag":
 					cur.Tag = strings.TrimSpace(v)
+				case "guess":
+					cur.Guess = SplitGuess(v)
+					if len(cur.Guess) < 2 || len(cur.Guess) > 6 {
+						problems = append(problems, Problem{Line: i + 1, Msg: "flashcard: guess= takes 2 to 6 choices split by | (guess=Once|Twice|Never)"})
+						cur.Guess = nil
+					}
 				default:
 					head += " · " + o // not an option: part of the text
 				}
@@ -138,3 +145,14 @@ func CardAt(src string, n int) (Card, error) {
 }
 
 var pomodoroRE = regexp.MustCompile(`^[1-9]\d{0,2}/[1-9]\d{0,2}$`)
+
+// SplitGuess splits guess=Once|Twice|Never into its choices.
+func SplitGuess(v string) []string {
+	var out []string
+	for _, g := range strings.Split(v, "|") {
+		if g = strings.TrimSpace(g); g != "" {
+			out = append(out, g)
+		}
+	}
+	return out
+}

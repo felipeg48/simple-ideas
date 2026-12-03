@@ -78,7 +78,7 @@ func (s *Server) t2s(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	d, err := deck.Parse(md)
-	if err != nil || !d.Meta.HasFeature("t2s") {
+	if err != nil || !d.Meta.HasFeature("t2s") && d.Meta.Type != "flashcard" { // a flash card page reads its cards aloud
 		http.NotFound(w, r)
 		return
 	}

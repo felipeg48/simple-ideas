@@ -6893,7 +6893,7 @@ double-sided (turned on the long edge) every answer is behind its question.
 **On slides** a ```` ```flashcard ```` fence holds one card (front, `?`,
 back, no heading needed) or several `##` cards. Turning a card is one build
 step, and each gap of a cloze card is one, so the clicker, the teleprompter
-and `[CLICK]` (§7) count them. `look=` sets the look; `button="Show the
+and `[CLICK]` (§11) count them. `look=` sets the look; `button="Show the
 rule"` names the button (`button=off` hides it). A click on the card or the
 button turns it too.
 
@@ -6914,3 +6914,40 @@ Notes: One question before the habits. What does checkout do now? [CLICK] One re
 - `<!-- flashcard: timeouts.md#3 -->` puts card 3 of a flash card page here
   (`#2-4` or `#1,3` for several, no `#` for all), so a deck and its study page
   share one source. It works in documents too.
+
+**The room guesses first.** ` · guess=Once|Twice|Never` on a card's heading
+(or `guess="…"` on a one-card fence) gives the card 2 to 6 choices. Under
+`si play --audience` (§11) the room votes on their phones while the front
+is up; the click that turns the card shows the answer and the votes
+together. A built deck shows the choices as a list.
+
+````markdown
+```flashcard look=tile button="Show the rule" guess="Retry at once|Retry once, later|Tell the customer"
+A payment times out. What does checkout do now?
+?
+Retry **once**, thirty seconds later, with the ==same idempotency key==.
+```
+````
+
+**Read aloud.** On the page, **R** (or Read aloud) reads each side as it
+comes up, the front, then the answer when the card turns, and a gap not
+opened yet as "blank". `si play` reads with the page's voice (`voice:`, the
+same voices as §26); a built page uses the browser's own voice.
+
+**In a course** (§28) a flash card page is a lesson of the kind *Flash
+cards*: half a minute a card, done once the set has been studied through.
+
+**Anki and drafts.**
+
+```bash
+si flashcard from talk.md            # talk.cards.md: a card per slide with Points:, the title as the front
+si flashcard export cards.md         # cards.anki.txt: Anki's File > Import (Basic and Cloze notes, tags)
+si flashcard import notes.txt -o cards.md --title "Postgres timeouts"
+```
+
+`from` is a draft: every slide with `Points:` gives a card (slides built
+over several with the same title give one), its title on the front and its
+points on the back; turn each heading into a question. `export` writes the
+cards as Anki's "Notes in Plain Text" (HTML fields, each gap of a cloze card
+its own `{{c1::…}}`, a card's tag as its Anki tag). `import` reads that file,
+or any tab-separated front/back file, into a `type: flashcard` page.
