@@ -904,6 +904,7 @@ si play <dir>              # serve with live reload (--dev: in-place hot reload)
 si build <dir> --pdf       # self-contained HTML (+ PDF)
 si build talk.md --handout # handouts/talk.pdf: slides only; =lines, =points, =notes add space or speaker text
 si check <dir>             # validate; exit 1 on a problem
+si task add "text"         # a task list in tasks.md: projects, priority, due dates, time per task (si task list)
 si view <file>             # read a file in the terminal, like bat: an si file's card, Markdown in colour, links followed
 si demo test shop.md       # run a web demo script against a web app as a test (report.html, --junit, --webhook URL)
 si demo run shop.md        # the same, filmed and narrated: shop.mp4 with chapters; --with captions,subtitles,clips,report,… for more
@@ -960,6 +961,24 @@ si view notes.md | less    # piped: the same page as plain text
 - **Links:** `Tab` picks the next one (its address shows at the bottom), `Enter` follows it. A file beside it opens in place, `#heading` jumps there, `Backspace` goes back. A web address asks first, then opens your browser
 - `/` searches (`n` next, `N` back), `r` shows the source, `e` opens your `$EDITOR`, `q` quits; the page reloads when the file changes
 - Bare `si talk.md` still builds the HTML, as before
+
+---
+
+## Tasks
+
+```bash
+si task add project "Checkout"                     # project 1: Checkout
+si task add "Saved cards" --project 1 --priority high --due 2026-12-10
+si task start 3 · si task done 3                   # time adds up per task
+si task list                                       # the open tasks, by project
+si task list --output html                         # tasks.html: a board and a table per project
+```
+
+- The list is **`tasks.md`**, plain Markdown with `type: task`: a task is `- [ ] #3 text · high · @ada · due 2026-12-10`, a project is `## Checkout · project 1`; edit it by hand or with `si task`, and git keeps its history
+- `si task` finds the nearest `tasks.md` in this folder or one above (`--file` for another); the first `add` makes one
+- `modify "text" --task 3` changes it (`--priority`, `--due`, `--who`, `--est`, `--project` to move it), `done`, `reopen`, `start` / `stop` the timer, `rm`
+- `si play tasks.md` shows it as a page: the summary, then each project with its board (To do, Doing, Done) and a table, late ones marked
+- `--output kanban` or `gantt` prints a fence to paste into a deck; `md`, `adoc` and `json` too
 ---
 
 ## The control room

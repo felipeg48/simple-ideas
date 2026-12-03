@@ -493,7 +493,7 @@ func (dr *deckRenderer) docPage(body string, toc []tocEntry, problems []deck.Pro
 			h2s++
 		}
 	}
-	if len(toc) > 0 && kind != "status" && kind != "architecture" && (kind != "article" || h2s >= 3) {
+	if len(toc) > 0 && kind != "status" && kind != "architecture" && kind != "task" && (kind != "article" || h2s >= 3) {
 		var t strings.Builder
 		t.WriteString("<nav class=\"si-doc-toc\" aria-label=\"On this page\"><details open><summary>On this page</summary>\n<ol>\n")
 		for _, e := range toc {
@@ -581,7 +581,7 @@ func (dr *deckRenderer) docPage(body string, toc []tocEntry, problems []deck.Pro
 			b.WriteString(demoFacts(m))
 		}
 		b.WriteString(modeBtn + "</div></header>\n<div class=\"si-doc-layout\">\n")
-		if kind == "article" || kind == "architecture" || kind == "status" {
+		if kind == "article" || kind == "architecture" || kind == "status" || kind == "task" {
 			b.WriteString("<main class=\"si-doc-body\">\n" + body + dr.pager() + "</main>\n" + tocHTML + "</div>\n")
 		} else {
 			b.WriteString(tocHTML + "<main class=\"si-doc-body\">\n" + body + dr.pager() + "</main>\n</div>\n")

@@ -71,7 +71,7 @@ Markdown/AsciiDoc into animated, self-contained HTML slide decks.
    - Caution: bare `si file.md` builds HTML into `html/` today. Ship `si view` first; making bare `si <file>` view instead is a breaking change, so decide it with the founder.
    - Reuse `internal/tui` (text rendering, palette, pictures; Charm is allowed there) and `render/highlight.go`. No new dependency (no glamour).
 
-Order (decided by the founder 2026-12-02): file viewer (DONE v4.7.0), tasks, flash cards, audio notes. The founder still says when to start.
+Order (decided by the founder 2026-12-02): file viewer (DONE v4.7.0), tasks (DONE v4.8.0: `si task`, `internal/tasks`, RULES §40, spec `docs/superpowers/specs/2026-12-02-tasks.md`; later: recurring tasks, Studio/terminal views, a burndown from done dates), flash cards, audio notes. The founder still says when to start.
 
 Housekeeping 2026-12-01:
 - `make install` no longer hangs on the PATH prompt without a terminal (`[ -t 0 ]`).

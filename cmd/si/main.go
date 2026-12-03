@@ -58,7 +58,7 @@ import (
 	"github.com/felipeg48/simple-ideas/internal/ui"
 )
 
-const version = "4.7.0"
+const version = "4.8.0"
 
 // Exit codes.
 const (
@@ -199,6 +199,12 @@ Usage:
   si doctor
         the optional programs si can use (Chrome, ffmpeg, git, …): found or not, and
         how to install each on this computer
+  si task add "text" [--project N --priority high --due DATE --who ana --est 2h] | add project "Name"
+  si task modify "text" --task N | done N | reopen N | start N | stop [N] | rm N
+  si task list [--project N] [--all] [--output html|md|adoc|kanban|gantt|json] [-o file]
+        a task list kept in tasks.md (type: task, found here or in a folder above):
+        projects, priority, owner, due dates, time per task (start/stop); si play
+        tasks.md shows it as a page with a board and a table per project
   si view <file> [--theme name]
         a file in the terminal, like bat: an si file opens with a card of what it is
         (type, slides, minutes, speakers, problems), Markdown and AsciiDoc as a coloured
@@ -432,69 +438,72 @@ func (m *multi) Set(v string) error { *m = append(*m, v); return nil }
 
 type options struct {
 	output, addr, export, theme, conf, title, ai string
-	kind                                         string // --type of --export example
-	siteKind                                     string // si new --type website --kind resume|portfolio|landing
-	remoteAddr                                   string
-	siteOld                                      string // the old --site <text>, now --site-title
-	remote                                       remoteFlag
-	https                                        httpsFlag    // si play --remote --https[=tailscale]
-	handout                                      handoutFlag  // si build --handout[=points|lines|grid]
-	autoplay                                     autoplayFlag // si play --autoplay; si build --autoplay[=inline]
-	voice                                        string       // si build --mp4 --voice engine[:name]: narrate from the Notes:
-	open, help, ver, verbose, feature            bool
-	noInline, pdf, slides, dev, web, noOpen      bool
-	share                                        bool // --share-assets
-	md, docx, rtf, epub                          bool // si build <book|guide|article> --md --docx --rtf --epub
-	write                                        bool // si fix --write
-	terminal, notes                              bool // si play --terminal [--notes]; si --terminal
-	dump                                         int  // si play --terminal --dump N
-	size                                         string
-	speaker                                      string     // si play --terminal --notes --speaker Ana
-	serveMode                                    bool       // si serve: play without the terminal (everything, for readers)
-	offline                                      bool       // code: / diff: from the cache only
-	noInstructor                                 bool       // si build: leave type: demo scripts out (a participant build)
-	instructor, zip, noFilm                      bool       // si build course/: --instructor, --zip, --no-film
-	scorm                                        scormFlag  // si build course/ --scorm[=single]
-	svg, png                                     bool       // si build: mind map pages also as SVG / PNG
-	scale                                        float64    // si build --png: device pixels per CSS pixel
-	dwell                                        float64    // si build deck.md --mp4: seconds on every slide view
-	budget                                       bool       // si check --budget: fail pages over the size budget
-	review                                       bool       // si serve / si play --review: a keyed listener for reviewers' comments
-	reviewAddr                                   string     // --review-addr
-	to, mapID                                    string     // si mindmap export --to, --map
-	gif                                          bool       // si code --gif; si build infographic.md --gif
-	fps                                          int        // si build infographic.md --gif --fps (15)
-	sizeSet, scaleSet                            bool       // --size, --scale given (an infographic's sizes; its GIF/MP4 width)
-	showID                                       string     // si code --id
-	url, token, clientID, clientSecret, user     string     // si publish
-	canonical, baseURL                           string     // si publish
-	yes, copy, public, mp4                       bool       // si publish --yes/--copy/--public; --mp4
-	dissolve                                     bool       // --mp4 --dissolve: stills that dissolve, not the filmed motion
-	noLive                                       bool       // --mp4 --no-live: film a deck's cues without running its setup:/start:
-	narration                                    string     // --mp4 --narration <dir|latest>: the teleprompter's recording paces and voices the video
-	port                                         int        // si publish login linkedin: the loopback redirect port
-	qrEC, qrLogo, qrStyle, qrFG, qrBG, qrName    string     // si qr
-	qrWifi, qrPassword, qrSecurity, qrVCard      string     // si qr --wifi / --vcard
-	qrLogoSize                                   float64    // si qr --logo-size, percent of the width
-	qrQuiet                                      int        // si qr --quiet, modules
-	qrJPG, qrECSet                               bool       // si qr --jpg; --ec given
-	audience                                     bool       // si play --audience: the room follows the talk on their phones
-	tunnel                                       bool       // si play --tunnel: the audience side on a temporary public address
-	relay                                        bool       // si play / si serve --relay: /_si/relay on any address (always on loopback)
-	class                                        bool       // si serve / si play --class: the live class view (/_si/class)
-	format                                       string     // si theme export --format css|dtcg
-	use                                          bool       // si theme import --use: write theme: into si.conf
-	accent                                       string     // si theme from --accent: keep this colour
-	trust                                        bool       // si play/build/serve github:…/a URL: run code from elsewhere without asking (CI)
-	trustedSandbox                               bool       // si play --trusted-sandbox: a lab's box may run privileged on a host without sysbox
-	structure                                    bool       // si new --structure: the project structure map and its folders
-	staged                                       bool       // a structured build's inner pass (writes the flat layout to staging)
-	srcDirs                                      []string   // more folders of sources (a project structure's folders)
-	collect                                      *collected // what the inner pass copied and inlined, for the structure
-	with                                         string     // si build edit.md --with captions,vertical (a video edit's variants)
-	view                                         string     // --view ledger|badges|checklist|steps: the terminal look (look.go)
-	css                                          multi
-	args                                         []string
+	// si task
+	taskFile, taskProject, taskID, taskPriority, taskDue, taskWho, taskEst string
+	all                                                                    bool
+	kind                                                                   string // --type of --export example
+	siteKind                                                               string // si new --type website --kind resume|portfolio|landing
+	remoteAddr                                                             string
+	siteOld                                                                string // the old --site <text>, now --site-title
+	remote                                                                 remoteFlag
+	https                                                                  httpsFlag    // si play --remote --https[=tailscale]
+	handout                                                                handoutFlag  // si build --handout[=points|lines|grid]
+	autoplay                                                               autoplayFlag // si play --autoplay; si build --autoplay[=inline]
+	voice                                                                  string       // si build --mp4 --voice engine[:name]: narrate from the Notes:
+	open, help, ver, verbose, feature                                      bool
+	noInline, pdf, slides, dev, web, noOpen                                bool
+	share                                                                  bool // --share-assets
+	md, docx, rtf, epub                                                    bool // si build <book|guide|article> --md --docx --rtf --epub
+	write                                                                  bool // si fix --write
+	terminal, notes                                                        bool // si play --terminal [--notes]; si --terminal
+	dump                                                                   int  // si play --terminal --dump N
+	size                                                                   string
+	speaker                                                                string     // si play --terminal --notes --speaker Ana
+	serveMode                                                              bool       // si serve: play without the terminal (everything, for readers)
+	offline                                                                bool       // code: / diff: from the cache only
+	noInstructor                                                           bool       // si build: leave type: demo scripts out (a participant build)
+	instructor, zip, noFilm                                                bool       // si build course/: --instructor, --zip, --no-film
+	scorm                                                                  scormFlag  // si build course/ --scorm[=single]
+	svg, png                                                               bool       // si build: mind map pages also as SVG / PNG
+	scale                                                                  float64    // si build --png: device pixels per CSS pixel
+	dwell                                                                  float64    // si build deck.md --mp4: seconds on every slide view
+	budget                                                                 bool       // si check --budget: fail pages over the size budget
+	review                                                                 bool       // si serve / si play --review: a keyed listener for reviewers' comments
+	reviewAddr                                                             string     // --review-addr
+	to, mapID                                                              string     // si mindmap export --to, --map
+	gif                                                                    bool       // si code --gif; si build infographic.md --gif
+	fps                                                                    int        // si build infographic.md --gif --fps (15)
+	sizeSet, scaleSet                                                      bool       // --size, --scale given (an infographic's sizes; its GIF/MP4 width)
+	showID                                                                 string     // si code --id
+	url, token, clientID, clientSecret, user                               string     // si publish
+	canonical, baseURL                                                     string     // si publish
+	yes, copy, public, mp4                                                 bool       // si publish --yes/--copy/--public; --mp4
+	dissolve                                                               bool       // --mp4 --dissolve: stills that dissolve, not the filmed motion
+	noLive                                                                 bool       // --mp4 --no-live: film a deck's cues without running its setup:/start:
+	narration                                                              string     // --mp4 --narration <dir|latest>: the teleprompter's recording paces and voices the video
+	port                                                                   int        // si publish login linkedin: the loopback redirect port
+	qrEC, qrLogo, qrStyle, qrFG, qrBG, qrName                              string     // si qr
+	qrWifi, qrPassword, qrSecurity, qrVCard                                string     // si qr --wifi / --vcard
+	qrLogoSize                                                             float64    // si qr --logo-size, percent of the width
+	qrQuiet                                                                int        // si qr --quiet, modules
+	qrJPG, qrECSet                                                         bool       // si qr --jpg; --ec given
+	audience                                                               bool       // si play --audience: the room follows the talk on their phones
+	tunnel                                                                 bool       // si play --tunnel: the audience side on a temporary public address
+	relay                                                                  bool       // si play / si serve --relay: /_si/relay on any address (always on loopback)
+	class                                                                  bool       // si serve / si play --class: the live class view (/_si/class)
+	format                                                                 string     // si theme export --format css|dtcg
+	use                                                                    bool       // si theme import --use: write theme: into si.conf
+	accent                                                                 string     // si theme from --accent: keep this colour
+	trust                                                                  bool       // si play/build/serve github:…/a URL: run code from elsewhere without asking (CI)
+	trustedSandbox                                                         bool       // si play --trusted-sandbox: a lab's box may run privileged on a host without sysbox
+	structure                                                              bool       // si new --structure: the project structure map and its folders
+	staged                                                                 bool       // a structured build's inner pass (writes the flat layout to staging)
+	srcDirs                                                                []string   // more folders of sources (a project structure's folders)
+	collect                                                                *collected // what the inner pass copied and inlined, for the structure
+	with                                                                   string     // si build edit.md --with captions,vertical (a video edit's variants)
+	view                                                                   string     // --view ledger|badges|checklist|steps: the terminal look (look.go)
+	css                                                                    multi
+	args                                                                   []string
 }
 
 // parseArgs accepts GNU-style long flags anywhere on the command line:
@@ -525,6 +534,14 @@ func parseArgs(argv []string, stderr io.Writer) (*options, error) {
 	fl.BoolVar(&o.zip, "zip", false, "")
 	fl.BoolVar(&o.noFilm, "no-film", false, "")
 	fl.BoolVar(&o.open, "open", false, "")
+	fl.StringVar(&o.taskFile, "file", "", "")
+	fl.StringVar(&o.taskProject, "project", "", "")
+	fl.StringVar(&o.taskID, "task", "", "")
+	fl.StringVar(&o.taskPriority, "priority", "", "")
+	fl.StringVar(&o.taskDue, "due", "", "")
+	fl.StringVar(&o.taskWho, "who", "", "")
+	fl.StringVar(&o.taskEst, "est", "", "")
+	fl.BoolVar(&o.all, "all", false, "")
 	fl.BoolVar(&o.dev, "dev", false, "")
 	fl.BoolVar(&o.web, "web", false, "")
 	fl.BoolVar(&o.noOpen, "no-open", false, "")
@@ -831,6 +848,8 @@ func run(argv []string, stdout, stderr io.Writer) int {
 		return runPublish(rest, o, stdout, stderr)
 	case "qr":
 		return runQR(rest, o, stdout, stderr)
+	case "task", "tasks":
+		return runTask(rest, o, stdout, stderr)
 	case "view":
 		if len(rest) != 1 {
 			return usageErr(stderr, "view needs one file: si view <file.md|file.adoc|any file>")

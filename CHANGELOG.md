@@ -3,6 +3,15 @@
 What changed in each release of si, newest first. Every release, with its
 binaries and the Mac app: https://github.com/felipeg48/simple-ideas/releases
 
+- **v4.8.0:** **`si task`**: a task list in plain Markdown (`tasks.md`,
+  `type: task`, RULES §40). `si task add "text"` (`--project`,
+  `--priority`, `--due`, `--who`, `--est`), `add project "Name"`,
+  `modify --task N`, `done`, `reopen`, `start` / `stop` (time per task),
+  `rm`, `list` (by project; `--all`, `--project`). `--output html` writes
+  the page, `kanban` and `gantt` print fences for a deck, `md`, `adoc` and
+  `json` reports. `si play tasks.md` draws it: a summary, then per project
+  a board and a table with late ones marked. `si view` shows a task file's
+  counts on its card.
 - **v4.7.0:** **`si view <file>`** reads a file in the terminal, like
   `bat`. An si file opens with a card of what it is (kind, title, theme,
   slides and minutes, speakers, includes, problems) and then every slide

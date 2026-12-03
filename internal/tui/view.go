@@ -17,6 +17,7 @@ import (
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
 	"github.com/felipeg48/simple-ideas/internal/deck"
+	"github.com/felipeg48/simple-ideas/internal/tasks"
 )
 
 // si view <file>: a file in the terminal, like bat. An si file (a deck,
@@ -286,6 +287,13 @@ func siCard(d *deck.Deck, w int, pal Palette) []string {
 		add("slides", fmt.Sprintf("%d · %s min", len(d.Slides), strconv.FormatFloat(d.Minutes(), 'f', -1, 64)))
 	}
 	add("speakers", d.Meta.Speakers)
+	if d.Meta.Type == "task" {
+		if raw, err := os.ReadFile(d.Path); err == nil {
+			f := tasks.Parse(string(raw))
+			add("tasks", tasks.Count(f.Tasks, time.Now().Format(tasks.DateFmt)).Summary())
+			add("projects", strconv.Itoa(len(f.Projects)))
+		}
+	}
 	if n := len(d.Includes); n > 0 {
 		add("includes", plural(n, "file"))
 	}
