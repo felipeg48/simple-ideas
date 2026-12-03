@@ -66,7 +66,7 @@ What it does: the same cards and the same schedule, without a browser.
 
 Say: The same cards study in the terminal, on a server, or over SSH.
 - terminal "si"
-- run "clear; SI_HOME=$PWD/.home si play cards/timeouts.md --terminal"
+- run "clear; si play cards/timeouts.md --terminal"
 - wait 4s
 - press Space
 - wait 2500ms
