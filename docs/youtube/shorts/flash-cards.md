@@ -2,7 +2,7 @@
 type: demo
 title: Flash cards in 30 seconds
 app: http://127.0.0.1:7397
-viewport: 540x960
+viewport: 540x880
 timeout: 20s
 voice: kokoro:af_heart
 pronounce: si = ess eye
