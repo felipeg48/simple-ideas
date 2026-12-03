@@ -310,8 +310,10 @@ func flashcardPage(body string, m deck.Meta) string {
 // buttons, and the print sheets.
 func (dr *deckRenderer) studySet(intro string, cards []deck.Card, look string) string {
 	m := dr.d.Meta
-	// the key leaves out the extension: a page keeps its progress as .md or .adoc
-	sum := sha256.Sum256([]byte(strings.TrimSuffix(dr.d.Path, filepath.Ext(dr.d.Path)) + "|" + dr.d.Title()))
+	// the key: the file name without its extension (progress kept as .md or
+	// .adoc) and the title, never the folder, so a build is the same anywhere
+	base := filepath.Base(dr.d.Path)
+	sum := sha256.Sum256([]byte(strings.TrimSuffix(base, filepath.Ext(base)) + "|" + dr.d.Title()))
 	pomo := m.Pomodoro
 	if pomo == "" {
 		pomo = "25/5"

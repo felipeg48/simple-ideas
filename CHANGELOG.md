@@ -3,6 +3,9 @@
 What changed in each release of si, newest first. Every release, with its
 binaries and the Mac app: https://github.com/felipeg48/simple-ideas/releases
 
+- **v4.11.1:** A flash card page builds the same on every machine: its
+  study progress is keyed by the file's name and title, not its folder
+  (progress kept by v4.9.0–v4.11.0 builds starts over once).
 - **v4.11.0:** Flash cards, the last phase (RULES §41). A card's front or
   back can be a picture or a canvas in one of its states (`<!-- svg:
   waits.svg +lock -->`). `si play cards.md --terminal` studies the set in
