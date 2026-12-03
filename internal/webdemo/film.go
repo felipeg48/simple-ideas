@@ -453,6 +453,27 @@ func cardInline(s string) string {
 	return out.String()
 }
 
+// cardPlain is a card line as plain text, for chapter titles: the backticks
+// of `code` spans dropped, backslash escapes resolved.
+func cardPlain(s string) string {
+	var out strings.Builder
+	r, open := []rune(s), false
+	for i := 0; i < len(r); i++ {
+		switch {
+		case r[i] == '\\' && i+1 < len(r):
+			i++
+			out.WriteRune(r[i])
+		case r[i] == '`' && open:
+			open = false
+		case r[i] == '`' && strings.ContainsRune(string(r[i+1:]), '`'):
+			open = true
+		default:
+			out.WriteRune(r[i])
+		}
+	}
+	return out.String()
+}
+
 // cardHTML is a feature's title card: the script's title, the feature, what
 // it does.
 // What it does: keeps its casing as written ("si reads…" stays lowercase).
@@ -748,7 +769,7 @@ func (r *runner) joinAll(clips []*clip) error {
 	var feats []*Feature
 	voiced, captioned := false, false
 	for _, c := range clips {
-		parts = append(parts, part{Name: c.feature.Name, Card: c.Card, Clip: filepath.Join(r.o.Out, c.Name+".mp4"), Seconds: c.Seconds})
+		parts = append(parts, part{Name: cardPlain(c.feature.Name), Card: c.Card, Clip: filepath.Join(r.o.Out, c.Name+".mp4"), Seconds: c.Seconds})
 		caps = append(caps, c.Caps)
 		feats = append(feats, c.feature)
 		voiced, captioned = voiced || c.Voiced, captioned || c.Captioned

@@ -6,6 +6,10 @@ viewport: 1440x900
 timeout: 20s
 voice: kokoro:af_heart
 pronounce: si = ess eye; Anki = an-key
+intro: This is how `si` helps you study with flash cards · One Markdown file, a deck of cards
+outro: This is how `si` helps you study with flash cards · Free and open source
+logo: ../brand/mark.svg
+url: https://simple-ideas.org
 setup: rm -rf cards && mkdir cards && cp ../../examples/flashcard/timeouts.md ../../examples/flashcard/waits.svg cards/
 ---
 
@@ -79,7 +83,7 @@ Say: The same cards study in the terminal, on a server, or over SSH.
 
 What it does: one command writes Anki's plain-text notes, and another reads them back.
 
-Say: And one command exports the cards for Anki.
+Say: And one command exports the cards for Anki. This is how si helps you study with flash cards.
 - terminal "si"
 - run "clear; si flashcard export cards/timeouts.md -o - | head -6" · wait
 - expect output "#separator:tab"

@@ -6,6 +6,10 @@ viewport: 1440x900
 timeout: 15s
 voice: kokoro:af_heart
 pronounce: si = ess eye
+intro: This is how `si` takes a deck from the command line to the room · Getting started
+outro: This is how `si` takes a deck from the command line to the room · Free and open source
+logo: ../brand/mark.svg
+url: https://simple-ideas.org
 setup: rm -rf talk out bad.md
 ---
 
@@ -149,7 +153,7 @@ Say: The same build can print the slides, and a handout for the room.
 - note "Slides as PDF" at line "out/pdfs"
 - wait 2s
 
-Say: The index page lists every deck, with its PDF beside it.
+Say: The index page lists every deck, with its PDF beside it. This is how si takes a deck from the command line to the room.
 - browser
 - go /out/index.html
 - expect text "The Thursday Promise"

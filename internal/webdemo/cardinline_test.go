@@ -21,3 +21,16 @@ func TestCardInline(t *testing.T) {
 		}
 	}
 }
+
+func TestCardPlain(t *testing.T) {
+	for in, want := range map[string]string{
+		"What is `si`?":           "What is si?",
+		"`si view` and `si task`": "si view and si task",
+		"a \\` tick":              "a ` tick",
+		"one ` alone":             "one ` alone",
+	} {
+		if got := cardPlain(in); got != want {
+			t.Errorf("cardPlain(%q) = %q, want %q", in, got, want)
+		}
+	}
+}
