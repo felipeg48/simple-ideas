@@ -156,7 +156,7 @@ it, and the learner's choice is kept.
 | `<!-- shell: Build · make -->` | the step opens a shell tab, and runs the command, once |
 
 An activity bar on the left, as in an editor, shows and hides each part:
-**On this page** (the contents), **the lesson**, **the terminal and files**,
+**On this page** (the contents, hidden until asked for), **the lesson**, **the terminal and files**,
 and sets the lesson's text size (**A−**, **A+**; click the size for 100%).
 Drag the terminal's edge to share the width between the lesson and the
 terminal (or its top edge, at the bottom). With the lesson hidden, the

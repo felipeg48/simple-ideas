@@ -178,6 +178,7 @@ const labWorkspaceJS = `(function () {
   /* the activity bar: contents, lesson, terminal, text size (kept per lab) */
   var pk = 'si-lab-prefs:' + location.pathname, prefs = {};
   try { prefs = JSON.parse(localStorage.getItem(pk) || '{}'); } catch (e) {}
+  if (prefs.notoc === undefined) prefs.notoc = true; /* On this page: hidden until asked for */
   function savePrefs() { try { localStorage.setItem(pk, JSON.stringify(prefs)); } catch (e) {} }
   document.body.classList.add('si-lab');
   var acts = document.createElement('nav'); acts.className = 'si-lab-acts'; acts.setAttribute('aria-label', 'Lab tools');

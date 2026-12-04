@@ -291,11 +291,19 @@
     return sendResize(t);
   }
   /* any change of the drawer's box (window, height drag, maximise, a side
-     panel, a split's divider) refits, once per frame */
+     panel, a split's divider, a dock) refits the picture once per frame, but
+     tells the shell its size only once the box has been still for 200 ms: a
+     shell redraws its prompt on each new size, and a drag or an animation
+     would stack dozens of them */
   if (window.ResizeObserver) {
-    var roRaf = 0;
+    var roRaf = 0, roSettle = 0;
     new ResizeObserver(function () {
-      if (!roRaf) roRaf = requestAnimationFrame(function () { roRaf = 0; refit(); });
+      if (!roRaf) roRaf = requestAnimationFrame(function () {
+        roRaf = 0;
+        shownTabs().forEach(function (t) { if (!t.viewer && t.pane.clientWidth && t.pane.clientHeight) { try { t.fit.fit(); } catch (e) {} } });
+        clearTimeout(roSettle);
+        roSettle = setTimeout(function () { shownTabs().forEach(sendResize); }, 220);
+      });
     }).observe(bodyEl);
   }
   /* each pane's box as insets in % [top, right, bottom, left], and the
@@ -493,6 +501,8 @@
   }
   /* the shell's size is xterm's: sent when it changes (t.sent), the Promise
      resolves when the server has set it */
+  /* the size, once the box has been still for 200 ms (a drag, a dock, an animation) */
+  function resizeLater(t) { clearTimeout(t.rsTimer); t.rsTimer = setTimeout(function () { sendResize(t); }, 200); }
   function sendResize(t) {
     if (t.viewer || !t.id || !t.term.cols || !t.term.rows) return Promise.resolve();
     var s = t.term.cols + 'x' + t.term.rows;
@@ -590,7 +600,7 @@
       fitTab(t);
       stream(t);
       term.onData(function (d) { if (t.id && !t.mute) sendIn(t, d); });
-      term.onResize(function () { if (t.pane.clientWidth) sendResize(t); });
+      term.onResize(function () { if (t.pane.clientWidth) resizeLater(t); });
     }
     if (saved && saved.id) { t.everBP = true; attach(saved.id); } // a shell that was ready before the reload
     else (function () {

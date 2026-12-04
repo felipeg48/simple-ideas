@@ -3,6 +3,10 @@
 What changed in each release of si, newest first. Every release, with its
 binaries and the Mac app: https://github.com/felipeg48/simple-ideas/releases
 
+- **v5.5.1:** A terminal that is being resized (dragging its edge, docking
+  it, opening it) tells its shell the new size once it settles, not on every
+  frame: a shell redraws its prompt on each size, and a long prompt stacked
+  up dozens of times. In a lab, On this page starts hidden.
 - **v5.5.0:** The lab workspace as an editor: an activity bar on the left
   shows and hides the contents (On this page), the lesson and the terminal,
   and sets the lesson's text size; drag the terminal's edge to share the
