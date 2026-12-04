@@ -3,6 +3,15 @@
 What changed in each release of si, newest first. Every release, with its
 binaries and the Mac app: https://github.com/felipeg48/simple-ideas/releases
 
+- **v5.7.0:** The operator API. `si serve` and `si lab` answer
+  `/_si/ops/v1` on their own port (7071, `--ops-addr`, `--operator off`)
+  behind a token printed once (or `$SI_OPERATOR_TOKEN`): status, read and
+  replace files, swap the whole content (`.tar.gz`), undo, logs, and for a
+  lab its files, reset, a new learner key and progress. Without the token
+  it answers 404. The new `si ops` is the client (`status`, `push`, `pull`,
+  `content`, `undo`, `logs`, `lab put|reset|key|progress`, `login`). Images
+  keep their sources writable by si and expose 7071; `--run` publishes it to
+  this machine and prints the token.
 - **v5.6.1:** While any terminal grip is dragged (a lab's edge, the
   drawer's height, a split divider, a panel) the shell hears its size only
   on release, so a slow drag that shrinks it no longer stacks prompts. A

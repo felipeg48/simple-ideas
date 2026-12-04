@@ -177,11 +177,11 @@ func containerfile(name, serveAs string, port int, archs []string) string {
 FROM scratch
 ARG TARGETARCH=%s
 COPY bin/si-linux-${TARGETARCH} /si
-COPY %s/ %s/
+COPY --chown=65532:65532 %s/ %s/
 USER 65532:65532
-EXPOSE %d
+EXPOSE %d 7071
 HEALTHCHECK --interval=30s --timeout=3s CMD ["/si", "health", "http://127.0.0.1:%d/_si/health"]
-ENTRYPOINT ["/si", "serve", "%s", "--addr", "0.0.0.0:%d"]
+ENTRYPOINT ["/si", "serve", "%s", "--addr", "0.0.0.0:%d", "--ops-addr", "0.0.0.0:7071"]
 LABEL org.opencontainers.image.title=%q \
       org.opencontainers.image.source="https://simple-ideas.org" \
       org.simple-ideas.version=%q
@@ -254,14 +254,14 @@ COPY bin/si-linux-${TARGETARCH} /usr/local/bin/si
 COPY src/ /src/
 COPY lab/ /lab/
 COPY lab/ /lab.orig/
-RUN chown -R learner /lab
+RUN chown -R learner /lab /src
 USER learner
 WORKDIR /lab
 ENV HOME=/home/learner SHELL=/bin/bash
-EXPOSE %d
+EXPOSE %d 7071
 HEALTHCHECK --interval=30s --timeout=3s CMD ["si", "health", "http://127.0.0.1:%d/_si/health"]
 `, port, port)
-	entry := []string{"si", "lab", "/src", "--addr", fmt.Sprintf("0.0.0.0:%d", port), "--lab-dir", "/lab"}
+	entry := []string{"si", "lab", "/src", "--addr", fmt.Sprintf("0.0.0.0:%d", port), "--lab-dir", "/lab", "--ops-addr", "0.0.0.0:7071"}
 	if sp.start != "" {
 		entry = append(entry, "--start", sp.start)
 	}
@@ -436,7 +436,7 @@ func runContainer(e engine, image, name string, port int, lab bool, stdout, stde
 		rm = []string{"delete", "--force", cname}
 	}
 	exec.Command(e.cmd, rm...).Run() // an older run of the same lab
-	args := []string{"run", "-d", "--rm", "--name", cname, "-p", fmt.Sprintf("127.0.0.1:8080:%d", port), image}
+	args := []string{"run", "-d", "--rm", "--name", cname, "-p", fmt.Sprintf("127.0.0.1:8080:%d", port), "-p", "127.0.0.1:7071:7071", image}
 	if out, err := exec.Command(e.cmd, args...).CombinedOutput(); err != nil {
 		fmt.Fprintf(stderr, "si: %s %s: %v\n%s", filepath.Base(e.cmd), strings.Join(args, " "), err, out)
 		return exitProblems
@@ -448,7 +448,15 @@ func runContainer(e engine, image, name string, port int, lab bool, stdout, stde
 		}
 		time.Sleep(200 * time.Millisecond)
 	}
-	open := "http://localhost:8080"
+	open, token := "http://localhost:8080", ""
+	for i := 0; i < 20 && token == ""; i++ { // the operator token, from the log
+		out, _ := exec.Command(e.cmd, "logs", cname).CombinedOutput()
+		if m := opsTokenRE.FindStringSubmatch(string(out)); m != nil {
+			token = m[1]
+			break
+		}
+		time.Sleep(250 * time.Millisecond)
+	}
 	if lab { // the key is in the lab's log
 		logs := []string{"logs", cname}
 		for i := 0; i < 20; i++ {
@@ -461,6 +469,9 @@ func runContainer(e engine, image, name string, port int, lab bool, stdout, stde
 		}
 	}
 	fmt.Fprintf(stdout, "\n  Running as %s: %s\n  Stop it: %s %s\n", cname, open, filepath.Base(e.cmd), strings.Join(rm, " "))
+	if token != "" {
+		fmt.Fprintf(stdout, "  Operator: si ops http://localhost:7071 status --token %s\n", token)
+	}
 	return exitOK
 }
 
@@ -549,3 +560,5 @@ func imageTitle(name string) string {
 	}
 	return n[strings.LastIndex(n, "/")+1:]
 }
+
+var opsTokenRE = regexp.MustCompile(`token (sio_[0-9a-f]{32})`)

@@ -1,7 +1,7 @@
 ---
 type: design
 title: The operator API
-status: si design · 2026-12-04 · approved; phase 4 is proctored exams (its own design)
+status: phase 1 DONE (v5.7.0, with the lab calls of phase 2); Ask for help and classes next; phase 4 is proctored exams
 description: Whoever made a deck, a course or a lab and runs it in a container can look at it, fix it in place and look after a learner through a small, documented API, behind a token only the operator has. Learners and readers never see it.
 tags: si serve · si lab · si class, operator token, Ask for help, si ops, 3 phases
 ---

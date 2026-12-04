@@ -13,6 +13,11 @@ si **5.0.0** is tagged and installed (2026-12-04). `main` is clean and pushed.
   - What it draws: a status line and chips, leads, dark code, a source beside its drawing, and the `layers`, `steps`, `tree` and `console` fences.
   - Styles are scoped to `.si-design`, so an embedded design page keeps its look.
   - Examples: `examples/design/container.md` and `container-asciidoc.adoc`.
+- **v5.7.0 (2026-12-04): the operator API, phase 1 DONE** (plus the lab calls from phase 2).
+  - Code: `internal/serve/ops.go` (Ops, `/_si/ops/v1`, Bearer token, 404 without it, undo in `<root>/.si-ops/undo/N`, the OpsLog ring), `cmd/si/opsserver.go` (startOps, port 7071), `cmd/si/ops.go` (the `si ops` client, `~/.si/ops.json`).
+  - Images: `/src` writable (chown), `EXPOSE 7071`; `--run` publishes `127.0.0.1:7071` and prints the token.
+  - Tested in Docker end to end.
+  - **NEXT: UML and flowcharts (the founder's order).** Later: Ask for help (a quick tunnel to 7071 and a help code), seats for classes, then proctored exams.
 - **v5.5.1 / v5.6.0 (2026-12-04):** a resizing terminal tells the shell its size once it settles (term.js `resizeLater`; there were stacked prompts). On this page starts hidden. Pills: `[x](tab:Name)` and `[x](file:path#line)` (`labPillRE` in postprocess). Put in: `file= line= lines= after=` on a fence (`pre[data-file]` in docTermJS, with `siTerm.openFile(p, line, fresh)`). Smaller buttons.
 - **v5.5.0 (2026-12-04):** the lab workspace as an editor, from the founder's testing feedback.
   - An activity bar on the left: contents, lesson and terminal toggles, and the lesson's text size.

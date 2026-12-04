@@ -44,7 +44,14 @@ func NewLabKey() string {
 
 func (l *Lab) ok(r *http.Request) bool {
 	c, err := r.Cookie(labCookie)
-	return err == nil && subtle.ConstantTimeCompare([]byte(c.Value), []byte(l.Key)) == 1
+	return err == nil && subtle.ConstantTimeCompare([]byte(c.Value), []byte(l.key())) == 1
+}
+
+// key is the current key (the operator may make a new one).
+func (l *Lab) key() string {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.Key
 }
 
 // LabHandler is everything the learner reaches: the key link, the lab's
@@ -61,11 +68,11 @@ func (s *Server) LabHandler(l *Lab) http.Handler {
 	mux.HandleFunc("GET /_si/health", func(w http.ResponseWriter, r *http.Request) { w.Write([]byte("ok\n")) })
 	mux.HandleFunc("GET /go/{key}", func(w http.ResponseWriter, r *http.Request) {
 		k := strings.ToUpper(strings.TrimSpace(r.PathValue("key")))
-		if subtle.ConstantTimeCompare([]byte(k), []byte(l.Key)) != 1 {
+		if subtle.ConstantTimeCompare([]byte(k), []byte(l.key())) != 1 {
 			labGate(w, http.StatusUnauthorized, "That key does not open this lab. Copy it again from the container's log.")
 			return
 		}
-		http.SetCookie(w, &http.Cookie{Name: labCookie, Value: l.Key, Path: "/", HttpOnly: true, SameSite: http.SameSiteStrictMode})
+		http.SetCookie(w, &http.Cookie{Name: labCookie, Value: l.key(), Path: "/", HttpOnly: true, SameSite: http.SameSiteStrictMode})
 		home := "/"
 		if files, err := deck.List(s.dir); err == nil && len(files) == 1 { // a one-page lab opens on its page
 			home = "/" + strings.TrimSuffix(filepath.Base(files[0]), filepath.Ext(files[0])) + ".html"

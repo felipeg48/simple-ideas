@@ -6592,6 +6592,40 @@ keeps them with the files), and **↺** on the terminal's bar resets the
 whole lab: the files back from the image's pristine copy (`/lab.orig`), the
 progress cleared, the shells restarted.
 
+### The operator API: si ops
+
+`si serve` and `si lab` answer a small API for whoever runs them, the
+operator, on **their own port, 7071** (`--ops-addr`; `--operator off` for
+none). Learners and readers never see it: it needs the operator token,
+printed once at start (or set with `$SI_OPERATOR_TOKEN`), and without it
+every address answers 404. In an image the port is exposed but not
+published; `si dist --container --run` publishes it to this machine and
+prints the token.
+
+```bash
+si ops http://localhost:7071 status --token sio_…
+si ops push unix-lab.md            # a fix, live at once; si ops undo puts it back
+si ops pull unix-lab.md -o -       # the file as it runs now
+si ops content site/               # the whole content, swapped (undo too)
+si ops logs --lines 50
+si ops lab put files/todo.txt notes/todo.txt   # a file into the learner's /lab
+si ops lab reset | lab key | lab progress
+si ops login http://localhost:7071 --token sio_…   # remember both (~/.si/ops.json, 0600)
+```
+
+| Call (`/_si/ops/v1/`) | What it does |
+|---|---|
+| `GET status` | version, mode (site, live, lab), uptime, content fingerprint, the learner's shells and checks |
+| `GET`, `PUT files/<path>` | read or replace a source file (not in `site` mode: built pages have no sources) |
+| `POST content` · `POST content/undo` | the whole content as a `.tar.gz`; the last change back |
+| `GET logs?lines=200` | the last lines si wrote |
+| `GET`, `PUT lab/files/<path>` · `POST lab/reset` · `POST lab/key` · `GET lab/progress` | a lab's files, reset, a new learner key, the checks passed |
+
+`si ops push` sends files from your own sources, so the fix is already
+saved there; a change in place lasts as long as the container (or its
+volume): build the image again for a lasting one. Paths never leave the
+content folder. Keep the token out of chats and screenshots.
+
 `si lab` on a terminal shows what it serves and takes keys, as `si play`
 does: **o** opens the browser with the key link, **r** twice resets the
 lab, **q** quits. In a container (no terminal) it prints plain lines and

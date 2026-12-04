@@ -490,6 +490,11 @@ container, behind a key printed in its log. The lab page is a workspace:
 shells and files, `tab=` sends a Run to a named shell, `<!-- hint: -->`,
 `<!-- open: file -->`, `<!-- shell: Name · cmd -->` and `· as "…"` on a
 check; progress is kept and ↺ resets the lab.
+
+**The operator API.** `si serve` and `si lab` answer `si ops` on port 7071
+with the token they print once: `si ops http://host:7071 status`, `push
+file.md` (a fix in place), `undo`, `logs`, `lab put file`, `lab reset`,
+`lab key`. Learners never reach it.
 Builds are incremental: run it again and only what changed is built (an
 unchanged guide is skipped, PDFs, videos and voices are kept); `--force`
 builds everything.

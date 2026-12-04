@@ -24,13 +24,13 @@ func TestContainerBits(t *testing.T) {
 		t.Error("only linux platforms")
 	}
 	cf := containerfile("si/talk:1", "site", 7070, []string{"arm64"})
-	for _, want := range []string{"FROM scratch", "ARG TARGETARCH=arm64", "COPY bin/si-linux-${TARGETARCH} /si", "COPY site/ /site/", "USER 65532:65532",
-		`HEALTHCHECK --interval=30s --timeout=3s CMD ["/si", "health", "http://127.0.0.1:7070/_si/health"]`, `ENTRYPOINT ["/si", "serve", "/site", "--addr", "0.0.0.0:7070"]`} {
+	for _, want := range []string{"FROM scratch", "ARG TARGETARCH=arm64", "COPY bin/si-linux-${TARGETARCH} /si", "COPY --chown=65532:65532 site/ /site/", "USER 65532:65532", "EXPOSE 7070 7071",
+		`HEALTHCHECK --interval=30s --timeout=3s CMD ["/si", "health", "http://127.0.0.1:7070/_si/health"]`, `ENTRYPOINT ["/si", "serve", "/site", "--addr", "0.0.0.0:7070", "--ops-addr", "0.0.0.0:7071"]`} {
 		if !strings.Contains(cf, want) {
 			t.Errorf("Containerfile lacks %s:\n%s", want, cf)
 		}
 	}
-	if !strings.Contains(containerfile("x", "live", 7070, []string{"amd64"}), `COPY src/ /src/`) {
+	if !strings.Contains(containerfile("x", "live", 7070, []string{"amd64"}), `COPY --chown=65532:65532 src/ /src/`) {
 		t.Error("--serve live copies the sources")
 	}
 	if _, _, err := findEngine("kubelet"); err == nil || !strings.Contains(err.Error(), "use container, docker") {
@@ -110,7 +110,7 @@ func TestLabImage(t *testing.T) {
 	}
 	cf := labContainerfile("si/unix:1", sp, 7070, []string{"arm64"})
 	for _, want := range []string{"FROM ubuntu:24.04", "RUN apt-get update", "COPY lab/ /lab/", "USER learner", "WORKDIR /lab",
-		`ENTRYPOINT ["si", "lab", "/src", "--addr", "0.0.0.0:7070", "--lab-dir", "/lab"]`, `org.opencontainers.image.title="unix"`} {
+		`ENTRYPOINT ["si", "lab", "/src", "--addr", "0.0.0.0:7070", "--lab-dir", "/lab", "--ops-addr", "0.0.0.0:7071"]`, `org.opencontainers.image.title="unix"`} {
 		if !strings.Contains(cf, want) {
 			t.Errorf("lab Containerfile lacks %s:\n%s", want, cf)
 		}

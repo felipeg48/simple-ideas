@@ -514,6 +514,13 @@ func (h *termHub) drop(id string) {
 }
 
 // closeAll tears down every open tab (called on server shutdown).
+// count is the number of open shells.
+func (h *termHub) count() int {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	return len(h.tabs)
+}
+
 func (h *termHub) closeAll() {
 	h.mu.Lock()
 	ids := make([]string, 0, len(h.tabs))

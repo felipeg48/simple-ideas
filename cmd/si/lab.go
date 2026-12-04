@@ -69,6 +69,8 @@ func runLab(args []string, o *options, stdout, stderr io.Writer) int {
 		fmt.Fprintf(stderr, "si lab: %v\n", err)
 		return exitProblems
 	}
+	opsAddr, opsToken, stopOps := startOps(absOr(srcRoot(src)), lab, o, addr, stderr)
+	defer stopOps()
 	stop := make(chan struct{})
 	go srv.Watch(stop)
 	hs := &http.Server{Handler: srv.LabHandler(lab), ReadHeaderTimeout: 10 * time.Second}
@@ -80,6 +82,9 @@ func runLab(args []string, o *options, stdout, stderr io.Writer) int {
 	pr := printer(stdout, stderr)
 	if pr == nil || !ui.Terminal(os.Stdin) { // a container, a pipe: plain lines, Ctrl-C (the operator reads the key from the log)
 		fmt.Fprintf(stdout, "si lab %s · %s\n  files        %s\n  open         %s\n  key          %s\n", version, filepath.Base(absOr(src)), dir, link, key)
+		if opsAddr != "" {
+			fmt.Fprintf(stdout, "  operator     http://%s  (si ops; token %s, shown once)\n", opsAddr, opsToken)
+		}
 		fmt.Fprintln(stdout, "  This page gives a shell to whoever has the key.\n  Ctrl-C stops the lab.")
 		<-sig
 		close(stop)
@@ -93,6 +98,9 @@ func runLab(args []string, o *options, stdout, stderr io.Writer) int {
 	}
 	pr.Item(ui.Info, "open", link, "the link carries the key")
 	pr.Item(ui.Info, "key", key, "anyone with it gets a shell here")
+	if opsAddr != "" {
+		pr.Item(ui.Info, "operator", "http://"+opsAddr, "si ops; token "+opsToken+" (shown once)")
+	}
 	pr.Hint("o open · r reset the lab (twice) · q quit")
 	restore := ui.Keys(os.Stdin)
 	defer restore()
@@ -141,4 +149,12 @@ func runLab(args []string, o *options, stdout, stderr io.Writer) int {
 func portOf(addr string) string {
 	_, p, _ := net.SplitHostPort(addr)
 	return p
+}
+
+// srcRoot is the folder of a lab's sources.
+func srcRoot(src string) string {
+	if st, err := os.Stat(src); err == nil && !st.IsDir() {
+		return filepath.Dir(src)
+	}
+	return src
 }

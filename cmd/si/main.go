@@ -58,7 +58,7 @@ import (
 	"github.com/felipeg48/simple-ideas/internal/ui"
 )
 
-const version = "5.6.1"
+const version = "5.7.0"
 
 // Exit codes.
 const (
@@ -131,6 +131,10 @@ Usage:
         check · as "…"; progress kept in /lab/.si-progress.json, ↺ resets the lab from /lab.orig; an
         activity bar hides or shows the contents, the lesson and the terminal and sets the text size; the
         terminal's edge resizes. On a terminal: o open · r reset (twice) · q quit
+  si ops [url] status|push <files>|pull <file>|content <dir>|undo|logs|lab put|reset|key|progress|login
+        the operator's client for a running si serve or si lab (the operator API on port 7071,
+        --ops-addr; token from --token, $SI_OPERATOR_TOKEN or si ops login): fix files in place, undo,
+        read the log, give a learner a file, reset the lab or make a new key
   si health [url]
         exit 0 when the address answers (default http://127.0.0.1:7070/_si/health; the image's HEALTHCHECK)
         si build and si dist are incremental: a second run keeps what did not change (an unchanged
@@ -495,6 +499,8 @@ type options struct {
 	container, filesOnly, runIt, lab                                       bool   // si dist --container [--lab]
 	tag, engine, platform, serveAs, siBinary                               string // si dist --container
 	key, labDir, labStart                                                  string // si lab
+	operator, opsAddr                                                      string // si serve, si lab: the operator API
+	lines                                                                  int    // si ops logs --lines
 	share                                                                  bool   // --share-assets
 	md, docx, rtf, epub                                                    bool   // si build <book|guide|article> --md --docx --rtf --epub
 	write                                                                  bool   // si fix --write
@@ -622,6 +628,9 @@ func parseArgs(argv []string, stderr io.Writer) (*options, error) {
 	fl.StringVar(&o.serveAs, "serve", "site", "")
 	fl.StringVar(&o.siBinary, "si-binary", "", "")
 	fl.StringVar(&o.key, "key", "", "")
+	fl.StringVar(&o.operator, "operator", "on", "")
+	fl.StringVar(&o.opsAddr, "ops-addr", "", "")
+	fl.IntVar(&o.lines, "lines", 0, "")
 	fl.StringVar(&o.labDir, "lab-dir", "", "")
 	fl.StringVar(&o.labStart, "start", "", "")
 	fl.BoolVar(&o.lab, "lab", false, "")
@@ -939,6 +948,8 @@ func run(argv []string, stdout, stderr io.Writer) int {
 		return health(rest, stdout, stderr)
 	case "lab":
 		return runLab(rest, o, stdout, stderr)
+	case "ops":
+		return runOps(rest, o, stdout, stderr)
 	case "dist":
 		if len(rest) != 1 {
 			return usageErr(stderr, "dist needs one <dir|file.md>")
@@ -1847,6 +1858,16 @@ func play(src string, o *options, stdout, stderr io.Writer) int {
 	}
 	if pr != nil {
 		playStart(pr, srv, src, cmdName, openURL, phone, port, keys, o, stdout)
+	}
+	if o.serveMode { // the operator API, on its own port (si ops)
+		root := src
+		if st, err := os.Stat(src); err == nil && !st.IsDir() {
+			root = filepath.Dir(src)
+		}
+		if a, tok, stopOps := startOps(absOr(root), nil, o, ln.Addr().String(), stderr); a != "" {
+			defer stopOps()
+			fmt.Fprintf(stdout, "  operator     http://%s  (si ops; token %s, shown once)\n", a, tok)
+		}
 	}
 	var classLinks []string
 	if o.class {
