@@ -13,6 +13,10 @@ si **5.0.0** is tagged and installed (2026-12-04). `main` is clean and pushed.
   - What it draws: a status line and chips, leads, dark code, a source beside its drawing, and the `layers`, `steps`, `tree` and `console` fences.
   - Styles are scoped to `.si-design`, so an embedded design page keeps its look.
   - Examples: `examples/design/container.md` and `container-asciidoc.adoc`.
+- **v5.5.0 (2026-12-04):** the lab workspace as an editor, from the founder's testing feedback.
+  - An activity bar on the left: contents, lesson and terminal toggles, and the lesson's text size.
+  - A resizable side dock (`.si-lab-grip`, `--si-lab-w`); the lesson can be hidden so the terminal fills the window; preferences kept per lab in localStorage.
+  - `si lab` on a terminal has a header and the keys o, r (twice), q.
 - **v5.4.0 (2026-12-04): the lab workspace, phase 2b DONE.**
   - `labWorkspaceJS` in `render/docterm.go` docks term.js's drawer: drawer, split, focus (a step bar) or ide. The design's tabs-in-areas is realised as docking positions of the one drawer, whose tabs hold shells and Viewer files.
   - New keys and markup: `lab-layout:`, `lab-tabs:`, fence `tab=`, `<!-- hint|open|shell: -->`, check `· as`.
