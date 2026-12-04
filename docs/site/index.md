@@ -56,8 +56,14 @@ itself, filmed as GIF or MP4. [See infographics](features/infographics.md)
 
 ### Delivery diagrams · kanban · teal
 
-Kanban, gantt, sequence, burndown and flowcharts in plain lines, moving one
-step at a time. [See diagrams](features/diagrams.md)
+Kanban boards, gantt plans, burndowns and flow metrics in plain lines,
+moving one step at a time. [See diagrams](features/diagrams.md)
+
+### Flowcharts and UML · uml · orange
+
+Flowcharts, state machines, class and sequence diagrams, one line per box
+or message, built one click at a time.
+[See flowcharts and UML](features/diagrams.md#states-flows-classes-work-and-stories)
 
 ### Architecture pages · design docs · hi
 
