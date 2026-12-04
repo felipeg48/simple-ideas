@@ -56,6 +56,33 @@ draw their diagrams.
 Every one of these services has its own terms and privacy policy, and they
 apply to what you send them.
 
+## YouTube API Services
+
+`si publish --to youtube` uses **YouTube API Services** to upload a video
+you made to your own YouTube channel. By using it you agree to the
+[YouTube Terms of Service](https://www.youtube.com/t/terms), and Google's
+handling of your data is covered by the
+[Google Privacy Policy](https://policies.google.com/privacy).
+
+- **What si accesses.** Only what you upload: the video file, its title,
+  description, tags and publish date (from the `youtube.txt` beside it), and
+  its subtitle file. si reads no other YouTube data: no videos, comments,
+  ratings, subscribers or analytics, and it never edits or deletes anything
+  on your channel.
+- **What si stores.** Your Google OAuth client id and secret and a refresh
+  token, in `~/.si/publish.json` on your own computer (a file only you can
+  read, mode 0600). Nothing is stored anywhere else: there is no si server.
+- **Who it is shared with.** No one. The token is sent only to Google, to
+  get a short-lived access token for the upload; the video and its details
+  go only to YouTube.
+- **Delete it.** `si publish logout youtube` deletes the stored token and
+  client from your computer; deleting `~/.si/publish.json` does the same.
+- **Revoke access.** Remove si's access to your Google account at any time
+  on Google's security settings page:
+  [myaccount.google.com/permissions](https://myaccount.google.com/permissions)
+  (also [security.google.com/settings/security/permissions](https://security.google.com/settings/security/permissions)).
+- **Cookies.** si and this site set no cookies and use no tracking.
+
 ## Questions
 
 Open an issue on [GitHub](https://github.com/felipeg48/simple-ideas/issues).

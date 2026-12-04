@@ -38,6 +38,15 @@ In plain words:
 - **Pinned sources are code from elsewhere.** si asks before it trusts a
   `gist:` or `github:` source; read it before you say yes.
 
+## YouTube
+
+`si publish --to youtube` uses YouTube API Services. By using it you agree
+to be bound by the [YouTube Terms of Service](https://www.youtube.com/t/terms),
+and Google's use of your data is described in the
+[Google Privacy Policy](https://policies.google.com/privacy). See
+[privacy and your data](privacy.md#youtube-api-services) for what si stores
+and how to delete it or revoke its access.
+
 ## Trademarks
 
 si is an independent project, not affiliated with or endorsed by the
