@@ -246,6 +246,11 @@ func (r *nodeRenderer) fence(
 		if t := attrs["tab"]; t != "" { // a lab: the shell tab its Run types into
 			tab = ` data-tab="` + html.EscapeString(t) + `"`
 		}
+		for _, k := range []string{"file", "line", "lines", "after"} { // a lab: Put in file at line(s)
+			if v := attrs[k]; v != "" {
+				tab += ` data-` + k + `="` + html.EscapeString(v) + `"`
+			}
+		}
 		fmt.Fprintf(w, `<pre class="si-code" data-lang="%s"%s><code class="language-%s">`, html.EscapeString(lang), tab, html.EscapeString(lang))
 	} else {
 		w.WriteString(`<pre class="si-code"><code>`)

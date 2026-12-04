@@ -436,6 +436,7 @@ var Hooks = []Hook{
 	{`.si-arch-phases`, "architecture: the ordered list of a Phases section"},
 	{`.si-arch-now`, "architecture: the phase marked (now)"},
 	{`.si-design`, "design: the body of a design page, and an embedded design page (the content looks)"},
+	{`.si-lab-pill`, "lab: a pill in the lesson, [SQL](tab:SQL) or [the editor](file:app.py#33) (data-kind tab or file)"},
 	{`.si-design-status`, "design: the status: line over the title"},
 	{`.si-design-chips`, "design: the row of tags: chips"},
 	{`.si-design-chip`, "design: one chip"},

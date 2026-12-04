@@ -397,7 +397,12 @@ var (
 
 // postprocess resolves relative images (data URI, link or copy) and points
 // .md links at the generated .html pages.
+// labPillRE is a link to tab:Name or file:path[#line].
+var labPillRE = regexp.MustCompile(`<a href="(tab|file):([^"]*)">(.*?)</a>`)
+
 func (dr *deckRenderer) postprocess(h, dir string, sc *slideCtx) string {
+	// a lab's pills: [SQL](tab:SQL) jumps to a shell tab, [the editor](file:app.py#33) opens a file at a line
+	h = labPillRE.ReplaceAllString(h, `<a class="si-lab-pill" data-kind="$1" data-target="$2" href="#" role="button">$3</a>`)
 	h = videoImgRE.ReplaceAllString(h, `<video controls preload="metadata" playsinline src="$1"></video>`)
 	h = imgSrcRE.ReplaceAllStringFunc(h, func(s string) string {
 		m := imgSrcRE.FindStringSubmatch(s)

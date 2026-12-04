@@ -59,6 +59,33 @@ const docTermJS = `(function () {
     });
     pre.insertBefore(run, pre.firstChild);
   });
+  /* a lab's code for a file (file= line= lines= after=): Put it there */
+  Array.prototype.forEach.call(document.querySelectorAll('pre[data-file]'), function (pre) {
+    var code = pre.querySelector('code'); if (!code) return;
+    var d = pre.dataset, f = d.file, where = d.lines || d.line || (d.after ? 'after ' + d.after : '');
+    var put = document.createElement('button');
+    put.type = 'button'; put.className = 'si-run si-put'; put.textContent = 'Put in ' + f + (where ? ':' + where : '');
+    put.title = where ? 'Write this into ' + f + (d.after ? ', after line ' + d.after : ', line ' + where) : 'Write this as ' + f;
+    put.addEventListener('click', function () {
+      var add = code.textContent.replace(/\n$/, '').split('\n');
+      fetch('/_si/term/api/cat?edit=1&path=' + encodeURIComponent(f)).then(function (r) { return r.ok ? r.json() : { text: '', mtime: '' }; }).then(function (j) {
+        var cur = j.text != null && j.text !== '' ? j.text.replace(/\n$/, '').split('\n') : [], nl = /\n$/.test(j.text || '\n');
+        if (d.lines) { var ab = d.lines.split('-').map(Number); Array.prototype.splice.apply(cur, [ab[0] - 1, (ab[1] || ab[0]) - ab[0] + 1].concat(add)); }
+        else if (d.line) Array.prototype.splice.apply(cur, [Number(d.line) - 1, 1].concat(add));
+        else if (d.after) Array.prototype.splice.apply(cur, [Number(d.after), 0].concat(add));
+        else cur = add;
+        return fetch('/_si/term/api/save', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ path: f, text: cur.join('\n') + (nl ? '\n' : ''), mtime: j.mtime || '', force: !j.mtime }) });
+      }).then(function (r) {
+        if (!r.ok) return r.text().then(function (t) { throw new Error(t); });
+        put.textContent = '✓ Put in ' + f;
+        var at = Number((d.lines || d.line || d.after || '1').split('-')[0]) + (d.after ? 1 : 0);
+        load(function () { window.siTerm.openFile(f, at, true); });
+        if (window.siLabAfterRun) window.siLabAfterRun(pre); /* the step's checks */
+      }).catch(function (e) { put.textContent = 'Could not write ' + f; put.title = e.message; });
+    });
+    pre.insertBefore(put, pre.firstChild);
+  });
 })();
 `
 
@@ -105,26 +132,27 @@ const labWorkspaceJS = `(function () {
     'body.si-lab-side{padding-right:var(--si-lab-w,46vw)}body.si-lab-side .si-doc-term{display:none}' +
     '.si-term.si-dock-full{top:2.9rem;height:calc(100vh - 2.9rem)}' +
     '.si-lab-dock{display:inline-flex;gap:2px;margin:0 6px 0 2px}' +
-    '.si-lab-dock button{font:600 11px/1 system-ui,sans-serif;padding:4px 7px;border-radius:5px;border:1px solid #2b3445;background:transparent;color:#9aa4b8;cursor:pointer}' +
+    '.si-lab-dock button{font:600 10px/1 system-ui,sans-serif;padding:2px 5px;border-radius:4px;border:1px solid #2b3445;background:transparent;color:#9aa4b8;cursor:pointer}' +
     '.si-lab-dock button.on{background:#2f55d4;border-color:#2f55d4;color:#fff}' +
     '.si-lab-bar{position:fixed;left:0;right:0;top:0;height:2.9rem;z-index:9001;display:flex;align-items:center;gap:.7rem;padding:0 1rem;background:#e3e9fb;color:#16181d;border-bottom:1px solid #c6d1f3;font:500 .88rem/1.2 system-ui,sans-serif}' +
     '.si-lab-bar[hidden]{display:none}.si-lab-bar b{white-space:nowrap}.si-lab-bar code{flex:0 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:40vw;font:12px ui-monospace,Menlo,monospace;background:#1b1e25;color:#e6e8ee;padding:3px 8px;border-radius:5px}' +
-    '.si-lab-bar button{font:600 12px system-ui,sans-serif;padding:5px 10px;border-radius:6px;border:1px solid #2f55d4;background:#fff;color:#2f55d4;cursor:pointer}.si-lab-bar button.pri{background:#2f55d4;color:#fff}' +
+    '.si-lab-bar button{font:600 11px system-ui,sans-serif;padding:3px 8px;border-radius:5px;border:1px solid #2f55d4;background:#fff;color:#2f55d4;cursor:pointer}.si-lab-bar button.pri{background:#2f55d4;color:#fff}' +
     '.si-lab-bar .res{color:#4a4f5a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.si-lab-bar .sp{flex:1}' +
     '.si-check.si-check-passed .si-check-run::after{content:" ✓";}' +
     '.si-hint{margin:.6em 0;padding:.5em .8em;border:1px dashed #2f55d4;border-radius:8px}.si-hint summary{cursor:pointer;font-weight:600;color:#2f55d4}' +
+    'body.si-lab .si-check-run{padding:.3rem .65rem;font-size:.8rem}body.si-lab .si-run{font-size:.7rem;padding:.3em .6em}' +
     '.si-check-as{font-weight:600}.si-check-cmd summary{cursor:pointer;color:#7a7f8a;font-size:.85em}' +
     /* the activity bar on the left, as in an editor: contents, lesson, terminal, text size */
-    'body.si-lab{padding-left:44px}body.si-lab .si-term:not(.si-dock-side){left:44px}body.si-lab .si-lab-bar{left:44px}' +
-    '.si-lab-acts{position:fixed;left:0;top:0;bottom:0;width:44px;z-index:9002;display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 0;background:#141821;border-right:1px solid #232a37}' +
-    '.si-lab-acts button{width:34px;height:34px;display:grid;place-items:center;border:0;border-radius:7px;background:transparent;color:#8892a6;cursor:pointer;font:700 12px/1 system-ui,sans-serif}' +
+    'body.si-lab{padding-left:36px}body.si-lab .si-term:not(.si-dock-side){left:36px}body.si-lab .si-lab-bar{left:36px}' +
+    '.si-lab-acts{position:fixed;left:0;top:0;bottom:0;width:36px;z-index:9002;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;background:#141821;border-right:1px solid #232a37}' +
+    '.si-lab-acts button{width:28px;height:28px;display:grid;place-items:center;border:0;border-radius:6px;background:transparent;color:#8892a6;cursor:pointer;font:700 10.5px/1 system-ui,sans-serif}.si-lab-acts svg{width:16px;height:16px}' +
     '.si-lab-acts button:hover{color:#e6e8ee;background:#1f2633}.si-lab-acts button.on{color:#fff;box-shadow:inset 2px 0 0 #7b9bff}' +
     '.si-lab-acts button:focus-visible{outline:2px solid #7b9bff;outline-offset:1px}.si-lab-acts hr{width:22px;border:0;border-top:1px solid #2a3140;margin:4px 0}' +
-    '.si-lab-acts .fs{font:600 10px ui-monospace,Menlo,monospace;color:#6b7488}' +
+    '.si-lab-acts .fs{font:600 9px ui-monospace,Menlo,monospace;color:#6b7488}' +
     'body.si-lab-notoc .si-doc-toc{display:none}body.si-lab-notoc .si-doc-layout{grid-template-columns:minmax(0,1fr)!important}' +
     'body.si-lab .si-doc-layout,body.si-lab .si-doc-head{zoom:var(--si-lab-fs,1)}' +
     'body.si-lab-nolesson .si-doc-layout,body.si-lab-nolesson .si-doc-head,body.si-lab-nolesson .si-doc-foot{display:none}' +
-    'body.si-lab-nolesson .si-term.is-open{left:44px!important;right:0!important;width:auto!important;top:0!important;height:100vh!important}' +
+    'body.si-lab-nolesson .si-term.is-open{left:36px!important;right:0!important;width:auto!important;top:0!important;height:100vh!important}' +
     'body.si-lab-nolesson .si-term.is-open.si-dock-full{top:2.9rem!important;height:calc(100vh - 2.9rem)!important}' +
     'body.si-lab-nolesson.si-lab-side{padding-right:0}' +
     '.si-lab-grip{position:absolute;left:-3px;top:0;bottom:0;width:7px;cursor:ew-resize;z-index:3}.si-lab-grip:hover,.si-lab-grip.is-drag{background:#7dd3fc55}' +
@@ -221,6 +249,18 @@ const labWorkspaceJS = `(function () {
     });
     t.appendChild(g);
   }
+  /* a pill in the lesson: [SQL](tab:SQL) jumps to that shell, [the editor](file:app.py#33) opens the file there */
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('.si-lab-pill'); if (!a) return;
+    e.preventDefault();
+    var k = a.dataset.kind, t = a.dataset.target || '';
+    load(function () {
+      var api = window.siTerm.api;
+      if (k === 'file') { var m = t.split('#'); window.siTerm.openFile(decodeURIComponent(m[0]), Number(m[1]) || 0); }
+      else { var n = decodeURIComponent(t) || 'lab'; if (/^\d+$/.test(n)) n = api.names()[Number(n) - 1] || 'lab'; api.open(n); }
+      api.state('restore');
+    });
+  });
   /* docking */
   function sync() {
     var t = document.querySelector('.si-term'), open = t && t.classList.contains('is-open'), side = layout === 'split' || layout === 'ide';

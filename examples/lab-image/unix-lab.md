@@ -18,7 +18,8 @@ bottom, beside the lesson, the whole window, or beside the lesson with files.
 
 ## Where am I?
 
-Every shell starts in a folder. `pwd` prints it; `ls` lists what is in it.
+Every shell starts in a folder. In [the terminal](tab:lab), `pwd` prints it;
+`ls` lists what is in it.
 
 ```bash
 pwd
@@ -63,6 +64,17 @@ cat ../todo.txt
 ```
 
 <!-- check: grep -qx "buy milk" todo.txt · as "todo.txt has buy milk" -->
+
+## Change a line
+
+Open [todo.txt](file:todo.txt#1) in the editor: its first line is `buy
+bread`. Put the line below in its place, with the button or by typing it.
+
+```text file=todo.txt line=1
+buy sourdough bread
+```
+
+<!-- check: head -1 todo.txt | grep -qx "buy sourdough bread" · as "The first line is buy sourdough bread" -->
 
 ## Find things
 

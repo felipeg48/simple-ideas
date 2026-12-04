@@ -84,3 +84,25 @@ func renderTypedDocOpts(t *testing.T, src string, opt Options) (string, Result) 
 	res := Document(d, opt)
 	return string(res.HTML), res
 }
+
+// TestLabPillsAndPut: [x](tab:…) and [x](file:…#n) are pills; file= line=
+// on a fence carries where its code goes. AsciiDoc's link: gives the same.
+func TestLabPillsAndPut(t *testing.T) {
+	md := "---\ntype: lab\ntitle: L\n---\n\n# L\n\nIn [the terminal](tab:lab), then [app.py](file:app.py#33).\n\n```python file=app.py line=33\nprint(1)\n```\n"
+	page, _ := renderTypedDocOpts(t, md, Options{Terminal: true})
+	for _, want := range []string{`<a class="si-lab-pill" data-kind="tab" data-target="lab" href="#" role="button">the terminal</a>`,
+		`<a class="si-lab-pill" data-kind="file" data-target="app.py#33" href="#" role="button">app.py</a>`, `data-file="app.py" data-line="33"`} {
+		if !strings.Contains(page, want) {
+			t.Errorf("lacks %s", want)
+		}
+	}
+	p := filepath.Join(t.TempDir(), "l.adoc")
+	os.WriteFile(p, []byte("= L\n:type: lab\n\nIn link:tab:SQL[the SQL shell], go.\n"), 0o644)
+	d, err := deck.Parse(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if page := string(Document(d, Options{}).HTML); !strings.Contains(page, `data-kind="tab" data-target="SQL"`) {
+		t.Error("AsciiDoc link:tab: is a pill")
+	}
+}

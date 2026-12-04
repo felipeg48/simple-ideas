@@ -154,6 +154,9 @@ it, and the learner's choice is kept.
 | `<!-- hint: Folder names are case sensitive. -->` | a hint, folded until opened |
 | `<!-- open: todo.txt -->` | the step opens that file in a tab, once, when the learner reaches it |
 | `<!-- shell: Build · make -->` | the step opens a shell tab, and runs the command, once |
+| `In [the terminal](tab:lab), …` · `Go to [SQL](tab:SQL)` | a pill in the text: it jumps to that shell tab (made if missing); `tab:2` is the second shell. In AsciiDoc: `link:tab:SQL[SQL]` |
+| `Open [app.py](file:app.py#33)` | a pill that opens the file in an editor tab at that line |
+| ```` ```python file=app.py line=33 ```` | a **Put in app.py:33** button beside Copy: the code replaces line 33 (`lines=33-35` a range, `after=33` inserted below line 33, no line: the whole file); the editor tab opens there and the step's checks run |
 
 An activity bar on the left, as in an editor, shows and hides each part:
 **On this page** (the contents, hidden until asked for), **the lesson**, **the terminal and files**,

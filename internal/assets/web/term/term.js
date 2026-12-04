@@ -1377,7 +1377,7 @@
     pane.querySelector('[data-f="copy"]').addEventListener('click', function () { if (cur && navigator.clipboard) navigator.clipboard.writeText(cur); });
     /* for quick open and search: the tree's folder, and a file (at a line) here */
     t.dir = function () { return root0; };
-    t.open = function (p, line) { openFile(p, p.split(/[\\/]/).pop(), false, null, line); }; /* a Windows path too */
+    t.open = function (p, line, fresh) { if (fresh) cur = null; openFile(p, p.split(/[\\/]/).pop(), false, null, line); }; /* a Windows path too; fresh: read it again */
     /* what a reload needs to bring this tab back, unsaved edits included */
     t.snap = function () {
       return { k: 'v', n: n, dir: root0, file: cur || null, name: curName, edit: editing(), follow: following, zoom: t.zoom,
@@ -1400,9 +1400,9 @@
   function searchDir() { var v = activeViewer(); return v ? v.dir() : ''; }
   function alive(t) { return t && tabs.indexOf(t) >= 0 ? t : null; }
   /* a file into a Viewer at a line: v, else a new Viewer on dir */
-  function openAt(v, path, line, dir) {
+  function openAt(v, path, line, dir, fresh) {
     show(true);
-    if (v) { select(tabs.indexOf(v)); v.open(path, line); return; }
+    if (v) { select(tabs.indexOf(v)); v.open(path, line, fresh); return; }
     newViewer({ dir: dir, file: path, line: line });
   }
   function focusTab() { var t = tabs[active]; if (!t) return; if (!t.viewer) t.term.focus(); else if (t.editor) t.editor.focus(); else { var b = t.pane.querySelector('.si-fs-body'); if (b) b.focus({ preventScroll: true }); } }
@@ -1699,5 +1699,5 @@
   window.siTerm = { api: api, toggle: toggle, show: show, hide: hide, runbook: toggleRunbook, demos: toggleDemos, viewer: function () { show(true); newViewer(); },
     quickOpen: quickOpen, search: function () { openSearch(); },
     /* a file into the first Viewer tab (a new one when there is none): a lab's <!-- open: --> and lab-tabs: */
-    openFile: function (p, line) { openAt(tabs.filter(function (t) { return t.viewer; })[0] || null, p, line || 0, ''); }, split: function (dir) { if (dir) splitOpen(dir === 'add' ? null : dir); else splitClose(); } };
+    openFile: function (p, line, fresh) { openAt(tabs.filter(function (t) { return t.viewer; })[0] || null, p, line || 0, '', fresh); }, split: function (dir) { if (dir) splitOpen(dir === 'add' ? null : dir); else splitClose(); } };
 })();

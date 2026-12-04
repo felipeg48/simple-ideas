@@ -3,6 +3,14 @@
 What changed in each release of si, newest first. Every release, with its
 binaries and the Mac app: https://github.com/felipeg48/simple-ideas/releases
 
+- **v5.6.0:** Pills and Put in. In a lab's text, `[the terminal](tab:lab)`
+  and `[SQL](tab:SQL)` are pills that jump to that shell tab, and
+  `[app.py](file:app.py#33)` opens the file in an editor tab at that line
+  (AsciiDoc: `link:tab:SQL[SQL]`). A fence with `file=app.py line=33` (or
+  `lines=33-35`, `after=33`) gets a **Put in app.py:33** button that writes
+  the code there, opens the editor at it and runs the step's checks.
+  Smaller buttons in the lab: the activity bar, the dock buttons, Run and
+  ✓ Check.
 - **v5.5.1:** A terminal that is being resized (dragging its edge, docking
   it, opening it) tells its shell the new size once it settles, not on every
   frame: a shell redraws its prompt on each size, and a long prompt stacked
