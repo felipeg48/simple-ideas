@@ -1,0 +1,257 @@
+<title>si dist --container</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: a working spec read top to bottom: the pipeline first, then what is inside the image, the command, the engines, the files, Kubernetes, phases. si's docs palette. */
+:root{
+  --bg:#f4f3f2; --panel:#ffffff; --ink:#16181d; --ink-2:#4a4f5a; --muted:#7a7f8a; --rule:#dedbd6;
+  --accent:#2f55d4; --accent-soft:#e3e9fb; --node:#eceae6; --line:#9a9aa0; --ok:#1a8f5a; --ok-soft:#d3eee6; --warn:#b26b0c; --warn-soft:#f8ead2;
+  --code-bg:#1b1e25; --code-ink:#e6e8ee; --code-dim:#8a90a0; --code-key:#8fb0ff; --code-str:#9ed5b5;
+  --display:"Space Grotesk",ui-sans-serif,system-ui,sans-serif; --body:Inter,ui-sans-serif,system-ui,sans-serif; --mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  color-scheme:dark; --bg:#121419; --panel:#1a1d24; --ink:#eceef3; --ink-2:#b9bec9; --muted:#8a90a0; --rule:#2c313b;
+  --accent:#7b9bff; --accent-soft:#232c49; --node:#252a33; --line:#6f7684; --ok:#5fc79a; --ok-soft:#1d3a32; --warn:#e0a14a; --warn-soft:#3a2e1c; --code-bg:#0c0e12;}}
+:root[data-theme="dark"]{
+  color-scheme:dark; --bg:#121419; --panel:#1a1d24; --ink:#eceef3; --ink-2:#b9bec9; --muted:#8a90a0; --rule:#2c313b;
+  --accent:#7b9bff; --accent-soft:#232c49; --node:#252a33; --line:#6f7684; --ok:#5fc79a; --ok-soft:#1d3a32; --warn:#e0a14a; --warn-soft:#3a2e1c; --code-bg:#0c0e12;}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 var(--body);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1120px;margin:0 auto;padding-block:40px 72px}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;line-height:1.15;margin:0}
+h1{font-size:clamp(30px,4.4vw,46px);letter-spacing:-.02em}
+h2{font-size:26px;letter-spacing:-.01em}
+h3{font-size:17px}
+p{margin:0;max-width:70ch}
+code{font:13px var(--mono)}
+.eyebrow{font:600 12px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+header{display:grid;gap:14px;padding-bottom:28px;border-bottom:1px solid var(--rule)}
+.lede{color:var(--ink-2)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{font:500 12px var(--mono);padding:3px 10px;border-radius:99px;border:1px solid var(--rule);color:var(--ink-2);background:var(--panel)}
+.chip.go{border-color:var(--accent);color:var(--accent)}
+section{display:grid;gap:18px;padding-block:40px;border-bottom:1px solid var(--rule)}
+pre.sh{margin:0;background:var(--code-bg);color:var(--code-ink);border-radius:10px;padding:16px 18px;font:13px/1.7 var(--mono);overflow-x:auto}
+pre.sh .c{color:var(--code-dim)} pre.sh .k{color:var(--code-key)} pre.sh .s{color:var(--code-str)}
+.draw{background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:14px;overflow-x:auto}
+.draw svg{display:block;width:100%;height:auto;min-width:720px}
+.n{fill:var(--node);stroke:var(--line);stroke-width:1.2}
+.na{fill:var(--accent-soft);stroke:var(--accent);stroke-width:2}
+.no{fill:var(--ok-soft);stroke:var(--ok);stroke-width:1.4}
+.e{fill:none;stroke:var(--ink-2);stroke-width:1.4}
+.ah{fill:var(--ink-2)}
+.t{fill:var(--ink);font:500 13px var(--body)}
+.tb{fill:var(--ink);font:600 14px var(--display)}
+.ts{fill:var(--ink-2);font:11.5px var(--body)}
+.tm{fill:var(--ink);font:11.5px var(--mono)}
+.tl{fill:var(--muted);font:600 10.5px var(--mono);letter-spacing:.06em}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:20px;align-items:start}
+.layers{display:grid;gap:0;border:1px solid var(--rule);border-radius:10px;overflow:hidden;background:var(--panel)}
+.layer{display:grid;grid-template-columns:1fr auto;gap:12px;padding:12px 16px;border-top:1px solid var(--rule)}
+.layer:first-child{border-top:0}
+.layer b{font-family:var(--display)}
+.layer .sz{font:600 12.5px var(--mono);color:var(--ink-2);font-variant-numeric:tabular-nums}
+.layer.si{background:var(--accent-soft)}
+.layer.site{background:var(--ok-soft)}
+.layer.base{background:var(--bg);color:var(--muted)}
+.layer small{display:block;color:var(--ink-2);font-size:13px}
+.tablebox{overflow-x:auto;background:var(--panel);border:1px solid var(--rule);border-radius:10px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--rule);vertical-align:top}
+tr:last-child td{border-bottom:0}
+th{font:600 11.5px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);background:var(--bg)}
+td code{white-space:nowrap}
+.engines{display:grid;gap:10px;counter-reset:e}
+.eng{display:grid;grid-template-columns:34px minmax(0,1fr) minmax(0,1.1fr);gap:14px;align-items:start;padding:14px 16px;background:var(--panel);border:1px solid var(--rule);border-radius:10px}
+@media (max-width:760px){.eng{grid-template-columns:34px 1fr}.eng .how{grid-column:2}}
+.eng .num{width:28px;height:28px;border-radius:50%;background:var(--accent);color:var(--panel);display:grid;place-items:center;font:700 13px var(--mono)}
+.eng b{font-family:var(--display);font-size:16px}
+.eng .ask{font:12.5px var(--mono);color:var(--ink-2)}
+.eng .how{font-size:13.5px;color:var(--ink-2)}
+.eng.none .num{background:var(--muted)}
+pre.tree{margin:0;background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:16px 18px;font:13px/1.7 var(--mono);overflow-x:auto;color:var(--ink)}
+pre.tree .d{color:var(--muted)} pre.tree .a{color:var(--accent);font-weight:600} pre.tree .o{color:var(--ok)}
+pre.out{margin:0;background:var(--code-bg);color:var(--code-ink);border-radius:10px;padding:16px 18px;font:12.5px/1.65 var(--mono);overflow-x:auto}
+pre.out .d{color:var(--code-dim)} pre.out .g{color:var(--code-str)} pre.out .k{color:var(--code-key)}
+.warns{display:grid;gap:10px}
+.warn{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:start;padding:10px 14px;border-radius:8px;background:var(--warn-soft);font-size:14px}
+.warn .w{font:700 11px var(--mono);color:var(--warn);letter-spacing:.06em;padding-top:2px}
+ul.plain{margin:0;padding-left:18px;display:grid;gap:6px;color:var(--ink-2);font-size:14px}
+ol.phases{margin:0;padding-left:22px;display:grid;gap:10px;max-width:80ch}
+ol.phases b{font-family:var(--display)}
+.q{padding:14px 16px;border:1px dashed var(--accent);border-radius:10px;background:var(--panel);display:grid;gap:6px}
+.q b{font-family:var(--display)}
+</style>
+
+<div class="wrap">
+<header>
+  <div class="eyebrow">si design · 2026-12-04 · waiting for the founder's go</div>
+  <h1>si dist --container</h1>
+  <p class="lede">Hand anyone a deck, a tutorial, a book, a course or a site as one image they run with the tool they already have. The image is the finished <code>dist/</code> folder plus a Linux si that serves it: no operating system inside, nothing to patch.</p>
+  <div class="chips"><span class="chip go">builds on si dist (v4.14.0)</span><span class="chip">docker · podman · Apple container · nerdctl</span><span class="chip">Kubernetes</span><span class="chip">3 phases</span></div>
+</header>
+
+<section>
+  <h2>From one command to a running site</h2>
+<pre class="sh"><span class="k">si dist</span> my-tutorial/ <span class="k">--container</span>
+<span class="c"># then any of:</span>
+docker run -p 8080:7070 si/my-tutorial        <span class="c"># http://localhost:8080</span>
+podman run -p 8080:7070 si/my-tutorial
+container run --rm si/my-tutorial              <span class="c"># Apple's container, macOS 26</span>
+kubectl apply -f dist-container/k8s/           <span class="c"># or --deploy</span></pre>
+  <div class="draw"><svg viewBox="0 0 1060 250" role="img" aria-label="Pipeline from the Markdown folder to running containers">
+    <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker></defs>
+    <rect x="10" y="80" width="150" height="80" rx="8" class="n"/><text x="85" y="110" text-anchor="middle" class="tb">my-tutorial/</text><text x="85" y="132" text-anchor="middle" class="ts">Markdown, pictures</text><text x="85" y="148" text-anchor="middle" class="ts">si.conf</text>
+    <rect x="215" y="80" width="150" height="80" rx="8" class="n"/><text x="290" y="110" text-anchor="middle" class="tb">dist/</text><text x="290" y="132" text-anchor="middle" class="ts">every page built</text><text x="290" y="148" text-anchor="middle" class="ts">decks voiced</text>
+    <rect x="420" y="70" width="180" height="100" rx="8" class="na"/><text x="510" y="100" text-anchor="middle" class="tb">dist-container/</text><text x="510" y="122" text-anchor="middle" class="tm">Containerfile</text><text x="510" y="139" text-anchor="middle" class="tm">site/  bin/  k8s/</text><text x="510" y="156" text-anchor="middle" class="tm">README.md</text>
+    <rect x="655" y="80" width="150" height="80" rx="8" class="na"/><text x="730" y="110" text-anchor="middle" class="tb">image</text><text x="730" y="132" text-anchor="middle" class="tm">si/my-tutorial</text><text x="730" y="148" text-anchor="middle" class="ts">amd64 + arm64</text>
+    <rect x="870" y="10" width="180" height="44" rx="8" class="no"/><text x="960" y="37" text-anchor="middle" class="t">docker / podman run</text>
+    <rect x="870" y="70" width="180" height="44" rx="8" class="no"/><text x="960" y="97" text-anchor="middle" class="t">container run</text>
+    <rect x="870" y="130" width="180" height="44" rx="8" class="no"/><text x="960" y="157" text-anchor="middle" class="t">podman kube play</text>
+    <rect x="870" y="190" width="180" height="44" rx="8" class="no"/><text x="960" y="217" text-anchor="middle" class="t">Kubernetes (--deploy)</text>
+    <path d="M160 120 H213" class="e" marker-end="url(#a)"/><text x="187" y="112" text-anchor="middle" class="tl">BUILD</text>
+    <path d="M365 120 H418" class="e" marker-end="url(#a)"/><text x="392" y="112" text-anchor="middle" class="tl">PACK</text>
+    <path d="M600 120 H653" class="e" marker-end="url(#a)"/><text x="627" y="112" text-anchor="middle" class="tl">ENGINE</text>
+    <path d="M805 110 C840 110 840 32 868 32" class="e" marker-end="url(#a)"/>
+    <path d="M805 116 C840 116 840 92 868 92" class="e" marker-end="url(#a)"/>
+    <path d="M805 124 C840 124 840 152 868 152" class="e" marker-end="url(#a)"/>
+    <path d="M805 130 C840 130 840 212 868 212" class="e" marker-end="url(#a)"/>
+  </svg></div>
+</section>
+
+<section>
+  <h2>What is inside the image</h2>
+  <div class="grid2">
+    <div class="layers" aria-label="Image layers">
+      <div class="layer site"><div><b>site/</b><small>the built <code>dist/</code>: pages, pictures, voice files</small></div><span class="sz">≈ 15 MB</span></div>
+      <div class="layer si"><div><b>/si</b><small>the Linux si of the same version, checked against SHA256SUMS.txt</small></div><span class="sz">≈ 42 MB</span></div>
+      <div class="layer base"><div><b>scratch</b><small>no operating system, no shell, nothing to patch</small></div><span class="sz">0 MB</span></div>
+    </div>
+<pre class="sh"><span class="c"># dist-container/Containerfile (a plain Dockerfile)</span>
+<span class="k">FROM</span> scratch
+<span class="k">ARG</span> TARGETARCH
+<span class="k">COPY</span> bin/si-linux-${TARGETARCH} /si
+<span class="k">COPY</span> site/ /site/
+<span class="k">USER</span> 65532:65532
+<span class="k">EXPOSE</span> 7070
+<span class="k">HEALTHCHECK CMD</span> ["/si", "health", "http://127.0.0.1:7070/"]
+<span class="k">ENTRYPOINT</span> ["/si", "serve", "/site", "--addr", "0.0.0.0:7070"]</pre>
+  </div>
+  <ul class="plain">
+    <li>si is one static Go program, so the image needs no base: about 60 MB in all.</li>
+    <li>The Linux si comes from the matching release and is cached in <code>~/.si/cache/dist/</code>. A development build cross-compiles itself when Go is installed, or takes <code>--si-binary</code>.</li>
+    <li>Built for <code>linux/amd64</code> and <code>linux/arm64</code>, so the same name runs on a server and on an Apple Silicon Mac. It runs as a non-root user, read-only, on port 7070.</li>
+  </ul>
+
+  <h3>What serves it: <code>--serve</code></h3>
+  <div class="tablebox"><table>
+    <tr><th>--serve</th><th>Entry point</th><th>For</th></tr>
+    <tr><td><code>site</code> (default)</td><td><code>si serve /site</code> on the built pages</td><td>readers: decks, articles, guides, books, courses, sites</td></tr>
+    <tr><td><code>live</code></td><td><code>si serve /src</code> on the Markdown, rendered per request</td><td>a site that should serve its sources, no build step</td></tr>
+    <tr><td><code>audience</code></td><td><code>si play /src --audience</code></td><td>a talk with polls, Q&amp;A and word clouds; the presenter's key is in the container log</td></tr>
+  </table></div>
+  <p class="lede">The presenter-only parts of <code>si play</code> (the terminal drawer, the Studio, the teleprompter remote) stay loopback-only inside the container, so a published port never reaches them.</p>
+</section>
+
+<section>
+  <h2>The command</h2>
+<pre class="sh"><span class="k">si dist</span> &lt;dir|file.md&gt; <span class="k">--container</span> [options]</pre>
+  <div class="tablebox"><table>
+    <tr><th>Option</th><th>Default</th><th>What it does</th></tr>
+    <tr><td><code>--tag NAME[:TAG]</code></td><td><code>si/&lt;name&gt;:&lt;version&gt;</code> and <code>:latest</code></td><td>the image name; the version is the content's <code>version:</code> or the date</td></tr>
+    <tr><td><code>--engine</code></td><td>found</td><td><code>docker</code>, <code>podman</code>, <code>container</code> or <code>nerdctl</code></td></tr>
+    <tr><td><code>--files-only</code></td><td></td><td>write <code>dist-container/</code>, build nothing</td></tr>
+    <tr><td><code>--platform</code></td><td>both</td><td><code>linux/amd64,linux/arm64</code></td></tr>
+    <tr><td><code>--serve</code></td><td><code>site</code></td><td><code>site</code>, <code>live</code> or <code>audience</code></td></tr>
+    <tr><td><code>--port</code></td><td>7070</td><td>the port inside the image</td></tr>
+    <tr><td><code>--run</code></td><td></td><td>start it after the build and print the address</td></tr>
+    <tr><td><code>--push REGISTRY/REPO</code></td><td></td><td>push it (<code>ghcr.io/you/my-tutorial</code>); a dry run unless <code>--yes</code></td></tr>
+    <tr><td><code>--compose</code></td><td></td><td>also write <code>compose.yaml</code></td></tr>
+    <tr><td><code>--k8s</code></td><td></td><td>also write <code>k8s/</code>: Deployment, Service</td></tr>
+    <tr><td><code>--host docs.example.com</code></td><td></td><td>with <code>--k8s</code>, an Ingress for that host</td></tr>
+    <tr><td><code>--replicas N</code></td><td>1</td><td>with <code>--k8s</code></td></tr>
+    <tr><td><code>--deploy</code></td><td></td><td><code>kubectl apply</code> to the current context; a dry run unless <code>--yes</code></td></tr>
+    <tr><td><code>--si-binary FILE</code></td><td></td><td>use this Linux si instead of the release download</td></tr>
+  </table></div>
+  <p class="lede">Project defaults in si.conf, so the same command builds the same way every time:</p>
+<pre class="sh">dist.container.tag: ghcr.io/acme/handbook
+dist.container.engine: podman
+dist.container.serve: site
+dist.k8s.host: handbook.example.com</pre>
+</section>
+
+<section>
+  <h2>Finding the engine</h2>
+  <p class="lede"><code>--engine</code> wins. Without it, si takes the first tool that answers, not merely one that is installed.</p>
+  <div class="engines">
+    <div class="eng"><span class="num">1</span><div><b>Apple container</b><div class="ask">container system status</div></div><div class="how">macOS 26 on Apple Silicon. <code>container build</code>, <code>container run</code>. Each container gets its own address on the Mac, which si prints; <code>-p</code> is used where the installed version supports it.</div></div>
+    <div class="eng"><span class="num">2</span><div><b>Docker</b><div class="ask">docker info</div></div><div class="how">Docker Desktop, OrbStack, Colima, Rancher Desktop, Linux. Both architectures through <code>docker buildx</code>; without buildx, the host's architecture and a note.</div></div>
+    <div class="eng"><span class="num">3</span><div><b>Podman</b><div class="ask">podman info</div></div><div class="how">On a Mac the Podman machine must be running. Both architectures through <code>podman build --platform … --manifest</code>.</div></div>
+    <div class="eng"><span class="num">4</span><div><b>nerdctl</b><div class="ask">nerdctl info</div></div><div class="how">containerd, Lima.</div></div>
+    <div class="eng none"><span class="num">–</span><div><b>None answers</b></div><div class="how">si writes <code>dist-container/</code> as with <code>--files-only</code>, names the tools it looked for, and prints the one command to build it later.</div></div>
+  </div>
+  <p class="lede">Kubernetes is found on its own: <code>kubectl</code> on the PATH and <code>kubectl config current-context</code>.</p>
+</section>
+
+<section>
+  <h2>What it writes and prints</h2>
+  <div class="grid2">
+<pre class="tree"><span class="d">dist/</span>                     the built site, as today
+<span class="a">dist-container/</span>
+  Containerfile           docker, podman, buildah, container
+  .containerignore
+  site/                   a copy of dist/
+  bin/si-linux-amd64
+  bin/si-linux-arm64
+  <span class="o">compose.yaml</span>            with --compose
+  <span class="o">k8s/</span>                    with --k8s
+    deployment.yaml       probes, non-root, read-only
+    service.yaml          port 80 → 7070
+    ingress.yaml          with --host
+  README.md               how to run it with each engine</pre>
+<pre class="out"><span class="k">$ si dist my-tutorial/ --container</span>
+  dist/                    38 pages, 6 voiced decks
+  dist-container/          Containerfile, site/, bin/ (amd64, arm64)
+  image si/my-tutorial:2026-12-04   docker (OrbStack), 2 platforms, 58 MB
+  image si/my-tutorial:latest
+
+  <span class="g">Run it:</span>
+    docker run -p 8080:7070 si/my-tutorial   → http://localhost:8080
+  <span class="g">Share it:</span>
+    si dist my-tutorial/ --container --push ghcr.io/you/my-tutorial --yes</pre>
+  </div>
+</section>
+
+<section>
+  <h2>Kubernetes</h2>
+  <ul class="plain">
+    <li><code>--k8s</code> writes the manifests; <code>--deploy</code> applies them to the current context after printing the context and the image. Like <code>si publish</code>, a dry run (<code>kubectl apply --dry-run=client</code>, the YAML printed) unless <code>--yes</code>.</li>
+    <li>The cluster has to be able to pull the image. With <code>--push</code>, si uses the pushed name. Without it, si loads the image into a local cluster it recognises from the context: kind, minikube and k3d by their own load commands; Docker Desktop, OrbStack and Rancher Desktop share the engine's images. Any other cluster without <code>--push</code> is an error that says so.</li>
+    <li>Podman runs the same files with no cluster at all: <code>podman kube play dist-container/k8s/deployment.yaml</code>.</li>
+  </ul>
+</section>
+
+<section>
+  <h2>Checks, and small changes elsewhere</h2>
+  <div class="warns">
+    <div class="warn"><span class="w">LABS</span><span>Sandbox lab pages need Docker and do not run inside the image; they are built as plain pages, with a warning.</span></div>
+    <div class="warn"><span class="w">AUDIENCE</span><span>A deck that uses polls or Q&amp;A, with <code>--serve site</code>: those need <code>--serve audience</code>.</span></div>
+    <div class="warn"><span class="w">PUSH</span><span><code>--push si/my-tutorial</code> would go to Docker Hub's <code>si</code> namespace, which is not yours: give your own registry.</span></div>
+  </div>
+  <ul class="plain">
+    <li><code>si health &lt;url&gt;</code>: a tiny HTTP check for the image's HEALTHCHECK (a scratch image has no curl).</li>
+    <li><code>si serve</code> answers <code>GET /_si/health</code> for probes, and reads <code>SI_ADDR</code> and <code>SI_BASE_PATH</code> (served under <code>/docs/</code> behind an Ingress).</li>
+  </ul>
+</section>
+
+<section>
+  <h2>Phases</h2>
+  <ol class="phases">
+    <li><b>Build and run.</b> <code>--container</code>, <code>--files-only</code>, <code>--tag</code>, <code>--engine</code> and detection, the Linux binary download, <code>--serve site|live</code>, <code>--run</code>, <code>si health</code>; RULES, the manual, the docs site.</li>
+    <li><b>Share.</b> <code>--push</code>, both architectures on every engine, <code>--compose</code>, <code>--serve audience</code>.</li>
+    <li><b>Kubernetes.</b> <code>--k8s</code>, <code>--host</code>, <code>--replicas</code>, <code>--deploy</code>, loading into local clusters, <code>podman kube play</code>.</li>
+  </ol>
+  <div class="q"><b>To confirm while building</b><span>Whether every Apple <code>container</code> version supports <code>-p</code> publishing. Where it does not, si prints the container's own address instead.</span></div>
+</section>
+</div>
