@@ -82,6 +82,50 @@ ol.phases{margin:0;padding-left:22px;display:grid;gap:10px;max-width:80ch}
 ol.phases b{font-family:var(--display)}
 .q{padding:14px 16px;border:1px dashed var(--accent);border-radius:10px;background:var(--panel);display:grid;gap:6px}
 .q b{font-family:var(--display)}
+
+/* lab mockups */
+.win{border:1px solid var(--rule);border-radius:12px;overflow:hidden;background:var(--panel);display:grid}
+.chrome{display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--bg);border-bottom:1px solid var(--rule)}
+.chrome i{width:10px;height:10px;border-radius:50%;background:var(--rule)}
+.chrome .url{flex:1;font:12px var(--mono);color:var(--ink-2);background:var(--panel);border:1px solid var(--rule);border-radius:12px;padding:3px 12px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.prog{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 14px;border-bottom:1px solid var(--rule);font:12px var(--mono);color:var(--ink-2)}
+.prog .st{display:flex;align-items:center;gap:5px;padding:2px 9px;border-radius:99px;border:1px solid var(--rule)}
+.prog .ok{border-color:var(--ok);color:var(--ok);background:var(--ok-soft)}
+.prog .now{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+.prog .sp{flex:1}
+.lay{display:grid;min-height:360px}
+.lay.split{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.lay.ide{grid-template-columns:200px minmax(0,1fr);grid-template-rows:auto 150px}
+.lay.drawer{grid-template-rows:minmax(0,1fr) 150px}
+@media (max-width:820px){.lay.split,.lay.ide{grid-template-columns:1fr;grid-template-rows:none}.lay.ide .term{grid-column:auto!important}}
+.doc{padding:16px 18px;display:grid;gap:10px;align-content:start;font-size:13.5px}
+.doc h4{margin:0;font:700 17px var(--display)}
+.doc p{color:var(--ink-2)}
+.snip{display:flex;align-items:center;gap:10px;background:var(--code-bg);color:var(--code-ink);border-radius:8px;padding:8px 10px;font:12px var(--mono)}
+.snip span:first-child{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.run{font:600 11px var(--body);padding:3px 9px;border-radius:5px;background:var(--accent);color:var(--panel)}
+.chk{display:flex;align-items:center;gap:8px;font-size:13px;padding:6px 10px;border-radius:6px;background:var(--ok-soft);color:var(--ink)}
+.chk.todo{background:var(--bg);color:var(--ink-2)}
+.chk b{color:var(--ok)} .chk.todo b{color:var(--muted)}
+.side{display:grid;grid-template-rows:auto 1fr;border-left:1px solid var(--rule);min-width:0}
+.tabs{display:flex;gap:2px;padding:6px 8px 0;background:var(--code-bg)}
+.tabs span{font:12px var(--mono);color:var(--code-dim);padding:5px 12px;border-radius:6px 6px 0 0}
+.tabs .on{background:#262a33;color:var(--code-ink)}
+.term{background:#262a33;color:var(--code-ink);font:12px/1.6 var(--mono);padding:10px 12px;overflow:hidden;white-space:pre}
+.term .p{color:var(--code-str)} .term .d{color:var(--code-dim)} .term .k{color:var(--code-key)}
+.files{border-right:1px solid var(--rule);background:var(--bg);padding:10px;font:12.5px/1.9 var(--mono);color:var(--ink-2)}
+.files .f{padding-left:12px} .files .on{color:var(--accent);font-weight:600} .files .dirty::after{content:" ●";color:var(--warn)}
+.ed{background:var(--code-bg);color:var(--code-ink);font:12px/1.65 var(--mono);padding:10px 0;white-space:pre;overflow:hidden}
+.ed div{padding:0 12px} .ed .ln{color:var(--code-dim);display:inline-block;width:20px} .ed .k{color:var(--code-key)} .ed .s{color:var(--code-str)}
+.gate{display:grid;place-items:center;padding:34px 16px;background:var(--bg)}
+.gatecard{display:grid;gap:12px;max-width:360px;width:100%;background:var(--panel);border:1px solid var(--rule);border-radius:12px;padding:22px}
+.gatecard h4{margin:0;font:700 18px var(--display)}
+.gatecard .in{font:600 15px var(--mono);letter-spacing:.12em;border:1px solid var(--accent);border-radius:8px;padding:8px 12px;color:var(--ink)}
+.gatecard .go{justify-self:start;font:600 13px var(--body);padding:7px 14px;border-radius:7px;background:var(--accent);color:var(--panel)}
+.gatecard small{color:var(--muted)}
+.layouts{display:grid;gap:26px}
+.layouts .cap{display:flex;flex-wrap:wrap;gap:10px;align-items:baseline}
+.layouts .cap span{color:var(--ink-2);font-size:14px}
 </style>
 
 <div class="wrap">
@@ -89,7 +133,7 @@ ol.phases b{font-family:var(--display)}
   <div class="eyebrow">si design · 2026-12-04 · waiting for the founder's go</div>
   <h1>si dist --container</h1>
   <p class="lede">Hand anyone a deck, a tutorial, a book, a course or a site as one image they run with the tool they already have. The image is the finished <code>dist/</code> folder plus a Linux si that serves it: no operating system inside, nothing to patch.</p>
-  <div class="chips"><span class="chip go">builds on si dist (v4.14.0)</span><span class="chip">docker · podman · Apple container · nerdctl</span><span class="chip">Kubernetes</span><span class="chip">3 phases</span></div>
+  <div class="chips"><span class="chip go">builds on si dist (v4.14.0)</span><span class="chip">docker · podman · Apple container · nerdctl</span><span class="chip">Kubernetes</span><span class="chip">labs in the image</span><span class="chip">5 phases</span></div>
 </header>
 
 <section>
@@ -235,7 +279,7 @@ dist.k8s.host: handbook.example.com</pre>
 <section>
   <h2>Checks, and small changes elsewhere</h2>
   <div class="warns">
-    <div class="warn"><span class="w">LABS</span><span>Sandbox lab pages need Docker and do not run inside the image; they are built as plain pages, with a warning.</span></div>
+    <div class="warn"><span class="w">LABS</span><span>A course with lab pages built without <code>--lab</code>: the lab pages are plain pages; add <code>--lab</code> for working terminals.</span></div>
     <div class="warn"><span class="w">AUDIENCE</span><span>A deck that uses polls or Q&amp;A, with <code>--serve site</code>: those need <code>--serve audience</code>.</span></div>
     <div class="warn"><span class="w">PUSH</span><span><code>--push si/my-tutorial</code> would go to Docker Hub's <code>si</code> namespace, which is not yours: give your own registry.</span></div>
   </div>
@@ -246,11 +290,143 @@ dist.k8s.host: handbook.example.com</pre>
 </section>
 
 <section>
+  <h2>Phase 2: labs in the image</h2>
+  <p class="lede">A lab course ships as one image in which the container is the lab's box: si, the learner's shell and the lab's tools live in the same Ubuntu image, so nothing runs on the host. It is <code>si class</code> for one learner, with the pieces si already has: the lab pages, the terminal drawer, Run buttons, <code>&lt;!-- check: --&gt;</code>, <code>/lab</code> and <code>sandbox-setup:</code>.</p>
+<pre class="sh"><span class="k">si dist</span> rabbitmq-course/ <span class="k">--container --lab</span>
+docker run --rm -p <span class="s">127.0.0.1</span>:8080:7070 si/rabbitmq-course
+<span class="c">#  open http://localhost:8080/go/7Q2M-4KXD   (the key, printed in the container's log)</span></pre>
+
+  <div class="layouts">
+    <div class="cap"><h3>Layout 1 · split</h3><span>the default: the document on the left, the terminal on the right, the editor as a tab beside it</span></div>
+    <div class="win" aria-label="Split layout mockup">
+      <div class="chrome"><i></i><i></i><i></i><span class="url">localhost:8080/rabbitmq-course/02-declare-a-queue.html</span></div>
+      <div class="prog"><span class="st ok">✓ 1 Start the broker</span><span class="st now">● 2 Declare a queue</span><span class="st">3 Publish</span><span class="st">4 Consume</span><span class="sp"></span><span>2 of 6 checks</span></div>
+      <div class="lay split">
+        <div class="doc">
+          <h4>2. Declare a queue</h4>
+          <p>A queue holds messages until a consumer takes them. Declare one called <code>orders</code>, durable, so it survives a restart of the broker.</p>
+          <div class="snip"><span>rabbitmqadmin declare queue name=orders durable=true</span><span class="run">▶ Run</span></div>
+          <div class="chk"><b>✓</b> The queue <code>orders</code> exists</div>
+          <div class="chk todo"><b>○</b> It is durable</div>
+          <p>Then open <code>publish.py</code> in the editor and set the queue name.</p>
+        </div>
+        <div class="side">
+          <div class="tabs"><span class="on">Terminal</span><span>publish.py ●</span><span>+</span></div>
+          <div class="term"><span class="p">learner@lab:/lab$</span> rabbitmqadmin declare queue name=orders durable=true
+queue declared
+<span class="p">learner@lab:/lab$</span> rabbitmqctl list_queues
+<span class="d">Timeout: 60.0 seconds ...
+Listing queues for vhost / ...</span>
+name    messages
+<span class="k">orders  0</span>
+<span class="p">learner@lab:/lab$</span> █</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="cap"><h3>Layout 2 · ide</h3><span>for labs that are mostly code: files and editor on the left, the document beside them, the terminal under both</span></div>
+    <div class="win" aria-label="IDE layout mockup">
+      <div class="chrome"><i></i><i></i><i></i><span class="url">localhost:8080/rabbitmq-course/03-publish.html</span></div>
+      <div class="prog"><span class="st ok">✓ 1 Start</span><span class="st ok">✓ 2 Declare</span><span class="st now">● 3 Publish</span><span class="st">4 Consume</span><span class="sp"></span><span>4 of 6 checks</span></div>
+      <div class="lay ide">
+        <div class="files"><div>/lab</div><div class="f on dirty">publish.py</div><div class="f">consume.py</div><div class="f">rabbitmq.conf</div><div class="f">README.md</div><div style="margin-top:10px;color:var(--muted)">⌘S save · Reset</div></div>
+        <div style="display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);min-width:0">
+          <div class="ed"><div><span class="ln">1</span><span class="k">import</span> pika</div><div><span class="ln">2</span></div><div><span class="ln">3</span>conn = pika.BlockingConnection()</div><div><span class="ln">4</span>ch = conn.channel()</div><div><span class="ln">5</span>ch.basic_publish(exchange=<span class="s">""</span>,</div><div><span class="ln">6</span>    routing_key=<span class="s">"orders"</span>,</div><div><span class="ln">7</span>    body=<span class="s">b"order 4711"</span>)</div><div><span class="ln">8</span>conn.close()</div></div>
+          <div class="doc" style="border-left:1px solid var(--rule)"><h4>3. Publish</h4><p>Send one message to <code>orders</code> through the default exchange, then run the script.</p><div class="snip"><span>python3 publish.py</span><span class="run">▶ Run</span></div><div class="chk todo"><b>○</b> <code>orders</code> holds 1 message</div></div>
+        </div>
+        <div class="term" style="grid-column:1 / -1"><span class="p">learner@lab:/lab$</span> python3 publish.py
+<span class="p">learner@lab:/lab$</span> █</div>
+      </div>
+    </div>
+
+    <div class="cap"><h3>Layout 3 · drawer</h3><span>for reading-heavy labs: the page full width, the terminal in the drawer that slides up (as lab pages work today)</span></div>
+    <div class="win" aria-label="Drawer layout mockup">
+      <div class="chrome"><i></i><i></i><i></i><span class="url">localhost:8080/rabbitmq-course/01-start-the-broker.html</span></div>
+      <div class="prog"><span class="st now">● 1 Start the broker</span><span class="st">2 Declare</span><span class="st">3 Publish</span><span class="st">4 Consume</span><span class="sp"></span><span>0 of 6 checks</span></div>
+      <div class="lay drawer">
+        <div class="doc" style="max-width:760px"><h4>1. Start the broker</h4><p>RabbitMQ is already installed in this lab. It started with the container; check that it answers before you go on.</p><div class="snip"><span>rabbitmq-diagnostics ping</span><span class="run">▶ Run</span></div><div class="chk todo"><b>○</b> The broker answers</div></div>
+        <div class="side" style="border-left:0;border-top:1px solid var(--rule)"><div class="tabs"><span class="on">Shell 1</span><span>Broker log</span><span>Editor</span><span>+</span></div><div class="term"><span class="p">learner@lab:/lab$</span> rabbitmq-diagnostics ping
+<span class="d">Will ping rabbit@lab. This only checks if the OS process is running ...</span>
+<span class="k">Ping succeeded</span></div></div>
+      </div>
+    </div>
+
+    <div class="cap"><h3>The key</h3><span>the lab page is locked until the learner gives the key from the container's log</span></div>
+    <div class="grid2">
+      <div class="win" aria-label="Key screen mockup"><div class="chrome"><i></i><i></i><i></i><span class="url">localhost:8080</span></div>
+        <div class="gate"><div class="gatecard"><h4>RabbitMQ in an afternoon</h4><span style="color:var(--ink-2);font-size:14px">This lab gives you a terminal. Enter the key printed when the container started.</span><span class="in">7Q2M-4KXD</span><span class="go">Open the lab</span><small>Or open the link from the log: it carries the key.</small></div></div></div>
+<pre class="out"><span class="k">$ docker run --rm -p 127.0.0.1:8080:7070 si/rabbitmq-course</span>
+si lab 4.16.0 · RabbitMQ in an afternoon
+  broker       started (sandbox-start)
+  files        /lab (6 files)
+  <span class="g">open         http://localhost:8080/go/7Q2M-4KXD</span>
+  key          7Q2M-4KXD
+<span class="d">  This page gives a shell to whoever has the key.
+  Ctrl-C stops the lab; your files stay in /lab
+  (keep them with -v rabbitmq-work:/lab).</span></pre>
+    </div>
+  </div>
+
+  <div class="grid2">
+<pre class="sh"><span class="c"># dist-container/Containerfile with --lab</span>
+<span class="k">FROM</span> ubuntu:24.04                    <span class="c"># lab-base:</span>
+<span class="k">RUN</span> apt-get update &amp;&amp; \
+    apt-get install -y rabbitmq-server   <span class="c"># sandbox-setup:</span>
+<span class="k">COPY</span> bin/si-linux-${TARGETARCH} /usr/local/bin/si
+<span class="k">COPY</span> site/ /site/
+<span class="k">COPY</span> lab/ /lab/
+<span class="k">RUN</span> useradd -m learner &amp;&amp; chown -R learner /lab
+<span class="k">USER</span> learner
+<span class="k">WORKDIR</span> /lab
+<span class="k">EXPOSE</span> 7070
+<span class="k">ENTRYPOINT</span> ["si", "lab", "/site", "--addr", "0.0.0.0:7070"]</pre>
+    <div style="display:grid;gap:10px;align-content:start">
+      <h3>Docker inside the lab</h3>
+      <p class="lede">Most labs do not need it: install the tool in the image, which is smaller, faster and needs no special rights. <code>lab-docker: on</code> is for labs that teach Docker itself.</p>
+      <div class="tablebox"><table>
+        <tr><th>Engine</th><th>What si prints</th></tr>
+        <tr><td>Docker + sysbox</td><td><code>--runtime=sysbox-runc</code> (safer; the sandbox labs' runtime)</td></tr>
+        <tr><td>Docker</td><td><code>--privileged</code>, with a warning</td></tr>
+        <tr><td>Podman</td><td><code>--privileged</code> (rootless Podman-in-Podman)</td></tr>
+        <tr><td>Apple container</td><td>plain <code>container run</code>: each container is its own small VM</td></tr>
+      </table></div>
+    </div>
+  </div>
+
+  <div class="grid2">
+    <div style="display:grid;gap:10px;align-content:start">
+      <h3>Security defaults</h3>
+      <ul class="plain">
+        <li>The page asks for a key from the container's log (<code>/go/&lt;key&gt;</code> and a seat cookie, as <code>si class</code> does).</li>
+        <li>The suggested command publishes to this machine only: <code>-p 127.0.0.1:8080:7070</code>.</li>
+        <li><code>--lab-open</code> suggests publishing on every address and says plainly that the key opens a shell.</li>
+        <li>The learner is a normal user; no sudo unless <code>lab-sudo: on</code>.</li>
+        <li>Work survives a restart with a volume: <code>-v rabbitmq-work:/lab</code>.</li>
+      </ul>
+    </div>
+    <div class="tablebox"><table>
+      <tr><th>Option or key</th><th>What it does</th></tr>
+      <tr><td><code>--lab</code></td><td>the lab image (Ubuntu, <code>si lab</code>)</td></tr>
+      <tr><td><code>lab-base:</code></td><td>the base image, <code>ubuntu:24.04</code> by default</td></tr>
+      <tr><td><code>sandbox-setup:</code></td><td>commands run at build time (§37)</td></tr>
+      <tr><td><code>sandbox-start:</code></td><td>commands run when the container starts</td></tr>
+      <tr><td><code>lab-layout:</code></td><td><code>split</code>, <code>ide</code> or <code>drawer</code></td></tr>
+      <tr><td><code>lab-editor: off</code></td><td>terminal only</td></tr>
+      <tr><td><code>lab-docker: on</code></td><td>Docker inside the lab</td></tr>
+      <tr><td><code>lab-sudo: on</code></td><td>the learner may use sudo</td></tr>
+      <tr><td><code>--lab-open</code></td><td>publish on every address</td></tr>
+    </table></div>
+  </div>
+</section>
+
+<section>
   <h2>Phases</h2>
   <ol class="phases">
     <li><b>Build and run.</b> <code>--container</code>, <code>--files-only</code>, <code>--tag</code>, <code>--engine</code> and detection, the Linux binary download, <code>--serve site|live</code>, <code>--run</code>, <code>si health</code>; RULES, the manual, the docs site.</li>
+    <li><b>Labs in the image.</b> <code>--lab</code>, <code>si lab</code>, the three layouts, the editor, <code>sandbox-start:</code>, <code>lab-docker:</code>, the key and the local-only default.</li>
     <li><b>Share.</b> <code>--push</code>, both architectures on every engine, <code>--compose</code>, <code>--serve audience</code>.</li>
     <li><b>Kubernetes.</b> <code>--k8s</code>, <code>--host</code>, <code>--replicas</code>, <code>--deploy</code>, loading into local clusters, <code>podman kube play</code>.</li>
+    <li><b>Later: a class on Kubernetes.</b> A pod per learner, <code>si class</code> at scale.</li>
   </ol>
   <div class="q"><b>To confirm while building</b><span>Whether every Apple <code>container</code> version supports <code>-p</code> publishing. Where it does not, si prints the container's own address instead.</span></div>
 </section>

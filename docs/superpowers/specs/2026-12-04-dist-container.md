@@ -167,8 +167,8 @@ si dist my-tutorial/ --container
 
 ## What si check says
 
-- `--serve site` on a project with lab pages: labs need Docker, not in the
-  image.
+- `--serve site` on a project with lab pages: build it with `--lab` for
+  working terminals; without it the lab pages are plain pages.
 - A deck with `--serve site` that uses polls or Q&A: the audience features
   need `--serve audience`.
 - `--push` to a name without a registry host (`si/my-tutorial`): Docker Hub's
@@ -183,12 +183,107 @@ si dist my-tutorial/ --container
 - `si serve` reads `SI_ADDR`, `SI_BASE_PATH` (served under `/docs/` behind
   an Ingress) from the environment.
 
+## Labs in the image (phase 2)
+
+A lab course (RULES §37: lab pages, the terminal drawer, Run buttons,
+`<!-- check: -->`, `/lab`, `sandbox-setup:`) ships as one image in which the
+container is the lab's box: si, the learner's shell and the lab's tools live
+in the same Ubuntu image. Nothing runs on the host.
+
+```bash
+si dist rabbitmq-course/ --container --lab
+docker run --rm -p 127.0.0.1:8080:7070 si/rabbitmq-course
+#  → si prints: open http://localhost:8080/go/7Q2M-4KXD   (the key)
+```
+
+### The image
+
+```dockerfile
+FROM ubuntu:24.04                        # lab-base:, default ubuntu:24.04
+RUN apt-get update && apt-get install -y rabbitmq-server   # sandbox-setup:, at build time
+COPY bin/si-linux-${TARGETARCH} /usr/local/bin/si
+COPY site/ /site/
+COPY lab/ /lab/
+RUN useradd -m learner && chown -R learner /lab
+USER learner
+WORKDIR /lab
+EXPOSE 7070
+ENTRYPOINT ["si", "lab", "/site", "--addr", "0.0.0.0:7070"]
+```
+
+- `si lab` is the single-learner twin of `si class start`: it serves the
+  course, and every terminal tab, Run button and check runs in this
+  container (a local shell as `learner`, never a host).
+- `sandbox-setup:` (already the lab's preparation) runs at build time, so
+  the learner starts with everything installed; `sandbox-start:` (new) runs
+  when the container starts (`rabbitmq-server -detached`).
+- The lab's files are in `/lab`, owned by the learner; a `/lab` volume keeps
+  work across runs (`-v rabbitmq-work:/lab`).
+
+### What the learner sees
+
+Three layouts, `lab-layout:` in the front matter or si.conf, `split` by
+default; the learner can switch:
+
+- **`split`**: the document on the left, the terminal on the right; the
+  editor is a tab beside the terminal. The page for most labs.
+- **`ide`**: files and editor on the left, the document in the middle, the
+  terminal under them. For labs that are mostly editing code.
+- **`drawer`**: the document full width, the terminal in the drawer that
+  slides up (si play's drawer, as labs have today). For reading-heavy labs.
+
+Each step's Run button types the command into the terminal; each check shows
+✓ or ✗ beside its step and in a progress strip at the top; the editor saves
+to `/lab` (⌘S), with the file tree, unsaved dots, and a Reset that restores a
+file from the image.
+
+### Docker inside the lab
+
+Most labs do not need it: install the tool in the image (`apt-get install
+rabbitmq-server`), which is smaller, faster and needs no privileges.
+`lab-docker: on` is for labs that teach Docker itself; the image then runs
+`dockerd` inside, and the learner's container needs extra rights:
+
+| Engine | Command si prints |
+|---|---|
+| Docker with sysbox | `docker run --runtime=sysbox-runc -p 127.0.0.1:8080:7070 …` (safer, the sandbox labs' runtime) |
+| Docker | `docker run --privileged -p 127.0.0.1:8080:7070 …` (with a warning) |
+| Podman | `podman run --privileged …` (rootless Podman-in-Podman) |
+| Apple container | `container run …` (each container is its own small VM) |
+
+### Security defaults
+
+- The lab page asks for a key, printed in the container's log
+  (`/go/<key>`, a seat cookie, as `si class` does).
+- The suggested command publishes to the local machine only
+  (`-p 127.0.0.1:8080:7070`).
+- `--lab-open` makes the suggested command publish on every address and
+  says plainly that anyone who has the key gets a shell.
+- The learner is a normal user; no sudo unless `lab-sudo: on`.
+
+### Options
+
+| Option or key | What it does |
+|---|---|
+| `--lab` | the lab image (Ubuntu, `si lab`) instead of the scratch site image |
+| `lab-base: ubuntu:24.04` | the base image (`debian:12`, `python:3.12`, …) |
+| `sandbox-setup:` | commands run at build time (already in §37) |
+| `sandbox-start:` | commands run when the container starts |
+| `lab-docker: on` | Docker inside the lab |
+| `lab-layout: split\|ide\|drawer` | the learner's page |
+| `lab-editor: off` | no editor (terminal only) |
+| `lab-sudo: on` | the learner may use sudo |
+| `--lab-open` | the suggested command publishes on every address |
+
 ## Phases
 
 1. `--container`, `--files-only`, `--tag`, `--engine`, the engine detection,
    the Linux binary download, `--serve site|live`, `--run`; `si health`.
    RULES (the distribution section), the manual, the docs site's Download or
    a new "Share it" page.
-2. `--push`, multi-arch for each engine, `--compose`, `--serve audience`.
-3. `--k8s`, `--host`, `--replicas`, `--deploy`, local cluster loading,
+2. **Labs in the image:** `--lab`, `si lab`, the three layouts, the editor,
+   `sandbox-start:`, `lab-docker:`, the key and the local-only default.
+3. `--push`, multi-arch for each engine, `--compose`, `--serve audience`.
+4. `--k8s`, `--host`, `--replicas`, `--deploy`, local cluster loading,
    `podman kube play`.
+5. Later: a class on Kubernetes, a pod per learner (`si class` at scale).
