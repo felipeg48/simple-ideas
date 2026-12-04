@@ -948,6 +948,15 @@ Where the voice comes from:
   `--zip` also writes the folder as `dist-zip/decks.zip` beside `dist/`.
   `si build --zip` does the same for any build, as `<name>.zip` beside the
   output folder.
+- **Incremental.** `si build` and `si dist` remember in
+  `<out>/.si-build.json` what each output was made from: the si version,
+  the flags, si.conf, the page, its includes and the Markdown it names, and
+  the files around it. A second run builds only what changed: an unchanged
+  guide, course or book is not built at all; a top-level page is rendered
+  again (quick, so its search list and links stay right) but keeps its PDF,
+  video, pictures and voice files. Running the same command again with
+  `--zip` added just makes the zip. A progress bar shows on a terminal.
+  `--force` builds everything again.
 
   ```bash
   si dist decks/ --voice kokoro:af_heart --zip   # dist/ and dist-zip/decks.zip

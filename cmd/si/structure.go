@@ -302,6 +302,9 @@ func route(stage, src string, st *config.Structure, o *options, col *collected) 
 		}
 		r, _ := filepath.Rel(stage, p)
 		rel := filepath.ToSlash(r)
+		if path.Base(rel) == buildRecordName { // the staging build's own record, not a page
+			return nil
+		}
 		it := &item{rel: rel}
 		items = append(items, it)
 		seg0, rest, nested := strings.Cut(rel, "/")

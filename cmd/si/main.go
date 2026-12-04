@@ -58,7 +58,7 @@ import (
 	"github.com/felipeg48/simple-ideas/internal/ui"
 )
 
-const version = "5.0.1"
+const version = "5.1.0"
 
 // Exit codes.
 const (
@@ -115,6 +115,9 @@ Usage:
         the build to hand out: si build into dist/, every deck voiced for auto-play (v) with
         --voice (kokoro:af_heart, clone:<name>, system; else the deck's voice: or si.conf's);
         --zip also writes dist-zip/<name>.zip beside dist/; needs ffmpeg for the voice
+        si build and si dist are incremental: a second run keeps what did not change (an unchanged
+        guide is not built again; a page's PDF, video, pictures and voice are kept) and shows a
+        progress bar on a terminal; --force builds everything again
   si [build] <map.md> [--svg] [--png [--scale 2]] [--pdf] [--mp4]
         mind map pages: every map as <name>-<id>.svg / .png (2D, theme and watermark
         baked in), pdfs/<name>.pdf with one page per map (map › links work), and
@@ -468,7 +471,9 @@ type options struct {
 	autoplay                                                               autoplayFlag // si play --autoplay; si build --autoplay[=inline]
 	voice                                                                  string       // si build --mp4 --voice engine[:name]: narrate from the Notes:
 	open, help, ver, verbose, feature                                      bool
-	noInline, pdf, slides, dev, web, noOpen, private                       bool
+	noInline, pdf, slides, dev, web, noOpen, private, force                bool
+	argv                                                                   []string // the command line as given (si build: what changes the output)
+	bar                                                                    *buildBar
 	share                                                                  bool // --share-assets
 	md, docx, rtf, epub                                                    bool // si build <book|guide|article> --md --docx --rtf --epub
 	write                                                                  bool // si fix --write
@@ -526,7 +531,7 @@ type options struct {
 // parseArgs accepts GNU-style long flags anywhere on the command line:
 // `si --css css/ --output html/ md/` and `si md/ -o html/` both work.
 func parseArgs(argv []string, stderr io.Writer) (*options, error) {
-	o := &options{}
+	o := &options{argv: argv}
 	fl := flag.NewFlagSet("si", flag.ContinueOnError)
 	fl.SetOutput(io.Discard)
 	fl.StringVar(&o.output, "output", "", "")
@@ -586,6 +591,7 @@ func parseArgs(argv []string, stderr io.Writer) (*options, error) {
 	fl.StringVar(&o.clientSecret, "client-secret", "", "")
 	fl.StringVar(&o.clientFile, "client-file", "", "")
 	fl.BoolVar(&o.private, "private", false, "")
+	fl.BoolVar(&o.force, "force", false, "")
 	fl.StringVar(&o.canonical, "canonical", "", "")
 	fl.StringVar(&o.baseURL, "base-url", "", "")
 	fl.BoolVar(&o.yes, "yes", false, "")
@@ -963,6 +969,11 @@ func build(src string, o *options, stdout, stderr io.Writer) int {
 		}
 		return exitOK
 	}
+	if f, ok := stderr.(*os.File); ok && ui.Terminal(stderr) && o.bar == nil { // a progress bar on the terminal, wiped before any line
+		o.bar = &buildBar{f: f}
+		defer func() { o.bar.clear(); o.bar = nil }()
+		stdout, stderr = o.bar.wrap(stdout), o.bar.wrap(stderr)
+	}
 	files, err := deck.List(src)
 	if err != nil {
 		fmt.Fprintf(stderr, "si: %v\n", err)
@@ -999,6 +1010,12 @@ func build(src string, o *options, stdout, stderr io.Writer) int {
 	for _, w := range cfg.Warnings {
 		fmt.Fprintf(stderr, "warning: %s\n", w)
 	}
+	rec := loadBuildRecord(out) // what the last build made from what: unchanged slow work is kept
+	if o.force {
+		rec.Units = map[string]unitRecord{}
+	}
+	defer rec.save(out)
+	global := globalKey(o, []string{o.conf, filepath.Join(dir, "si.conf")}, css)
 	failed, sharedDone := false, false
 	pr, began, total := printer(stdout, stderr), time.Now(), int64(0) // pr nil: the plain lines
 	if pr != nil {
@@ -1047,10 +1064,19 @@ func build(src string, o *options, stdout, stderr io.Writer) int {
 	}
 	// find (/) offers the other pages of this build, plus .html already in out
 	pages := render.Pages(decks, true, chrome != "", out, cfg)
+	units := len(guides)
+	for _, d := range decks {
+		if d != nil {
+			units++
+		}
+	}
+	unitN := 0
 	for i, d := range decks {
 		if d == nil {
 			continue
 		}
+		unitN++
+		o.bar.show(unitN, units, d.Name)
 		t0 := time.Now()
 		if indexTheme == "" && d.Meta.Theme != "" {
 			indexTheme = indexThemeOf(d.Meta.Theme, d.Path)
@@ -1108,7 +1134,7 @@ func build(src string, o *options, stdout, stderr io.Writer) int {
 			sharedDone = true
 		}
 		dest := filepath.Join(out, d.Name+".html")
-		if err := os.WriteFile(dest, res.HTML, 0o644); err != nil {
+		if err := writeIfChanged(dest, res.HTML); err != nil {
 			fmt.Fprintf(stderr, "si: %v\n", err)
 			failed = true
 			continue
@@ -1127,269 +1153,296 @@ func build(src string, o *options, stdout, stderr io.Writer) int {
 			fmt.Fprintf(stdout, "  %-28s %3d slides  %5s min  %3d steps  %2d canvases  %4d KB\n",
 				d.Name+".html", len(d.Slides), strconv.FormatFloat(d.Minutes(), 'f', -1, 64), res.Steps, res.Canvases, len(res.HTML)/1024)
 		}
-		if chrome != "" && d.IsMindmap() { // mind maps: every map as SVG / PNG, the PDF one page per map
-			if d.Meta.MapView == "3d" { // the 3D view as a picture; SVG stays 2D (3D is raster only)
-				if o.svg {
-					if _, err := exportMindmap(chrome, dest, out, d.Name, true, false, false, o.scale, stdout); err != nil {
-						fmt.Fprintf(stderr, "si: %s: %v\n", d.Name, err)
-						failed = true
+		ekey := pageExportKey(global, d, out)
+		if u, fresh := rec.fresh(out, d.Name, ekey); fresh && u.Entry != nil && chrome != "" {
+			entry.PDF, entry.Handout = u.Entry.PDF, u.Entry.Handout // unchanged: its PDF, video and pictures are kept
+			fmt.Fprintf(stdout, "  %-28s (unchanged: kept its exports; --force to make them again)\n", "")
+		} else {
+			if chrome != "" && d.IsMindmap() { // mind maps: every map as SVG / PNG, the PDF one page per map
+				if d.Meta.MapView == "3d" { // the 3D view as a picture; SVG stays 2D (3D is raster only)
+					if o.svg {
+						if _, err := exportMindmap(chrome, dest, out, d.Name, true, false, false, o.scale, stdout); err != nil {
+							fmt.Fprintf(stderr, "si: %s: %v\n", d.Name, err)
+							failed = true
+						}
+						fmt.Fprintln(stdout, "  (no SVG of the 3D view: 3D is raster only; the .svg files draw the 2D map, --png and --pdf picture the 3D view)")
 					}
-					fmt.Fprintln(stdout, "  (no SVG of the 3D view: 3D is raster only; the .svg files draw the 2D map, --png and --pdf picture the 3D view)")
-				}
-				if o.png || o.pdf {
-					if rel, err := exportMindmap3D(chrome, dest, out, d.Name, o.png, o.pdf, o.scale, stdout); err != nil {
-						fmt.Fprintf(stderr, "si: %s: %v\n", d.Name, err)
-						failed = true
-					} else if rel != "" {
-						entry.PDF = rel
-					}
-				}
-			} else if rel, err := exportMindmap(chrome, dest, out, d.Name, o.svg, o.png, o.pdf, o.scale, stdout); err != nil {
-				fmt.Fprintf(stderr, "si: %s: %v\n", d.Name, err)
-				failed = true
-			} else if rel != "" {
-				entry.PDF = rel
-			}
-			if o.mp4 {
-				mp4 := func() error { return exportMindmapMP4(chrome, dest, out, d.Name, o.scale, stdout) }
-				if d.Meta.MapView == "3d" {
-					mp4 = func() error { return exportMindmap3DMP4(chrome, dest, out, d.Name, stdout) }
-					if !o.dissolve {
-						mp4 = func() error {
-							n, err := exportMindmap3DMotion(chrome, dest, out, d.Name)
-							if err != nil {
-								fmt.Fprintf(stderr, "si: %s: filming the motion failed (%v); falling back to --dissolve\n", d.Name, err)
-								return exportMindmap3DMP4(chrome, dest, out, d.Name, stdout)
-							}
-							fmt.Fprintf(stdout, "  %-28s (mp4, 3D Play in motion, %d views, %d KB)\n", d.Name+".mp4", n, fileKB(filepath.Join(out, d.Name+".mp4")))
-							return nil
+					if o.png || o.pdf {
+						if rel, err := exportMindmap3D(chrome, dest, out, d.Name, o.png, o.pdf, o.scale, stdout); err != nil {
+							fmt.Fprintf(stderr, "si: %s: %v\n", d.Name, err)
+							failed = true
+						} else if rel != "" {
+							entry.PDF = rel
 						}
 					}
-				}
-				if err := mp4(); err != nil {
+				} else if rel, err := exportMindmap(chrome, dest, out, d.Name, o.svg, o.png, o.pdf, o.scale, stdout); err != nil {
 					fmt.Fprintf(stderr, "si: %s: %v\n", d.Name, err)
+					failed = true
+				} else if rel != "" {
+					entry.PDF = rel
+				}
+				if o.mp4 {
+					mp4 := func() error { return exportMindmapMP4(chrome, dest, out, d.Name, o.scale, stdout) }
+					if d.Meta.MapView == "3d" {
+						mp4 = func() error { return exportMindmap3DMP4(chrome, dest, out, d.Name, stdout) }
+						if !o.dissolve {
+							mp4 = func() error {
+								n, err := exportMindmap3DMotion(chrome, dest, out, d.Name)
+								if err != nil {
+									fmt.Fprintf(stderr, "si: %s: filming the motion failed (%v); falling back to --dissolve\n", d.Name, err)
+									return exportMindmap3DMP4(chrome, dest, out, d.Name, stdout)
+								}
+								fmt.Fprintf(stdout, "  %-28s (mp4, 3D Play in motion, %d views, %d KB)\n", d.Name+".mp4", n, fileKB(filepath.Join(out, d.Name+".mp4")))
+								return nil
+							}
+						}
+					}
+					if err := mp4(); err != nil {
+						fmt.Fprintf(stderr, "si: %s: %v\n", d.Name, err)
+						failed = true
+					}
+				}
+			}
+			if chrome != "" && (o.png || o.svg) && !d.IsMindmap() && !d.IsTimeline() && !d.IsInfographic() && hasCharts(res.HTML) { // every ```chart as pictures
+				if err := exportCharts(chrome, dest, out, d.Name, d.Meta.Fonts, o.png, o.svg, d.IsDoc(), o.scale, stdout); err != nil {
+					fmt.Fprintf(stderr, "si: %s: charts: %v\n", d.Name, err)
 					failed = true
 				}
 			}
-		}
-		if chrome != "" && (o.png || o.svg) && !d.IsMindmap() && !d.IsTimeline() && !d.IsInfographic() && hasCharts(res.HTML) { // every ```chart as pictures
-			if err := exportCharts(chrome, dest, out, d.Name, d.Meta.Fonts, o.png, o.svg, d.IsDoc(), o.scale, stdout); err != nil {
-				fmt.Fprintf(stderr, "si: %s: charts: %v\n", d.Name, err)
-				failed = true
-			}
-		}
-		if chrome != "" && (o.png || o.svg) && !d.IsMindmap() && !d.IsTimeline() && !d.IsInfographic() && hasScenes(res.HTML) { // every ```scene, a picture per step
-			if err := exportPictures("scene", chrome, dest, out, d.Name, d.Meta.Fonts, o.png, o.svg, d.IsDoc(), o.scale, stdout); err != nil {
-				fmt.Fprintf(stderr, "si: %s: scenes: %v\n", d.Name, err)
-				failed = true
-			}
-		}
-		if chrome != "" && (o.png || o.svg) && !d.IsMindmap() && !d.IsTimeline() && !d.IsInfographic() && hasDiagrams(res.HTML) { // every delivery diagram, a picture per step
-			if err := exportPictures("diagram", chrome, dest, out, d.Name, d.Meta.Fonts, o.png, o.svg, d.IsDoc(), o.scale, stdout); err != nil {
-				fmt.Fprintf(stderr, "si: %s: diagrams: %v\n", d.Name, err)
-				failed = true
-			}
-		}
-		if chrome != "" && d.IsDiagram() && (o.png || o.pdf || o.qrJPG || o.svg || o.gif || o.mp4) { // the page's frame: PNG, JPG, one-page PDF, SVG, GIF, MP4
-			if rel, err := exportDiagramPage(chrome, d, dest, out, o, stdout); err != nil {
-				fmt.Fprintf(stderr, "si: %s: %v\n", d.Name, err)
-				failed = true
-			} else if rel != "" {
-				entry.PDF = rel
-			}
-		}
-		if chrome != "" && o.svg && (d.IsTimeline() || d.IsInfographic()) { // the frame as a vector picture
-			if err := exportFrameSVG(chrome, dest, out, d, stdout); err != nil {
-				fmt.Fprintf(stderr, "si: %s: %v\n", d.Name, err)
-				failed = true
-			}
-		}
-		if chrome != "" && d.IsTimeline() { // a timeline as one picture; a poster's PDF is the printed page
-			if o.png {
-				if err := exportTimeline(chrome, dest, out, d, o.scale, stdout); err != nil {
-					fmt.Fprintf(stderr, "si: %s: %v\n", d.Name, err)
+			if chrome != "" && (o.png || o.svg) && !d.IsMindmap() && !d.IsTimeline() && !d.IsInfographic() && hasScenes(res.HTML) { // every ```scene, a picture per step
+				if err := exportPictures("scene", chrome, dest, out, d.Name, d.Meta.Fonts, o.png, o.svg, d.IsDoc(), o.scale, stdout); err != nil {
+					fmt.Fprintf(stderr, "si: %s: scenes: %v\n", d.Name, err)
 					failed = true
 				}
 			}
-			if o.pdf && !d.IsDoc() { // landscape: paged PDF + the compact one-page PDF
-				if rel, err := exportTimelinePDF(chrome, dest, out, d, stdout); err != nil {
+			if chrome != "" && (o.png || o.svg) && !d.IsMindmap() && !d.IsTimeline() && !d.IsInfographic() && hasDiagrams(res.HTML) { // every delivery diagram, a picture per step
+				if err := exportPictures("diagram", chrome, dest, out, d.Name, d.Meta.Fonts, o.png, o.svg, d.IsDoc(), o.scale, stdout); err != nil {
+					fmt.Fprintf(stderr, "si: %s: diagrams: %v\n", d.Name, err)
+					failed = true
+				}
+			}
+			if chrome != "" && d.IsDiagram() && (o.png || o.pdf || o.qrJPG || o.svg || o.gif || o.mp4) { // the page's frame: PNG, JPG, one-page PDF, SVG, GIF, MP4
+				if rel, err := exportDiagramPage(chrome, d, dest, out, o, stdout); err != nil {
 					fmt.Fprintf(stderr, "si: %s: %v\n", d.Name, err)
 					failed = true
-				} else {
+				} else if rel != "" {
 					entry.PDF = rel
 				}
 			}
-			if o.pdf && d.IsDoc() {
-				rel := filepath.Join("pdfs", d.Name+".pdf")
-				if err := os.MkdirAll(filepath.Join(out, "pdfs"), 0o755); err == nil && pagePDF(chrome, dest, filepath.Join(out, rel), "") == nil {
-					entry.PDF = filepath.ToSlash(rel)
-					fmt.Fprintf(stdout, "  %-28s (pdf)\n", rel)
-				} else {
-					fmt.Fprintf(stderr, "si: pdf %s failed\n", d.Name)
-					failed = true
-				}
-			}
-		}
-		if chrome != "" && o.mp4 && d.Meta.Type == "flashcard" { // a reel: each card's front, its turn, its back
-			if err := filmCards(chrome, d, out, o, stdout); err != nil {
-				fmt.Fprintf(stderr, "si: %s: mp4: %v\n", d.Name, err)
-				failed = true
-			}
-		}
-		if chrome != "" && o.mp4 && !d.IsDoc() && !d.IsInfographic() { // the deck as a video: every slide and build step
-			var nar *narration
-			if o.narration != "" {
-				if dir := findRecording(o.narration, d.Path); dir == "" {
-					fmt.Fprintf(stderr, "si: %s: no recording for --narration %s (record one with the teleprompter's Record button in si play)\n", d.Name, o.narration)
-				} else if nar, err = loadNarration(dir); err != nil {
-					fmt.Fprintf(stderr, "si: %s: %v\n", d.Name, err)
-					nar = nil
-				} else if nar.changed(d.Path) {
-					fmt.Fprintf(stderr, "si: %s: the deck changed since %s was recorded; views it never showed get the usual time\n", d.Name, filepath.Base(dir))
-				}
-			} else if o.voice != "" { // the deck's own Notes:, voiced, pace and narrate it
-				if nar, err = narrateFromNotes(d, dest, cfg, o.voice, o.dwell, stderr); err != nil {
+			if chrome != "" && o.svg && (d.IsTimeline() || d.IsInfographic()) { // the frame as a vector picture
+				if err := exportFrameSVG(chrome, dest, out, d, stdout); err != nil {
 					fmt.Fprintf(stderr, "si: %s: %v\n", d.Name, err)
 					failed = true
-					nar = nil
-				} else {
-					defer os.Remove(nar.audio)
 				}
 			}
-			err := fmt.Errorf("dissolve")
-			if !o.dissolve {
-				page, _ := os.ReadFile(dest)
-				info := &deckInfo{name: d.Name, steps: slideSteps(string(page)), anim: igSlideSeconds(string(page)), minutes: func(i int) float64 {
-					if i < len(d.Slides) {
-						return d.Slides[i].Minutes
+			if chrome != "" && d.IsTimeline() { // a timeline as one picture; a poster's PDF is the printed page
+				if o.png {
+					if err := exportTimeline(chrome, dest, out, d, o.scale, stdout); err != nil {
+						fmt.Fprintf(stderr, "si: %s: %v\n", d.Name, err)
+						failed = true
 					}
-					return 0
-				}, morph: func(i int) float64 {
-					if i >= len(d.Slides) || (d.Slides[i].Transition != "morph" && (d.Slides[i].Transition != "" || d.Meta.Transition != "morph")) {
+				}
+				if o.pdf && !d.IsDoc() { // landscape: paged PDF + the compact one-page PDF
+					if rel, err := exportTimelinePDF(chrome, dest, out, d, stdout); err != nil {
+						fmt.Fprintf(stderr, "si: %s: %v\n", d.Name, err)
+						failed = true
+					} else {
+						entry.PDF = rel
+					}
+				}
+				if o.pdf && d.IsDoc() {
+					rel := filepath.Join("pdfs", d.Name+".pdf")
+					if err := os.MkdirAll(filepath.Join(out, "pdfs"), 0o755); err == nil && pagePDF(chrome, dest, filepath.Join(out, rel), "") == nil {
+						entry.PDF = filepath.ToSlash(rel)
+						fmt.Fprintf(stdout, "  %-28s (pdf)\n", rel)
+					} else {
+						fmt.Fprintf(stderr, "si: pdf %s failed\n", d.Name)
+						failed = true
+					}
+				}
+			}
+			if chrome != "" && o.mp4 && d.Meta.Type == "flashcard" { // a reel: each card's front, its turn, its back
+				if err := filmCards(chrome, d, out, o, stdout); err != nil {
+					fmt.Fprintf(stderr, "si: %s: mp4: %v\n", d.Name, err)
+					failed = true
+				}
+			}
+			if chrome != "" && o.mp4 && !d.IsDoc() && !d.IsInfographic() { // the deck as a video: every slide and build step
+				var nar *narration
+				if o.narration != "" {
+					if dir := findRecording(o.narration, d.Path); dir == "" {
+						fmt.Fprintf(stderr, "si: %s: no recording for --narration %s (record one with the teleprompter's Record button in si play)\n", d.Name, o.narration)
+					} else if nar, err = loadNarration(dir); err != nil {
+						fmt.Fprintf(stderr, "si: %s: %v\n", d.Name, err)
+						nar = nil
+					} else if nar.changed(d.Path) {
+						fmt.Fprintf(stderr, "si: %s: the deck changed since %s was recorded; views it never showed get the usual time\n", d.Name, filepath.Base(dir))
+					}
+				} else if o.voice != "" { // the deck's own Notes:, voiced, pace and narrate it
+					if nar, err = narrateFromNotes(d, dest, cfg, o.voice, o.dwell, stderr); err != nil {
+						fmt.Fprintf(stderr, "si: %s: %v\n", d.Name, err)
+						failed = true
+						nar = nil
+					} else {
+						defer os.Remove(nar.audio)
+					}
+				}
+				err := fmt.Errorf("dissolve")
+				if !o.dissolve {
+					page, _ := os.ReadFile(dest)
+					info := &deckInfo{name: d.Name, steps: slideSteps(string(page)), anim: igSlideSeconds(string(page)), minutes: func(i int) float64 {
+						if i < len(d.Slides) {
+							return d.Slides[i].Minutes
+						}
 						return 0
+					}, morph: func(i int) float64 {
+						if i >= len(d.Slides) || (d.Slides[i].Transition != "morph" && (d.Slides[i].Transition != "" || d.Meta.Transition != "morph")) {
+							return 0
+						}
+						return morphSeconds(d.Slides[i].MorphDuration)
+					}}
+					info.slides = d.Slides
+					var n int
+					film, stop := dest, func() {}
+					if hasActs(d) { // [TERM …] / [BROWSER …] in Notes: filmed on si play's own page
+						var perr error
+						if film, stop, perr = playForFilm(d.Path, o, stdout); perr != nil {
+							film, stop = dest, func() {}
+							fmt.Fprintf(stderr, "si: %s: %v; the [TERM …] / [BROWSER …] cues are not filmed\n", d.Name, perr)
+						}
 					}
-					return morphSeconds(d.Slides[i].MorphDuration)
-				}}
-				info.slides = d.Slides
-				var n int
-				film, stop := dest, func() {}
-				if hasActs(d) { // [TERM …] / [BROWSER …] in Notes: filmed on si play's own page
-					var perr error
-					if film, stop, perr = playForFilm(d.Path, o, stdout); perr != nil {
-						film, stop = dest, func() {}
-						fmt.Fprintf(stderr, "si: %s: %v; the [TERM …] / [BROWSER …] cues are not filmed\n", d.Name, perr)
+					n, err = exportDeckMotion(chrome, film, out, info, o.dwell, nar)
+					stop()
+					if err == nil {
+						fmt.Fprintf(stdout, "  %-28s (mp4, in motion, %d views, %d KB)\n", d.Name+".mp4", n, fileKB(filepath.Join(out, d.Name+".mp4")))
+					} else {
+						fmt.Fprintf(stderr, "si: %s: filming the motion failed (%v); falling back to --dissolve\n", d.Name, err)
 					}
 				}
-				n, err = exportDeckMotion(chrome, film, out, info, o.dwell, nar)
-				stop()
-				if err == nil {
-					fmt.Fprintf(stdout, "  %-28s (mp4, in motion, %d views, %d KB)\n", d.Name+".mp4", n, fileKB(filepath.Join(out, d.Name+".mp4")))
-				} else {
-					fmt.Fprintf(stderr, "si: %s: filming the motion failed (%v); falling back to --dissolve\n", d.Name, err)
+				if err != nil {
+					if hasActs(d) { // stills: no drawer, no window, nothing typed
+						fmt.Fprintf(stderr, "si: %s: %s\n", d.Name, dissolveActsNote)
+					}
+					if err := exportDeckMP4(chrome, dest, out, d, o.dwell, nar, stdout); err != nil {
+						fmt.Fprintf(stderr, "si: %s: %v\n", d.Name, err)
+						failed = true
+						nar = nil
+					}
 				}
-			}
-			if err != nil {
-				if hasActs(d) { // stills: no drawer, no window, nothing typed
-					fmt.Fprintf(stderr, "si: %s: %s\n", d.Name, dissolveActsNote)
+				if _, err := os.Stat(filepath.Join(out, d.Name+".mp4")); err == nil { // its still: the first slide
+					if err := deckPoster(chrome, dest, filepath.Join(out, d.Name+".mp4"), filepath.Join(out, d.Name+".poster.jpg")); err != nil {
+						fmt.Fprintf(stderr, "si: %s: poster: %v\n", d.Name, err)
+					} else {
+						fmt.Fprintf(stdout, "  %-28s (poster, the first slide)\n", d.Name+".poster.jpg")
+					}
 				}
-				if err := exportDeckMP4(chrome, dest, out, d, o.dwell, nar, stdout); err != nil {
-					fmt.Fprintf(stderr, "si: %s: %v\n", d.Name, err)
-					failed = true
-					nar = nil
-				}
-			}
-			if _, err := os.Stat(filepath.Join(out, d.Name+".mp4")); err == nil { // its still: the first slide
-				if err := deckPoster(chrome, dest, filepath.Join(out, d.Name+".mp4"), filepath.Join(out, d.Name+".poster.jpg")); err != nil {
-					fmt.Fprintf(stderr, "si: %s: poster: %v\n", d.Name, err)
-				} else {
-					fmt.Fprintf(stdout, "  %-28s (poster, the first slide)\n", d.Name+".poster.jpg")
-				}
-			}
-			if nar != nil {
-				if err := muxAudio(filepath.Join(out, d.Name+".mp4"), nar.audio, stderr); err != nil {
-					fmt.Fprintf(stderr, "si: %s: %v\n", d.Name, err)
-					failed = true
-				} else {
-					fmt.Fprintf(stdout, "  %-28s (narrated from %s)\n", d.Name+".mp4", filepath.Base(nar.dir))
-					if len(nar.cues) > 0 { // captions from the same script and timing
-						if err := os.WriteFile(filepath.Join(out, d.Name+".vtt"), []byte(webdemo.VTT(nar.cues)), 0o644); err != nil {
-							fmt.Fprintf(stderr, "si: %v\n", err)
-							failed = true
-						} else {
-							fmt.Fprintf(stdout, "  %-28s (captions)\n", d.Name+".vtt")
+				if nar != nil {
+					if err := muxAudio(filepath.Join(out, d.Name+".mp4"), nar.audio, stderr); err != nil {
+						fmt.Fprintf(stderr, "si: %s: %v\n", d.Name, err)
+						failed = true
+					} else {
+						fmt.Fprintf(stdout, "  %-28s (narrated from %s)\n", d.Name+".mp4", filepath.Base(nar.dir))
+						if len(nar.cues) > 0 { // captions from the same script and timing
+							if err := os.WriteFile(filepath.Join(out, d.Name+".vtt"), []byte(webdemo.VTT(nar.cues)), 0o644); err != nil {
+								fmt.Fprintf(stderr, "si: %v\n", err)
+								failed = true
+							} else {
+								fmt.Fprintf(stdout, "  %-28s (captions)\n", d.Name+".vtt")
+							}
 						}
 					}
 				}
 			}
-		}
-		if o.wantsExport() {
-			if exportable(d) {
-				if !exportDocs(bookexport.FromDeck(d), out, d.Name, o, stdout, stderr) {
+			if o.wantsExport() {
+				if exportable(d) {
+					if !exportDocs(bookexport.FromDeck(d), out, d.Name, o, stdout, stderr) {
+						failed = true
+					}
+				} else if len(files) == 1 {
+					fmt.Fprintf(stderr, "si: %s: --md, --docx, --rtf and --epub export books, guides and articles, and architecture pages (this is a %s)\n", d.Name, d.Meta.Type)
 					failed = true
 				}
-			} else if len(files) == 1 {
-				fmt.Fprintf(stderr, "si: %s: --md, --docx, --rtf and --epub export books, guides and articles, and architecture pages (this is a %s)\n", d.Name, d.Meta.Type)
-				failed = true
 			}
-		}
-		if chrome != "" && d.IsInfographic() && (o.png || o.pdf || o.gif || o.mp4) { // the slide or the poster as a picture and a one-page PDF; animated: GIF, MP4
-			if rel, err := exportInfographicAll(chrome, d, ro, dest, out, o, stdout, stderr); err != nil {
-				fmt.Fprintf(stderr, "si: %s: %v\n", d.Name, err)
-				failed = true
-			} else if rel != "" {
-				entry.PDF = rel
-			}
-		}
-		if chrome != "" && o.pdf && (!d.IsDoc() || d.IsArchitecture() || d.IsStatus() || d.Meta.Type == "flashcard") && !d.IsInfographic() && !d.IsTimeline() { // the slides PDF; of documents only an architecture page, a status board or a flash card page (its cut-out sheets) prints this way (print CSS)
-			rel := filepath.Join("pdfs", d.Name+".pdf") // a pdfs/ folder beside the decks; linked from the index tiles
-			pdf := filepath.Join(out, rel)
-			if err := os.MkdirAll(filepath.Dir(pdf), 0o755); err != nil {
-				fmt.Fprintf(stderr, "si: %v\n", err)
-				failed = true
-			} else if err := deckToPDF(chrome, dest, pdf); err != nil {
-				fmt.Fprintf(stderr, "si: pdf %s: %v\n", d.Name, err)
-				failed = true
-			} else {
-				entry.PDF = filepath.ToSlash(rel)
-				fmt.Fprintf(stdout, "  %-28s (pdf)\n", rel)
-			}
-		}
-		if chrome != "" && o.handout != "" && !d.IsDoc() {
-			mode := string(o.handout)
-			if mode == "deck" {
-				mode = d.Meta.Handout
-			}
-			if m := handoutMode(mode); m != "" {
-				mode = m
-			} else {
-				if mode != "" {
-					fmt.Fprintf(stderr, "si: %s: handout: %q is not slides, lines, points or notes; using slides\n", d.Name, mode)
+			if chrome != "" && d.IsInfographic() && (o.png || o.pdf || o.gif || o.mp4) { // the slide or the poster as a picture and a one-page PDF; animated: GIF, MP4
+				if rel, err := exportInfographicAll(chrome, d, ro, dest, out, o, stdout, stderr); err != nil {
+					fmt.Fprintf(stderr, "si: %s: %v\n", d.Name, err)
+					failed = true
+				} else if rel != "" {
+					entry.PDF = rel
 				}
-				mode = "slides"
 			}
-			rel := filepath.Join("handouts", d.Name+".pdf")
-			pdf := filepath.Join(out, rel)
-			paper := "a4"
-			if cfg != nil && cfg.HandoutPaper != "" {
-				paper = cfg.HandoutPaper
+			if chrome != "" && o.pdf && (!d.IsDoc() || d.IsArchitecture() || d.IsStatus() || d.Meta.Type == "flashcard") && !d.IsInfographic() && !d.IsTimeline() { // the slides PDF; of documents only an architecture page, a status board or a flash card page (its cut-out sheets) prints this way (print CSS)
+				rel := filepath.Join("pdfs", d.Name+".pdf") // a pdfs/ folder beside the decks; linked from the index tiles
+				pdf := filepath.Join(out, rel)
+				if err := os.MkdirAll(filepath.Dir(pdf), 0o755); err != nil {
+					fmt.Fprintf(stderr, "si: %v\n", err)
+					failed = true
+				} else if err := deckToPDF(chrome, dest, pdf); err != nil {
+					fmt.Fprintf(stderr, "si: pdf %s: %v\n", d.Name, err)
+					failed = true
+				} else {
+					entry.PDF = filepath.ToSlash(rel)
+					fmt.Fprintf(stdout, "  %-28s (pdf)\n", rel)
+				}
 			}
-			if err := os.MkdirAll(filepath.Dir(pdf), 0o755); err != nil {
-				fmt.Fprintf(stderr, "si: %v\n", err)
-				failed = true
-			} else if err := pagePDF(chrome, dest, pdf, "?si-handout="+mode+"&si-paper="+paper); err != nil {
-				fmt.Fprintf(stderr, "si: handout %s: %v\n", d.Name, err)
-				failed = true
-			} else {
-				entry.Handout = filepath.ToSlash(rel)
-				fmt.Fprintf(stdout, "  %-28s (handout, %s)\n", rel, mode)
+			if chrome != "" && o.handout != "" && !d.IsDoc() {
+				mode := string(o.handout)
+				if mode == "deck" {
+					mode = d.Meta.Handout
+				}
+				if m := handoutMode(mode); m != "" {
+					mode = m
+				} else {
+					if mode != "" {
+						fmt.Fprintf(stderr, "si: %s: handout: %q is not slides, lines, points or notes; using slides\n", d.Name, mode)
+					}
+					mode = "slides"
+				}
+				rel := filepath.Join("handouts", d.Name+".pdf")
+				pdf := filepath.Join(out, rel)
+				paper := "a4"
+				if cfg != nil && cfg.HandoutPaper != "" {
+					paper = cfg.HandoutPaper
+				}
+				if err := os.MkdirAll(filepath.Dir(pdf), 0o755); err != nil {
+					fmt.Fprintf(stderr, "si: %v\n", err)
+					failed = true
+				} else if err := pagePDF(chrome, dest, pdf, "?si-handout="+mode+"&si-paper="+paper); err != nil {
+					fmt.Fprintf(stderr, "si: handout %s: %v\n", d.Name, err)
+					failed = true
+				} else {
+					entry.Handout = filepath.ToSlash(rel)
+					fmt.Fprintf(stdout, "  %-28s (handout, %s)\n", rel, mode)
+				}
 			}
 		}
+		outs := []string{d.Name + ".html"}
+		for _, f := range []string{entry.PDF, entry.Handout} {
+			if f != "" {
+				outs = append(outs, f)
+			}
+		}
+		e := entry
+		rec.Units[d.Name] = unitRecord{Key: ekey, Outputs: outs, Entry: &e}
 		entries = append(entries, entry)
 	}
 	for _, g := range guides { // a guide folder becomes one tile, built into out/<folder>/
 		sub := filepath.Base(g.Dir)
+		unitN++
+		o.bar.show(unitN, units, sub+"/")
 		t0 := time.Now()
-		home, ok := buildGuide(g, filepath.Join(out, sub), o, css, cfg, stdout, stderr)
+		gkey, home, ok := guideKey(global, g.Dir, out), "", true
+		if u, fresh := rec.fresh(out, "guide:"+sub, gkey); fresh && u.Home != "" {
+			home = u.Home // nothing in the folder changed: the last build stands
+			if pr == nil {
+				fmt.Fprintf(stdout, "  %-40s unchanged\n", sub+"/")
+			}
+		} else {
+			home, ok = buildGuide(g, filepath.Join(out, sub), o, css, cfg, stdout, stderr)
+			if ok && home != "" { // the key after the build: filming writes videos into the folder
+				rec.Units["guide:"+sub] = unitRecord{Key: guideKey(global, g.Dir, out), Outputs: []string{sub + "/" + home}, Home: home}
+			}
+		}
 		if !ok {
 			failed = true
 		}

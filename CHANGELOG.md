@@ -3,6 +3,13 @@
 What changed in each release of si, newest first. Every release, with its
 binaries and the Mac app: https://github.com/felipeg48/simple-ideas/releases
 
+- **v5.1.0:** Incremental builds. `si build` and `si dist` remember what each
+  output was made from (`<out>/.si-build.json`) and build only what changed:
+  an unchanged guide, course or book is skipped, a page keeps its PDF, video,
+  pictures and voice files, a page whose HTML did not change is not
+  rewritten, and the same command with `--zip` added just makes the zip (the
+  examples: 25 s, then 0.4 s). A progress bar shows on a terminal. `--force`
+  builds everything again.
 - **v5.0.1:** Design pages show code as typed: `<!--`, `-->` and `->` are
   no longer drawn as JetBrains Mono ligatures (arrows and long dashes).
 - **v5.0.0:** **Design pages.** `type: design` turns a Markdown or AsciiDoc

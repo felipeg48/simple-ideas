@@ -13,6 +13,16 @@ si **5.0.0** is tagged and installed (2026-12-04). `main` is clean and pushed.
   - What it draws: a status line and chips, leads, dark code, a source beside its drawing, and the `layers`, `steps`, `tree` and `console` fences.
   - Styles are scoped to `.si-design`, so an embedded design page keeps its look.
   - Examples: `examples/design/container.md` and `container-asciidoc.adoc`.
+- **v5.1.0 (2026-12-04): incremental builds.** `<out>/.si-build.json` (`cmd/si/incremental.go`) and a progress bar (`buildBar`; `ui.Terminal` sees through writers that have `File()`).
+  - An unchanged guide is skipped; its key is computed again after the build, because filming writes into the folder.
+  - A top-level page is always rendered, but its exports are skipped when its key is unchanged.
+  - Voice `.m4a` files are reused when newer than their WAV; `writeIfChanged` keeps unchanged pages' times.
+  - `--force` rebuilds everything.
+- **The lab concept is APPROVED by the founder (2026-12-04):** labs in the image, phase 2 of `si dist --container`. The design is tabs in areas: lesson, shells and files can sit in main, side or drawer.
+  - Layouts: split, focus, drawer, ide.
+  - Author syntax: `lab-tabs:`, `tab=` on a fence, `<!-- open: -->`, `<!-- shell: -->`.
+  - Lab Markdown proposal: `docs/superpowers/specs/2026-12-04-lab-markdown.md` (its four open questions are still to decide).
+  - Order: container phase 1 first, then labs.
 - **Designs waiting for the founder's go** (in `docs/superpowers/specs/2026-12-04-*`):
   - UML and flowcharts (artifact ee3a867f).
   - `si dist --container` with labs in the image as phase 2 (artifact 52835aae).

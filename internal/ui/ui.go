@@ -48,8 +48,20 @@ const (
 
 // Terminal reports whether w is a terminal (a console on Windows).
 func Terminal(w io.Writer) bool {
-	f, ok := w.(*os.File)
+	f, ok := fileOf(w)
 	return ok && isTerminal(f)
+}
+
+// fileOf is the file w writes to: w itself, or the file a wrapper (one
+// with File() *os.File, like the build's progress bar) writes through.
+func fileOf(w io.Writer) (*os.File, bool) {
+	if f, ok := w.(*os.File); ok {
+		return f, true
+	}
+	if u, ok := w.(interface{ File() *os.File }); ok {
+		return u.File(), true
+	}
+	return nil, false
 }
 
 // Fancy reports whether si may colour its output: stdout and stderr are both
@@ -58,7 +70,9 @@ func Fancy(stdout, stderr io.Writer) bool {
 	if os.Getenv("NO_COLOR") != "" || os.Getenv("TERM") == "dumb" || !Terminal(stdout) || !Terminal(stderr) {
 		return false
 	}
-	return vt(stdout.(*os.File)) && vt(stderr.(*os.File))
+	so, _ := fileOf(stdout)
+	se, _ := fileOf(stderr)
+	return vt(so) && vt(se)
 }
 
 const (

@@ -478,6 +478,9 @@ part is voiced with the deck's voice (Kokoro `af_heart` when installed,
 (`talk.voice/`), `--autoplay=inline` inside it; a plain build speaks with the
 browser's voice. `si dist decks/ --voice kokoro:af_heart --zip` is the
 build to hand out: `dist/` with every deck voiced, and `dist-zip/decks.zip`.
+Builds are incremental: run it again and only what changed is built (an
+unchanged guide is skipped, PDFs, videos and voices are kept); `--force`
+builds everything.
 Captions show the line being said; `#autoplay` in the
 address opens it ready. Pause and Resume on the same slide carry on
 mid-part (the voice from where it stopped, the browser's voice from its

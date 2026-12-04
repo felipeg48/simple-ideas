@@ -43,11 +43,11 @@ func voiceForBuild(d *deck.Deck, cfg *config.Config, voice string, sy webdemo.Vo
 	}
 	rel := d.Name + ".voice"
 	dir := filepath.Join(out, rel)
-	if err := os.RemoveAll(dir); err != nil { // parts of an older script must not linger
-		return nil, err
-	}
 	tmp := ""
-	if inline {
+	if inline { // voice inside the page: no folder beside it, not even an older one
+		if err := os.RemoveAll(dir); err != nil {
+			return nil, err
+		}
 		if tmp, err = os.MkdirTemp("", "si-autoplay-"); err != nil {
 			return nil, err
 		}
@@ -68,8 +68,10 @@ func voiceForBuild(d *deck.Deck, cfg *config.Config, voice string, sy webdemo.Vo
 			if inline {
 				dest = filepath.Join(tmp, name)
 			}
-			if err := encodeM4A(ffmpeg, l.WAV, dest); err != nil {
-				return nil, err
+			if !newer(dest, l.WAV) { // a part voiced and encoded before stays (an incremental build)
+				if err := encodeM4A(ffmpeg, l.WAV, dest); err != nil {
+					return nil, err
+				}
 			}
 			b, err := os.ReadFile(dest)
 			if err != nil {
@@ -80,6 +82,16 @@ func voiceForBuild(d *deck.Deck, cfg *config.Config, voice string, sy webdemo.Vo
 				src[[2]int{i, j}] = "data:audio/mp4;base64," + base64.StdEncoding.EncodeToString(b)
 			} else {
 				src[[2]int{i, j}] = rel + "/" + name
+			}
+		}
+	}
+	if !inline { // parts of an older script must not linger
+		if old, err := os.ReadDir(dir); err == nil {
+			for _, e := range old {
+				var i, j int
+				if n, _ := fmt.Sscanf(e.Name(), "%d-%d.m4a", &i, &j); n != 2 || src[[2]int{i - 1, j}] == "" {
+					os.Remove(filepath.Join(dir, e.Name()))
+				}
 			}
 		}
 	}
@@ -202,4 +214,11 @@ func narrateWith(d *deck.Deck, dest string, dv webdemo.DeckVoice, sy webdemo.Voi
 		os.Remove(f.Name())
 	}
 	return n, err
+}
+
+// newer reports whether file a exists and is at least as new as b.
+func newer(a, b string) bool {
+	fa, err1 := os.Stat(a)
+	fb, err2 := os.Stat(b)
+	return err1 == nil && err2 == nil && !fa.ModTime().Before(fb.ModTime())
 }
