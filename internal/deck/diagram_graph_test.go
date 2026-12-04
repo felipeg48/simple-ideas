@@ -36,6 +36,35 @@ func TestFlowchart(t *testing.T) {
 	}
 }
 
+func TestFlowchartLanesShapesGroups(t *testing.T) {
+	d, probs := ParseDiagram("flowchart", map[string]string{"direction": "down"}, "## Shop\nStart → Cart\nCart → Orders · db\n## Warehouse\nOrders --> Label · doc\nLabel ==> Ship\nShip ↔ Track · io\ngroup Out: Label, Ship\nfork Ship → A, B\njoin A, B → Done")
+	if len(probs) != 0 {
+		t.Fatalf("problems %q", probs)
+	}
+	swim := elsOf(d, "si-dg-swim")
+	if len(swim) != 2 || d.States[0][swim[0]].T != "SHOP" || d.States[0][swim[1]].Y != d.States[0][swim[0]].Y {
+		t.Errorf("two lanes side by side (direction=down): %v", swim)
+	}
+	for _, c := range []string{"is-db", "is-doc", "is-io", "si-dg-dash", "si-dg-thick", "si-dg-group"} {
+		if len(elsOf(d, c)) != 1 {
+			t.Errorf("one %s, got %d", c, len(elsOf(d, c)))
+		}
+	}
+	if n := len(elsOf(d, "si-dg-fork")); n != 2 {
+		t.Errorf("a fork and a join bar, got %d", n)
+	}
+	if d.Els[elsOf(d, "is-db")[0]].D == "" {
+		t.Error("a shape has its outline")
+	}
+	if _, probs := ParseDiagram("flowchart", map[string]string{"direction": "up"}, "A → B"); len(probs) != 1 {
+		t.Errorf("direction=up is a problem: %q", probs)
+	}
+	a, _ := ParseDiagram("activity", nil, "Start → Pick\nPick → End")
+	if len(elsOf(a, "is-start")) != 1 || len(elsOf(a, "is-end")) != 1 || a.Kind != "activity" {
+		t.Error("an activity starts with a dot and ends with a bullseye")
+	}
+}
+
 func TestClass(t *testing.T) {
 	d, probs := ParseDiagram("class", nil, "Order: id, total()\nLineItem: sku\nOrder has many LineItem\nCard is a Payment\nOrder uses Payment\nwhat is this:: nonsense here")
 	if len(probs) != 1 {

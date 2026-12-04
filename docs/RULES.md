@@ -6856,7 +6856,8 @@ release 2: Opening hours, QR code
 - **`flowchart`**: `A → B` or `A → B: label` (a box can be named alone on
   a line); a name ending in `?` is a decision (a diamond), `Start`, `End`,
   `Done` and `Stop` are pills. `token A → B → C` lines are steps: a token
-  moves box by box, lighting the box and the edge it came along.
+  moves box by box, lighting the box and the edge it came along. Lanes,
+  shapes, groups, forks and `direction=down` are in §43.
 - **`class`**: `Name: field, method()` for a class and its members;
   `A has many B` (1 → *), `A has one B`, `A is a B` (inheritance, a hollow
   triangle), `A uses B` (dashed) and `A → B`. One class per step, a
@@ -7304,3 +7305,98 @@ WARNING: `--push si/x` would go to Docker Hub's `si` namespace.
 The four design fences draw only on design pages; elsewhere they stay code.
 A design page has no contents column; its sections are not numbered (use
 `type: architecture` for a numbered design doc with cards and phases).
+
+## 43. Flowcharts and UML
+
+A process drawn the way a team draws it on a whiteboard: who does each part
+(swimlanes), what kind of step it is (a shape), where it splits and joins,
+and which way it runs. One line per arrow, as in §38; a flowchart is still
+animated, its `token` steps moving through it one click at a time.
+
+````markdown
+```flowchart direction=down title="Returns"
+## Customer
+Start → Label printed · doc
+Label printed → Parcel sent
+## Warehouse
+Parcel sent → Damaged?
+Damaged? → Inspect · manual: yes
+Damaged? → Restock · db: no
+Inspect --> Restock
+## Finance
+Restock ==> Refund
+Refund → Receipt · io
+Receipt → Done
+group Back in stock: Restock, Refund
+token Start → Label printed → Parcel sent → Damaged? → Restock → Refund
+```
+````
+
+| Line | What it draws |
+|---|---|
+| `A → B` (or `->`) | an arrow; `A → B: yes` labels it |
+| `A --> B` | a dashed arrow (optional, async, "later") |
+| `A ==> B` | a thick arrow (the main path) |
+| `A ↔ B` (or `<->`) | an arrow with a head at each end |
+| `Name` alone | a box with no arrow yet |
+| `## Lane` | a swimlane: the boxes named first under it are in it (rows; columns with `direction=down`) |
+| `group Name: A, B` | a dashed box around those boxes, its name at its foot |
+| `fork A → B, C` | a bar after A that splits into B and C (they run at once) |
+| `join B, C → D` | a bar where B and C wait for each other before D |
+| `token A → B → C` | build steps: a dot moves box by box, lighting the box and the arrow |
+
+**Shapes.** A name ending in `?` is a decision (a diamond); `Start`,
+`End`, `Done` and `Stop` are rounded terminals; any other box is a
+rectangle. Write `· shape` after a name, the first time or any time, for
+another shape:
+
+| Shape | Means |
+|---|---|
+| `io` | data in or out (a parallelogram) |
+| `db` | stored data (a cylinder) |
+| `doc` | a document (a sheet with a wavy foot) |
+| `sub` | a process defined elsewhere (double sides) |
+| `prep` | a preparation step (a hexagon) |
+| `note` | a comment (a sheet with a folded corner) |
+| `manual` | a step done by hand (a trapezoid) |
+| `delay` | a wait (a D) |
+| `box`, `decision`, `terminal` | the three default shapes, by name |
+
+**Direction.** `direction=right` (the default) lays the layers left to
+right; `direction=down` top to bottom, lanes then side by side. Any other
+value is a `si check` problem.
+
+**Activity diagrams.** ` ```activity ` is the same with the UML activity
+looks: `Start` is a filled dot, `End` (and `Done`, `Stop`) a bullseye,
+actions are rounded, and `fork` / `join` draw the black bars.
+
+````markdown
+```activity title="Packing"
+Start → Order picked
+fork Order picked → Print label, Wrap items
+join Print label, Wrap items → Seal parcel
+Seal parcel → Hand to courier
+Hand to courier → End
+```
+````
+
+**AsciiDoc.** The same lines in a source block: `[source,flowchart,
+direction=down]` or `[source,activity]`, between `----` lines.
+
+```asciidoc
+[source,activity,title="Packing"]
+----
+Start → Order picked
+fork Order picked → Print label, Wrap items
+join Print label, Wrap items → Seal parcel
+----
+```
+
+Both kinds work everywhere a §38 diagram does: a slide (a build step per
+`token` step), an article or guide page (← → Play), a `type: diagram` page
+(`examples/diagram/returns.md`, `examples/diagram/packing.adoc`), and the
+picture and video exports of `si build --png --gif --mp4`. The looks are
+the `.si-dg-swim`, `.si-dg-group`, `.si-dg-fork`, `.si-dg-dash`,
+`.si-dg-thick` and `.si-dg-fig.is-<shape>` hooks (`si --export
+css-rules`).
+

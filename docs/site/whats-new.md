@@ -5,6 +5,15 @@ description: si 5 writes design specs in Markdown or AsciiDoc that look like a d
 
 # What's new in si 5
 
+## Flowcharts with lanes, shapes and forks (5.8)
+
+A ```` ```flowchart ```` now draws the whole whiteboard: `## Lane` lines for
+who does what, `· db`, `· doc`, `· io` and five more shapes, `-->` dashed and
+`==>` thick arrows, `group Name: A, B`, `fork` and `join` bars, and
+`direction=down`. ```` ```activity ```` is the same with UML activity looks.
+The `token` still walks through it one click at a time. See
+[§43](rules/43-flowcharts-and-uml.md) and [a live example](live/diagram/returns.md).
+
 ## Design pages (5.0)
 
 `type: design` turns a Markdown or AsciiDoc file into a design spec: a

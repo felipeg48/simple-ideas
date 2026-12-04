@@ -274,6 +274,10 @@ pass. The steps that matter:
     bullets, tables and code, pictures for canvases (hard: fluid layouts vs
     fixed boxes); (3) `si publish --to google-slides` (Drive upload with
     conversion, a Google OAuth login like LinkedIn's).
+- **Flowcharts and UML** (spec `docs/superpowers/specs/2026-12-04-uml-flowcharts.md`,
+  RULES §43): flowchart lanes, shapes, groups, fork/join, edge styles,
+  `direction=down` and ```activity DONE v5.8.0 (`internal/deck/diagram_flowchart.go`).
+  Next: class, sequence and state additions, one release each.
 - **Delivery diagrams** (DONE v4.1.0, RULES §38, spec
   `docs/superpowers/specs/2026-11-23-dev-diagrams.md` phase 1): ```kanban,
   ```gantt, ```sequence fences and `type: diagram` pages;

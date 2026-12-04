@@ -165,6 +165,29 @@ Ship → End
 token Start → In stock? → Pay → Paid? → Ship → End
 ```
 
+```flowchart direction=down title="Returns"
+## Customer
+Start → Label printed · doc
+Label printed → Parcel sent
+## Warehouse
+Parcel sent → Damaged?
+Damaged? → Inspect · manual: yes
+Damaged? → Restock · db: no
+Inspect --> Restock
+## Finance
+Restock ==> Refund
+Refund → Receipt · io
+Receipt → Done
+token Start → Label printed → Parcel sent → Damaged? → Restock → Refund → Done
+```
+
+```activity title="Packing"
+Start → Order picked
+fork Order picked → Print label, Wrap items
+join Print label, Wrap items → Seal parcel
+Seal parcel → End
+```
+
 ```class title="The order model"
 Order: id, total(), pay()
 LineItem: sku, qty
@@ -204,6 +227,10 @@ event authorised
 In stock? → Pay: yes
 token Start → In stock? → Pay → End
 
+Parcel sent → Restock · db
+Inspect --> Restock
+fork Order picked → Print label, Wrap items
+
 Order has many LineItem
 CardPayment is a Payment
 
@@ -216,7 +243,9 @@ release MVP: Map, Label, Code by SMS
 - **In an article or a guide:** it plays as it scrolls into view, with ← → and Play.
 - **A page of its own:** `type: diagram`, landscape or portrait, with a
   title and description: [a board](../live/diagram/board.md),
-  [a plan](../live/diagram/plan.md), [a request](../live/diagram/request.md).
+  [a plan](../live/diagram/plan.md), [a request](../live/diagram/request.md),
+  [a return with lanes](../live/diagram/returns.md),
+  [an activity diagram in AsciiDoc](../live/diagram/packing.adoc).
 - **Files:** `si build board.md --png --jpg --pdf --svg --gif --mp4`, and a
   picture of every step with `--png`.
 

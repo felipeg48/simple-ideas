@@ -468,7 +468,11 @@ Not everything is a slide deck. Pick the type by what the reader does:
   ```` ```throughput ```` from a table of the team's real counts, ```` ```cycle-time ````
   one `ID · YYYY-MM-DD · days` line per finished item; never make numbers up.
   Graphs and maps: ```` ```state ```` (`A → B on event`, `event` steps),
-  ```` ```flowchart ```` (`A → B: label`, `Ready?` decisions, `token` steps),
+  ```` ```flowchart ```` (`A → B: label`, `Ready?` decisions, `token` steps;
+  RULES.md §43: `## Lane` swimlanes, `· db|io|doc|sub|prep|note|manual|delay`
+  shapes, `-->` dashed, `==>` thick, `↔` both ways, `group Name: A, B`,
+  `fork A → B, C`, `join B, C → D`, `direction=down`; ```` ```activity ```` for
+  UML activity looks),
   ```` ```class ```` (`Name: members`, `A has many B`, `A is a B`),
   ```` ```wbs ```` (an indented list, `· 3d`), ```` ```storymap ````
   (`## Activity | …`, `release MVP: …`).
@@ -688,3 +692,4 @@ Not everything is a slide deck. Pick the type by what the reader does:
 - [40. Task lists](references/40-task-lists.md)
 - [41. Flash cards](references/41-flash-cards.md)
 - [42. Design pages](references/42-design-pages.md)
+- [43. Flowcharts and UML](references/43-flowcharts-and-uml.md)

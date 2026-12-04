@@ -15,14 +15,16 @@ import (
 // step). Nodes are laid out in layers left to right from the first one.
 
 type gNode struct {
-	name, shape string // shape: box, pill (start and end), dia (a decision)
+	name, shape string // shape: box, pill (start and end), dia (a decision); flowchart: io, db, doc, sub, prep, note, manual, delay, bar, start, end
 	layer, idx  int
 	x, y, w, h  float64 // centre and size
+	lane        int     // a flowchart's swimlane (-1: none)
 }
 
 type gEdge struct {
 	a, b  int
 	label string
+	style string // flowchart: "" solid, dash, thick, both (an arrowhead at each end)
 }
 
 var (
@@ -39,6 +41,7 @@ type graph struct {
 	nodes []*gNode
 	by    map[string]int
 	edges []gEdge
+	down  bool // a flowchart with direction=down: layers top to bottom
 }
 
 func (g *graph) node(name string) int {
@@ -50,7 +53,7 @@ func (g *graph) node(name string) int {
 	if g.by == nil {
 		g.by = map[string]int{}
 	}
-	g.nodes = append(g.nodes, &gNode{name: name, shape: "box"})
+	g.nodes = append(g.nodes, &gNode{name: name, shape: "box", lane: -1})
 	g.by[k] = len(g.nodes) - 1
 	return len(g.nodes) - 1
 }
@@ -113,6 +116,9 @@ func (g *graph) edgePath(e gEdge, below, above float64) (d string, lx, ly float6
 		s1, c1 := math.Sincos(ang + 2.6)
 		s2, c2 := math.Sincos(ang - 2.6)
 		return fmt.Sprintf(" M%.1f %.1f L%.1f %.1f L%.1f %.1f", x+9*c1, y+9*s1, x, y, x+9*c2, y+9*s2)
+	}
+	if g.down {
+		return g.edgePathDown(e, below, head)
 	}
 	switch {
 	case e.a == e.b: // a loop on itself, over the node
@@ -187,7 +193,7 @@ func parseState(attrs map[string]string, body string) (*Diagram, []string) {
 				g.node(mm[2])
 				continue
 			}
-			g.edges = append(g.edges, gEdge{g.node(from), g.node(mm[2]), strings.TrimSpace(mm[3])})
+			g.edges = append(g.edges, gEdge{a: g.node(from), b: g.node(mm[2]), label: strings.TrimSpace(mm[3])})
 		default:
 			probs = append(probs, fmt.Sprintf("state %q: write A → B on event, or event name for a step", l))
 		}
@@ -230,86 +236,6 @@ func parseState(attrs map[string]string, body string) (*Diagram, []string) {
 	m.d.In = dsCopy(m.st0)
 	for _, i := range edgeAt {
 		m.d.In[i].P = 0
-	}
-	return m.d, probs
-}
-
-// ---------- flowchart ----------
-
-func parseFlowchart(attrs map[string]string, body string) (*Diagram, []string) {
-	var probs []string
-	g := &graph{}
-	var tokens [][]int
-	for _, l := range diagramLines(body) {
-		switch {
-		case tokenRE.MatchString(l):
-			var path []int
-			for _, n := range arrowRE.Split(tokenRE.FindStringSubmatch(l)[1], -1) {
-				name := strings.TrimSpace(n)
-				i, ok := g.by[strings.ToLower(name)]
-				if !ok {
-					probs = append(probs, fmt.Sprintf("flowchart token: %q is not a box of the chart", name))
-					continue
-				}
-				path = append(path, i)
-			}
-			tokens = append(tokens, path)
-		case fcEdgeRE.MatchString(l):
-			mm := fcEdgeRE.FindStringSubmatch(l)
-			g.edges = append(g.edges, gEdge{g.node(mm[1]), g.node(mm[2]), strings.TrimSpace(mm[3])})
-		default:
-			if strings.TrimSpace(l) != "" && !strings.ContainsAny(l, "→>") {
-				g.node(l)
-				continue
-			}
-			probs = append(probs, fmt.Sprintf("flowchart %q: write A → B (or A → B: label), or token A → B → C", l))
-		}
-	}
-	if len(g.nodes) == 0 {
-		return emptyDiagram("flowchart"), append(probs, "flowchart: no boxes (Start → Check stock)")
-	}
-	for _, n := range g.nodes {
-		low := strings.ToLower(n.name)
-		switch {
-		case strings.HasSuffix(n.name, "?"):
-			n.shape = "dia"
-		case low == "start" || low == "end" || low == "done" || low == "stop":
-			n.shape = "pill"
-		}
-	}
-	m := graphMetric("flowchart", attrs)
-	top := 20.0
-	if m.d.Title != "" {
-		top += 22
-	}
-	m.d.W, m.d.H = g.layout(140, 46, 72, 40, top+34)
-	m.d.W = math.Max(m.d.W, dgWidth(attrs, 0))
-	edgeAt, nodeAt := m.drawGraph(g, m.d.H-30, top+10)
-	tok := m.add(DEl{K: "dot", C: "si-dg-token"}, DState{X: g.nodes[0].x, Y: g.nodes[0].y - g.nodes[0].h/2 - 10, W: 8})
-	m.d.States = append(m.d.States, m.st0)
-	for _, path := range tokens {
-		for j, ni := range path {
-			st := dsCopy(m.st0)
-			n := g.nodes[ni]
-			st[tok].O, st[tok].X, st[tok].Y = 1, n.x, n.y-n.h/2-10
-			st[nodeAt[ni]].C = "is-on"
-			if j > 0 {
-				for ei, e := range g.edges {
-					if e.a == path[j-1] && e.b == ni {
-						st[edgeAt[ei]].C = "is-on"
-					}
-				}
-			}
-			m.d.States = append(m.d.States, st)
-			m.d.Steps = append(m.d.Steps, n.name)
-		}
-	}
-	m.d.In = dsCopy(m.st0)
-	for _, i := range edgeAt {
-		m.d.In[i].P = 0
-	}
-	for _, i := range nodeAt {
-		m.d.In[i].O = 0
 	}
 	return m.d, probs
 }

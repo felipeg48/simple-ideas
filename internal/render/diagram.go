@@ -51,6 +51,11 @@ func dgElSVG(b *strings.Builder, i int, e deck.DEl, s deck.DState, clip string) 
 		if s.U != "" {
 			ty -= 8
 		}
+		if strings.Contains(e.C, "si-dg-swim") { // a lane's name at its top, a group's at its foot
+			ty = 14
+		} else if strings.Contains(e.C, "si-dg-group") {
+			ty = s.H - 8
+		}
 		tx := 10.0
 		if strings.Contains(e.C, "si-dg-actor") || strings.Contains(e.C, "si-dg-mid") { // a name in the middle of its box
 			tx = s.W / 2
@@ -70,6 +75,8 @@ func dgElSVG(b *strings.Builder, i int, e deck.DEl, s deck.DState, clip string) 
 		fmt.Fprintf(b, `<path d="M%g 0L%g %gL%g %gL0 %gZ"/><text class="t" x="%g" y="%g">%s</text>`, s.W/2, s.W, s.H/2, s.W/2, s.H, s.H/2, s.W/2, s.H/2, html.EscapeString(s.T))
 	case "shape":
 		fmt.Fprintf(b, `<path d="%s"/>`, e.D)
+	case "fig": // a flowchart shape (its outline in e.D) with a name in the middle
+		fmt.Fprintf(b, `<path d="%s"/><text class="t" x="%g" y="%g">%s</text>`, e.D, s.W/2, s.H/2, html.EscapeString(s.T))
 	case "dot":
 		fmt.Fprintf(b, `<circle r="%g"/>`, s.W)
 	case "line":
@@ -110,7 +117,11 @@ func (dr *deckRenderer) diagramFence(kind string, attrs map[string]string, body 
 	data, _ := json.Marshal(map[string]any{"e": d.Els, "s": d.States, "in": d.In, "l": d.Steps})
 	label := firstNonEmpty(plain(d.Title), strings.ToUpper(kind[:1])+kind[1:])
 	var b strings.Builder
-	fmt.Fprintf(&b, `<figure class="si-figure si-dg si-dg-%s" aria-label="%s" data-on="%d" data-dg="%s"`, kind, html.EscapeString(label), on, html.EscapeString(string(data)))
+	cls := kind
+	if kind == "activity" { // .si-dg-activity is a story map's activity
+		cls = "uml-activity"
+	}
+	fmt.Fprintf(&b, `<figure class="si-figure si-dg si-dg-%s" aria-label="%s" data-on="%d" data-dg="%s"`, cls, html.EscapeString(label), on, html.EscapeString(string(data)))
 	if (dr.doc || sc == nil) && len(d.Steps) > 0 {
 		b.WriteString(` data-dg-nav`)
 	}
@@ -185,7 +196,15 @@ func DiagramPage(d *deck.Deck, opt Options) Result {
 		}
 		b.WriteString("</header>\n")
 	}
-	b.WriteString(`<div class="si-dg-body">` + body.String() + "</div>\n</div>\n</main>\n")
+	inner := body.String()
+	if t := d.Title(); t != "" { // an AsciiDoc page's = Title is the header already
+		if i := strings.Index(inner, "<h1"); i >= 0 && strings.TrimSpace(inner[:i]) == "" {
+			if j := strings.Index(inner, "</h1>"); j > i && strings.Contains(inner[i:j], dr.inline(t)) {
+				inner = inner[j+5:]
+			}
+		}
+	}
+	b.WriteString(`<div class="si-dg-body">` + inner + "</div>\n</div>\n</main>\n")
 	dr.problemsBanner(&b, res.Problems)
 	dr.timelineJS(&b)
 	dr.reload(&b)

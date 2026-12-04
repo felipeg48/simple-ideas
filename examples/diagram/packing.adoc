@@ -1,0 +1,13 @@
+= Packing an order
+:type: diagram
+:description: Two people work at once, the parcel waits for both
+:theme: studio
+
+[source,activity,title="Packing"]
+----
+Start → Order picked
+fork Order picked → Print label, Wrap items
+join Print label, Wrap items → Seal parcel
+Seal parcel → Hand to courier
+Hand to courier → End
+----

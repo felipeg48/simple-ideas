@@ -179,7 +179,8 @@ release 2: Opening hours, QR code
 - **`flowchart`**: `A → B` or `A → B: label` (a box can be named alone on
   a line); a name ending in `?` is a decision (a diamond), `Start`, `End`,
   `Done` and `Stop` are pills. `token A → B → C` lines are steps: a token
-  moves box by box, lighting the box and the edge it came along.
+  moves box by box, lighting the box and the edge it came along. Lanes,
+  shapes, groups, forks and `direction=down` are in §43.
 - **`class`**: `Name: field, method()` for a class and its members;
   `A has many B` (1 → *), `A has one B`, `A is a B` (inheritance, a hollow
   triangle), `A uses B` (dashed) and `A → B`. One class per step, a

@@ -74,6 +74,8 @@ footer: simple-ideas
   - [Sprint 31, a burndown](live/diagram/sprint.md)
   - [The life of an order, a state machine](live/diagram/order.md)
   - [Parcel lockers, a story map](live/diagram/storymap.md)
+  - [A return, a flowchart with lanes](live/diagram/returns.md)
+  - [Packing an order, an activity diagram in AsciiDoc](live/diagram/packing.adoc)
 - [Themes](themes.md)
 - [AI agents](agents.md)
 - [Rules](rules/)

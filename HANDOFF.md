@@ -5,7 +5,7 @@ Markdown/AsciiDoc into animated, self-contained HTML slide decks.
 
 ## Current state (2026-12-03, end of session) — START HERE
 
-si **5.0.0** is tagged and installed (2026-12-04). `main` is clean and pushed.
+si **5.8.0** is tagged and installed (2026-12-04). `main` is clean and pushed.
 
 - **v5.0.0 (2026-12-04): design pages, `type: design`.** The founder loved the look of the design review pages and asked for that exact look in Markdown and AsciiDoc. It is RULES §42.
   - Code: `internal/render/design.go`, `internal/assets/web/design.css`.
@@ -13,6 +13,12 @@ si **5.0.0** is tagged and installed (2026-12-04). `main` is clean and pushed.
   - What it draws: a status line and chips, leads, dark code, a source beside its drawing, and the `layers`, `steps`, `tree` and `console` fences.
   - Styles are scoped to `.si-design`, so an embedded design page keeps its look.
   - Examples: `examples/design/container.md` and `container-asciidoc.adoc`.
+- **v5.8.0 (2026-12-04): flowcharts and UML, phase 1, part 1: the flowchart (RULES §43).**
+  - Code: `internal/deck/diagram_flowchart.go` (`parseFlow` for ```flowchart and ```activity: `## Lane`, `· shape`, `group`, `fork`/`join` bars, `-->` dash, `==>` thick, `↔` both, `direction=down`; `layoutLanes`, `transpose`, `edgePathDown`, `drawFlow`, `figPath`); `gNode.lane`, `gEdge.style`, `graph.down` in `diagram_graph.go`; a `fig` element kind (path + centred name) in `render/diagram.go`.
+  - Class names: `.si-dg-swim` (lanes; `.si-dg-lane` is kanban's), `.si-dg-fork` (`.si-dg-bar` is gantt's), the activity figure is `.si-dg-uml-activity` (`.si-dg-activity` is the story map's).
+  - A `type: diagram` page now fits a tall diagram in its frame (`.si-dg-body .si-dg>svg{max-block-size:100%}`); an AsciiDoc page's `= Title` is no longer drawn twice.
+  - Examples: `examples/diagram/returns.md`, `examples/diagram/packing.adoc` (both on the docs site).
+  - **NEXT: the rest of UML phase 1 per `docs/superpowers/specs/2026-12-04-uml-flowcharts.md`** (class, sequence, state additions), one release each.
 - **v5.7.0 (2026-12-04): the operator API, phase 1 DONE** (plus the lab calls from phase 2).
   - Code: `internal/serve/ops.go` (Ops, `/_si/ops/v1`, Bearer token, 404 without it, undo in `<root>/.si-ops/undo/N`, the OpsLog ring), `cmd/si/opsserver.go` (startOps, port 7071), `cmd/si/ops.go` (the `si ops` client, `~/.si/ops.json`).
   - Images: `/src` writable (chown), `EXPOSE 7071`; `--run` publishes `127.0.0.1:7071` and prints the token.
