@@ -1,0 +1,474 @@
+<title>Flowcharts and UML in si</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: a working spec. Each kind is a row: the Markdown on the left, what si draws on the right; then the UI mockups. si's own docs palette. */
+:root{
+  --bg:#f4f3f2; --panel:#ffffff; --ink:#16181d; --ink-2:#4a4f5a; --muted:#7a7f8a; --rule:#dedbd6;
+  --accent:#2f55d4; --accent-soft:#e3e9fb; --node:#eceae6; --line:#9a9aa0; --term:#d3eee6; --term-line:#5fae95;
+  --lane:#efedea; --warn:#c87b12; --code-bg:#1b1e25; --code-ink:#e6e8ee; --code-dim:#8a90a0; --code-key:#8fb0ff; --code-str:#9ed5b5;
+  --display:"Space Grotesk",ui-sans-serif,system-ui,sans-serif; --body:Inter,ui-sans-serif,system-ui,sans-serif; --mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  color-scheme:dark; --bg:#121419; --panel:#1a1d24; --ink:#eceef3; --ink-2:#b9bec9; --muted:#8a90a0; --rule:#2c313b;
+  --accent:#7b9bff; --accent-soft:#232c49; --node:#252a33; --line:#6f7684; --term:#1d3a32; --term-line:#5fae95; --lane:#181b21;
+  --code-bg:#0c0e12;}}
+:root[data-theme="dark"]{
+  color-scheme:dark; --bg:#121419; --panel:#1a1d24; --ink:#eceef3; --ink-2:#b9bec9; --muted:#8a90a0; --rule:#2c313b;
+  --accent:#7b9bff; --accent-soft:#232c49; --node:#252a33; --line:#6f7684; --term:#1d3a32; --term-line:#5fae95; --lane:#181b21;
+  --code-bg:#0c0e12;}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 var(--body);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1180px;margin:0 auto;padding-block:40px 72px}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;line-height:1.15;margin:0}
+h1{font-size:clamp(30px,4.4vw,46px);letter-spacing:-.02em}
+h2{font-size:26px;letter-spacing:-.01em}
+h3{font-size:18px}
+p{margin:0;max-width:68ch}
+code{font:13px var(--mono)}
+.eyebrow{font:600 12px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+header{display:grid;gap:14px;padding-bottom:28px;border-bottom:1px solid var(--rule)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{font:500 12px var(--mono);padding:3px 10px;border-radius:99px;border:1px solid var(--rule);color:var(--ink-2);background:var(--panel)}
+.chip.go{border-color:var(--accent);color:var(--accent)}
+section{display:grid;gap:18px;padding-block:40px;border-bottom:1px solid var(--rule)}
+.lede{color:var(--ink-2)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font:600 12px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.tablebox{overflow-x:auto}
+.kind{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:20px;align-items:start}
+@media (max-width:860px){.kind{grid-template-columns:1fr}}
+.kind-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:10px}
+.tag{font:600 11px var(--mono);letter-spacing:.06em;text-transform:uppercase;padding:2px 8px;border-radius:4px;background:var(--accent-soft);color:var(--accent)}
+.tag.new{background:var(--term);color:var(--ink)}
+pre.md{margin:0;background:var(--code-bg);color:var(--code-ink);border-radius:10px;padding:16px 18px;font:13px/1.65 var(--mono);overflow-x:auto}
+pre.md .f{color:var(--code-dim)} pre.md .k{color:var(--code-key)} pre.md .s{color:var(--code-str)}
+.draw{background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:12px;overflow-x:auto}
+.draw svg{display:block;width:100%;height:auto;min-width:460px}
+.notes{display:grid;gap:6px;padding-left:18px;margin:0;color:var(--ink-2);font-size:14px}
+/* diagram parts */
+.n{fill:var(--node);stroke:var(--line);stroke-width:1.2}
+.nt{fill:var(--term);stroke:var(--term-line);stroke-width:1.2}
+.na{fill:var(--accent-soft);stroke:var(--accent);stroke-width:2}
+.e{fill:none;stroke:var(--ink-2);stroke-width:1.4}
+.ed{fill:none;stroke:var(--ink-2);stroke-width:1.4;stroke-dasharray:5 4}
+.et{fill:none;stroke:var(--ink-2);stroke-width:3.2}
+.ea{fill:none;stroke:var(--accent);stroke-width:2.2}
+.lane{fill:var(--lane);stroke:var(--rule)}
+.t{fill:var(--ink);font:500 12px var(--body)}
+.tb{fill:var(--ink);font:600 12.5px var(--body)}
+.ts{fill:var(--ink-2);font:11px var(--body)}
+.tm{fill:var(--ink);font:11px var(--mono)}
+.tl{fill:var(--muted);font:600 10.5px var(--mono);letter-spacing:.06em;text-transform:uppercase}
+.ah{fill:var(--ink-2)} .aa{fill:var(--accent)}
+.hollow{fill:var(--panel);stroke:var(--ink-2);stroke-width:1.4}
+.dot{fill:var(--ink)}
+.frame{fill:none;stroke:var(--line);stroke-width:1.2}
+.ftab{fill:var(--lane);stroke:var(--line);stroke-width:1.2}
+.act{fill:var(--panel);stroke:var(--ink-2);stroke-width:1.2}
+.num{fill:var(--accent)} .numt{fill:var(--panel);font:700 9.5px var(--mono)}
+.sel{fill:none;stroke:var(--accent);stroke-width:1.5;stroke-dasharray:3 3}
+.handle{fill:var(--panel);stroke:var(--accent);stroke-width:1.5}
+/* studio mockup */
+.studio{border:1px solid var(--rule);border-radius:12px;overflow:hidden;background:var(--panel)}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:8px 12px;border-bottom:1px solid var(--rule);font-size:13px}
+.bar .file{font:600 13px var(--mono)}
+.views{display:flex;gap:2px;background:var(--bg);border-radius:8px;padding:2px}
+.views span{padding:3px 10px;border-radius:6px;color:var(--ink-2)}
+.views .on{background:var(--panel);color:var(--accent);font-weight:600;box-shadow:0 0 0 1px var(--rule)}
+.bar .sp{flex:1}
+.btn{font:500 12.5px var(--body);padding:4px 10px;border-radius:6px;border:1px solid var(--rule);background:var(--panel);color:var(--ink)}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:var(--panel)}
+.panes{display:grid;grid-template-columns:minmax(0,300px) 64px minmax(0,1fr) 210px;min-height:430px}
+@media (max-width:980px){.panes{grid-template-columns:1fr}.palette{flex-direction:row!important;flex-wrap:wrap}}
+.editor{background:var(--code-bg);color:var(--code-ink);font:12.5px/1.75 var(--mono);padding:10px 0;overflow-x:auto}
+.editor div{padding:0 12px;white-space:pre}
+.editor .ln{color:var(--code-dim);display:inline-block;width:22px}
+.editor .cur{background:rgba(123,155,255,.16)}
+.palette{display:flex;flex-direction:column;gap:6px;padding:10px 8px;border-right:1px solid var(--rule);border-left:1px solid var(--rule);background:var(--bg)}
+.pal{display:grid;justify-items:center;gap:2px;font:10px var(--body);color:var(--ink-2);padding:4px 0;border-radius:6px}
+.pal svg{width:30px;height:20px}
+.pal.on{background:var(--accent-soft);color:var(--accent)}
+.canvas{padding:10px;overflow:auto;background-image:radial-gradient(var(--rule) 1px,transparent 1px);background-size:16px 16px}
+.canvas svg{width:100%;height:auto;min-width:380px;display:block}
+.insp{border-left:1px solid var(--rule);padding:12px;display:grid;gap:12px;align-content:start;font-size:12.5px}
+.insp label{display:grid;gap:4px;color:var(--muted);font:600 10.5px var(--mono);letter-spacing:.06em;text-transform:uppercase}
+.insp .v{font:13px var(--body);color:var(--ink);border:1px solid var(--rule);border-radius:6px;padding:5px 8px;background:var(--bg);text-transform:none;letter-spacing:0}
+.insp .hint{color:var(--muted);font-size:12px;line-height:1.45}
+.steps{display:flex;align-items:center;gap:10px;padding:10px 12px;border-top:1px solid var(--rule);font:12px var(--mono);color:var(--ink-2);flex-wrap:wrap}
+.track{flex:1;min-width:180px;display:flex;gap:4px}
+.track i{flex:1;height:8px;border-radius:4px;background:var(--rule)}
+.track i.done{background:var(--accent)}
+.callouts{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+.callouts div{display:grid;gap:4px;font-size:14px;color:var(--ink-2)}
+.callouts b{color:var(--ink);font-family:var(--display);font-size:15px}
+pre.term{margin:0;background:var(--code-bg);color:var(--code-ink);border-radius:10px;padding:16px 18px;font:12.5px/1.45 var(--mono);overflow-x:auto}
+pre.term .a{color:var(--code-key);font-weight:600} pre.term .d{color:var(--code-dim)} pre.term .g{color:var(--code-str)}
+ol.phases{margin:0;padding-left:22px;display:grid;gap:10px;max-width:80ch}
+ol.phases li{padding-left:4px}
+ol.phases b{font-family:var(--display)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:20px}
+ul.plain{margin:0;padding-left:18px;display:grid;gap:6px;color:var(--ink-2);font-size:14px}
+</style>
+
+<div class="wrap">
+<header>
+  <div class="eyebrow">si design · 2026-12-04 · waiting for the founder's go</div>
+  <h1>Flowcharts and UML in si</h1>
+  <p class="lede">si already draws <code>flowchart</code>, <code>state</code>, <code>class</code> and <code>sequence</code> fences, one line per thing, animated one step per click. This design grows them into real UML and real flowcharts, adds use case and entity-relationship diagrams, and gives them a Studio editor, a terminal view and Mermaid interchange. Same engine, same build steps, the text stays the source.</p>
+  <div class="chips"><span class="chip go">extends RULES §38 → new §42</span><span class="chip">6 kinds</span><span class="chip">Studio Diagram view</span><span class="chip">terminal + Mermaid/PlantUML</span><span class="chip">5 phases</span></div>
+</header>
+
+<section>
+  <h2>What is missing today</h2>
+  <div class="tablebox"><table>
+    <tr><th>Fence</th><th>Has</th><th>Adds</th></tr>
+    <tr><td><code>flowchart</code></td><td>box, decision, start/end pills, labels, a moving token</td><td>input/output, database, document, subprocess, note shapes · swimlanes · groups · <code>direction=down</code> · dashed and thick edges · fork and join · <code>activity</code></td></tr>
+    <tr><td><code>class</code></td><td>name, members, has many/one, is a, uses</td><td>visibility and types · interface, abstract, enum · composition, aggregation, implements · multiplicities · packages</td></tr>
+    <tr><td><code>sequence</code></td><td>calls, replies, self calls, notes, timings</td><td>actor and database icons · activation bars · alt/else, loop, opt, par · async · create, destroy · numbers</td></tr>
+    <tr><td><code>state</code></td><td>transitions, events as steps</td><td>start and final · composite states · choice · fork and join · entry, exit, do</td></tr>
+    <tr><td><code>usecase</code>, <code>er</code></td><td>none</td><td>new kinds on the same engine</td></tr>
+  </table></div>
+</section>
+
+<section>
+  <h2>The rules, kind by kind</h2>
+  <p class="lede">Plain words first (<code>Order owns many LineItem</code>); the symbols people already know from Mermaid and PlantUML (<code>*--</code>, <code>&lt;|..</code>) are accepted too, so pasting works.</p>
+
+  <!-- FLOWCHART -->
+  <div class="kind-head"><h3>Flowchart</h3><span class="tag">extends</span></div>
+  <div class="kind">
+    <div style="display:grid;gap:12px">
+<pre class="md"><span class="f">```flowchart direction=down</span>
+<span class="k">## Customer</span>
+Start → Place order
+Place order → Card ok?
+Card ok? → Try again: <span class="s">no</span>
+Try again <span class="k">--&gt;</span> Place order
+<span class="k">## Shop</span>
+Card ok? → Pick: <span class="s">yes</span>
+Pick → Orders DB <span class="k">· db</span>
+Pick <span class="k">==&gt;</span> Ship
+Ship → End
+<span class="f">```</span></pre>
+      <ul class="notes"><li><code>## Lane</code> lines make swimlanes; <code>group Name: A, B</code> a dashed box.</li><li>Shapes: <code>?</code> decision, Start/End pills, <code>· io · db · doc · sub · prep · note</code>.</li><li><code>--&gt;</code> dashed, <code>==&gt;</code> thick, <code>fork</code>/<code>join</code> bars.</li></ul>
+    </div>
+    <div class="draw"><svg viewBox="0 0 540 440" role="img" aria-label="Flowchart with two swimlanes">
+      <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker></defs>
+      <rect x="4" y="4" width="196" height="432" class="lane"/><rect x="204" y="4" width="332" height="432" class="lane"/>
+      <text x="16" y="24" class="tl">Customer</text><text x="216" y="24" class="tl">Shop</text>
+      <rect x="40" y="44" width="120" height="32" rx="16" class="nt"/><text x="100" y="64" text-anchor="middle" class="t">Start</text>
+      <rect x="40" y="112" width="120" height="34" rx="5" class="n"/><text x="100" y="133" text-anchor="middle" class="t">Place order</text>
+      <path d="M100 182 L150 214 L100 246 L50 214 Z" class="n"/><text x="100" y="218" text-anchor="middle" class="t">Card ok?</text>
+      <rect x="40" y="292" width="120" height="34" rx="5" class="n"/><text x="100" y="313" text-anchor="middle" class="t">Try again</text>
+      <rect x="240" y="197" width="120" height="34" rx="5" class="n"/><text x="300" y="218" text-anchor="middle" class="t">Pick</text>
+      <path d="M410 200 a40 8 0 0 1 80 0 v28 a40 8 0 0 1 -80 0 z" class="n"/><path d="M410 200 a40 8 0 0 0 80 0" class="e"/><text x="450" y="222" text-anchor="middle" class="t">Orders DB</text>
+      <rect x="240" y="292" width="120" height="34" rx="5" class="n"/><text x="300" y="313" text-anchor="middle" class="t">Ship</text>
+      <rect x="240" y="382" width="120" height="32" rx="16" class="nt"/><text x="300" y="402" text-anchor="middle" class="t">End</text>
+      <path d="M100 76 V110" class="e" marker-end="url(#ar)"/>
+      <path d="M100 146 V180" class="e" marker-end="url(#ar)"/>
+      <path d="M100 246 V290" class="e" marker-end="url(#ar)"/><text x="108" y="272" class="ts">no</text>
+      <path d="M40 309 H22 V129 H38" class="ed" marker-end="url(#ar)"/>
+      <path d="M150 214 H238" class="e" marker-end="url(#ar)"/><text x="190" y="207" class="ts">yes</text>
+      <path d="M360 214 H408" class="e" marker-end="url(#ar)"/>
+      <path d="M300 231 V288" class="et" marker-end="url(#ar)"/>
+      <path d="M300 326 V380" class="e" marker-end="url(#ar)"/>
+    </svg></div>
+  </div>
+
+  <!-- CLASS -->
+  <div class="kind-head"><h3>Class</h3><span class="tag">extends</span></div>
+  <div class="kind">
+    <div style="display:grid;gap:12px">
+<pre class="md"><span class="f">```class</span>
+<span class="k">interface</span> Payment: +charge(amount: Money): Receipt
+Order: +id: UUID, -lines: List, +total(): Money, #recalc()
+Order <span class="k">owns 1..*</span> LineItem
+Order <span class="k">has 0..1</span> Coupon
+Order <span class="k">uses</span> Payment
+CardPayment <span class="k">implements</span> Payment
+<span class="k">package</span> Shop: Order, LineItem, Coupon
+<span class="f">```</span></pre>
+      <ul class="notes"><li><code>+ - # ~</code> visibility, <code>name: Type</code>, <code>method(arg: Type): Type</code>.</li><li><code>owns</code> composition ◆, <code>holds</code> aggregation ◇, <code>has</code> association, <code>is a</code> / <code>implements</code> triangles, <code>uses</code> dashed.</li><li><code>interface</code>, <code>abstract</code>, <code>enum</code>, <code>«stereo»</code>.</li></ul>
+    </div>
+    <div class="draw"><svg viewBox="0 0 540 330" role="img" aria-label="Class diagram with a package">
+      <defs><marker id="ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10" class="e"/></marker>
+      <marker id="tri" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="11" markerHeight="11" orient="auto"><path d="M0 0L12 6L0 12z" class="hollow"/></marker>
+      <marker id="dia" viewBox="0 0 16 10" refX="1" refY="5" markerWidth="14" markerHeight="9" orient="auto"><path d="M0 5L8 0L16 5L8 10z" class="ah"/></marker></defs>
+      <path d="M14 40 V318 H346 V40 H120 L112 30 H22 L14 40" class="frame"/><text x="22" y="44" class="tl" dy="8">Shop</text>
+      <rect x="36" y="62" width="180" height="128" rx="4" class="n"/><text x="126" y="80" text-anchor="middle" class="tb">Order</text>
+      <path d="M36 88 H216 M36 130 H216" class="e" style="stroke:var(--line)"/>
+      <text x="46" y="105" class="tm">+ id: UUID</text><text x="46" y="122" class="tm">- lines: List</text>
+      <text x="46" y="148" class="tm">+ total(): Money</text><text x="46" y="165" class="tm"># recalc()</text>
+      <rect x="36" y="236" width="150" height="60" rx="4" class="n"/><text x="111" y="254" text-anchor="middle" class="tb">LineItem</text><path d="M36 262 H186" class="e" style="stroke:var(--line)"/><text x="46" y="282" class="tm">+ sku, qty</text>
+      <rect x="236" y="236" width="96" height="46" rx="4" class="n"/><text x="284" y="262" text-anchor="middle" class="tb">Coupon</text>
+      <rect x="384" y="40" width="146" height="70" rx="4" class="n"/><text x="457" y="58" text-anchor="middle" class="ts">«interface»</text><text x="457" y="75" text-anchor="middle" class="tb" font-style="italic">Payment</text><path d="M384 82 H530" class="e" style="stroke:var(--line)"/><text x="392" y="99" class="tm">+ charge(): Receipt</text>
+      <rect x="384" y="214" width="146" height="44" rx="4" class="n"/><text x="457" y="240" text-anchor="middle" class="tb">CardPayment</text>
+      <path d="M111 190 V234" class="e" marker-start="url(#dia)"/><text x="118" y="226" class="ts">1..*</text>
+      <path d="M190 190 L270 234" class="e" marker-end="url(#ao)"/><text x="236" y="218" class="ts">0..1</text>
+      <path d="M216 90 L382 76" class="ed" marker-end="url(#ao)"/><text x="284" y="76" class="ts">uses</text>
+      <path d="M457 214 V112" class="ed" marker-end="url(#tri)"/>
+    </svg></div>
+  </div>
+
+  <!-- SEQUENCE -->
+  <div class="kind-head"><h3>Sequence</h3><span class="tag">extends</span></div>
+  <div class="kind">
+    <div style="display:grid;gap:12px">
+<pre class="md"><span class="f">```sequence numbers</span>
+<span class="k">actor</span> Customer
+<span class="k">database</span> Orders
+Customer → Shop: place order
+Shop → Orders: insert · 12 ms
+<span class="k">alt</span> card accepted
+  Shop → Payments: charge
+  Payments --&gt; Shop: ok
+<span class="k">else</span> declined
+  Shop --&gt; Customer: try another card
+<span class="k">end</span>
+<span class="k">loop</span> every 5 s
+  Customer <span class="k">-&gt;&gt;</span> Shop: status?
+<span class="k">end</span>
+<span class="f">```</span></pre>
+      <ul class="notes"><li>Activation bars come from call to reply, with no syntax.</li><li>A fragment's frame appears with its first message; one message per click, as today.</li></ul>
+    </div>
+    <div class="draw"><svg viewBox="0 0 540 370" role="img" aria-label="Sequence diagram with alt and loop fragments">
+      <defs><marker id="sa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker>
+      <marker id="so" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10" class="e"/></marker></defs>
+      <circle cx="70" cy="18" r="7" class="act"/><path d="M70 25 V42 M58 31 H82 M70 42 L60 54 M70 42 L80 54" class="e"/><text x="70" y="68" text-anchor="middle" class="t">Customer</text>
+      <rect x="172" y="34" width="76" height="28" rx="4" class="na"/><text x="210" y="52" text-anchor="middle" class="tb">Shop</text>
+      <rect x="312" y="34" width="76" height="28" rx="4" class="n"/><text x="350" y="52" text-anchor="middle" class="t">Payments</text>
+      <path d="M452 30 a28 6 0 0 1 56 0 v24 a28 6 0 0 1 -56 0 z" class="n"/><path d="M452 30 a28 6 0 0 0 56 0" class="e"/><text x="480" y="72" text-anchor="middle" class="t">Orders</text>
+      <path d="M70 74 V360 M210 62 V360 M350 62 V360 M480 78 V360" class="ed" style="stroke:var(--line)"/>
+      <rect x="204" y="92" width="12" height="160" class="act"/><rect x="344" y="166" width="12" height="30" class="act"/>
+      <path d="M70 96 H202" class="e" marker-end="url(#sa)"/><text x="136" y="90" text-anchor="middle" class="ts">place order</text>
+      <path d="M216 122 H476" class="e" marker-end="url(#sa)"/><text x="330" y="116" text-anchor="middle" class="ts">insert <tspan class="tm">12 ms</tspan></text>
+      <rect x="30" y="138" width="470" height="122" class="frame"/><path d="M30 138 H112 V150 L104 158 H30" class="ftab"/><text x="36" y="152" class="tl">alt</text><text x="122" y="152" class="ts">[card accepted]</text>
+      <path d="M216 170 H342" class="ea" marker-end="url(#sa)"/><text x="280" y="164" text-anchor="middle" class="ts">charge</text>
+      <path d="M344 194 H218" class="ed" marker-end="url(#so)"/><text x="280" y="188" text-anchor="middle" class="ts">ok</text>
+      <path d="M30 212 H500" class="ed" style="stroke:var(--line)"/><text x="36" y="226" class="ts">[declined]</text>
+      <path d="M204 244 H74" class="ed" marker-end="url(#so)"/><text x="140" y="238" text-anchor="middle" class="ts">try another card</text>
+      <rect x="30" y="276" width="470" height="70" class="frame"/><path d="M30 276 H112 V288 L104 296 H30" class="ftab"/><text x="36" y="290" class="tl">loop</text><text x="122" y="290" class="ts">[every 5 s]</text>
+      <path d="M70 322 H206" class="e" marker-end="url(#so)"/><text x="136" y="316" text-anchor="middle" class="ts">status?</text>
+      <circle cx="58" cy="90" r="7" class="num"/><text x="58" y="93.5" text-anchor="middle" class="numt">1</text>
+      <circle cx="226" cy="116" r="7" class="num"/><text x="226" y="119.5" text-anchor="middle" class="numt">2</text>
+      <circle cx="226" cy="164" r="7" class="num"/><text x="226" y="167.5" text-anchor="middle" class="numt">3</text>
+    </svg></div>
+  </div>
+
+  <!-- STATE -->
+  <div class="kind-head"><h3>State</h3><span class="tag">extends</span></div>
+  <div class="kind">
+    <div style="display:grid;gap:12px">
+<pre class="md"><span class="f">```state</span>
+[*] → Placed
+Placed → Paid on authorised
+Paid → Shipping on picked
+<span class="k">state</span> Shipping: Packed → Labelled → Handed over
+Shipping → Delivered? on scanned
+Delivered? → [*]: yes
+Delivered? → Returned: no
+Placed: <span class="k">entry</span> / reserve stock
+<span class="f">```</span></pre>
+      <ul class="notes"><li><code>[*]</code> start and final, <code>?</code> a choice, <code>state X:</code> a composite, <code>entry / exit / do</code>.</li><li><code>event</code> lines stay the steps.</li></ul>
+    </div>
+    <div class="draw"><svg viewBox="0 0 590 220" role="img" aria-label="State diagram with a composite state">
+      <defs><marker id="st" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker></defs>
+      <circle cx="18" cy="90" r="7" class="dot"/>
+      <rect x="40" y="62" width="88" height="56" rx="12" class="na"/><text x="84" y="84" text-anchor="middle" class="tb">Placed</text><path d="M40 92 H128" class="e" style="stroke:var(--accent)"/><text x="84" y="108" text-anchor="middle" class="ts">entry / reserve</text>
+      <rect x="190" y="72" width="64" height="36" rx="12" class="n"/><text x="222" y="94" text-anchor="middle" class="t">Paid</text>
+      <rect x="290" y="40" width="190" height="100" rx="14" class="n" style="fill:var(--lane)"/><text x="302" y="58" class="tl">Shipping</text>
+      <rect x="300" y="74" width="50" height="30" rx="10" class="n"/><text x="325" y="93" text-anchor="middle" class="ts">Packed</text>
+      <rect x="360" y="74" width="54" height="30" rx="10" class="n"/><text x="387" y="93" text-anchor="middle" class="ts">Labelled</text>
+      <rect x="424" y="74" width="48" height="30" rx="10" class="n"/><text x="448" y="93" text-anchor="middle" class="ts">Handed</text>
+      <path d="M518 70 L538 90 L518 110 L498 90 Z" class="n"/>
+      <circle cx="574" cy="90" r="9" class="hollow"/><circle cx="574" cy="90" r="5" class="dot"/>
+      <rect x="484" y="168" width="68" height="32" rx="12" class="n"/><text x="518" y="188" text-anchor="middle" class="t">Returned</text>
+      <path d="M25 90 H38" class="e" marker-end="url(#st)"/>
+      <path d="M128 90 H188" class="e" marker-end="url(#st)"/><text x="158" y="82" text-anchor="middle" class="ts">authorised</text>
+      <path d="M254 90 H288" class="e" marker-end="url(#st)"/><text x="271" y="82" text-anchor="middle" class="ts">picked</text>
+      <path d="M350 89 H358 M414 89 H422" class="e"/>
+      <path d="M480 90 H496" class="e" marker-end="url(#st)"/><text x="470" y="158" class="ts">scanned</text>
+      <path d="M538 90 H563" class="e" marker-end="url(#st)"/><text x="544" y="82" class="ts">yes</text>
+      <path d="M518 110 V166" class="e" marker-end="url(#st)"/><text x="524" y="142" class="ts">no</text>
+    </svg></div>
+  </div>
+
+  <!-- USE CASE -->
+  <div class="kind-head"><h3>Use case</h3><span class="tag new">new</span></div>
+  <div class="kind">
+    <div style="display:grid;gap:12px">
+<pre class="md"><span class="f">```usecase</span>
+<span class="k">actor</span> Customer
+<span class="k">actor</span> Courier
+<span class="k">system</span> Parcel lockers: Send a parcel, Pay, Track, Pick up
+Customer → Send a parcel, Track, Pick up
+Courier → Track
+Send a parcel <span class="k">includes</span> Pay
+Track <span class="k">extends</span> Send a parcel
+<span class="f">```</span></pre>
+      <ul class="notes"><li>One actor and their cases per click.</li></ul>
+    </div>
+    <div class="draw"><svg viewBox="0 0 540 300" role="img" aria-label="Use case diagram">
+      <defs><marker id="ua" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10" class="e"/></marker></defs>
+      <rect x="120" y="16" width="310" height="270" rx="8" class="frame"/><text x="134" y="36" class="tl">Parcel lockers</text>
+      <g class="e"><circle cx="54" cy="118" r="9" class="act"/><path d="M54 127 V150 M38 136 H70 M54 150 L42 166 M54 150 L66 166" class="e"/></g><text x="54" y="184" text-anchor="middle" class="t">Customer</text>
+      <circle cx="490" cy="150" r="9" class="act"/><path d="M490 159 V182 M474 168 H506 M490 182 L478 198 M490 182 L502 198" class="e"/><text x="490" y="216" text-anchor="middle" class="t">Courier</text>
+      <ellipse cx="220" cy="80" rx="62" ry="20" class="na"/><text x="220" y="84" text-anchor="middle" class="t">Send a parcel</text>
+      <ellipse cx="372" cy="80" rx="40" ry="20" class="n"/><text x="372" y="84" text-anchor="middle" class="t">Pay</text>
+      <ellipse cx="220" cy="170" rx="48" ry="20" class="n"/><text x="220" y="174" text-anchor="middle" class="t">Track</text>
+      <ellipse cx="220" cy="246" rx="52" ry="20" class="n"/><text x="220" y="250" text-anchor="middle" class="t">Pick up</text>
+      <path d="M70 128 L158 86 M70 142 L172 168 M70 152 L170 240" class="e"/>
+      <path d="M474 160 L268 170" class="e"/>
+      <path d="M282 80 H330" class="ed" marker-end="url(#ua)"/><text x="306" y="72" text-anchor="middle" class="ts">«include»</text>
+      <path d="M220 150 V102" class="ed" marker-end="url(#ua)"/><text x="228" y="130" class="ts">«extend»</text>
+    </svg></div>
+  </div>
+
+  <!-- ER -->
+  <div class="kind-head"><h3>Entity-relationship</h3><span class="tag new">new</span></div>
+  <div class="kind">
+    <div style="display:grid;gap:12px">
+<pre class="md"><span class="f">```er</span>
+Customer: id <span class="k">PK</span>, email <span class="k">UK</span>, name
+Order: id <span class="k">PK</span>, customer_id <span class="k">FK</span>, placed_at
+LineItem: order_id <span class="k">FK</span>, sku, qty
+Customer <span class="k">1 ── *</span> Order: places
+Order <span class="k">1 ── 1..*</span> LineItem: contains
+<span class="f">```</span></pre>
+      <ul class="notes"><li>Crow's-foot ends from <code>1</code>, <code>0..1</code>, <code>*</code>, <code>1..*</code>.</li><li>Later: <code>si diagram import schema.sql</code> drafts it from <code>CREATE TABLE</code>.</li></ul>
+    </div>
+    <div class="draw"><svg viewBox="0 0 540 170" role="img" aria-label="Entity-relationship diagram">
+      <g><rect x="10" y="30" width="140" height="104" rx="4" class="n"/><rect x="10" y="30" width="140" height="26" rx="4" class="na"/><text x="80" y="47" text-anchor="middle" class="tb">Customer</text>
+      <text x="20" y="74" class="tm">id</text><text x="140" y="74" text-anchor="end" class="tl">PK</text><text x="20" y="96" class="tm">email</text><text x="140" y="96" text-anchor="end" class="tl">UK</text><text x="20" y="118" class="tm">name</text></g>
+      <g><rect x="200" y="30" width="140" height="104" rx="4" class="n"/><rect x="200" y="30" width="140" height="26" rx="4" class="na"/><text x="270" y="47" text-anchor="middle" class="tb">Order</text>
+      <text x="210" y="74" class="tm">id</text><text x="330" y="74" text-anchor="end" class="tl">PK</text><text x="210" y="96" class="tm">customer_id</text><text x="330" y="96" text-anchor="end" class="tl">FK</text><text x="210" y="118" class="tm">placed_at</text></g>
+      <g><rect x="390" y="30" width="140" height="104" rx="4" class="n"/><rect x="390" y="30" width="140" height="26" rx="4" class="na"/><text x="460" y="47" text-anchor="middle" class="tb">LineItem</text>
+      <text x="400" y="74" class="tm">order_id</text><text x="520" y="74" text-anchor="end" class="tl">FK</text><text x="400" y="96" class="tm">sku</text><text x="400" y="118" class="tm">qty</text></g>
+      <path d="M150 82 H200" class="e"/><path d="M158 75 V89 M163 75 V89" class="e"/><path d="M200 74 L188 82 L200 90" class="e"/><text x="175" y="70" text-anchor="middle" class="ts">places</text>
+      <path d="M340 82 H390" class="e"/><path d="M348 75 V89 M353 75 V89" class="e"/><path d="M390 74 L378 82 L390 90 M374 75 V89" class="e"/><text x="365" y="70" text-anchor="middle" class="ts">contains</text>
+    </svg></div>
+  </div>
+</section>
+
+<section>
+  <h2>The Studio: a Diagram view</h2>
+  <p class="lede">Built like the Map view: the editor stays the source and every canvas action is a text edit, applied server-side (<code>internal/diagram</code>: parse, write back, apply ops). Undo goes through the editor.</p>
+  <div class="studio" aria-label="Mockup of the Studio Diagram view">
+    <div class="bar"><span class="file">orders.md</span><div class="views"><span>Text</span><span>Preview</span><span class="on">Diagram</span></div><span class="sp"></span><span class="btn">Tidy</span><span class="btn">Mermaid ⇄</span><span class="btn pri">Export ▾</span></div>
+    <div class="panes">
+      <div class="editor">
+<div><span class="ln">1</span><span style="color:var(--code-dim)">```flowchart direction=down</span></div>
+<div><span class="ln">2</span><span style="color:var(--code-key)">## Customer</span></div>
+<div><span class="ln">3</span>Start → Place order</div>
+<div><span class="ln">4</span>Place order → Card ok?</div>
+<div><span class="ln">5</span>Card ok? → Try again: no</div>
+<div><span class="ln">6</span>Try again --&gt; Place order</div>
+<div><span class="ln">7</span><span style="color:var(--code-key)">## Shop</span></div>
+<div><span class="ln">8</span>Card ok? → Pick: yes</div>
+<div class="cur"><span class="ln">9</span>Pick → Orders DB · db · at 3,2</div>
+<div><span class="ln">10</span>Pick ==&gt; Ship</div>
+<div><span class="ln">11</span>Ship → End</div>
+<div><span class="ln">12</span><span style="color:var(--code-dim)">```</span></div>
+      </div>
+      <div class="palette" aria-label="Shapes">
+        <div class="pal"><svg viewBox="0 0 30 20"><rect x="3" y="4" width="24" height="12" rx="2" class="n"/></svg>box</div>
+        <div class="pal"><svg viewBox="0 0 30 20"><path d="M15 2L27 10L15 18L3 10Z" class="n"/></svg>decide</div>
+        <div class="pal"><svg viewBox="0 0 30 20"><rect x="3" y="4" width="24" height="12" rx="6" class="nt"/></svg>start</div>
+        <div class="pal"><svg viewBox="0 0 30 20"><path d="M8 4H27L22 16H3Z" class="n"/></svg>in/out</div>
+        <div class="pal on"><svg viewBox="0 0 30 20"><path d="M6 5a9 2.5 0 0 1 18 0v10a9 2.5 0 0 1 -18 0z" class="n"/></svg>db</div>
+        <div class="pal"><svg viewBox="0 0 30 20"><path d="M4 3H26V14Q20 11 15 15T4 14Z" class="n"/></svg>doc</div>
+        <div class="pal"><svg viewBox="0 0 30 20"><rect x="3" y="4" width="24" height="12" class="n"/><path d="M7 4V16M23 4V16" class="e"/></svg>sub</div>
+        <div class="pal"><svg viewBox="0 0 30 20"><rect x="2" y="3" width="26" height="14" class="lane"/><path d="M2 8H28" class="e" style="stroke:var(--line)"/></svg>lane</div>
+      </div>
+      <div class="canvas">
+        <svg viewBox="0 0 540 440" role="img" aria-label="Canvas with Orders DB selected">
+          <defs><marker id="cr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker><marker id="cg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="aa"/></marker></defs>
+          <rect x="4" y="4" width="196" height="432" class="lane"/><rect x="204" y="4" width="332" height="432" class="lane"/>
+          <text x="16" y="24" class="tl">Customer</text><text x="216" y="24" class="tl">Shop</text>
+          <rect x="40" y="44" width="120" height="32" rx="16" class="nt"/><text x="100" y="64" text-anchor="middle" class="t">Start</text>
+          <rect x="40" y="112" width="120" height="34" rx="5" class="n"/><text x="100" y="133" text-anchor="middle" class="t">Place order</text>
+          <path d="M100 182 L150 214 L100 246 L50 214 Z" class="n"/><text x="100" y="218" text-anchor="middle" class="t">Card ok?</text>
+          <rect x="40" y="292" width="120" height="34" rx="5" class="n"/><text x="100" y="313" text-anchor="middle" class="t">Try again</text>
+          <rect x="240" y="197" width="120" height="34" rx="5" class="na"/><text x="300" y="218" text-anchor="middle" class="tb">Pick</text>
+          <path d="M410 200 a40 8 0 0 1 80 0 v28 a40 8 0 0 1 -80 0 z" class="n"/><path d="M410 200 a40 8 0 0 0 80 0" class="e"/><text x="450" y="222" text-anchor="middle" class="t">Orders DB</text>
+          <rect x="402" y="184" width="96" height="60" class="sel"/><circle cx="402" cy="184" r="4" class="handle"/><circle cx="498" cy="184" r="4" class="handle"/><circle cx="402" cy="244" r="4" class="handle"/><circle cx="498" cy="244" r="4" class="handle"/><circle cx="450" cy="250" r="5" class="handle"/>
+          <rect x="240" y="292" width="120" height="34" rx="5" class="n"/><text x="300" y="313" text-anchor="middle" class="t">Ship</text>
+          <rect x="240" y="382" width="120" height="32" rx="16" class="nt"/><text x="300" y="402" text-anchor="middle" class="t">End</text>
+          <path d="M100 76 V110" class="e" marker-end="url(#cr)"/><path d="M100 146 V180" class="e" marker-end="url(#cr)"/>
+          <path d="M100 246 V290" class="e" marker-end="url(#cr)"/><path d="M40 309 H22 V129 H38" class="ed" marker-end="url(#cr)"/>
+          <path d="M150 214 H238" class="ea" marker-end="url(#cg)"/><path d="M360 214 H400" class="e" marker-end="url(#cr)"/>
+          <path d="M300 231 V288" class="et" marker-end="url(#cr)"/><path d="M300 326 V380" class="e" marker-end="url(#cr)"/>
+          <path d="M450 256 C450 330 400 309 364 309" class="ed" style="stroke:var(--accent)" marker-end="url(#cg)"/>
+          <text x="376" y="352" class="ts" style="fill:var(--accent)">drag: writes</text><text x="376" y="366" class="ts" style="fill:var(--accent)">Orders DB → Ship</text>
+        </svg>
+      </div>
+      <div class="insp" aria-label="Inspector">
+        <label>Shape<span class="v">db (cylinder)</span></label>
+        <label>Label<span class="v">Orders DB</span></label>
+        <label>Lane<span class="v">Shop</span></label>
+        <label>Place<span class="v">at 3,2 · Tidy clears</span></label>
+        <label>Line<span class="v">line 9</span></label>
+        <div class="hint">Every change here edits line 9 of the text. Delete removes the box and its lines.</div>
+      </div>
+    </div>
+    <div class="steps"><span>Steps</span><div class="track"><i class="done"></i><i class="done"></i><i class="done"></i><i></i><i></i><i></i></div><span>3 / 6 · token at Pick</span><span class="btn">◀</span><span class="btn">▶ Play</span></div>
+  </div>
+  <div class="callouts">
+    <div><b>Draw by dragging</b>Drag from a box's handle to another box to connect them; the line appears in the text.</div>
+    <div><b>Place by hand, or not</b>Moving a box writes <code>· at col,row</code>; Tidy removes every place and lets the layout decide.</div>
+    <div><b>See the build</b>The steps bar plays the same frames the deck and the MP4 export use.</div>
+    <div><b>Interchange</b>Mermaid ⇄ pastes Mermaid or PlantUML in and copies it out.</div>
+  </div>
+</section>
+
+<section>
+  <h2>The terminal and the command line</h2>
+  <div class="two">
+<pre class="term" aria-label="Terminal drawing of the flowchart"><span class="d">si play talk.md --terminal · slide 7 · step 3/6</span>
+
+ <span class="d">Customer          │ Shop</span>
+  ╭──────────╮     │
+  │  Start   │     │
+  ╰────┬─────╯     │
+  ┌────▼──────┐    │
+  │Place order│    │
+  └────┬──────┘    │
+       ◇ Card ok? ─┼─yes─▶<span class="a">┌──────┐</span>   ╭─────────╮
+       │no         │      <span class="a">│ Pick │</span>──▶│Orders DB│
+  ┌────▼──────┐    │      <span class="a">└──┬───┘</span>   ╰─────────╯
+  │ Try again │    │         ┃
+  └───────────┘    │      ┌──▼───┐
+                   │      │ Ship │──▶ (End)
+                   │      └──────┘</pre>
+    <div style="display:grid;gap:14px;align-content:start">
+      <ul class="plain">
+        <li><code>si play --terminal</code>, <code>si view</code> and <code>si --terminal</code> draw every diagram with box characters from the same layout; the current step is in the accent colour.</li>
+        <li><code>si diagram import flow.mmd | seq.puml | schema.sql</code> writes the fence.</li>
+        <li><code>si diagram export page.md --mermaid | --plantuml</code> writes each diagram out.</li>
+        <li><code>si build page.md --svg --png --gif --mp4</code> as today.</li>
+        <li>MCP <code>si_diagram</code>: check one fence and return its SVG, so an agent can draw and look.</li>
+      </ul>
+      <h3>What <code>si check</code> says</h3>
+      <ul class="plain">
+        <li>“Backorder is never reached”; a decision with one way out.</li>
+        <li>A relation to an unknown class or entity.</li>
+        <li><code>else</code> or <code>end</code> without an <code>alt</code>; a reply with no call.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>Phases</h2>
+  <ol class="phases">
+    <li><b>Rules for the four we have.</b> Flowchart shapes, lanes, groups, direction, edge styles, fork/join, <code>activity</code>; class members, kinds, relations, multiplicities, packages; sequence parties, fragments, activation, async, numbers; state final, composite, choice, actions. RULES §42, <code>examples/diagrams/uml.md</code>, a docs site page with live examples.</li>
+    <li><b>New kinds.</b> <code>usecase</code> and <code>er</code>.</li>
+    <li><b>Studio Diagram view.</b> Canvas, palette, inspector, steps bar, exports.</li>
+    <li><b>Interchange and terminal.</b> Mermaid and PlantUML in and out, SQL into <code>er</code>, terminal drawing, <code>look=sketch</code>.</li>
+    <li><b>Deployment and component.</b></li>
+  </ol>
+</section>
+</div>
