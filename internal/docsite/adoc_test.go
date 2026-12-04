@@ -58,3 +58,9 @@ func TestWithAdocTabs(t *testing.T) {
 		}
 	}
 }
+
+func TestDemoScriptHasNoResult(t *testing.T) {
+	if !demoScriptRE.MatchString("---\ntype: demo\napp: app\n---\n\n## Pay\n- go /\n") || demoScriptRE.MatchString("---\ntype: article\n---\n# x\n") || !demoScriptRE.MatchString("## Before\n\n- run make seed\n") || demoScriptRE.MatchString("- a list\n- of things\n") {
+		t.Error("a demo script is told apart from a page")
+	}
+}

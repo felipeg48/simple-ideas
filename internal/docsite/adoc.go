@@ -85,6 +85,10 @@ func mdExamples(md string) []string {
 	return ex
 }
 
+// demoScriptRE: a demo script, whole (type: demo) or a part of one (Say:
+// lines, steps such as - go /, - click "Pay", - run …, start:/setup:/stop:).
+var demoScriptRE = regexp.MustCompile(`(?ms)\A---\n.*?^type:\s*["']?demo\b|^Say:|^(start|stop|setup|prepare|cleanup|shell|app|voice|voices|pronounce|viewport|with|music):|^- (go|click|type|press|select|check|uncheck|expect|wait|run|terminal|browser|note|zoom|pan|spotlight|focus|scroll|hover|drag|window|pause) `)
+
 // liveExamples writes the examples of the site's pages as small pages in
 // live/ (beside the examples si ships, so their assets/ paths resolve), each
 // checked first in a scratch copy of examples/: only one that renders without
@@ -103,6 +107,9 @@ func (l *liveExamples) result(dir string) func(string) string {
 	}
 	return func(md string) string {
 		if pageLinkRE.MatchString(md) { // a menu or contents of pages that are not there
+			return ""
+		}
+		if demoScriptRE.MatchString(md) { // a demo script's result is a test run and a film, not a page
 			return ""
 		}
 		md = audienceQRRE.ReplaceAllString(md, "<!-- qr: "+brand.Site+"features/audience-demo.html") // a live link only under si play --audience: a sample here

@@ -1,15 +1,29 @@
 ---
 title: Web demos
-description: One Markdown script performs each feature of your web app in a browser, the way a person would, and reports what passed and what broke.
+description: One Markdown script about your web app becomes a narrated product video and an end-to-end test: si films it, and checks it still works.
 ---
 
 # Web demos
 
-A web demo is a demo script with an `app:`. Each `##` is a feature of your
-web app; under it, the steps a person would take, and what the page should
-show. `si demo test` performs them in headless Chrome and tells you, step by
-step, what passed and what broke; `si demo run` performs them on film and
-narrates them, one video per feature and one with chapters.
+Write down once, in plain Markdown, how a person uses your web app. si does
+two things with it:
+
+- **It films it.** `si demo run` opens your app in a browser you never see,
+  moves a cursor, types, clicks, and says each step aloud: a narrated product
+  video with captions and chapters, made from text, never recorded by hand.
+- **It tests it.** `si demo test` performs the same steps in headless Chrome
+  and tells you which passed and which broke, for your laptop or your CI.
+
+Both come from the one script, so the video never goes stale: when the app
+changes, the test fails before anyone films an old screen.
+
+```video src="../live/video/shop.mp4" title="Northwind Shop, filmed by si demo run"
+Every click, word and caption here came from a short Markdown script.
+```
+
+A web demo is a demo script with an `app:` (the address of your app, or its
+folder). Each `##` is a feature; under it, the steps a person would take, the
+words to say (`Say:`), and what the page should show (`expect`):
 
 ```markdown
 ---
