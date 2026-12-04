@@ -41,6 +41,15 @@ si **5.0.0** is tagged and installed (2026-12-04). `main` is clean and pushed.
   - Author syntax: `lab-tabs:`, `tab=` on a fence, `<!-- open: -->`, `<!-- shell: -->`.
   - Lab Markdown proposal: `docs/superpowers/specs/2026-12-04-lab-markdown.md` (its four open questions are still to decide).
   - Order: container phase 1 first, then labs.
+- **Operator API: APPROVED (2026-12-04)**, spec `docs/superpowers/specs/2026-12-04-operator-api.md`.
+  - `/_si/ops/v1/` on **its own port 7071**, an operator token, `si ops` (status, push, pull, logs, lab put, reset, key).
+  - Ask for help: a quick tunnel to port 7071 plus a help code, for a lab on a learner's laptop.
+  - `si ops push` sends files from the operator's own sources (so the fix is already saved there); `pull` brings changes back.
+  - Phase 4, **proctored exams**, has its own design, waiting for review: `2026-12-04-proctored-exams.md`.
+    - Exams run on the operator's side only (si class).
+    - `exam:` keys; checks get `points`.
+    - Grading happens on the server; a proctor page shows the grid, Watch, Message and added time.
+    - Integrity signals are reported, never automatic fails; no webcam; a privacy notice the students accept.
 - **Designs waiting for the founder's go** (in `docs/superpowers/specs/2026-12-04-*`):
   - UML and flowcharts (artifact ee3a867f).
   - `si dist --container` with labs in the image as phase 2 (artifact 52835aae).

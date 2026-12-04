@@ -1,7 +1,7 @@
 ---
 type: design
 title: The operator API
-status: si design · 2026-12-04 · waiting for review
+status: si design · 2026-12-04 · approved; phase 4 is proctored exams (its own design)
 description: Whoever made a deck, a course or a lab and runs it in a container can look at it, fix it in place and look after a learner through a small, documented API, behind a token only the operator has. Learners and readers never see it.
 tags: si serve · si lab · si class, operator token, Ask for help, si ops, 3 phases
 ---
@@ -75,7 +75,7 @@ $ si ops http://lab.example.com:8080 lab key
 
 ```text
 Operator → si ops: push unix-lab.md
-si ops → Container: PUT files/unix-lab.md
+si ops → Container: PUT files/unix-lab.md (port 7071)
 Container → Container: re-render the page
 Container --> Learner's browser: reload
 Container --> si ops: 200 replaced
@@ -83,7 +83,7 @@ Container --> si ops: 200 replaced
 
 ```sequence
 Operator → si ops: push unix-lab.md
-si ops → Container: PUT files/unix-lab.md
+si ops → Container: PUT files/unix-lab.md (port 7071)
 Container → Container: re-render the page
 Container --> Learner's browser: reload
 Container --> si ops: 200 replaced
@@ -134,14 +134,11 @@ For a fix in place to work, the content must be writable and must be the sources
 > [!WARNING]
 > The operator token can replace the content and reset learners. Keep it out of chat messages and screenshots; set it with `SI_OPERATOR_TOKEN` from a secret store rather than typing it, and publish the port only where the operator can reach it.
 
-> [!IMPORTANT]
-> To decide: should the operator API listen on its own port (say 7071, never published to learners) instead of the same port behind the token? A separate port is harder to reach by mistake; one port is simpler to run.
-
-> [!IMPORTANT]
-> To decide: should `si ops push` also save the change back to the operator's own sources folder, so the lasting fix is never forgotten?
+**Decided (2026-12-04).** The operator API listens on **its own port, 7071**, never published unless the operator asks (`-p 127.0.0.1:7071:7071`); the learner's port 7070 has no operator calls at all, and Ask for help tunnels to 7071 alone. `si ops push` sends files **from the operator's own sources**, so the fix is already saved there; `si ops pull` brings back anything changed in the container.
 
 ## Phases
 
 1. **Look and fix:** the token, `status`, `files` (`GET`, `PUT`), `content` and `undo`, `logs`; `si ops` with `status`, `push`, `pull`, `logs`; writable `/src` in the image.
 2. **Labs:** `lab/files`, `lab/reset`, `lab/key`, `lab/progress` (with the progress file in `/lab`); **Ask for help** (`lab-help: on`, a quick tunnel, a help code, notes on the learner's page).
 3. **Classes:** seats in the path; the planner and `si ops` share the calls.
+4. **Proctored exams:** see `2026-12-04-proctored-exams.md`.
