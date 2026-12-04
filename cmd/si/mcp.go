@@ -140,8 +140,8 @@ func mcpTools(root string) []mcp.Tool {
 				return mcp.Result{Text: b.String()}, nil
 			}},
 		{Name: "si_new", Title: "Start a document",
-			Description: "Create a small starter of a kind, to edit: deck, article, guide, book, site, page, lab, demo, mindmap, mindmap3d or codeshow. A guide, book or site is a folder; the rest a .md file.",
-			Input:       obj([]string{"name", "type"}, map[string]any{"name": str("file or folder name, relative to the served folder"), "type": str("deck, article, guide, book, site, page, lab, demo, mindmap, mindmap3d or codeshow")}),
+			Description: "Create a small starter of a kind, to edit: deck, article, guide, book, site, page, lab, demo, mindmap, mindmap3d, codeshow, timeline, infographic, architecture, design, status or flashcard. A guide, book or site is a folder; the rest a .md file.",
+			Input:       obj([]string{"name", "type"}, map[string]any{"name": str("file or folder name, relative to the served folder"), "type": str("deck, article, guide, book, site, page, lab, demo, mindmap, mindmap3d, codeshow, timeline, infographic, architecture, design, status or flashcard")}),
 			Call: func(raw json.RawMessage) (mcp.Result, error) {
 				var a struct{ Name, Type string }
 				json.Unmarshal(raw, &a)
@@ -156,13 +156,15 @@ func mcpTools(root string) []mcp.Tool {
 				return mcp.Result{Text: out}, nil
 			}},
 		{Name: "si_build", Title: "Build HTML",
-			Description: "Build self-contained HTML (one file per deck or page, plus an index) like `si build`; pdf also renders each deck to a PDF (needs Chrome).",
+			Description: "Build self-contained HTML (one file per deck or page, plus an index) like `si build`; pdf also renders each deck to a PDF (needs Chrome). Incremental: only what changed is built again; force builds everything.",
 			Input: obj([]string{"path"}, map[string]any{"path": str("a .md file or a folder"), "output": str("output folder (default: html)"),
-				"pdf": map[string]any{"type": "boolean", "description": "also write PDFs"}}),
+				"pdf":   map[string]any{"type": "boolean", "description": "also write PDFs"},
+				"zip":   map[string]any{"type": "boolean", "description": "also write the output folder as <name>.zip beside it"},
+				"force": map[string]any{"type": "boolean", "description": "build everything again, not only what changed"}}),
 			Call: func(raw json.RawMessage) (mcp.Result, error) {
 				var a struct {
-					Path, Output string
-					PDF          bool
+					Path, Output    string
+					PDF, Zip, Force bool
 				}
 				json.Unmarshal(raw, &a)
 				p, err := in(a.Path)
@@ -177,8 +179,58 @@ func mcpTools(root string) []mcp.Tool {
 					return mcp.Result{}, err
 				}
 				args := []string{"build", p, "-o", o}
-				if a.PDF {
-					args = append(args, "--pdf")
+				for f, on := range map[string]bool{"--pdf": a.PDF, "--zip": a.Zip, "--force": a.Force} {
+					if on {
+						args = append(args, f)
+					}
+				}
+				out, code := si(args...)
+				if code != exitOK {
+					return mcp.Result{}, fmt.Errorf("%s", out)
+				}
+				return mcp.Result{Text: out}, nil
+			}},
+		{Name: "si_dist", Title: "Make the distribution",
+			Description: "Like `si dist`: build into dist/ with every deck voiced for auto-play; zip also writes dist-zip/<name>.zip; container also writes dist-container/ (a Containerfile, the site, a Linux si) and builds an image with Apple container, Docker, Podman or nerdctl (files_only: the folder, no image); lab makes a lab image (Ubuntu, a shell, Run buttons and checks for one learner). Incremental.",
+			Input: obj([]string{"path"}, map[string]any{"path": str("a .md file or a folder"), "output": str("output folder (default: dist)"),
+				"voice":      str("the auto-play voice, engine:name (kokoro:af_heart, clone:<name>, system); default the deck's"),
+				"zip":        map[string]any{"type": "boolean", "description": "also write dist-zip/<name>.zip"},
+				"container":  map[string]any{"type": "boolean", "description": "also make a container image"},
+				"files_only": map[string]any{"type": "boolean", "description": "with container: write dist-container/ only, build no image"},
+				"lab":        map[string]any{"type": "boolean", "description": "with container: a lab image (a shell, Run, checks)"},
+				"tag":        str("with container: the image name (default si/<name>)")}),
+			Call: func(raw json.RawMessage) (mcp.Result, error) {
+				var a struct {
+					Path, Output, Voice, Tag              string
+					Zip, Container, FilesOnly, Lab, Force bool
+				}
+				var named struct {
+					FilesOnly bool `json:"files_only"`
+				}
+				json.Unmarshal(raw, &a)
+				json.Unmarshal(raw, &named)
+				p, err := in(a.Path)
+				if err != nil {
+					return mcp.Result{}, err
+				}
+				if a.Output == "" {
+					a.Output = "dist"
+				}
+				o, err := in(a.Output)
+				if err != nil {
+					return mcp.Result{}, err
+				}
+				args := []string{"dist", p, "-o", o}
+				if a.Voice != "" {
+					args = append(args, "--voice", a.Voice)
+				}
+				if a.Tag != "" {
+					args = append(args, "--tag", a.Tag)
+				}
+				for f, on := range map[string]bool{"--zip": a.Zip, "--container": a.Container, "--files-only": named.FilesOnly, "--lab": a.Lab} {
+					if on {
+						args = append(args, f)
+					}
 				}
 				out, code := si(args...)
 				if code != exitOK {

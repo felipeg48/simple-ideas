@@ -3,6 +3,15 @@
 What changed in each release of si, newest first. Every release, with its
 binaries and the Mac app: https://github.com/felipeg48/simple-ideas/releases
 
+- **v5.3.0:** Labs in an image. `si dist lab/ --container --lab` builds a
+  lab (or a course of labs) into one image: Ubuntu or `lab-base:`, the lab's
+  `sandbox-setup:` run at build time, `sandbox-files:` in `/lab`, a normal
+  `learner` user, and the new `si lab` as its entry point: the pages with the
+  terminal drawer, Run buttons and checks running inside the container,
+  behind a key printed in its log (`/go/<key>`). `sandbox-start:` runs at
+  each start. `--run` prints the link with its key. `si lab <dir>` runs the
+  same on your own computer. MCP: a new `si_dist` tool; `si_build` takes
+  `zip` and `force`.
 - **v5.2.0:** `si dist --container`: an image of the built site that anyone
   runs with the tool they already have (`docker run --rm -p 8080:7070
   si/<name>`). Beside `dist/` it writes `dist-container/` (a plain

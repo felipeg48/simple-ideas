@@ -102,3 +102,20 @@ func TestDistContainerFilesOnly(t *testing.T) {
 		t.Errorf("says how to build it:\n%s", out.String())
 	}
 }
+
+func TestLabImage(t *testing.T) {
+	sp := labSettings(filepath.Join("..", "..", "examples", "lab-image", "unix-lab.md"))
+	if sp.base != "ubuntu:24.04" || !strings.Contains(sp.setup, "apt-get install") || !strings.HasSuffix(sp.files, "files") {
+		t.Fatalf("labSettings = %+v", sp)
+	}
+	cf := labContainerfile("si/unix:1", sp, 7070, []string{"arm64"})
+	for _, want := range []string{"FROM ubuntu:24.04", "RUN apt-get update", "COPY lab/ /lab/", "USER learner", "WORKDIR /lab",
+		`ENTRYPOINT ["si", "lab", "/src", "--addr", "0.0.0.0:7070", "--lab-dir", "/lab"]`, `org.opencontainers.image.title="unix"`} {
+		if !strings.Contains(cf, want) {
+			t.Errorf("lab Containerfile lacks %s:\n%s", want, cf)
+		}
+	}
+	if sp := labSettings(t.TempDir()); sp.base != "ubuntu:24.04" || sp.setup != "" {
+		t.Errorf("a folder with no lab: %+v", sp)
+	}
+}

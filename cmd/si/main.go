@@ -58,7 +58,7 @@ import (
 	"github.com/felipeg48/simple-ideas/internal/ui"
 )
 
-const version = "5.2.0"
+const version = "5.3.0"
 
 // Exit codes.
 const (
@@ -120,6 +120,13 @@ Usage:
         nerdctl; --engine to choose): docker run -p 8080:7070 si/<name>. --tag NAME[:TAG],
         --platform linux/amd64,linux/arm64 (default: this computer's), --serve site|live,
         --files-only (the folder, no image), --run (start it on localhost:8080), --si-binary FILE
+        --lab (with --container): a lab image: Ubuntu (lab-base:, or the lab's sandbox:), sandbox-setup:
+        run at build time, sandbox-files: in /lab, and si lab as its entry point; run it with
+        docker run --rm -p 127.0.0.1:8080:7070 si/<name> and open the key link from its log
+  si lab <dir|file.md> [--addr 127.0.0.1:7070] [--key K] [--lab-dir D] [--start "cmd"]
+        one learner's lab: the pages with the terminal drawer, Run buttons and checks running on this
+        machine in --lab-dir; opened with a key (printed; $SI_LAB_KEY or --key to fix it): anyone with
+        the key gets a shell. The entry point of a --lab image
   si health [url]
         exit 0 when the address answers (default http://127.0.0.1:7070/_si/health; the image's HEALTHCHECK)
         si build and si dist are incremental: a second run keeps what did not change (an unchanged
@@ -481,8 +488,9 @@ type options struct {
 	noInline, pdf, slides, dev, web, noOpen, private, force                bool
 	argv                                                                   []string // the command line as given (si build: what changes the output)
 	bar                                                                    *buildBar
-	container, filesOnly, runIt                                            bool   // si dist --container
+	container, filesOnly, runIt, lab                                       bool   // si dist --container [--lab]
 	tag, engine, platform, serveAs, siBinary                               string // si dist --container
+	key, labDir, labStart                                                  string // si lab
 	share                                                                  bool   // --share-assets
 	md, docx, rtf, epub                                                    bool   // si build <book|guide|article> --md --docx --rtf --epub
 	write                                                                  bool   // si fix --write
@@ -609,6 +617,10 @@ func parseArgs(argv []string, stderr io.Writer) (*options, error) {
 	fl.StringVar(&o.platform, "platform", "", "")
 	fl.StringVar(&o.serveAs, "serve", "site", "")
 	fl.StringVar(&o.siBinary, "si-binary", "", "")
+	fl.StringVar(&o.key, "key", "", "")
+	fl.StringVar(&o.labDir, "lab-dir", "", "")
+	fl.StringVar(&o.labStart, "start", "", "")
+	fl.BoolVar(&o.lab, "lab", false, "")
 	fl.StringVar(&o.canonical, "canonical", "", "")
 	fl.StringVar(&o.baseURL, "base-url", "", "")
 	fl.BoolVar(&o.yes, "yes", false, "")
@@ -921,6 +933,8 @@ func run(argv []string, stdout, stderr io.Writer) int {
 		return buildAndVoice(src, o, stdout, stderr)
 	case "health":
 		return health(rest, stdout, stderr)
+	case "lab":
+		return runLab(rest, o, stdout, stderr)
 	case "dist":
 		if len(rest) != 1 {
 			return usageErr(stderr, "dist needs one <dir|file.md>")

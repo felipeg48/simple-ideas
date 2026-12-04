@@ -6519,6 +6519,46 @@ drawer, and every ```` ```bash ```` (`sh`, `shell`, `zsh`, `console`) block a
 **Run** button that types it into the drawer's shell, `$ ` prompts left out.
 A built page has neither.
 
+### A lab in an image
+
+`si dist lab/ --container --lab` makes one image of a lab (or a course of
+labs) that anyone runs with the tool they already have: the container is
+the lab's box. Its shells, the **Run** buttons and the page checks run
+inside it, as a normal user, in `/lab`; nothing runs on the host.
+
+```bash
+si dist unix-lab.md --container --lab
+docker run --rm -p 127.0.0.1:8080:7070 si/unix-lab   # the log prints the key and the link
+```
+
+```markdown
+---
+type: lab
+title: Unix in ten minutes
+sandbox: ubuntu:24.04
+sandbox-files: files
+sandbox-setup: apt-get update && apt-get install -y tree less
+sandbox-start: echo ready
+---
+```
+
+| Key | In a lab image |
+|---|---|
+| `lab-base:` | the image it is built from; else `sandbox:` (not a Docker-in-Docker one); else `ubuntu:24.04` |
+| `sandbox-setup:` | run once, as root, when the image is built (install the lab's tools) |
+| `sandbox-files:` | a folder copied into `/lab`, owned by the learner |
+| `sandbox-start:` | run each time the container starts, before the learner arrives |
+
+The entry point is **`si lab`**: one learner, one key. It prints
+`http://localhost:7070/go/<key>` and the key; the page asks for the key
+once (a cookie after), and without it nothing but the key page and a health
+probe answers. A new key is made at each start unless `--key` or
+`$SI_LAB_KEY` gives one. The sources (`.md`, `si.conf`, dot and underscore
+files) are never served. `si lab lab/` runs the same thing on your own
+computer, the shells in `--lab-dir`. Publish the port to the local machine
+only (`-p 127.0.0.1:8080:7070`): whoever has the key has a shell. `si dist
+--container --lab --run` starts it and prints the link with its key.
+
 ### Classes
 
 `si class` serves a course with a `sandbox:` to a class from your computer:

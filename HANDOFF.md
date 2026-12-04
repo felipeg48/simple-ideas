@@ -13,6 +13,17 @@ si **5.0.0** is tagged and installed (2026-12-04). `main` is clean and pushed.
   - What it draws: a status line and chips, leads, dark code, a source beside its drawing, and the `layers`, `steps`, `tree` and `console` fences.
   - Styles are scoped to `.si-design`, so an embedded design page keeps its look.
   - Examples: `examples/design/container.md` and `container-asciidoc.adoc`.
+- **v5.3.0 (2026-12-04): labs in an image, phase 2a DONE.**
+  - Code: `cmd/si/lab.go` (`si lab`), `internal/serve/lab.go` (`LabHandler`: a key gate with a cookie, a local termHub in `--lab-dir`, `CheckDir`), and `labSettings` / `labContainerfile` in `container.go`.
+  - Example: `examples/lab-image/unix-lab.md`.
+  - Tested in Docker with a headless browser: Run typed into the container's shell as `learner`, and ✓ Check passed.
+  - Decided by me (the founder said "do it"):
+    - checks run on Run and on ✓ Check;
+    - reset is for the whole lab;
+    - progress goes in `/lab/.si-progress.json` (NOT BUILT YET);
+    - steps open tabs with `open:` and `shell:` (NOT BUILT YET).
+  - MCP: a new `si_dist` tool; `si_build` takes `zip` and `force`.
+  - **Phase 2b (next):** the tabbed workspace UI (lesson, shells and files as tabs in main, side and drawer), the editor, `lab-tabs:`, `tab=`, `<!-- open: -->`, `<!-- shell: -->`, `<!-- hint: -->`, check `· as`, progress, reset.
 - **v5.2.0 (2026-12-04): `si dist --container`, phase 1 DONE** (`cmd/si/container.go`).
   - The image: `dist-container/` holds a Containerfile `FROM scratch`, `site/`, `bin/si-linux-<arch>` (the release, checksum-checked, cached in `~/.si/cache/dist/`) and a README.
   - Engines, first that answers: Apple container, Docker, Podman, nerdctl. `--tag`, `--platform`, `--serve site|live`, `--files-only`, `--run`, `--si-binary`.

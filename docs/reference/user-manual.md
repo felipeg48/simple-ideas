@@ -482,6 +482,10 @@ build to hand out: `dist/` with every deck voiced, and `dist-zip/decks.zip`.
 site, a Linux si) built with Apple container, Docker, Podman or nerdctl,
 whichever answers; run it with `docker run --rm -p 8080:7070 si/<name>`
 (`--files-only`, `--run`, `--tag`, `--platform`, `--serve live`).
+`--container --lab` makes a lab image instead: Ubuntu (or `lab-base:`), the
+lab's `sandbox-setup:` run at build time, its files in `/lab`, and `si lab`
+serving the pages with a terminal, Run buttons and checks inside the
+container, behind a key printed in its log.
 Builds are incremental: run it again and only what changed is built (an
 unchanged guide is skipped, PDFs, videos and voices are kept); `--force`
 builds everything.

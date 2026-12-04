@@ -185,7 +185,9 @@ shows where you ran long. **Auto-play** (`v`): the deck presents itself,
 reading its `Notes:` aloud in the deck's voice and advancing at each
 `[CLICK]`; `si build --autoplay` ships the voice with the page, and
 `si dist decks/ --voice kokoro:af_heart --zip` makes the folder to hand out,
-and `--container` an image anyone runs: `docker run -p 8080:7070 si/decks`.
+and `--container` an image anyone runs: `docker run -p 8080:7070 si/decks`;
+`--container --lab` turns a lab into an image with its own shell, Run
+buttons and checks inside.
 
 ![The teleprompter](docs/screenshots/readme/teleprompter.jpg)
 

@@ -15,6 +15,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/felipeg48/simple-ideas/internal/deck"
 	"github.com/felipeg48/simple-ideas/internal/home"
 )
 
@@ -184,7 +185,91 @@ ENTRYPOINT ["/si", "serve", "%s", "--addr", "0.0.0.0:%d"]
 LABEL org.opencontainers.image.title=%q \
       org.opencontainers.image.source="https://simple-ideas.org" \
       org.simple-ideas.version=%q
-`, version, name, name, name, name, archs[0], from, dir, port, port, dir, port, strings.TrimPrefix(name, "si/"), version)
+`, version, name, name, name, name, archs[0], from, dir, port, port, dir, port, imageTitle(name), version)
+}
+
+// labSpec is what a lab image is made from (the lab's front matter: the
+// page, or a course's _course.md, or the first lab page in the folder).
+type labSpec struct {
+	base, setup, start, files string // files: a folder to copy into /lab
+}
+
+func labSettings(src string) labSpec {
+	var metas []deck.Meta
+	var dirs []string
+	if st, err := os.Stat(src); err == nil && !st.IsDir() {
+		if d, err := deck.Parse(src); err == nil {
+			metas, dirs = append(metas, d.Meta), append(dirs, filepath.Dir(src))
+		}
+	} else {
+		if g, err := deck.LoadGuide(src); err == nil {
+			metas, dirs = append(metas, g.Meta), append(dirs, src)
+		}
+		if files, err := deck.List(src); err == nil {
+			for _, f := range files {
+				if d, err := deck.Parse(f); err == nil && (d.IsLab() || d.Meta.Sandbox != "" || d.Meta.SandboxSetup != "") {
+					metas, dirs = append(metas, d.Meta), append(dirs, filepath.Dir(f))
+				}
+			}
+		}
+	}
+	sp := labSpec{base: "ubuntu:24.04"}
+	for i, m := range metas {
+		if sp.base == "ubuntu:24.04" {
+			if m.LabBase != "" {
+				sp.base = m.LabBase
+			} else if m.Sandbox != "" && !strings.Contains(m.Sandbox, "dind") { // a Docker-in-Docker sandbox is the host's kind of box, not a lab image's base
+				sp.base = m.Sandbox
+			}
+		}
+		if sp.setup == "" {
+			sp.setup = m.SandboxSetup
+		}
+		if sp.start == "" {
+			sp.start = m.SandboxStart
+		}
+		if sp.files == "" && m.SandboxFiles != "" {
+			sp.files = filepath.Join(dirs[i], m.SandboxFiles)
+		}
+	}
+	return sp
+}
+
+// labContainerfile is a lab's image: its base, the setup run once at build
+// time, si, the pages (rendered live with the drawer) and /lab, as a
+// normal user.
+func labContainerfile(name string, sp labSpec, port int, archs []string) string {
+	var b strings.Builder
+	fmt.Fprintf(&b, `# Written by si dist --container --lab (si %s). Any engine builds it:
+#   docker build -t %s .        container build -t %s .
+FROM %s
+ARG TARGETARCH=%s
+ENV DEBIAN_FRONTEND=noninteractive
+`, version, name, name, sp.base, archs[0])
+	if sp.setup != "" {
+		fmt.Fprintf(&b, "RUN %s\n", sp.setup)
+	}
+	fmt.Fprintf(&b, `RUN id learner >/dev/null 2>&1 || useradd -m -s /bin/bash learner 2>/dev/null || adduser -D learner
+COPY bin/si-linux-${TARGETARCH} /usr/local/bin/si
+COPY src/ /src/
+COPY lab/ /lab/
+RUN chown -R learner /lab
+USER learner
+WORKDIR /lab
+ENV HOME=/home/learner SHELL=/bin/bash
+EXPOSE %d
+HEALTHCHECK --interval=30s --timeout=3s CMD ["si", "health", "http://127.0.0.1:%d/_si/health"]
+`, port, port)
+	entry := []string{"si", "lab", "/src", "--addr", fmt.Sprintf("0.0.0.0:%d", port), "--lab-dir", "/lab"}
+	if sp.start != "" {
+		entry = append(entry, "--start", sp.start)
+	}
+	q := make([]string, len(entry))
+	for i, e := range entry {
+		q[i] = fmt.Sprintf("%q", e)
+	}
+	fmt.Fprintf(&b, "ENTRYPOINT [%s]\nLABEL org.opencontainers.image.title=%q org.simple-ideas.version=%q\n", strings.Join(q, ", "), imageTitle(name), version)
+	return b.String()
 }
 
 // runHint is how to run the image with an engine.
@@ -230,6 +315,11 @@ func containerize(src string, o *options, stdout, stderr io.Writer) int {
 		return exitProblems
 	}
 	content, payload := filepath.Join(dir, "site"), out
+	var sp labSpec
+	if o.lab {
+		sp = labSettings(src)
+		o.serveAs = "live" // a lab renders its pages live, with the drawer
+	}
 	if o.serveAs == "live" {
 		content, payload = filepath.Join(dir, "src"), src
 		if st, err := os.Stat(src); err == nil && !st.IsDir() {
@@ -239,6 +329,19 @@ func containerize(src string, o *options, stdout, stderr io.Writer) int {
 	if err := copyTreeSkip(payload, content, []string{out, dir, filepath.Join(filepath.Dir(filepath.Clean(out)), "dist-zip")}); err != nil {
 		fmt.Fprintf(stderr, "si: --container: %v\n", err)
 		return exitProblems
+	}
+	if o.lab {
+		labDir := filepath.Join(dir, "lab")
+		if err := os.MkdirAll(labDir, 0o755); err != nil {
+			fmt.Fprintf(stderr, "si: --lab: %v\n", err)
+			return exitProblems
+		}
+		if sp.files != "" {
+			if err := copyTreeSkip(sp.files, labDir, nil); err != nil {
+				fmt.Fprintf(stderr, "si: --lab: sandbox-files: %v\n", err)
+				return exitProblems
+			}
+		}
 	}
 	for _, a := range archs {
 		if err := linuxSI(a, filepath.Join(dir, "bin", "si-linux-"+a), o.siBinary, stdout); err != nil {
@@ -250,6 +353,9 @@ func containerize(src string, o *options, stdout, stderr io.Writer) int {
 		"Containerfile":    containerfile(tag, o.serveAs, port, archs),
 		".containerignore": "# everything here goes into the image\n",
 		"README.md":        containerReadme(tag, port),
+	}
+	if o.lab {
+		files["Containerfile"] = labContainerfile(tag, sp, port, archs)
 	}
 	for f, body := range files {
 		if err := os.WriteFile(filepath.Join(dir, f), []byte(body), 0o644); err != nil {
@@ -283,7 +389,11 @@ func containerize(src string, o *options, stdout, stderr io.Writer) int {
 	fmt.Fprintf(stdout, "  %-40s %s, linux/%s, %.0fs\n", "image "+tag, eng.name, strings.Join(archs, " + linux/"), time.Since(t0).Seconds())
 	fmt.Fprintf(stdout, "  %-40s\n", "image "+latest)
 	if o.runIt {
-		return runContainer(eng, latest, name, port, stdout, stderr)
+		return runContainer(eng, latest, name, port, o.lab, stdout, stderr)
+	}
+	if o.lab {
+		fmt.Fprintf(stdout, "\n  Run it (this computer only; the key is in its log):\n    %s run --rm -p 127.0.0.1:8080:%d %s\n", filepath.Base(eng.cmd), port, latest)
+		return exitOK
 	}
 	fmt.Fprintf(stdout, "\n  Run it:\n    %s   → http://localhost:8080\n", runHint(eng.cmd, latest, port))
 	return exitOK
@@ -318,7 +428,7 @@ func buildArgs(e engine, tag, latest string, archs []string, dir string) []strin
 }
 
 // runContainer starts the image detached on localhost:8080 and says where.
-func runContainer(e engine, image, name string, port int, stdout, stderr io.Writer) int {
+func runContainer(e engine, image, name string, port int, lab bool, stdout, stderr io.Writer) int {
 	cname := "si-" + strings.ReplaceAll(strings.TrimPrefix(path0(strings.SplitN(name, ":", 2)[0]), "si/"), "/", "-")
 	rm := []string{"rm", "-f", cname}
 	if filepath.Base(e.cmd) == "container" {
@@ -337,7 +447,19 @@ func runContainer(e engine, image, name string, port int, stdout, stderr io.Writ
 		}
 		time.Sleep(200 * time.Millisecond)
 	}
-	fmt.Fprintf(stdout, "\n  Running as %s: http://localhost:8080\n  Stop it: %s %s\n", cname, filepath.Base(e.cmd), strings.Join(rm, " "))
+	open := "http://localhost:8080"
+	if lab { // the key is in the lab's log
+		logs := []string{"logs", cname}
+		for i := 0; i < 20; i++ {
+			out, _ := exec.Command(e.cmd, logs...).CombinedOutput()
+			if m := labKeyRE.FindStringSubmatch(string(out)); m != nil {
+				open += "/go/" + m[1]
+				break
+			}
+			time.Sleep(250 * time.Millisecond)
+		}
+	}
+	fmt.Fprintf(stdout, "\n  Running as %s: %s\n  Stop it: %s %s\n", cname, open, filepath.Base(e.cmd), strings.Join(rm, " "))
 	return exitOK
 }
 
@@ -414,4 +536,15 @@ func health(args []string, stdout, stderr io.Writer) int {
 	}
 	fmt.Fprintln(stdout, "ok")
 	return exitOK
+}
+
+var labKeyRE = regexp.MustCompile(`key +([0-9A-Z]{4}-[0-9A-Z]{4})`)
+
+// imageTitle is a name's last part without its tag: si/handbook:1 → handbook.
+func imageTitle(name string) string {
+	n := path0(name)
+	if i := strings.LastIndex(n, ":"); i >= 0 {
+		n = n[:i]
+	}
+	return n[strings.LastIndex(n, "/")+1:]
 }

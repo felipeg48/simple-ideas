@@ -40,6 +40,7 @@ type Server struct {
 	Theme       string     // --theme override; empty keeps each deck's theme: front matter
 	Conf        string     // --conf path; empty falls back to si.conf next to the deck
 	Terminal    bool       // enable the play terminal drawer; set only on a loopback address
+	CheckDir    string     // si lab: page checks run here (the lab folder), not beside the page
 	CleanPrompt bool       // the drawer's shells start with si's neutral prompt, no user rc (filming; si.conf terminal.prompt: clean)
 	Relay       bool       // POST /_si/relay: forward and sign course result events (a loopback address, or --relay)
 	Class       bool       // --class: courses send their events to /_si/class/event; the dashboard at /_si/class (class.go)

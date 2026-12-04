@@ -113,7 +113,11 @@ func (s *Server) checkIn(w http.ResponseWriter, r *http.Request, boxFor func(*de
 			if b := boxFor(d); b != nil {
 				res = runBoxCheck(b, c, checkTimeout)
 			} else {
-				res = runCheck(filepath.Dir(md), c, checkTimeout)
+				dir := filepath.Dir(md)
+				if s.CheckDir != "" {
+					dir = s.CheckDir
+				}
+				res = runCheck(dir, c, checkTimeout)
 			}
 			log.Printf("si play: check %q: pass=%v exit=%d (%d ms)", c.Cmd, res.Pass, res.Exit, res.MS)
 			w.Header().Set("Content-Type", "application/json")
