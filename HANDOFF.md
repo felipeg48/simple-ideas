@@ -5,7 +5,9 @@ Markdown/AsciiDoc into animated, self-contained HTML slide decks.
 
 ## Current state (2026-12-03, end of session) — START HERE
 
-si **4.13.0** is tagged, released (CI and release green) and installed. `main` is clean and pushed (last commit d11a93a).
+si **4.14.0** is tagged and installed (2026-12-04). `main` is clean and pushed.
+
+- **v4.14.0 (2026-12-04):** `si dist <dir|file.md> [-o dist] [--voice engine:name] [--zip]` is `si build` into `dist/` with `--autoplay` on, so every deck is voiced. `--zip` writes `dist-zip/<name>.zip`. `si build --zip` now zips any build as `<name>.zip` beside the output (it used to be courses only). The founder's idea: `dist` is the final distribution, on top of `build`.
 
 Shipped this session:
 - **v4.11.2:** on lined flash cards, every line sits on a rule. An embedded flash card page now brings its own runtime. Docs site: a Flash cards feature page, plus home tiles for Flash cards and View Markdown/AsciiDoc.
