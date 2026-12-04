@@ -5,7 +5,18 @@ Markdown/AsciiDoc into animated, self-contained HTML slide decks.
 
 ## Current state (2026-12-03, end of session) — START HERE
 
-si **4.14.0** is tagged and installed (2026-12-04). `main` is clean and pushed.
+si **5.0.0** is tagged and installed (2026-12-04). `main` is clean and pushed.
+
+- **v5.0.0 (2026-12-04): design pages, `type: design`.** The founder loved the look of the design review pages and asked for that exact look in Markdown and AsciiDoc. It is RULES §42.
+  - Code: `internal/render/design.go`, `internal/assets/web/design.css`.
+  - Fonts: Space Grotesk, Inter and JetBrains Mono, embedded from `web/fonts/` under the OFL.
+  - What it draws: a status line and chips, leads, dark code, a source beside its drawing, and the `layers`, `steps`, `tree` and `console` fences.
+  - Styles are scoped to `.si-design`, so an embedded design page keeps its look.
+  - Examples: `examples/design/container.md` and `container-asciidoc.adoc`.
+- **Designs waiting for the founder's go** (in `docs/superpowers/specs/2026-12-04-*`):
+  - UML and flowcharts (artifact ee3a867f).
+  - `si dist --container` with labs in the image as phase 2 (artifact 52835aae).
+  - Next for design pages: a ```` ```mockup ```` fence (UI mockups in lines).
 
 - **v4.14.0 (2026-12-04):** `si dist <dir|file.md> [-o dist] [--voice engine:name] [--zip]` is `si build` into `dist/` with `--autoplay` on, so every deck is voiced. `--zip` writes `dist-zip/<name>.zip`. `si build --zip` now zips any build as `<name>.zip` beside the output (it used to be courses only). The founder's idea: `dist` is the final distribution, on top of `build`.
 
