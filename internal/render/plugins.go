@@ -25,7 +25,7 @@ import (
 //	<!-- embed: … -->             see embed.go
 
 // Plugins are the plugin directive names (documents only).
-var Plugins = []string{"alert", "badge", "logo", "qr", "flashcard", "poll", "cloud", "accordion", "modal", "solution", "check", "end", "carousel", "event", "embed"}
+var Plugins = []string{"alert", "badge", "logo", "qr", "flashcard", "poll", "cloud", "accordion", "modal", "solution", "check", "hint", "open", "shell", "end", "carousel", "event", "embed"}
 
 // pluginKinds are the looks of an alert or a badge.
 var pluginKinds = map[string]bool{"info": true, "ok": true, "warn": true, "crit": true}
@@ -102,6 +102,11 @@ func checkHTML(c deck.Check) string {
 	want := fmt.Sprintf("It passes when it exits with %d", c.Exit)
 	if c.Expect != "" {
 		want += ` and prints “` + html.EscapeString(c.Expect) + `”`
+	}
+	if c.As != "" { // what it checks, in words; the command folded under it
+		return fmt.Sprintf(`<div class="si-check" data-cmd="%s"><p class="si-check-how si-check-as">%s</p><details class="si-check-cmd"><summary>How it is checked</summary><pre><code>%s</code></pre><p class="si-check-want">%s.</p></details>`+
+			`<p class="si-check-bar" hidden><button type="button" class="si-check-run">✓ Check</button><span class="si-check-result" role="status" aria-live="polite"></span></p><pre class="si-check-out" hidden></pre></div>`,
+			html.EscapeString(c.Cmd), html.EscapeString(c.As), html.EscapeString(c.Cmd), want)
 	}
 	return fmt.Sprintf(`<div class="si-check" data-cmd="%s"><p class="si-check-how">Run this to check:</p><pre><code>%s</code></pre><p class="si-check-want">%s.</p>`+
 		`<p class="si-check-bar" hidden><button type="button" class="si-check-run">✓ Check</button><span class="si-check-result" role="status" aria-live="polite"></span></p><pre class="si-check-out" hidden></pre></div>`,
@@ -300,6 +305,22 @@ func (dr *deckRenderer) plugins(doc ast.Node, src []byte, s *deck.Slide, sc *sli
 				break
 			}
 			doc.ReplaceChild(doc, c, &rawNode{html: checkHTML(ck)})
+		case "hint": // a lab hint: folded until the learner opens it
+			if strings.TrimSpace(val) == "" {
+				dr.problemAt(sc, hb, src, "hint: needs the text, <!-- hint: folder names are case sensitive -->")
+				doc.RemoveChild(doc, c)
+				break
+			}
+			doc.ReplaceChild(doc, c, &rawNode{html: `<details class="si-hint"><summary>Hint</summary><p>` + dr.inline(strings.TrimSpace(val)) + "</p></details>\n"})
+		case "open", "shell": // a lab step's tab: a file to open, a shell to start (the lab workspace, docterm.go)
+			v := strings.TrimSpace(val)
+			if v == "" {
+				dr.problemAt(sc, hb, src, "%s: needs a %s", name, map[string]string{"open": "file, <!-- open: todo.txt -->", "shell": "name, <!-- shell: Logs · tail -f app.log -->"}[name])
+				doc.RemoveChild(doc, c)
+				break
+			}
+			arg, cmd, _ := strings.Cut(v, " · ")
+			doc.ReplaceChild(doc, c, &rawNode{html: fmt.Sprintf(`<span class="si-lab-%s" data-arg="%s" data-cmd="%s" hidden></span>`+"\n", name, html.EscapeString(strings.TrimSpace(arg)), html.EscapeString(strings.TrimSpace(cmd)))})
 		case "end":
 			dr.problemAt(sc, hb, src, "end: without a <!-- modal: … --> or <!-- solution --> before it")
 			doc.RemoveChild(doc, c)

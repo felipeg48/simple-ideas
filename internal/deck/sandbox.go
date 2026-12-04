@@ -40,6 +40,16 @@ const (
 // SandboxSpec reads the page's sandbox: keys; ok is false when the page has
 // none. Problems name a bad value; the spec keeps the defaults for it.
 func (m Meta) SandboxSpec() (s Sandbox, ok bool, problems []string) {
+	switch strings.TrimSpace(m.LabLayout) {
+	case "", "drawer", "split", "focus", "ide":
+	default:
+		problems = append(problems, fmt.Sprintf("lab-layout: %q: use drawer, split, focus or ide", m.LabLayout))
+	}
+	for _, t := range strings.Split(m.LabTabs, ",") {
+		if t = strings.TrimSpace(t); t != "" && !strings.HasPrefix(t, "shell") && !strings.HasPrefix(t, "file ") {
+			problems = append(problems, fmt.Sprintf("lab-tabs: %q: write shell, shell Name · command, or file path", t))
+		}
+	}
 	s = Sandbox{Image: strings.TrimSpace(m.Sandbox), Files: strings.TrimSpace(m.SandboxFiles),
 		Setup: strings.TrimSpace(m.SandboxSetup), Cleanup: strings.TrimSpace(m.SandboxCleanup),
 		Memory: DefaultSandboxMemory, CPUs: DefaultSandboxCPUs, Pids: DefaultSandboxPids}

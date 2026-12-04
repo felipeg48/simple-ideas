@@ -485,7 +485,11 @@ whichever answers; run it with `docker run --rm -p 8080:7070 si/<name>`
 `--container --lab` makes a lab image instead: Ubuntu (or `lab-base:`), the
 lab's `sandbox-setup:` run at build time, its files in `/lab`, and `si lab`
 serving the pages with a terminal, Run buttons and checks inside the
-container, behind a key printed in its log.
+container, behind a key printed in its log. The lab page is a workspace:
+`lab-layout: split|focus|drawer|ide` docks the terminal, `lab-tabs:` opens
+shells and files, `tab=` sends a Run to a named shell, `<!-- hint: -->`,
+`<!-- open: file -->`, `<!-- shell: Name · cmd -->` and `· as "…"` on a
+check; progress is kept and ↺ resets the lab.
 Builds are incremental: run it again and only what changed is built (an
 unchanged guide is skipped, PDFs, videos and voices are kept); `--force`
 builds everything.

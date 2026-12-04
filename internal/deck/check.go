@@ -14,9 +14,11 @@ type Check struct {
 	Cmd    string // the shell command
 	Expect string // text the output must contain ("" = any)
 	Exit   int    // the exit code that passes (0 by default)
+	As     string // what the learner reads instead of the command (· as "…")
 }
 
 var checkExpectRE = regexp.MustCompile(`^expect\s*=?\s*"(.*)"$`)
+var checkAsRE = regexp.MustCompile(`^as\s*=?\s*"(.*)"$`)
 var checkExitRE = regexp.MustCompile(`^exit\s*=?\s*(\d{1,3})$`)
 
 // ParseCheck reads a check directive's value: the command, then
@@ -31,10 +33,12 @@ func ParseCheck(val string) (Check, error) {
 		p = strings.TrimSpace(p)
 		if m := checkExpectRE.FindStringSubmatch(p); m != nil {
 			c.Expect = m[1]
+		} else if m := checkAsRE.FindStringSubmatch(p); m != nil {
+			c.As = m[1]
 		} else if m := checkExitRE.FindStringSubmatch(p); m != nil {
 			c.Exit, _ = strconv.Atoi(m[1])
 		} else {
-			return c, fmt.Errorf(`check: %q is not expect "text" or exit N`, p)
+			return c, fmt.Errorf(`check: %q is not expect "text", exit N or as "what it checks"`, p)
 		}
 	}
 	return c, nil

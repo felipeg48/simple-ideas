@@ -55,6 +55,9 @@ func runLab(args []string, o *options, stdout, stderr io.Writer) int {
 		}
 	}
 	lab := &serve.Lab{Key: key, Dir: dir}
+	if st, err := os.Stat(dir + ".orig"); err == nil && st.IsDir() { // the image's pristine copy: Reset copies it back
+		lab.Orig = dir + ".orig"
+	}
 	defer lab.Close()
 	addr := o.addr
 	if addr == "" {

@@ -253,6 +253,7 @@ ENV DEBIAN_FRONTEND=noninteractive
 COPY bin/si-linux-${TARGETARCH} /usr/local/bin/si
 COPY src/ /src/
 COPY lab/ /lab/
+COPY lab/ /lab.orig/
 RUN chown -R learner /lab
 USER learner
 WORKDIR /lab

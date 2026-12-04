@@ -5,12 +5,16 @@ description: Move around, make files, find things. No experience needed.
 sandbox: ubuntu:24.04
 sandbox-files: files
 sandbox-setup: apt-get update && apt-get install -y --no-install-recommends tree less && rm -rf /var/lib/apt/lists/*
+lab-layout: split
+lab-tabs: shell lab, file todo.txt
 ---
 
 # Unix in ten minutes
 
-Open the terminal with the **>_ Terminal** button (or the `` ` `` key). Every
-command below has a **Run** button that types it there for you.
+The terminal is beside this page; its first tab is a shell, its second
+`todo.txt`. Every command below has a **Run** button that types it there for
+you, then checks the step. The buttons on the terminal's bar move it: at the
+bottom, beside the lesson, the whole window, or beside the lesson with files.
 
 ## Where am I?
 
@@ -21,7 +25,7 @@ pwd
 ls
 ```
 
-<!-- check: test -f todo.txt -->
+<!-- check: test -f todo.txt · as "You can see todo.txt" -->
 
 ## Make a folder
 
@@ -32,7 +36,8 @@ mkdir notes
 cd notes
 ```
 
-<!-- check: test -d notes -->
+<!-- check: test -d notes · as "The folder notes exists" -->
+<!-- hint: Folder names are case sensitive: notes, not Notes. -->
 
 ## Write a file
 
@@ -43,18 +48,21 @@ echo "hello from the lab" > today.txt
 cat today.txt
 ```
 
-<!-- check: grep -q hello notes/today.txt -->
+<!-- check: grep -q hello notes/today.txt · as "today.txt says hello" -->
 
 ## Add to a list
 
-`>>` adds a line to the end of a file, where `>` would replace it.
+<!-- open: todo.txt -->
+
+`>>` adds a line to the end of a file, where `>` would replace it. Watch
+`todo.txt` in its tab change.
 
 ```bash
 echo "buy milk" >> ../todo.txt
 cat ../todo.txt
 ```
 
-<!-- check: grep -qx "buy milk" todo.txt -->
+<!-- check: grep -qx "buy milk" todo.txt · as "todo.txt has buy milk" -->
 
 ## Find things
 
@@ -66,4 +74,4 @@ wc -l ../todo.txt
 tree ..
 ```
 
-<!-- check: test "$(wc -l < todo.txt)" -ge 4 -->
+<!-- check: test "$(wc -l < todo.txt)" -ge 4 · as "todo.txt has four lines or more" -->

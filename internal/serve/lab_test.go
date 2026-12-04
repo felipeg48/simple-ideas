@@ -76,3 +76,59 @@ func TestLabHandler(t *testing.T) {
 		t.Errorf("NewLabKey = %q", k)
 	}
 }
+
+// TestLabProgressAndReset: progress kept in the lab folder; Reset puts the
+// files back from the pristine copy and clears it; files need the key.
+func TestLabProgressAndReset(t *testing.T) {
+	src, work := t.TempDir(), t.TempDir()
+	orig := work + ".orig"
+	os.MkdirAll(orig, 0o755)
+	defer os.RemoveAll(orig)
+	os.WriteFile(filepath.Join(orig, "todo.txt"), []byte("one\n"), 0o644)
+	os.WriteFile(filepath.Join(work, "todo.txt"), []byte("changed\n"), 0o644)
+	os.WriteFile(filepath.Join(work, "extra.txt"), []byte("x"), 0o644)
+	os.WriteFile(filepath.Join(src, "lab.md"), []byte("---\ntype: lab\ntitle: L\n---\n\n# L\n"), 0o644)
+	s, _ := New(src, nil, "", "")
+	lab := &Lab{Key: "AAAA-BBBB", Dir: work, Orig: orig}
+	defer lab.Close()
+	ts := httptest.NewServer(s.LabHandler(lab))
+	defer ts.Close()
+	if r, _ := http.Get(ts.URL + "/_si/term/api/ls?dir=" + work); r.StatusCode != http.StatusForbidden {
+		t.Errorf("files need the key: %d", r.StatusCode)
+	}
+	jar, _ := cookiejar.New(nil)
+	c := &http.Client{Jar: jar}
+	c.Get(ts.URL + "/go/AAAA-BBBB")
+	post := func(path, body string) int {
+		req, _ := http.NewRequest("POST", ts.URL+path, strings.NewReader(body))
+		req.Header.Set("Origin", ts.URL)
+		req.Header.Set("Content-Type", "application/json")
+		r, err := c.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return r.StatusCode
+	}
+	if code := post("/_si/lab/progress", `{"page":"/lab.html","cmd":"test -d notes","pass":true}`); code != http.StatusNoContent {
+		t.Fatalf("progress: %d", code)
+	}
+	b, _ := os.ReadFile(filepath.Join(work, ".si-progress.json"))
+	if !strings.Contains(string(b), `"test -d notes": true`) {
+		t.Errorf("progress file: %s", b)
+	}
+	if code := post("/_si/lab/reset", ``); code != 200 {
+		t.Fatalf("reset: %d", code)
+	}
+	if b, _ := os.ReadFile(filepath.Join(work, "todo.txt")); string(b) != "one\n" {
+		t.Errorf("reset restores the files: %q", b)
+	}
+	for _, gone := range []string{"extra.txt", ".si-progress.json"} {
+		if _, err := os.Stat(filepath.Join(work, gone)); err == nil {
+			t.Errorf("reset removes %s", gone)
+		}
+	}
+	lab.Orig = ""
+	if code := post("/_si/lab/reset", ``); code != http.StatusConflict {
+		t.Errorf("no pristine copy: %d", code)
+	}
+}

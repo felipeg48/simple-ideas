@@ -6559,6 +6559,29 @@ computer, the shells in `--lab-dir`. Publish the port to the local machine
 only (`-p 127.0.0.1:8080:7070`): whoever has the key has a shell. `si dist
 --container --lab --run` starts it and prints the link with its key.
 
+### The lab workspace
+
+A lab page with the terminal (in `si play`, a class seat and `si lab`) is a
+workspace: the lesson, the shells and the lab's files as tabs, and the
+terminal docked where the lab wants it. Buttons on the terminal's bar move
+it, and the learner's choice is kept.
+
+| Key or line | What it does |
+|---|---|
+| `lab-layout: split` | where the terminal starts: `drawer` (at the bottom), `split` (beside the lesson; the default in `si lab`), `focus` (the whole window, the current step in a bar on top with ▶ Run, ✓ Check, ◀ ▶ and Lesson) or `ide` (beside the lesson, the files open) |
+| `lab-tabs: shell lab, shell Logs · tail -f app.log, file todo.txt` | the tabs opened first: a shell (named, maybe running a command) or a file in an editor tab |
+| ```` ```bash tab="Logs" ```` | its **Run in Logs** types into that shell tab (made if missing) |
+| `<!-- check: … · as "notes exists" -->` | the sentence the learner reads; the command folds under it |
+| `<!-- hint: Folder names are case sensitive. -->` | a hint, folded until opened |
+| `<!-- open: todo.txt -->` | the step opens that file in a tab, once, when the learner reaches it |
+| `<!-- shell: Build · make -->` | the step opens a shell tab, and runs the command, once |
+
+Pressing a step's **Run** also runs its checks a moment later. In `si
+lab` the checks that passed are kept in `/lab/.si-progress.json` (a volume
+keeps them with the files), and **↺** on the terminal's bar resets the
+whole lab: the files back from the image's pristine copy (`/lab.orig`), the
+progress cleared, the shells restarted.
+
 ### Classes
 
 `si class` serves a course with a `sandbox:` to a class from your computer:

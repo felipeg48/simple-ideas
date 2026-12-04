@@ -55,7 +55,8 @@ type Options struct {
 	// Terminal enables the play terminal drawer in the page (SI_CONFIG.terminal).
 	// Set only by si play on a loopback address; always false for build/export,
 	// so a self-contained deck never loads the terminal runtime.
-	Terminal bool
+	Terminal  bool
+	LabServer bool // si lab: the page is one learner's lab (the workspace starts split)
 	// Checks shows a lab check's ✓ Check button (POST /_si/check). Set only
 	// by si play on a loopback address with the terminal on.
 	Checks bool

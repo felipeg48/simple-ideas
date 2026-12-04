@@ -632,7 +632,7 @@ func (dr *deckRenderer) docPage(body string, toc []tocEntry, problems []deck.Pro
 		b.WriteString(t2sScript(m, dr.opt.VoiceServer))
 	}
 	if dr.opt.Terminal && (kind == "lab" || m.Sandbox != "") { // si play / a class seat: the drawer beside the lab
-		b.WriteString("<script>\n" + docTermJS + "</script>\n")
+		b.WriteString("<script>\nwindow.SI_LAB = " + labConfig(m, dr.opt.LabServer) + ";\n" + docTermJS + labWorkspaceJS + "</script>\n")
 	}
 	if dr.motion {
 		b.WriteString("<script>\n" + assets.BuildJS + "</script>\n")

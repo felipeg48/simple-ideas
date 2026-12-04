@@ -1687,5 +1687,7 @@
   };
 
   window.siTerm = { api: api, toggle: toggle, show: show, hide: hide, runbook: toggleRunbook, demos: toggleDemos, viewer: function () { show(true); newViewer(); },
-    quickOpen: quickOpen, search: function () { openSearch(); }, split: function (dir) { if (dir) splitOpen(dir === 'add' ? null : dir); else splitClose(); } };
+    quickOpen: quickOpen, search: function () { openSearch(); },
+    /* a file into the first Viewer tab (a new one when there is none): a lab's <!-- open: --> and lab-tabs: */
+    openFile: function (p, line) { openAt(tabs.filter(function (t) { return t.viewer; })[0] || null, p, line || 0, ''); }, split: function (dir) { if (dir) splitOpen(dir === 'add' ? null : dir); else splitClose(); } };
 })();

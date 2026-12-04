@@ -41,6 +41,7 @@ type Server struct {
 	Conf        string     // --conf path; empty falls back to si.conf next to the deck
 	Terminal    bool       // enable the play terminal drawer; set only on a loopback address
 	CheckDir    string     // si lab: page checks run here (the lab folder), not beside the page
+	LabServer   bool       // si lab: pages are one learner's lab (the workspace)
 	CleanPrompt bool       // the drawer's shells start with si's neutral prompt, no user rc (filming; si.conf terminal.prompt: clean)
 	Relay       bool       // POST /_si/relay: forward and sign course result events (a loopback address, or --relay)
 	Class       bool       // --class: courses send their events to /_si/class/event; the dashboard at /_si/class (class.go)
@@ -279,7 +280,7 @@ func (s *Server) deckPage(w http.ResponseWriter, md string, term, audience bool)
 	if v, ok := cfg.Features["terminal"]; ok && !v {
 		termOn = false
 	}
-	opt := render.Options{LiveReload: true, Dev: s.Dev, ShowProblems: true, UserCSS: s.css(), Media: render.MediaLink, Theme: s.Theme, Config: cfg, Terminal: termOn, Checks: termOn, Relay: s.Relay && !audience, Class: s.Class && !audience, Remote: s.Remote, RemoteQR: s.RemoteQR, Pages: s.pages(cfg), NoSpeakerText: audience, VoiceServer: !audience, Autoplay: s.Autoplay && !audience, Instructor: s.Instructor && !audience}
+	opt := render.Options{LiveReload: true, Dev: s.Dev, ShowProblems: true, UserCSS: s.css(), Media: render.MediaLink, Theme: s.Theme, Config: cfg, Terminal: termOn, LabServer: s.LabServer && termOn, Checks: termOn, Relay: s.Relay && !audience, Class: s.Class && !audience, Remote: s.Remote, RemoteQR: s.RemoteQR, Pages: s.pages(cfg), NoSpeakerText: audience, VoiceServer: !audience, Autoplay: s.Autoplay && !audience, Instructor: s.Instructor && !audience}
 	if g := deck.FindGuide(md, s.dir); g != nil && g.Item(md) != nil { // a guide or book renders as a whole (numbering, search across pages)
 		s.writeBookPage(w, g, opt, filepath.Join(filepath.Dir(md), strings.TrimSuffix(filepath.Base(md), filepath.Ext(md))+".html"))
 		return

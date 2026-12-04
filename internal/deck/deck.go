@@ -79,7 +79,10 @@ var Directives = map[string]string{
 	"modal":      "body",  // a dialog up to <!-- end -->, opened by a link to #id
 	"end":        "body",  // ends a modal or a solution
 	"solution":   "body",  // a lab's answer up to <!-- end -->: folded for learners, open for instructors
-	"check":      "body",  // a lab step's self-check: <!-- check: command · expect "text" · exit 0 --> (si play runs it)
+	"check":      "body",  // a lab step's self-check: <!-- check: command · expect "text" · exit 0 · as "what it checks" --> (si play runs it)
+	"hint":       "body",  // a lab hint, folded until the learner opens it
+	"open":       "body",  // a lab step opens this file in the workspace (si play, si lab)
+	"shell":      "body",  // a lab step opens a named shell tab, and may run a command in it
 	"carousel":   "body",  // the image paragraphs that follow
 	"event":      "body",  // a countdown toast as a date nears
 	"embed":      "body",  // a deck, document or guide/book/site, framed, as a card, in full or one section
@@ -203,6 +206,8 @@ type Meta struct {
 	SandboxLimits  string // sandbox-limits: memory=2g cpus=2 pids=2048
 	SandboxStart   string // sandbox-start: a command run each time a lab image starts (si lab)
 	LabBase        string // lab-base: the image a lab image is built from (si dist --container --lab)
+	LabLayout      string // lab-layout: split, focus, drawer or ide (where the workspace starts)
+	LabTabs        string // lab-tabs: shell, shell Name · command, file path (the tabs opened first)
 
 	// courses (_course.md, and the lessons it lists)
 	Nav             string // nav: the navigator layout of a course, guide, book or site: left|right|top|bottom · sticky · accordion|tabs|collapsed · numbered
@@ -249,7 +254,7 @@ var DemoKeys = []string{"region", "header-offset", "intro", "outro", "music", "u
 func init() { MetaKeys = append(MetaKeys, DemoKeys...) }
 
 // MetaKeys are the accepted front matter keys.
-var MetaKeys = []string{"title", "author", "date", "theme", "mode", "accent", "transition", "aspect", "mermaid", "lang", "background", "status", "version", "year", "copyright", "footer", "footer-position", "watermark", "watermark-opacity", "labs-label", "runbook", "demos", "browser", "type", "description", "edit-url", "header", "footer-page", "repo", "subtitle", "edition", "session", "slides", "duration", "navigator", "logo", "cta", "fonts", "fonts-subset", "layout", "lines", "nodes", "map-theme", "watermark-position", "favicon", "touch-icon", "og-image", "view", "camera", "floors", "kind", "flow", "linkedin", "tags", "canonical", "cover", "handout", "handout-url", "speakers", "app", "viewport", "timeout", "setup", "voice", "voices", "voice-style", "pronounce", "start", "stop", "shell", "with", "prepare", "step", "cleanup", "nav", "level", "instructor-demos", "certificate", "pass", "minutes", "prerequisites", "instructor", "webhook", "webhook-format", "webhook-events", "webhook-token", "webhook-auth", "webhook-learner", "webhook-consent", "webhook-notice", "webhook-base", "orientation", "sources", "steps", "animate", "files", "number", "updated", "meta", "tiles", "sandbox", "sandbox-files", "sandbox-setup", "sandbox-cleanup", "sandbox-ports", "sandbox-limits", "sandbox-start", "lab-base", "feature", "features", "t2s-highlight", "t2s-rate", "t2s-voice", "look", "shuffle", "pomodoro"}
+var MetaKeys = []string{"title", "author", "date", "theme", "mode", "accent", "transition", "aspect", "mermaid", "lang", "background", "status", "version", "year", "copyright", "footer", "footer-position", "watermark", "watermark-opacity", "labs-label", "runbook", "demos", "browser", "type", "description", "edit-url", "header", "footer-page", "repo", "subtitle", "edition", "session", "slides", "duration", "navigator", "logo", "cta", "fonts", "fonts-subset", "layout", "lines", "nodes", "map-theme", "watermark-position", "favicon", "touch-icon", "og-image", "view", "camera", "floors", "kind", "flow", "linkedin", "tags", "canonical", "cover", "handout", "handout-url", "speakers", "app", "viewport", "timeout", "setup", "voice", "voices", "voice-style", "pronounce", "start", "stop", "shell", "with", "prepare", "step", "cleanup", "nav", "level", "instructor-demos", "certificate", "pass", "minutes", "prerequisites", "instructor", "webhook", "webhook-format", "webhook-events", "webhook-token", "webhook-auth", "webhook-learner", "webhook-consent", "webhook-notice", "webhook-base", "orientation", "sources", "steps", "animate", "files", "number", "updated", "meta", "tiles", "sandbox", "sandbox-files", "sandbox-setup", "sandbox-cleanup", "sandbox-ports", "sandbox-limits", "sandbox-start", "lab-base", "lab-layout", "lab-tabs", "feature", "features", "t2s-highlight", "t2s-rate", "t2s-voice", "look", "shuffle", "pomodoro"}
 
 // MetaLine is one front matter line kept as written: its key, its value and
 // its line in the file.
@@ -714,7 +719,7 @@ func (d *Deck) setMeta(key, val string) bool {
 		"view": &m.MapView, "camera": &m.MapCamera, "floors": &m.MapFloors, "kind": &m.MapKind, "flow": &m.MapFlow,
 		"orientation": &m.Orientation, "sources": &m.Sources, "steps": &m.Steps, "animate": &m.Animate,
 		"number": &m.Number, "updated": &m.Updated,
-		"sandbox": &m.Sandbox, "sandbox-files": &m.SandboxFiles, "sandbox-setup": &m.SandboxSetup, "sandbox-cleanup": &m.SandboxCleanup, "sandbox-ports": &m.SandboxPorts, "sandbox-limits": &m.SandboxLimits, "sandbox-start": &m.SandboxStart, "lab-base": &m.LabBase,
+		"sandbox": &m.Sandbox, "sandbox-files": &m.SandboxFiles, "sandbox-setup": &m.SandboxSetup, "sandbox-cleanup": &m.SandboxCleanup, "sandbox-ports": &m.SandboxPorts, "sandbox-limits": &m.SandboxLimits, "sandbox-start": &m.SandboxStart, "lab-base": &m.LabBase, "lab-layout": &m.LabLayout, "lab-tabs": &m.LabTabs,
 		"feature": &m.Feature, "features": &m.Feature, "t2s-highlight": &m.T2SHighlight, "t2s-rate": &m.T2SRate, "t2s-voice": &m.T2SVoice,
 	}[key]
 	if ptr == nil {
@@ -1418,7 +1423,7 @@ var durationRE = regexp.MustCompile(`(\d+(?:\.\d+)?)\s*min`)
 
 // docDirectives are the directives a document uses (the rest are deck-only).
 var docDirectives = map[string]bool{"tabs": true, "callout": true, "slides": true, "alert": true, "badge": true, "logo": true, "qr": true, "poll": true, "cloud": true, "cards": true, "accordion": true,
-	"modal": true, "solution": true, "check": true, "end": true, "carousel": true, "event": true, "embed": true, "image": true, "animate": true, "flashcard": true}
+	"modal": true, "solution": true, "check": true, "hint": true, "open": true, "shell": true, "end": true, "carousel": true, "event": true, "embed": true, "image": true, "animate": true, "flashcard": true}
 
 // HasFeature reports whether the front matter's feature: list names f
 // (none, anywhere in the list, turns every inherited feature off).

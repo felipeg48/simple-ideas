@@ -13,6 +13,14 @@ si **5.0.0** is tagged and installed (2026-12-04). `main` is clean and pushed.
   - What it draws: a status line and chips, leads, dark code, a source beside its drawing, and the `layers`, `steps`, `tree` and `console` fences.
   - Styles are scoped to `.si-design`, so an embedded design page keeps its look.
   - Examples: `examples/design/container.md` and `container-asciidoc.adoc`.
+- **v5.4.0 (2026-12-04): the lab workspace, phase 2b DONE.**
+  - `labWorkspaceJS` in `render/docterm.go` docks term.js's drawer: drawer, split, focus (a step bar) or ide. The design's tabs-in-areas is realised as docking positions of the one drawer, whose tabs hold shells and Viewer files.
+  - New keys and markup: `lab-layout:`, `lab-tabs:`, fence `tab=`, `<!-- hint|open|shell: -->`, check `· as`.
+  - Pressing Run runs the step's checks.
+  - si lab: file routes, `/_si/lab/progress` (in `/lab/.si-progress.json`), `/_si/lab/reset` from `/lab.orig` (the image copies `lab/` there).
+  - `siTerm.openFile` and `window.siDocTermLoad` added.
+  - Tested headless locally and in Docker (reset restores the files).
+  - **NEXT, in the order the founder approved: the operator API phase 1, then UML.**
 - **v5.3.0 (2026-12-04): labs in an image, phase 2a DONE.**
   - Code: `cmd/si/lab.go` (`si lab`), `internal/serve/lab.go` (`LabHandler`: a key gate with a cookie, a local termHub in `--lab-dir`, `CheckDir`), and `labSettings` / `labContainerfile` in `container.go`.
   - Example: `examples/lab-image/unix-lab.md`.

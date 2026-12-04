@@ -58,7 +58,7 @@ import (
 	"github.com/felipeg48/simple-ideas/internal/ui"
 )
 
-const version = "5.3.0"
+const version = "5.4.0"
 
 // Exit codes.
 const (
@@ -126,7 +126,9 @@ Usage:
   si lab <dir|file.md> [--addr 127.0.0.1:7070] [--key K] [--lab-dir D] [--start "cmd"]
         one learner's lab: the pages with the terminal drawer, Run buttons and checks running on this
         machine in --lab-dir; opened with a key (printed; $SI_LAB_KEY or --key to fix it): anyone with
-        the key gets a shell. The entry point of a --lab image
+        the key gets a shell. The entry point of a --lab image. The page is a workspace: lab-layout:
+        split|focus|drawer|ide, lab-tabs:, tab= on a fence, <!-- hint: -->, <!-- open: -->, <!-- shell: -->,
+        check · as "…"; progress kept in /lab/.si-progress.json, ↺ resets the lab from /lab.orig
   si health [url]
         exit 0 when the address answers (default http://127.0.0.1:7070/_si/health; the image's HEALTHCHECK)
         si build and si dist are incremental: a second run keeps what did not change (an unchanged

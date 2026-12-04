@@ -3,6 +3,17 @@
 What changed in each release of si, newest first. Every release, with its
 binaries and the Mac app: https://github.com/felipeg48/simple-ideas/releases
 
+- **v5.4.0:** The lab workspace. A lab page with the terminal docks it
+  where the lab wants it (`lab-layout: drawer|split|focus|ide`, buttons on
+  the terminal's bar to move it, the choice kept): `focus` gives the whole
+  window to the terminal with the current step in a bar on top (▶ Run,
+  ✓ Check, ◀ ▶, Lesson). `lab-tabs:` opens shells and files first; `tab=`
+  on a fence sends its Run to a named shell; `<!-- hint: -->`, `<!-- open:
+  file -->` and `<!-- shell: Name · cmd -->` per step; `· as "…"` on a check
+  shows a sentence instead of the command. Run runs the step's checks after
+  it. In `si lab` the files are editable in tabs (the Viewer), the checks
+  that passed are kept in `/lab/.si-progress.json`, and ↺ resets the whole
+  lab from `/lab.orig`.
 - **v5.3.0:** Labs in an image. `si dist lab/ --container --lab` builds a
   lab (or a course of labs) into one image: Ubuntu or `lab-base:`, the lab's
   `sandbox-setup:` run at build time, `sandbox-files:` in `/lab`, a normal

@@ -1,6 +1,7 @@
 package render
 
 import (
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -50,4 +51,36 @@ func TestDesignFencesOnlyOnDesignPages(t *testing.T) {
 	if !strings.Contains(page, "si-design-steps") || !strings.Contains(page, `font-family:"Space Grotesk"`) {
 		t.Error("fonts: off keeps the design faces and the steps")
 	}
+}
+
+// TestLabWorkspaceMarkup: check sentences, hints, open/shell markers, tab=
+// on a fence and window.SI_LAB on a lab page with the drawer.
+func TestLabWorkspaceMarkup(t *testing.T) {
+	src := "---\ntype: lab\ntitle: L\nlab-layout: focus\nlab-tabs: shell lab, shell Logs · tail -f x.log, file todo.txt\n---\n\n# L\n\n## One\n\n" +
+		"```bash tab=Logs\nls\n```\n\n<!-- check: test -d notes · as \"notes exists\" -->\n<!-- hint: case matters -->\n<!-- open: todo.txt -->\n<!-- shell: Build · make -->\n"
+	page, res := renderTypedDocOpts(t, src, Options{Terminal: true, LabServer: true})
+	if len(res.Problems) > 0 {
+		t.Fatalf("problems: %v", res.Problems)
+	}
+	for _, want := range []string{`<p class="si-check-how si-check-as">notes exists</p>`, `<details class="si-hint"><summary>Hint</summary><p>case matters</p>`,
+		`<span class="si-lab-open" data-arg="todo.txt" data-cmd=""`, `<span class="si-lab-shell" data-arg="Build" data-cmd="make"`, `data-tab="Logs"`,
+		`window.SI_LAB = {"lab":true,"layout":"focus","tabs":[{"kind":"shell","name":"lab"},{"kind":"shell","name":"Logs","cmd":"tail -f x.log"},{"kind":"file","name":"todo.txt"}]}`} {
+		if !strings.Contains(page, want) {
+			t.Errorf("lacks %s", want)
+		}
+	}
+}
+
+func renderTypedDocOpts(t *testing.T, src string, opt Options) (string, Result) {
+	t.Helper()
+	p := filepath.Join(t.TempDir(), "p.md")
+	if err := os.WriteFile(p, []byte(src), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	d, err := deck.Parse(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	res := Document(d, opt)
+	return string(res.HTML), res
 }

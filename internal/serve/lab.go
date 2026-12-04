@@ -3,11 +3,15 @@ package serve
 import (
 	"crypto/rand"
 	"crypto/subtle"
+	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
+	"os"
 	"path"
 	"path/filepath"
 	"strings"
+	"sync"
 
 	"github.com/felipeg48/simple-ideas/internal/assets"
 	"github.com/felipeg48/simple-ideas/internal/deck"
@@ -18,9 +22,11 @@ import (
 // whose box is this machine (the lab's container): the drawer's shells, the
 // Run buttons and the page checks run here, in Dir (/lab in the image).
 type Lab struct {
-	Key string // the key the learner gives once (/go/<key>); a cookie after
-	Dir string // where shells start and checks run
-	hub *termHub
+	Key  string // the key the learner gives once (/go/<key>); a cookie after
+	Dir  string // where shells start and checks run
+	Orig string // a pristine copy of Dir (/lab.orig in an image): Reset copies it back; "" no reset
+	hub  *termHub
+	mu   sync.Mutex
 }
 
 const labCookie = "si_lab"
@@ -49,7 +55,7 @@ func (s *Server) LabHandler(l *Lab) http.Handler {
 	if l.hub == nil {
 		l.hub = newTermHub(l.Dir)
 	}
-	s.CheckDir = l.Dir
+	s.CheckDir, s.LabServer = l.Dir, true
 	mux := http.NewServeMux()
 	pages := s.pageRoot(true)
 	mux.HandleFunc("GET /_si/health", func(w http.ResponseWriter, r *http.Request) { w.Write([]byte("ok\n")) })
@@ -99,6 +105,27 @@ func (s *Server) LabHandler(l *Lab) http.Handler {
 	mux.HandleFunc("POST /_si/term/api/in", gate(true, l.hub.in))
 	mux.HandleFunc("POST /_si/term/api/resize", gate(true, l.hub.resize))
 	mux.HandleFunc("POST /_si/term/api/close", gate(true, l.hub.close))
+	// the Viewer: read and edit the lab's files (the drawer's file tabs)
+	mux.HandleFunc("GET /_si/term/api/ls", gate(false, l.hub.ls))
+	mux.HandleFunc("GET /_si/term/api/cat", gate(false, l.hub.cat))
+	mux.HandleFunc("GET /_si/term/api/raw", gate(false, l.hub.raw))
+	mux.HandleFunc("POST /_si/term/api/save", gate(true, l.hub.save))
+	mux.HandleFunc("GET /_si/term/api/stat", gate(false, l.hub.stat))
+	mux.HandleFunc("POST /_si/term/api/create", gate(true, l.hub.create))
+	mux.HandleFunc("POST /_si/term/api/rename", gate(true, l.hub.rename))
+	mux.HandleFunc("POST /_si/term/api/delete", gate(true, l.hub.delete))
+	mux.HandleFunc("GET /_si/term/api/cwd", gate(false, l.hub.cwd))
+	mux.HandleFunc("GET /_si/term/api/find", gate(false, l.hub.find))
+	mux.HandleFunc("GET /_si/term/api/grep", gate(false, l.hub.grep))
+	mux.HandleFunc("GET /_si/lab/progress", gate(false, l.progressGet))
+	mux.HandleFunc("POST /_si/lab/progress", gate(true, l.progressPost))
+	mux.HandleFunc("POST /_si/lab/reset", gate(true, func(w http.ResponseWriter, r *http.Request) {
+		if err := l.Reset(); err != nil {
+			http.Error(w, err.Error(), http.StatusConflict)
+			return
+		}
+		w.Write([]byte("reset\n"))
+	}))
 	mux.HandleFunc("POST /_si/check", gate(true, func(w http.ResponseWriter, r *http.Request) {
 		s.checkIn(w, r, func(*deck.Deck) *sandbox.Box { return nil })
 	}))
@@ -139,4 +166,100 @@ h1{margin:0;font-size:20px}input{font:600 17px ui-monospace,Menlo,monospace;lett
 button{justify-self:start;font:600 14px system-ui;padding:8px 16px;border:0;border-radius:8px;background:#2f55d4;color:#fff}.bad{color:#c0392b;margin:0}small{color:#7a7f8a}</style>
 <form action="/go" method="get"><h1>Open the lab</h1><p style="margin:0">This lab gives you a terminal. Enter the key printed when it started.</p>%s
 <input name="key" placeholder="7Q2M-4KXD" autocomplete="off" autofocus aria-label="Key"><button>Open the lab</button><small>Or open the link from the log: it carries the key.</small></form>`, note)
+}
+
+// progressFile is where a lab keeps the checks that passed, beside the
+// learner's files (so a volume keeps it with them).
+func (l *Lab) progressFile() string { return filepath.Join(l.Dir, ".si-progress.json") }
+
+type labProgress struct {
+	Pages map[string]map[string]bool `json:"pages"` // page path → check command → passed
+}
+
+func (l *Lab) progress() labProgress {
+	p := labProgress{Pages: map[string]map[string]bool{}}
+	if b, err := os.ReadFile(l.progressFile()); err == nil {
+		json.Unmarshal(b, &p)
+	}
+	if p.Pages == nil {
+		p.Pages = map[string]map[string]bool{}
+	}
+	return p
+}
+
+func (l *Lab) progressGet(w http.ResponseWriter, r *http.Request) {
+	l.mu.Lock()
+	p := l.progress()
+	l.mu.Unlock()
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(p)
+}
+
+func (l *Lab) progressPost(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		Page, Cmd string
+		Pass      bool
+	}
+	if err := json.NewDecoder(io.LimitReader(r.Body, 16<<10)).Decode(&req); err != nil || req.Page == "" || req.Cmd == "" {
+		http.Error(w, "want {page, cmd, pass}", http.StatusBadRequest)
+		return
+	}
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	p := l.progress()
+	if p.Pages[req.Page] == nil {
+		p.Pages[req.Page] = map[string]bool{}
+	}
+	if req.Pass {
+		p.Pages[req.Page][req.Cmd] = true
+	} else {
+		delete(p.Pages[req.Page], req.Cmd)
+	}
+	b, _ := json.MarshalIndent(p, "", "  ")
+	if err := os.WriteFile(l.progressFile(), b, 0o644); err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+// Reset puts the lab folder back as the image shipped it (Orig), clears the
+// progress and ends the shells: a fresh start for the whole lab.
+func (l *Lab) Reset() error {
+	if l.Orig == "" {
+		return fmt.Errorf("this lab has no pristine copy to reset from")
+	}
+	if _, err := os.Stat(l.Orig); err != nil {
+		return fmt.Errorf("the pristine copy %s is missing", l.Orig)
+	}
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	l.hub.closeAll()
+	entries, err := os.ReadDir(l.Dir)
+	if err != nil {
+		return err
+	}
+	for _, e := range entries { // the folder itself stays (it may be a volume's mount point)
+		if err := os.RemoveAll(filepath.Join(l.Dir, e.Name())); err != nil {
+			return err
+		}
+	}
+	return filepath.Walk(l.Orig, func(p string, fi os.FileInfo, err error) error {
+		if err != nil {
+			return err
+		}
+		rel, _ := filepath.Rel(l.Orig, p)
+		dst := filepath.Join(l.Dir, rel)
+		if fi.IsDir() {
+			return os.MkdirAll(dst, 0o755)
+		}
+		if !fi.Mode().IsRegular() {
+			return nil
+		}
+		b, err := os.ReadFile(p)
+		if err != nil {
+			return err
+		}
+		return os.WriteFile(dst, b, fi.Mode().Perm()|0o600)
+	})
 }
