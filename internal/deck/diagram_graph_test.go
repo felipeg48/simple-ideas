@@ -71,14 +71,55 @@ func TestClass(t *testing.T) {
 		t.Errorf("problems %q", probs)
 	}
 	cards := elsOf(d, "si-dg-cls")
-	if len(cards) != 4 || len(d.Els[cards[0]].Lines) != 2 {
+	if len(cards) != 4 || len(d.Els[cards[0]].Lines) != 3 || d.Els[cards[0]].Lines[1] != "" {
 		t.Fatalf("cards %v", cards)
 	}
-	if len(elsOf(d, "is-inherit")) != 1 || len(elsOf(d, "is-uses")) != 1 {
+	if len(elsOf(d, "si-dg-rel is-inherit")) != 1 || len(elsOf(d, "si-dg-rel is-uses")) != 1 {
 		t.Error("an inheritance and a uses relation")
 	}
 	if len(d.States) != 4 || d.States[0][cards[1]].O != 0 || d.States[1][cards[1]].O != 1 {
 		t.Error("one class per step")
+	}
+}
+
+func TestClassUML(t *testing.T) {
+	d, probs := ParseDiagram("class", nil, "interface Payment: +charge(amount: Money, by: Card): Receipt\nabstract Shape\nenum Status: PLACED, PAID\n«entity» Order: +id: UUID, -lines: List<Line, X>, static +count(): int · step 1\nOrder owns 1..* LineItem\nOrder has 0..1 Coupon\nOrder holds many Note\nCardPayment implements Payment\nShape <|-- Circle\nOrder ..> Status\npackage Shop: Order, LineItem")
+	if len(probs) != 0 {
+		t.Fatalf("problems %q", probs)
+	}
+	card := func(name string) DEl {
+		for i, e := range d.Els {
+			if e.K == "card" && d.States[len(d.States)-1][i].T == name {
+				return e
+			}
+		}
+		t.Fatalf("no card %s", name)
+		return DEl{}
+	}
+	if p := card("Payment"); p.Stereo != "interface" || len(p.Lines) != 1 {
+		t.Errorf("interface: %+v (a comma inside the brackets keeps one member)", p)
+	}
+	if card("Status").Stereo != "enumeration" || !strings.Contains(card("Shape").C, "is-abstract") || card("Order").Stereo != "entity" {
+		t.Error("enum, abstract and a «stereotype»")
+	}
+	if o := card("Order").Lines; len(o) != 4 || o[2] != "" || o[1] != "-lines: List<Line, X>" {
+		t.Errorf("Order's compartments %q", o)
+	}
+	for _, c := range []string{"is-owns", "is-holds", "is-implements", "is-inherit", "is-uses", "si-dg-pkg"} {
+		if len(elsOf(d, c)) == 0 {
+			t.Errorf("no %s", c)
+		}
+	}
+	for i, e := range d.Els {
+		if strings.Contains(e.C, "si-dg-rel is-owns") && d.States[len(d.States)-1][i].T != "1..*" {
+			t.Errorf("owns: multiplicity %q", d.States[len(d.States)-1][i].T)
+		}
+		if strings.Contains(e.C, "si-dg-rel is-holds") && d.States[len(d.States)-1][i].T != "*" {
+			t.Errorf("holds many: %q", d.States[len(d.States)-1][i].T)
+		}
+	}
+	if d.States[0][elsOf(d, "si-dg-cls")[3]].O != 1 {
+		t.Error("· step 1 shows Order in the first step")
 	}
 }
 

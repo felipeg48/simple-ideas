@@ -5,6 +5,15 @@ description: si 5 writes design specs in Markdown or AsciiDoc that look like a d
 
 # What's new in si 5
 
+## UML class diagrams (5.9)
+
+A ```` ```class ```` reads UML now: `+id: UUID` and `+total(): Money` in
+their compartments, `interface`, `abstract`, `enum` and `«stereotype»`
+kinds, `owns 1..*` (composition), `holds` (aggregation), `implements`,
+`uses`, multiplicities at the ends, and `package Name: A, B`. The PlantUML
+and Mermaid arrows (`<|--`, `*--`, `o--`, `..>`) work too. See
+[§43](rules/43-flowcharts-and-uml.md) and [a live example](live/diagram/model.md).
+
 ## Flowcharts with lanes, shapes and forks (5.8)
 
 A ```` ```flowchart ```` now draws the whole whiteboard: `## Lane` lines for

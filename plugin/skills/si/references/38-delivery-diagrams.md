@@ -184,7 +184,8 @@ release 2: Opening hours, QR code
 - **`class`**: `Name: field, method()` for a class and its members;
   `A has many B` (1 → *), `A has one B`, `A is a B` (inheritance, a hollow
   triangle), `A uses B` (dashed) and `A → B`. One class per step, a
-  relation as soon as both its classes are shown.
+  relation as soon as both its classes are shown. Kinds, visibility,
+  composition, multiplicities and packages are in §43.
 - **`wbs`**: an indented list, the project first: its parts in a row under
   it, their parts stacked below, numbered 1, 1.1, 1.1.2; `· 3d` (or `2w`,
   `5h`, `8pts`) estimates added up to every parent and the total. One level

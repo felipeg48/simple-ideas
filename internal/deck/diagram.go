@@ -55,8 +55,11 @@ type DEl struct {
 	// Clip: drawn through the diagram's clip (a "clip" element: the part of
 	// a metric revealed so far)
 	Clip bool `json:"-"`
-	// Lines are a card's fixed lines under its title (a class's members)
+	// Lines are a card's fixed lines under its title (a class's members;
+	// "" is a rule between compartments)
 	Lines []string `json:"-"`
+	// Stereo is a card's «stereotype» over its title
+	Stereo string `json:"-"`
 }
 
 // DState is an element in one state.

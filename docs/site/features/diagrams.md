@@ -189,15 +189,15 @@ Seal parcel → End
 ```
 
 ```class title="The order model"
-Order: id, total(), pay()
-LineItem: sku, qty
-Customer: name, email
-Payment: amount, authorise()
-CardPayment: last4
-Order has many LineItem
+Order: +id: UUID, +total(): Money, +pay()
+LineItem: +sku: String, +qty: int
+Customer: +name: String, +email: String
+interface Payment: +authorise(amount: Money)
+CardPayment: -last4: String
+Order owns 1..* LineItem
 Order → Customer
 Order uses Payment
-CardPayment is a Payment
+CardPayment implements Payment
 ```
 
 ```wbs title="Parcel lockers"
@@ -245,7 +245,8 @@ release MVP: Map, Label, Code by SMS
   title and description: [a board](../live/diagram/board.md),
   [a plan](../live/diagram/plan.md), [a request](../live/diagram/request.md),
   [a return with lanes](../live/diagram/returns.md),
-  [an activity diagram in AsciiDoc](../live/diagram/packing.adoc).
+  [an activity diagram in AsciiDoc](../live/diagram/packing.adoc),
+  [a class model](../live/diagram/model.md).
 - **Files:** `si build board.md --png --jpg --pdf --svg --gif --mp4`, and a
   picture of every step with `--png`.
 

@@ -1,6 +1,7 @@
 # examples
 17693cbce2cccd1bf1ad0e40ccd684a7ded48ff84f22ad0cfd852b38a99f01bf  site/docs/index.html
 17dc27577780ab756bb938cbfa31d3920635aa4ff3c278f65e945fa8724b3988  site/about.html
+22ccfc9b7fd0bd4fc4c859bfff01d997a10561a0d107bc845b7b7dab4547a69d  .si-build.json
 23db6eabc99ad54c26a5687a3ad94765a2c247c420d1dc1e992932a504105071  course/complete.html
 24b44d4f1aa334206b13bfa5dcc4769c3b80d927469eaf636aa08e949bf7dab2  course/01-web/browser.html
 2699a09ff1668466e44cf1f86d53c2307dc74f0c81c586e01900b93b0d6b37b3  course/02-html/first-page.html
@@ -12,7 +13,6 @@
 457ae413f8268a284337eb8728f635d23d7079695bf170363f8440830b41b80a  course/03-css/recap.poster.jpg
 4a8ce122eddee5ed240c9089b46b62d093a41a73eac9e64334b23f43570a92d4  course/01-web/page-load.html
 50d6d2f09d8f2c8b6c65f9f147b244a57c2c3891a67f28eb6245ee67e35366f5  course/index.html
-5350d45775983d6cafeb181935397d763758ebaec0a98fddf8114cbfafa91bf9  .si-build.json
 5af8496a79d8cb43edf7bce94c692d8db94d2e652a06be668af056c5148d1605  book/contents.html
 5f53aca83d676f0cf6cf76fbaf1b8c9ad77935a52f75b8aacc4efa1d35185bba  site/docs/break.html
 6a5589212b3e8e59623a5dbe050b59f96f26ebb2ab60066bf51644f113323725  book/03-payments.html

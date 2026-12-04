@@ -6861,7 +6861,8 @@ release 2: Opening hours, QR code
 - **`class`**: `Name: field, method()` for a class and its members;
   `A has many B` (1 → *), `A has one B`, `A is a B` (inheritance, a hollow
   triangle), `A uses B` (dashed) and `A → B`. One class per step, a
-  relation as soon as both its classes are shown.
+  relation as soon as both its classes are shown. Kinds, visibility,
+  composition, multiplicities and packages are in §43.
 - **`wbs`**: an indented list, the project first: its parts in a row under
   it, their parts stacked below, numbered 1, 1.1, 1.1.2; `· 3d` (or `2w`,
   `5h`, `8pts`) estimates added up to every parent and the total. One level
@@ -7380,8 +7381,62 @@ Hand to courier → End
 ```
 ````
 
+### Class diagrams
+
+````markdown
+```class
+«entity» Order: +id: UUID, -placedAt: Instant, +total(): Money, #recalc()
+LineItem: +sku: String, +qty: int
+interface Payment: +charge(amount: Money): Receipt
+abstract Shape: abstract area(): double, static +count(): int
+enum Status: PLACED, PAID, SHIPPED
+Order owns 1..* LineItem
+Order has 0..1 Coupon
+Order uses Payment
+CardPayment implements Payment
+package Shop: Order, LineItem, Coupon
+```
+````
+
+**Classes.** `Name: member, member` declares a class (a name alone on a
+line is a class with no members). Members are written as in UML: `+`
+public, `-` private, `#` protected, `~` package, `name: Type`,
+`method(arg: Type): Type`; commas inside `( )` or `< >` stay in one member.
+Fields go above a rule, methods (anything with `(`) below it. A member
+starting with `static ` is underlined, with `abstract ` in italics.
+
+| Before the name | Draws |
+|---|---|
+| `interface Payment` | «interface» over the name |
+| `abstract Shape` | the name in italics |
+| `enum Status: A, B` | «enumeration», its values in the box |
+| `«entity» Order` (or `<<entity>>`) | any stereotype over the name |
+
+**Relations.**
+
+| Words | Symbols | Draws |
+|---|---|---|
+| `A has B` | `A --> B` | an association, an arrow to B |
+| `A owns B` | `A *-- B` | composition: a filled diamond at A |
+| `A holds B` | `A o-- B` | aggregation: a hollow diamond at A |
+| `A is a B` | `B <\|-- A` | inheritance: a hollow triangle at B |
+| `A implements B` | `B <\|.. A` | dashed, a hollow triangle at B |
+| `A uses B` | `A ..> B` | a dependency, dashed, «use» |
+| | `A -- B` | a plain line |
+
+A multiplicity goes before the second class and is drawn at its end: `has
+many` (`*`), `has one` (`1`), or written: `owns 1..*`, `has 0..1`, `holds
+many`. The symbols are the ones PlantUML and Mermaid use, so a pasted
+diagram mostly works as it is.
+
+**Packages and steps.** `package Name: A, B` draws a folder around those
+classes. One class per step, in the order they are first named; `· step 2`
+at the end of a class line puts it in that step (two classes can share
+one). A relation appears once both of its classes are shown.
+
 **AsciiDoc.** The same lines in a source block: `[source,flowchart,
-direction=down]` or `[source,activity]`, between `----` lines.
+direction=down]`, `[source,activity]` or `[source,class]`, between `----`
+lines.
 
 ```asciidoc
 [source,activity,title="Packing"]
@@ -7394,9 +7449,11 @@ join Print label, Wrap items → Seal parcel
 
 Both kinds work everywhere a §38 diagram does: a slide (a build step per
 `token` step), an article or guide page (← → Play), a `type: diagram` page
-(`examples/diagram/returns.md`, `examples/diagram/packing.adoc`), and the
+(`examples/diagram/returns.md`, `examples/diagram/packing.adoc`,
+`examples/diagram/model.md`), and the
 picture and video exports of `si build --png --gif --mp4`. The looks are
 the `.si-dg-swim`, `.si-dg-group`, `.si-dg-fork`, `.si-dg-dash`,
-`.si-dg-thick` and `.si-dg-fig.is-<shape>` hooks (`si --export
+`.si-dg-thick`, `.si-dg-fig.is-<shape>`, `.si-dg-cls`, `.si-dg-rel`,
+`.si-dg-relhead` and `.si-dg-pkg` hooks (`si --export
 css-rules`).
 

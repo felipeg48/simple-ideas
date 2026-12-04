@@ -5,7 +5,7 @@ Markdown/AsciiDoc into animated, self-contained HTML slide decks.
 
 ## Current state (2026-12-03, end of session) — START HERE
 
-si **5.8.0** is tagged and installed (2026-12-04). `main` is clean and pushed.
+si **5.9.0** is tagged and installed (2026-12-04). `main` is clean and pushed.
 
 - **v5.0.0 (2026-12-04): design pages, `type: design`.** The founder loved the look of the design review pages and asked for that exact look in Markdown and AsciiDoc. It is RULES §42.
   - Code: `internal/render/design.go`, `internal/assets/web/design.css`.
@@ -13,6 +13,7 @@ si **5.8.0** is tagged and installed (2026-12-04). `main` is clean and pushed.
   - What it draws: a status line and chips, leads, dark code, a source beside its drawing, and the `layers`, `steps`, `tree` and `console` fences.
   - Styles are scoped to `.si-design`, so an embedded design page keeps its look.
   - Examples: `examples/design/container.md` and `container-asciidoc.adoc`.
+- **v5.9.0 (2026-12-04): UML class diagrams (RULES §43 "Class diagrams").** `internal/deck/diagram_class.go` replaces the old parseClass: kinds (`interface`, `abstract`, `enum`, `«x»` → `DEl.Stereo`), members split outside brackets, fields / "" rule / methods, `static`/`abstract` members, relations has/owns/holds/is/implements/uses/link with multiplicities, the PlantUML symbols, `package` (`.si-dg-pkg`; with packages, layers are top-aligned with package classes first), `· step N`. Each relation's head is its own element (`.si-dg-relhead`) so dashes stay off the heads. Example `examples/diagram/model.md`. Known limit: a straight relation can cross a card two rows away. **NEXT: sequence (parties, fragments, activation, async, numbers), then state.**
 - **v5.8.0 (2026-12-04): flowcharts and UML, phase 1, part 1: the flowchart (RULES §43).**
   - Code: `internal/deck/diagram_flowchart.go` (`parseFlow` for ```flowchart and ```activity: `## Lane`, `· shape`, `group`, `fork`/`join` bars, `-->` dash, `==>` thick, `↔` both, `direction=down`; `layoutLanes`, `transpose`, `edgePathDown`, `drawFlow`, `figPath`); `gNode.lane`, `gEdge.style`, `graph.down` in `diagram_graph.go`; a `fig` element kind (path + centred name) in `render/diagram.go`.
   - Class names: `.si-dg-swim` (lanes; `.si-dg-lane` is kanban's), `.si-dg-fork` (`.si-dg-bar` is gantt's), the activity figure is `.si-dg-uml-activity` (`.si-dg-activity` is the story map's).

@@ -76,6 +76,7 @@ footer: simple-ideas
   - [Parcel lockers, a story map](live/diagram/storymap.md)
   - [A return, a flowchart with lanes](live/diagram/returns.md)
   - [Packing an order, an activity diagram in AsciiDoc](live/diagram/packing.adoc)
+  - [The order model, a UML class diagram](live/diagram/model.md)
 - [Themes](themes.md)
 - [AI agents](agents.md)
 - [Rules](rules/)

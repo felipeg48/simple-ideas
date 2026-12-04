@@ -448,7 +448,10 @@ Not everything is a slide deck. Pick the type by what the reader does:
   shapes, `-->` dashed, `==>` thick, `↔` both ways, `group Name: A, B`,
   `fork A → B, C`, `join B, C → D`, `direction=down`; ```` ```activity ```` for
   UML activity looks),
-  ```` ```class ```` (`Name: members`, `A has many B`, `A is a B`),
+  ```` ```class ```` (`Name: +id: UUID, +total(): Money`, `A has many B`,
+  `A is a B`; §43: `interface`/`abstract`/`enum`/`«x»` kinds, `owns 1..*`
+  composition, `holds` aggregation, `implements`, `uses`, `package Name: A, B`,
+  the PlantUML symbols `<|--` `*--` `o--` `..>`),
   ```` ```wbs ```` (an indented list, `· 3d`), ```` ```storymap ````
   (`## Activity | …`, `release MVP: …`).
 - **Listen** (RULES.md §39): `feature: t2s` in a document's front matter (or

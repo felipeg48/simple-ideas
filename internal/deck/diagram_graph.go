@@ -28,12 +28,10 @@ type gEdge struct {
 }
 
 var (
-	stEdgeRE  = regexp.MustCompile(`^(.+?)\s*(?:-->|->|→)\s*(.+?)(?:\s+on\s+(.+))?$`)
-	fcEdgeRE  = regexp.MustCompile(`^(.+?)\s*(?:-->|->|→)\s*(.+?)(?:\s*:\s*(.+))?$`)
-	tokenRE   = regexp.MustCompile(`(?i)^token\s+(.+)$`)
-	eventRE   = regexp.MustCompile(`(?i)^event\s+(.+)$`)
-	clsRelRE  = regexp.MustCompile(`(?i)^(.+?)\s+(has many|has one|has|is an?|uses|→|->)\s+(.+)$`)
-	clsDeclRE = regexp.MustCompile(`^([A-Za-z_][\w<>]*)\s*:\s*(.*)$`)
+	stEdgeRE = regexp.MustCompile(`^(.+?)\s*(?:-->|->|→)\s*(.+?)(?:\s+on\s+(.+))?$`)
+	fcEdgeRE = regexp.MustCompile(`^(.+?)\s*(?:-->|->|→)\s*(.+?)(?:\s*:\s*(.+))?$`)
+	tokenRE  = regexp.MustCompile(`(?i)^token\s+(.+)$`)
+	eventRE  = regexp.MustCompile(`(?i)^event\s+(.+)$`)
 )
 
 // graph holds nodes by name, in the order they appear.
@@ -237,134 +235,6 @@ func parseState(attrs map[string]string, body string) (*Diagram, []string) {
 	for _, i := range edgeAt {
 		m.d.In[i].P = 0
 	}
-	return m.d, probs
-}
-
-// ---------- class ----------
-
-func parseClass(attrs map[string]string, body string) (*Diagram, []string) {
-	var probs []string
-	g := &graph{}
-	members := map[int][]string{}
-	type rel struct {
-		a, b int
-		kind string
-	}
-	var rels []rel
-	for _, l := range diagramLines(body) {
-		switch {
-		case clsRelRE.MatchString(l) && !strings.Contains(l, ":"):
-			mm := clsRelRE.FindStringSubmatch(l)
-			rels = append(rels, rel{g.node(mm[1]), g.node(mm[3]), strings.ToLower(mm[2])})
-		case clsDeclRE.MatchString(l):
-			mm := clsDeclRE.FindStringSubmatch(l)
-			i := g.node(mm[1])
-			for _, f := range strings.Split(mm[2], ",") {
-				if f = strings.TrimSpace(f); f != "" {
-					members[i] = append(members[i], f)
-				}
-			}
-		default:
-			probs = append(probs, fmt.Sprintf("class %q: write Name: field, method(), or A has many B, A is a B, A uses B", l))
-		}
-	}
-	if len(g.nodes) == 0 {
-		return emptyDiagram("class"), append(probs, "class: no classes (Order: id, total())")
-	}
-	m := graphMetric("class", attrs)
-	top := 20.0
-	if m.d.Title != "" {
-		top += 22
-	}
-	// layers by the relations, left to right (a base class before the ones
-	// that extend it), every card as tall as the tallest
-	rowH := 0.0
-	for i := range g.nodes {
-		rowH = math.Max(rowH, 34+18*float64(max(1, len(members[i])))+10)
-	}
-	for _, r := range rels {
-		if strings.HasPrefix(r.kind, "is") {
-			g.edges = append(g.edges, gEdge{a: r.b, b: r.a})
-		} else {
-			g.edges = append(g.edges, gEdge{a: r.a, b: r.b})
-		}
-	}
-	m.d.W, m.d.H = g.layout(190, rowH, 110, 36, top)
-	m.d.H -= 50
-	m.d.W = math.Max(m.d.W, dgWidth(attrs, 0))
-	for i, n := range g.nodes {
-		h := 34 + 18*float64(max(1, len(members[i]))) + 10
-		n.y += (h - n.h) / 2
-		n.h = h
-	}
-	var relAt []int
-	seen := map[[2]int]int{}
-	for _, r := range rels {
-		a, b := *g.nodes[r.a], *g.nodes[r.b]
-		pair := [2]int{min(r.a, r.b), max(r.a, r.b)}
-		if k := seen[pair]; k > 0 { // the same two classes again: beside the first
-			off := 14 * float64(k)
-			ang := math.Atan2(b.y-a.y, b.x-a.x) + math.Pi/2
-			dx, dy := off*math.Cos(ang), off*math.Sin(ang)
-			a.x, a.y, b.x, b.y = a.x+dx, a.y+dy, b.x+dx, b.y+dy
-		}
-		seen[pair]++
-		x1, y1, x2, y2 := clipToBox(&a, b.x, b.y), 0.0, 0.0, 0.0
-		y1 = x1[1]
-		end := clipToBox(&b, a.x, a.y)
-		x2, y2 = end[0], end[1]
-		ang := math.Atan2(y2-y1, x2-x1[0])
-		d := fmt.Sprintf("M%.1f %.1f L%.1f %.1f", x1[0], y1, x2, y2)
-		label, cls := "", "si-dg-rel"
-		switch {
-		case strings.HasPrefix(r.kind, "is"): // inheritance: a hollow triangle
-			s1, c1 := math.Sincos(ang + 2.7)
-			s2, c2 := math.Sincos(ang - 2.7)
-			d += fmt.Sprintf(" M%.1f %.1f L%.1f %.1f L%.1f %.1f Z", x2+13*c1, y2+13*s1, x2, y2, x2+13*c2, y2+13*s2)
-			cls += " is-inherit"
-		case r.kind == "uses":
-			d += arrowAt(x2, y2, ang)
-			cls += " is-uses"
-			label = "uses"
-		default:
-			d += arrowAt(x2, y2, ang)
-			switch r.kind {
-			case "has many":
-				label = "1 → *"
-			case "has one", "has":
-				label = "1 → 1"
-			}
-		}
-		relAt = append(relAt, m.add(DEl{K: "line", C: cls, D: d, TX: (x1[0] + x2) / 2, TY: (y1+y2)/2 - 8}, DState{O: 1, P: 1, T: label}))
-	}
-	var nodeAt []int
-	for i, n := range g.nodes {
-		nodeAt = append(nodeAt, m.add(DEl{K: "card", C: "si-dg-cls", R: 6, Lines: members[i]}, DState{X: n.x - n.w/2, Y: n.y - n.h/2, W: n.w, H: n.h, O: 1, T: n.name}))
-	}
-	// one class per step, a relation once both of its ends are shown
-	show := func(st []DState, upto int) {
-		for i := range g.nodes {
-			if i >= upto {
-				st[nodeAt[i]].O = 0
-			}
-		}
-		for j, r := range rels {
-			if r.a >= upto || r.b >= upto {
-				st[relAt[j]].O, st[relAt[j]].P = 0, 0
-			}
-		}
-	}
-	base := dsCopy(m.st0)
-	show(m.st0, 1)
-	m.d.States = append(m.d.States, m.st0)
-	for k := 2; k <= len(g.nodes); k++ {
-		st := dsCopy(base)
-		show(st, k)
-		m.d.States = append(m.d.States, st)
-		m.d.Steps = append(m.d.Steps, g.nodes[k-1].name)
-	}
-	m.d.In = dsCopy(m.st0)
-	m.d.In[nodeAt[0]].O = 0
 	return m.d, probs
 }
 

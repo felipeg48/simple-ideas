@@ -51,7 +51,7 @@ func dgElSVG(b *strings.Builder, i int, e deck.DEl, s deck.DState, clip string) 
 		if s.U != "" {
 			ty -= 8
 		}
-		if strings.Contains(e.C, "si-dg-swim") { // a lane's name at its top, a group's at its foot
+		if strings.Contains(e.C, "si-dg-swim") || strings.Contains(e.C, "si-dg-pkg") { // a lane's or package's name at its top, a group's at its foot
 			ty = 14
 		} else if strings.Contains(e.C, "si-dg-group") {
 			ty = s.H - 8
@@ -66,10 +66,29 @@ func dgElSVG(b *strings.Builder, i int, e deck.DEl, s deck.DState, clip string) 
 		fmt.Fprintf(b, `<rect class="b" width="%g" height="%g" rx="%g"/><rect class="q" width="%g" height="%g" rx="%g"/>`, s.W, s.H, e.R, s.W*s.P, s.H, e.R)
 	case "ms":
 		b.WriteString(`<path d="M0 -9L9 0L0 9L-9 0Z"/>`)
-	case "card": // a title over a rule and fixed lines (a class: its members)
-		fmt.Fprintf(b, `<rect width="%g" height="%g" rx="%g"/><text class="t" x="%g" y="17">%s</text><path class="r" d="M0 30H%g"/>`, s.W, s.H, e.R, s.W/2, html.EscapeString(s.T), s.W)
-		for j, l := range e.Lines {
-			fmt.Fprintf(b, `<text class="m" x="10" y="%d">%s</text>`, 46+18*j, html.EscapeString(l))
+	case "card": // a title over a rule and fixed lines (a class: its members, "" a rule)
+		head := 30.0
+		fmt.Fprintf(b, `<rect width="%g" height="%g" rx="%g"/>`, s.W, s.H, e.R)
+		if e.Stereo != "" {
+			head = 44
+			fmt.Fprintf(b, `<text class="s" x="%g" y="15">«%s»</text>`, s.W/2, html.EscapeString(e.Stereo))
+		}
+		fmt.Fprintf(b, `<text class="t" x="%g" y="%g">%s</text><path class="r" d="M0 %gH%g"/>`, s.W/2, head-13, html.EscapeString(s.T), head, s.W)
+		y := head + 16
+		for _, l := range e.Lines {
+			if l == "" {
+				fmt.Fprintf(b, `<path class="r" d="M0 %gH%g"/>`, y-9, s.W)
+				y += 8
+				continue
+			}
+			c := "m"
+			for _, k := range []string{"static", "abstract"} {
+				if rest, ok := strings.CutPrefix(l, k+" "); ok {
+					c, l = "m is-"+k, rest
+				}
+			}
+			fmt.Fprintf(b, `<text class="%s" x="10" y="%g">%s</text>`, c, y, html.EscapeString(l))
+			y += 18
 		}
 	case "dia":
 		fmt.Fprintf(b, `<path d="M%g 0L%g %gL%g %gL0 %gZ"/><text class="t" x="%g" y="%g">%s</text>`, s.W/2, s.W, s.H/2, s.W/2, s.H, s.H/2, s.W/2, s.H/2, html.EscapeString(s.T))
