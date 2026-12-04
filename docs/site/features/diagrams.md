@@ -248,7 +248,9 @@ release MVP: Map, Label, Code by SMS
   [an activity diagram in AsciiDoc](../live/diagram/packing.adoc),
   [a class model](../live/diagram/model.md),
   [a sequence with frames](../live/diagram/checkout.md),
-  [a state machine](../live/diagram/lifecycle.md).
+  [a state machine](../live/diagram/lifecycle.md),
+  [a use case diagram](../live/diagram/lockers.md),
+  [an ER schema in AsciiDoc](../live/diagram/schema.adoc).
 - **Files:** `si build board.md --png --jpg --pdf --svg --gif --mp4`, and a
   picture of every step with `--png`.
 

@@ -281,8 +281,8 @@ pass. The steps that matter:
   (`internal/deck/diagram_class.go`); sequence parties, async, activation,
   fragments, create/destroy, numbers DONE v5.10.0; state start/end,
   choices, composites, fork/join, actions DONE v5.11.0
-  (`internal/deck/diagram_state.go`). Phase 1 done. Next: phase 2
-  (usecase, er), then the Studio Diagram view.
+  (`internal/deck/diagram_state.go`). Phase 1 done. Phase 2 (usecase, er)
+  DONE v5.12.0. Next: phase 3, the Studio Diagram view.
 - **Delivery diagrams** (DONE v4.1.0, RULES §38, spec
   `docs/superpowers/specs/2026-11-23-dev-diagrams.md` phase 1): ```kanban,
   ```gantt, ```sequence fences and `type: diagram` pages;

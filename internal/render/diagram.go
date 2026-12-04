@@ -51,7 +51,7 @@ func dgElSVG(b *strings.Builder, i int, e deck.DEl, s deck.DState, clip string) 
 		if s.U != "" {
 			ty -= 8
 		}
-		if strings.Contains(e.C, "si-dg-swim") || strings.Contains(e.C, "si-dg-pkg") || strings.Contains(e.C, "si-dg-frag") || strings.Contains(e.C, "si-dg-comp") { // a lane's or package's name at its top, a group's at its foot
+		if strings.Contains(e.C, "si-dg-swim") || strings.Contains(e.C, "si-dg-pkg") || strings.Contains(e.C, "si-dg-frag") || strings.Contains(e.C, "si-dg-comp") || strings.Contains(e.C, "si-dg-sys") { // a lane's or package's name at its top, a group's at its foot
 			ty = 14
 		} else if strings.Contains(e.C, "si-dg-group") {
 			ty = s.H - 8
@@ -89,6 +89,18 @@ func dgElSVG(b *strings.Builder, i int, e deck.DEl, s deck.DState, clip string) 
 			for _, k := range []string{"static", "abstract"} {
 				if rest, ok := strings.CutPrefix(l, k+" "); ok {
 					c, l = "m is-"+k, rest
+				}
+			}
+			if strings.Contains(e.C, "si-dg-ent") { // an attribute's keys (PK, FK, UK) at the right
+				f := strings.Fields(l)
+				k := len(f)
+				for k > 1 && (f[k-1] == "PK" || f[k-1] == "FK" || f[k-1] == "UK") {
+					k--
+				}
+				if k < len(f) {
+					l = strings.Join(f[:k], " ")
+					c += " is-" + strings.ToLower(f[k])
+					fmt.Fprintf(b, `<text class="k" x="%g" y="%g">%s</text>`, s.W-10, y, strings.Join(f[k:], " "))
 				}
 			}
 			fmt.Fprintf(b, `<text class="%s" x="10" y="%g">%s</text>`, c, y, html.EscapeString(l))

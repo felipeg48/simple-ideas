@@ -158,6 +158,36 @@ func TestClassUML(t *testing.T) {
 	}
 }
 
+func TestUseCase(t *testing.T) {
+	d, probs := ParseDiagram("usecase", nil, "actor Customer\nactor Courier\nsystem Parcel lockers: Send a parcel, Pay, Track, Pick up\nCustomer → Send a parcel, Track, Pick up\nCourier → Track\nSend a parcel includes Pay\nTrack extends Send a parcel\nCustomer → Complain")
+	if len(probs) != 1 || !strings.Contains(probs[0], "Complain") {
+		t.Errorf("problems %q", probs)
+	}
+	if len(elsOf(d, "is-case")) != 5 || len(elsOf(d, "si-dg-sys")) != 1 || len(elsOf(d, "si-dg-ucrel")) != 2 || len(elsOf(d, "si-dg-uclink")) != 5 {
+		t.Error("five cases, a system, two dashed relations, five links")
+	}
+	if len(d.States) != 2 || d.Steps[0] != "Courier" {
+		t.Errorf("one actor per step: %q", d.Steps)
+	}
+	pay := elsOf(d, "is-case")[1]
+	if d.States[0][pay].O != 1 {
+		t.Error("Pay comes with Send a parcel, which it is included by")
+	}
+}
+
+func TestER(t *testing.T) {
+	d, probs := ParseDiagram("er", nil, "Customer: id PK, email UK, name\nOrder: id PK, customer_id FK, placed_at\nLineItem: order_id FK, sku, qty\nCustomer 1 ── * Order: places\nOrder 1 -- 1..* LineItem: contains\nOrder 0..1 - many Ghost")
+	if len(probs) != 1 || !strings.Contains(probs[0], `"Ghost" is not an entity`) {
+		t.Errorf("problems %q", probs)
+	}
+	if len(elsOf(d, "si-dg-ent")) != 3 || len(elsOf(d, "si-dg-erel")) != 2 || len(elsOf(d, "si-dg-crow")) != 4 {
+		t.Error("three entities, two relations, four ends")
+	}
+	if c := crowFoot("1..*", 0, 0, 0); !strings.Contains(c, "M0.0 -8.0") {
+		t.Errorf("a crow's foot spreads at the edge: %s", c)
+	}
+}
+
 func TestWBS(t *testing.T) {
 	d, probs := ParseDiagram("wbs", nil, "- Lockers\n  - Design\n    - Research · 2d\n    - Screens · 3d\n  - Build · 8d\n- Second root")
 	if len(probs) != 1 {

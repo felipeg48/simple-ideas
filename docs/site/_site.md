@@ -79,6 +79,8 @@ footer: simple-ideas
   - [The order model, a UML class diagram](live/diagram/model.md)
   - [Paying for an order, a UML sequence diagram](live/diagram/checkout.md)
   - [An order's life, a UML state machine](live/diagram/lifecycle.md)
+  - [Parcel lockers, a use case diagram](live/diagram/lockers.md)
+  - [The shop's tables, an ER diagram in AsciiDoc](live/diagram/schema.adoc)
 - [Themes](themes.md)
 - [AI agents](agents.md)
 - [Rules](rules/)

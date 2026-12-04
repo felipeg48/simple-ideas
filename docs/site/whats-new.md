@@ -5,6 +5,16 @@ description: si 5 writes design specs in Markdown or AsciiDoc that look like a d
 
 # What's new in si 5
 
+## Use case and ER diagrams (5.12)
+
+Two new fences. ```` ```usecase ````: `actor` lines, a `system` box of use
+cases, `Customer → Send a parcel, Track`, and «include» / «extend» arrows,
+one actor per click. ```` ```er ````: `Customer: id PK, email UK`, and
+`Customer 1 ── * Order: places` with crow's-foot ends for 1, 0..1, * and
+1..*, one table per click. See [§43](rules/43-flowcharts-and-uml.md),
+[a use case diagram](live/diagram/lockers.md) and
+[a schema in AsciiDoc](live/diagram/schema.adoc).
+
 ## UML state machines (5.11)
 
 A ```` ```state ```` draws the rest of UML now: `[*]` for the start dot and

@@ -7523,9 +7523,66 @@ naming the state it goes to (`event Labelled`). An event with no
 transition from the current state is a `si check` problem. Arrows that skip
 a column go under the diagram instead of through the states between.
 
+### Use case diagrams
+
+````markdown
+```usecase
+actor Customer
+actor Courier
+system Parcel lockers: Send a parcel, Pay, Track, Pick up, Drop off
+Customer → Send a parcel, Track, Pick up
+Courier → Track, Drop off
+Send a parcel includes Pay
+Track extends Send a parcel
+```
+````
+
+| Line | Draws |
+|---|---|
+| `actor Name` | a stick figure; the first half of the actors stand on the left, the rest on the right |
+| `system Name: case, case` | a box named Name with those use cases (ellipses) in it; several systems stack |
+| `Actor → case, case` | a line from the actor to each case (an actor not declared yet is one now) |
+| `A includes B` / `A extends B` | a dashed arrow from A to B with «include» or «extend» |
+
+With actors on both sides, each case sits in the column of the first actor
+that uses it. One actor per step, with its cases and their lines; a case
+used by nobody comes with the case it is included by or extends. A case in
+no system, when the diagram has systems, is a `si check` problem.
+
+### Entity-relationship diagrams
+
+````markdown
+```er
+Customer: id PK, email UK, name
+Order: id PK, customer_id FK, placed_at
+LineItem: order_id PK FK, sku PK, qty
+Customer 1 ── * Order: places
+Order 1 ── 1..* LineItem: contains
+```
+````
+
+**Entities.** `Name: attribute, attribute`; the last words `PK`, `FK`, `UK`
+of an attribute are its keys, drawn on the right (a primary key is also
+underlined).
+
+**Relations.** `A 1 ── * B: label`: a multiplicity at each end, and `──`,
+`--`, `—` or `-` between. The ends are crow's feet:
+
+| End | Means | Drawn |
+|---|---|---|
+| `1` (or `one`) | exactly one | two bars |
+| `0..1` | zero or one | a bar and a ring |
+| `1..*` | one or more | a crow's foot and a bar |
+| `*`, `0..*` (or `many`) | zero or more | a crow's foot and a ring |
+
+Entities are laid out left to right by their relations, one per step; a
+relation appears once both its entities are shown. A relation to an entity
+that is not declared is a `si check` problem.
+
 **AsciiDoc.** The same lines in a source block: `[source,flowchart,
 direction=down]`, `[source,activity]`, `[source,class]`,
-`[source,sequence,numbers]` or `[source,state]`, between `----` lines.
+`[source,sequence,numbers]`, `[source,state]`, `[source,usecase]` or
+`[source,er]`, between `----` lines.
 
 ```asciidoc
 [source,activity,title="Packing"]
@@ -7539,12 +7596,14 @@ join Print label, Wrap items → Seal parcel
 Both kinds work everywhere a §38 diagram does: a slide (a build step per
 `token` step), an article or guide page (← → Play), a `type: diagram` page
 (`examples/diagram/returns.md`, `examples/diagram/packing.adoc`,
-`examples/diagram/model.md`, `examples/diagram/checkout.md`, `examples/diagram/lifecycle.md`), and the
+`examples/diagram/model.md`, `examples/diagram/checkout.md`, `examples/diagram/lifecycle.md`,
+`examples/diagram/lockers.md`, `examples/diagram/schema.adoc`), and the
 picture and video exports of `si build --png --gif --mp4`. The looks are
 the `.si-dg-swim`, `.si-dg-group`, `.si-dg-fork`, `.si-dg-dash`,
 `.si-dg-thick`, `.si-dg-fig.is-<shape>`, `.si-dg-cls`, `.si-dg-rel`,
 `.si-dg-relhead`, `.si-dg-pkg`, `.si-dg-activation`, `.si-dg-frag`,
-`.si-dg-else`, `.si-dg-destroy`, `.si-dg-picon.is-<icon>` and `.si-dg-comp`
-hooks (`si --export
+`.si-dg-else`, `.si-dg-destroy`, `.si-dg-picon.is-<icon>`, `.si-dg-comp`,
+`.si-dg-sys`, `.si-dg-uclink`, `.si-dg-ucrel`, `.si-dg-ent`, `.si-dg-erel`
+and `.si-dg-crow` hooks (`si --export
 css-rules`).
 

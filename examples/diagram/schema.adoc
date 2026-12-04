@@ -1,0 +1,15 @@
+= The shop's tables
+:type: diagram
+:description: Customers, their orders, and what is in each order
+:theme: studio
+
+[source,er]
+----
+Customer: id PK, email UK, name
+Order: id PK, customer_id FK, placed_at
+LineItem: order_id PK FK, sku PK, qty
+Product: sku PK, name, price
+Customer 1 ── * Order: places
+Order 1 ── 1..* LineItem: contains
+Product 1 ── 0..* LineItem: appears in
+----

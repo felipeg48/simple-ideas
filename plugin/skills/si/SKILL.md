@@ -482,6 +482,9 @@ Not everything is a slide deck. Pick the type by what the reader does:
   `A is a B`; §43: `interface`/`abstract`/`enum`/`«x»` kinds, `owns 1..*`
   composition, `holds` aggregation, `implements`, `uses`, `package Name: A, B`,
   the PlantUML symbols `<|--` `*--` `o--` `..>`),
+  ```` ```usecase ```` (`actor A`, `system S: case, case`, `A → case, case`,
+  `X includes Y`, `X extends Y`), ```` ```er ```` (`Entity: id PK, x_id FK`,
+  `A 1 ── * B: label` with 1, 0..1, *, 1..* ends),
   ```` ```wbs ```` (an indented list, `· 3d`), ```` ```storymap ````
   (`## Activity | …`, `release MVP: …`).
 - **Listen** (RULES.md §39): `feature: t2s` in a document's front matter (or

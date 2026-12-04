@@ -14,7 +14,7 @@ import (
 // web/diagram.js, which tweens between them. No HTML here.
 
 // DiagramKinds are the fence names (and diagram: values) si draws.
-var DiagramKinds = []string{"kanban", "gantt", "sequence", "cfd", "burndown", "cycle-time", "throughput", "state", "flowchart", "activity", "class", "wbs", "storymap"}
+var DiagramKinds = []string{"kanban", "gantt", "sequence", "cfd", "burndown", "cycle-time", "throughput", "state", "flowchart", "activity", "class", "usecase", "er", "wbs", "storymap"}
 
 // IsDiagram reports whether the file is a diagram page (`type: diagram`):
 // one frame, landscape (16:9) or portrait (3:4), around its diagrams.
@@ -101,6 +101,10 @@ func ParseDiagram(kind string, attrs map[string]string, body string) (*Diagram, 
 		return parseActivity(attrs, body)
 	case "class":
 		return parseClass(attrs, body)
+	case "usecase":
+		return parseUseCase(attrs, body)
+	case "er":
+		return parseER(attrs, body)
 	case "wbs":
 		return parseWBS(attrs, body)
 	case "storymap":
