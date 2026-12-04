@@ -3,7 +3,7 @@ type: design
 title: The operator API
 status: si design · 2026-12-04 · waiting for review
 description: Whoever made a deck, a course or a lab and runs it in a container can look at it, fix it in place and look after a learner through a small, documented API, behind a token only the operator has. Learners and readers never see it.
-tags: si serve · si lab · si class, operator token, si ops, 3 phases
+tags: si serve · si lab · si class, operator token, Ask for help, si ops, 3 phases
 ---
 
 ## Who it is for
@@ -45,6 +45,7 @@ si lab 5.4.0 · Unix in ten minutes
 | Read a file | `GET /_si/ops/v1/files/<path>` | the source as it is now |
 | Replace the content | `POST /_si/ops/v1/content` | a `.tar.gz` of the folder, checked, then swapped all at once |
 | Undo the last change | `POST /_si/ops/v1/content/undo` | the content before the last `PUT` or `POST` |
+| Lab: give the learner a file | `PUT /_si/ops/v1/lab/files/<path>` | the file written into the learner's `/lab` (owned by them); the lab page says "Your instructor added notes/todo.txt" |
 | Lab: reset | `POST /_si/ops/v1/lab/reset` | `/lab` back to the image's copy, shells restarted, progress cleared |
 | Lab: new key | `POST /_si/ops/v1/lab/key` | a new learner key (the old one stops working) |
 | Lab: progress | `GET /_si/ops/v1/lab/progress` | each step's checks: passed, failed, not tried, and when |
@@ -88,6 +89,28 @@ Container --> Learner's browser: reload
 Container --> si ops: 200 replaced
 ```
 
+## Help, when the lab runs on the learner's laptop
+
+A learner who runs the lab on their own computer publishes it to `127.0.0.1` only, so the operator cannot reach it: that is on purpose. **Ask for help** opens a way in, only when the learner asks and only for a while.
+
+```steps
+The learner clicks Ask for help · `the lab page` · si lab opens a short-lived tunnel to the operator API alone (never the pages, never the shell)
+They get a help link · `https://… /_si/ops/v1 · help code 4KXD-91QM` · one code, good for 30 minutes or until they click Stop helping
+They send it to the operator · `chat, email` · the link and code are all the operator needs
+The operator pushes the fix · `si ops <help link> --code 4KXD-91QM lab put todo.txt` · written into their /lab, a note on their page
+- It closes by itself · · after 30 minutes, at Stop helping, or when the container stops
+```
+
+```console
+$ si ops https://quiet-river.trycloudflare.com --code 4KXD-91QM lab put files/todo.txt
+  todo.txt     written to the learner's /lab (3 lines); their page shows a note
+  help         27 minutes left; the learner can stop it at any time
+```
+
+- The tunnel is a Cloudflare quick tunnel (as `si class --tunnel` and `si play --tunnel` use): `cloudflared` goes into a lab image when `lab-help: on` (about 30 MB).
+- The help code is not the operator token: it opens only the lab calls (`lab/files`, `lab/progress`, `lab/reset`), and only during that help session.
+- The learner sees every change the operator makes, as a note on the page.
+
 ## What changes in the image
 
 For a fix in place to work, the content must be writable and must be the sources, not the built pages.
@@ -120,5 +143,5 @@ For a fix in place to work, the content must be writable and must be the sources
 ## Phases
 
 1. **Look and fix:** the token, `status`, `files` (`GET`, `PUT`), `content` and `undo`, `logs`; `si ops` with `status`, `push`, `pull`, `logs`; writable `/src` in the image.
-2. **Labs:** `lab/reset`, `lab/key`, `lab/progress` (with the progress file in `/lab`).
+2. **Labs:** `lab/files`, `lab/reset`, `lab/key`, `lab/progress` (with the progress file in `/lab`); **Ask for help** (`lab-help: on`, a quick tunnel, a help code, notes on the learner's page).
 3. **Classes:** seats in the path; the planner and `si ops` share the calls.
