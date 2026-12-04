@@ -126,6 +126,38 @@ ol.phases b{font-family:var(--display)}
 .layouts{display:grid;gap:26px}
 .layouts .cap{display:flex;flex-wrap:wrap;gap:10px;align-items:baseline}
 .layouts .cap span{color:var(--ink-2);font-size:14px}
+
+/* tabbed workspace */
+.ws{display:grid;min-height:380px;background:var(--panel)}
+.area{display:grid;grid-template-rows:auto minmax(0,1fr);min-width:0;min-height:0}
+.area+.area{border-left:1px solid var(--rule)}
+.ws.rows>.area+.area{border-left:0;border-top:1px solid var(--rule)}
+.tb{display:flex;align-items:flex-end;gap:2px;padding:6px 8px 0;background:var(--bg);border-bottom:1px solid var(--rule);overflow:hidden}
+.tab{display:flex;align-items:center;gap:6px;font:12px var(--mono);padding:5px 10px;border-radius:7px 7px 0 0;color:var(--ink-2);border:1px solid transparent;border-bottom:0;white-space:nowrap}
+.tab.on{background:var(--panel);color:var(--ink);border-color:var(--rule);margin-bottom:-1px;padding-bottom:6px}
+.tab.on.dk{background:#262a33;color:var(--code-ink);border-color:#262a33}
+.tab .k{font:700 9.5px var(--mono);padding:1px 4px;border-radius:3px;background:var(--rule);color:var(--ink-2)}
+.tab .k.sh{background:#262a33;color:var(--code-str)}
+.tab .k.ed{background:var(--accent-soft);color:var(--accent)}
+.tab .k.ls{background:var(--ok-soft);color:var(--ok)}
+.tab .dot{width:7px;height:7px;border-radius:50%;background:var(--warn)}
+.tab .x{color:var(--muted);font-size:11px}
+.tab.add{color:var(--muted);font-weight:700}
+.tb .sp{flex:1}
+.tb .mv{font:600 11px var(--mono);color:var(--muted);padding:0 4px 6px}
+.stepbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:7px 12px;background:var(--accent-soft);border-bottom:1px solid var(--rule);font-size:13px}
+.stepbar b{font-family:var(--display)}
+.stepbar code{font:12px var(--mono);background:var(--code-bg);color:var(--code-ink);padding:2px 8px;border-radius:5px}
+.menu{display:grid;gap:2px;background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:6px;font-size:13px;min-width:220px;box-shadow:0 8px 24px rgb(0 0 0/.12)}
+.menu div{padding:5px 10px;border-radius:6px;display:flex;justify-content:space-between;gap:16px}
+.menu div.h{background:var(--accent-soft);color:var(--accent)}
+.menu small{color:var(--muted);font:11px var(--mono)}
+.menu hr{border:0;border-top:1px solid var(--rule);margin:4px 0}
+.model{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.model>div{background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:12px 14px;font-size:13.5px;color:var(--ink-2)}
+.model>div>b{display:block;margin-bottom:6px}
+pre,code,.term,.ed{font-variant-ligatures:none;font-feature-settings:"liga" 0,"calt" 0}
+.model b{font-family:var(--display);color:var(--ink);font-size:15px}
 </style>
 
 <div class="wrap">
@@ -297,59 +329,107 @@ docker run --rm -p <span class="s">127.0.0.1</span>:8080:7070 si/rabbitmq-course
 <span class="c">#  open http://localhost:8080/go/7Q2M-4KXD   (the key, printed in the container's log)</span></pre>
 
   <div class="layouts">
-    <div class="cap"><h3>Layout 1 · split</h3><span>the default: the document on the left, the terminal on the right, the editor as a tab beside it</span></div>
-    <div class="win" aria-label="Split layout mockup">
-      <div class="chrome"><i></i><i></i><i></i><span class="url">localhost:8080/rabbitmq-course/02-declare-a-queue.html</span></div>
-      <div class="prog"><span class="st ok">✓ 1 Start the broker</span><span class="st now">● 2 Declare a queue</span><span class="st">3 Publish</span><span class="st">4 Consume</span><span class="sp"></span><span>2 of 6 checks</span></div>
-      <div class="lay split">
-        <div class="doc">
-          <h4>2. Declare a queue</h4>
-          <p>A queue holds messages until a consumer takes them. Declare one called <code>orders</code>, durable, so it survives a restart of the broker.</p>
-          <div class="snip"><span>rabbitmqadmin declare queue name=orders durable=true</span><span class="run">▶ Run</span></div>
-          <div class="chk"><b>✓</b> The queue <code>orders</code> exists</div>
-          <div class="chk todo"><b>○</b> It is durable</div>
-          <p>Then open <code>publish.py</code> in the editor and set the queue name.</p>
+    <div class="cap"><h3>One model: tabs in areas</h3><span>everything the learner works with is a tab, and any tab can sit in any area</span></div>
+    <div class="model">
+      <div><b><span class="tab" style="padding:0;display:inline-flex"><span class="k ls">▤</span></span> Lesson</b>The page itself: the steps, Run buttons, checks. One per lab.</div>
+      <div><b><span class="tab" style="padding:0;display:inline-flex"><span class="k sh">&gt;_</span></span> Shell</b>A real shell in the container, as many as needed: Shell 1, Shell 2, a log that runs <code>tail -f</code>.</div>
+      <div><b><span class="tab" style="padding:0;display:inline-flex"><span class="k ed">✎</span></span> File</b>An editor on a file in <code>/lab</code>, one tab per file; ● when unsaved, ⌘S saves.</div>
+      <div><b>Areas</b>main · side · drawer. A layout is only where the tabs start; the learner moves them (drag, or ⇄ on the tab).</div>
+    </div>
+
+    <div class="cap"><h3>View 1 · split</h3><span>the lesson on the left; shells and files as tabs on the right</span></div>
+    <div class="win" aria-label="Split view with tabs">
+      <div class="chrome"><i></i><i></i><i></i><span class="url">localhost:8080/unix-lab.html</span></div>
+      <div class="prog"><span class="st ok">✓ 1 Where am I?</span><span class="st now">● 2 Make a folder</span><span class="st">3 Write a file</span><span class="st">4 Edit a file</span><span class="sp"></span><span>1 of 5 checks</span></div>
+      <div class="ws" style="grid-template-columns:minmax(0,1fr) minmax(0,1.1fr)">
+        <div class="area">
+          <div class="tb"><span class="tab on"><span class="k ls">▤</span>Lesson</span><span class="sp"></span><span class="mv">main</span></div>
+          <div class="doc"><h4>2. Make a folder</h4><p>A folder keeps related files together. Make one called <code>notes</code> and step into it.</p><div class="snip"><span>mkdir notes &amp;&amp; cd notes</span><span class="run">▶ Run in Shell 1</span></div><div class="chk todo"><b>○</b> The folder notes exists</div><p style="font-size:12.5px">Hint ▸ folder names are case sensitive</p></div>
         </div>
-        <div class="side">
-          <div class="tabs"><span class="on">Terminal</span><span>publish.py ●</span><span>+</span></div>
-          <div class="term"><span class="p">learner@lab:/lab$</span> rabbitmqadmin declare queue name=orders durable=true
-queue declared
-<span class="p">learner@lab:/lab$</span> rabbitmqctl list_queues
-<span class="d">Timeout: 60.0 seconds ...
-Listing queues for vhost / ...</span>
-name    messages
-<span class="k">orders  0</span>
-<span class="p">learner@lab:/lab$</span> █</div>
+        <div class="area">
+          <div class="tb"><span class="tab on dk"><span class="k sh">&gt;_</span>Shell 1<span class="x">×</span></span><span class="tab"><span class="k sh">&gt;_</span>Shell 2</span><span class="tab"><span class="k ed">✎</span>todo.txt<span class="dot"></span></span><span class="tab"><span class="k ed">✎</span>notes.md</span><span class="tab add">+</span><span class="sp"></span><span class="mv">side ⇄</span></div>
+          <div class="term"><span class="p">learner@lab:/lab$</span> pwd
+/lab
+<span class="p">learner@lab:/lab$</span> ls
+files  todo.txt
+<span class="p">learner@lab:/lab$</span> mkdir notes &amp;&amp; cd notes
+<span class="p">learner@lab:/lab/notes$</span> █</div>
         </div>
       </div>
     </div>
 
-    <div class="cap"><h3>Layout 2 · ide</h3><span>for labs that are mostly code: files and editor on the left, the document beside them, the terminal under both</span></div>
-    <div class="win" aria-label="IDE layout mockup">
-      <div class="chrome"><i></i><i></i><i></i><span class="url">localhost:8080/rabbitmq-course/03-publish.html</span></div>
-      <div class="prog"><span class="st ok">✓ 1 Start</span><span class="st ok">✓ 2 Declare</span><span class="st now">● 3 Publish</span><span class="st">4 Consume</span><span class="sp"></span><span>4 of 6 checks</span></div>
-      <div class="lay ide">
-        <div class="files"><div>/lab</div><div class="f on dirty">publish.py</div><div class="f">consume.py</div><div class="f">rabbitmq.conf</div><div class="f">README.md</div><div style="margin-top:10px;color:var(--muted)">⌘S save · Reset</div></div>
-        <div style="display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);min-width:0">
-          <div class="ed"><div><span class="ln">1</span><span class="k">import</span> pika</div><div><span class="ln">2</span></div><div><span class="ln">3</span>conn = pika.BlockingConnection()</div><div><span class="ln">4</span>ch = conn.channel()</div><div><span class="ln">5</span>ch.basic_publish(exchange=<span class="s">""</span>,</div><div><span class="ln">6</span>    routing_key=<span class="s">"orders"</span>,</div><div><span class="ln">7</span>    body=<span class="s">b"order 4711"</span>)</div><div><span class="ln">8</span>conn.close()</div></div>
-          <div class="doc" style="border-left:1px solid var(--rule)"><h4>3. Publish</h4><p>Send one message to <code>orders</code> through the default exchange, then run the script.</p><div class="snip"><span>python3 publish.py</span><span class="run">▶ Run</span></div><div class="chk todo"><b>○</b> <code>orders</code> holds 1 message</div></div>
+    <div class="cap"><h3>View 2 · focus</h3><span>one area, everything a tab: the shell takes the whole page; the step stays in a bar on top</span></div>
+    <div class="win" aria-label="Focus view: the shell as a main tab">
+      <div class="chrome"><i></i><i></i><i></i><span class="url">localhost:8080/unix-lab.html</span></div>
+      <div class="ws">
+        <div class="area">
+          <div class="tb"><span class="tab"><span class="k ls">▤</span>Lesson</span><span class="tab on dk"><span class="k sh">&gt;_</span>Shell 1<span class="x">×</span></span><span class="tab"><span class="k sh">&gt;_</span>Shell 2</span><span class="tab"><span class="k ed">✎</span>todo.txt<span class="dot"></span></span><span class="tab add">+</span><span class="sp"></span><span class="mv">main</span></div>
+          <div style="display:grid;grid-template-rows:auto 1fr;min-height:0">
+            <div class="stepbar"><b>Step 3 · Write a file</b><code>echo "hello from the lab" &gt; today.txt</code><span class="run">▶ Run</span><span style="color:var(--ink-2)">○ today.txt says hello</span><span class="sp" style="flex:1"></span><span style="color:var(--ink-2)">◀ ▶</span></div>
+            <div class="term" style="min-height:280px"><span class="p">learner@lab:/lab/notes$</span> echo "hello from the lab" &gt; today.txt
+<span class="p">learner@lab:/lab/notes$</span> cat today.txt
+<span class="k">hello from the lab</span>
+<span class="p">learner@lab:/lab/notes$</span> █</div>
+          </div>
         </div>
-        <div class="term" style="grid-column:1 / -1"><span class="p">learner@lab:/lab$</span> python3 publish.py
-<span class="p">learner@lab:/lab$</span> █</div>
       </div>
     </div>
 
-    <div class="cap"><h3>Layout 3 · drawer</h3><span>for reading-heavy labs: the page full width, the terminal in the drawer that slides up (as lab pages work today)</span></div>
-    <div class="win" aria-label="Drawer layout mockup">
+    <div class="cap"><h3>View 3 · drawer</h3><span>the lesson and files on top as tabs; shells as tabs in the drawer, which folds away</span></div>
+    <div class="win" aria-label="Drawer view with tabs">
       <div class="chrome"><i></i><i></i><i></i><span class="url">localhost:8080/rabbitmq-course/01-start-the-broker.html</span></div>
-      <div class="prog"><span class="st now">● 1 Start the broker</span><span class="st">2 Declare</span><span class="st">3 Publish</span><span class="st">4 Consume</span><span class="sp"></span><span>0 of 6 checks</span></div>
-      <div class="lay drawer">
-        <div class="doc" style="max-width:760px"><h4>1. Start the broker</h4><p>RabbitMQ is already installed in this lab. It started with the container; check that it answers before you go on.</p><div class="snip"><span>rabbitmq-diagnostics ping</span><span class="run">▶ Run</span></div><div class="chk todo"><b>○</b> The broker answers</div></div>
-        <div class="side" style="border-left:0;border-top:1px solid var(--rule)"><div class="tabs"><span class="on">Shell 1</span><span>Broker log</span><span>Editor</span><span>+</span></div><div class="term"><span class="p">learner@lab:/lab$</span> rabbitmq-diagnostics ping
+      <div class="ws rows" style="grid-template-rows:minmax(0,1fr) 170px">
+        <div class="area">
+          <div class="tb"><span class="tab on"><span class="k ls">▤</span>Lesson</span><span class="tab"><span class="k ed">✎</span>rabbitmq.conf</span><span class="tab add">+</span><span class="sp"></span><span class="mv">main</span></div>
+          <div class="doc" style="max-width:760px"><h4>1. Start the broker</h4><p>RabbitMQ started with the container. Check that it answers, and keep its log open in the drawer.</p><div class="snip"><span>rabbitmq-diagnostics ping</span><span class="run">▶ Run in Shell 1</span></div><div class="chk todo"><b>○</b> The broker answers</div></div>
+        </div>
+        <div class="area">
+          <div class="tb" style="background:var(--code-bg);border-color:#262a33"><span class="tab on dk"><span class="k sh">&gt;_</span>Shell 1</span><span class="tab" style="color:var(--code-dim)"><span class="k sh">&gt;_</span>Broker log</span><span class="tab add" style="color:var(--code-dim)">+</span><span class="sp"></span><span class="mv" style="color:var(--code-dim)">drawer ⌄</span></div>
+          <div class="term"><span class="p">learner@lab:/lab$</span> rabbitmq-diagnostics ping
 <span class="d">Will ping rabbit@lab. This only checks if the OS process is running ...</span>
-<span class="k">Ping succeeded</span></div></div>
+<span class="k">Ping succeeded</span></div>
+        </div>
       </div>
     </div>
+
+    <div class="cap"><h3>View 4 · ide</h3><span>two files side by side, the lesson beside them, two shells in the drawer</span></div>
+    <div class="win" aria-label="IDE view with editor and shell tabs">
+      <div class="chrome"><i></i><i></i><i></i><span class="url">localhost:8080/rabbitmq-course/03-publish.html</span></div>
+      <div class="ws rows" style="grid-template-rows:minmax(0,1fr) 140px">
+        <div class="ws" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,.9fr);min-height:0">
+          <div class="area"><div class="tb"><span class="tab on"><span class="k ed">✎</span>publish.py<span class="dot"></span></span><span class="tab"><span class="k ed">✎</span>rabbitmq.conf</span><span class="sp"></span></div>
+            <div class="ed"><div><span class="ln">1</span><span class="k">import</span> pika</div><div><span class="ln">2</span>conn = pika.BlockingConnection()</div><div><span class="ln">3</span>ch = conn.channel()</div><div><span class="ln">4</span>ch.basic_publish(exchange=<span class="s">""</span>,</div><div><span class="ln">5</span>    routing_key=<span class="s">"orders"</span>,</div><div><span class="ln">6</span>    body=<span class="s">b"order 4711"</span>)</div></div></div>
+          <div class="area"><div class="tb"><span class="tab on"><span class="k ed">✎</span>consume.py</span><span class="sp"></span></div>
+            <div class="ed"><div><span class="ln">1</span><span class="k">import</span> pika</div><div><span class="ln">2</span>conn = pika.BlockingConnection()</div><div><span class="ln">3</span>ch = conn.channel()</div><div><span class="ln">4</span><span class="k">def</span> got(ch, m, p, body):</div><div><span class="ln">5</span>    print(body)</div><div><span class="ln">6</span>ch.basic_consume(<span class="s">"orders"</span>, got)</div></div></div>
+          <div class="area"><div class="tb"><span class="tab on"><span class="k ls">▤</span>Lesson</span><span class="sp"></span></div>
+            <div class="doc"><h4>3. Publish</h4><p>Run the consumer in Shell 2, then publish from Shell 1.</p><div class="snip"><span>python3 consume.py</span><span class="run">▶ Shell 2</span></div><div class="snip"><span>python3 publish.py</span><span class="run">▶ Shell 1</span></div></div></div>
+        </div>
+        <div class="area">
+          <div class="tb" style="background:var(--code-bg);border-color:#262a33"><span class="tab" style="color:var(--code-dim)"><span class="k sh">&gt;_</span>Shell 1</span><span class="tab on dk"><span class="k sh">&gt;_</span>Shell 2</span><span class="tab add" style="color:var(--code-dim)">+</span><span class="sp"></span><span class="mv" style="color:var(--code-dim)">drawer ⌄</span></div>
+          <div class="term"><span class="p">learner@lab:/lab$</span> python3 consume.py
+<span class="k">b'order 4711'</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="cap"><h3>Moving and adding tabs</h3><span>drag a tab to another area, or use its menu; + opens a new shell or a file</span></div>
+    <div class="grid2">
+      <div style="display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start">
+        <div class="menu" aria-label="Tab menu"><div><span>Move to main</span><small>⌥1</small></div><div class="h"><span>Move to side</span><small>⌥2</small></div><div><span>Move to drawer</span><small>⌥3</small></div><hr><div><span>Split right</span><small></small></div><div><span>Rename…</span><small></small></div><div><span>Close</span><small>⌘W</small></div></div>
+        <div class="menu" aria-label="New tab menu"><div class="h"><span>&gt;_ New shell</span><small>⌃`</small></div><div><span>✎ Open a file…</span><small>⌘P</small></div><div><span>▤ Lesson</span><small></small></div></div>
+      </div>
+<pre class="sh"><span class="c"># the lab's front matter: where tabs start</span>
+lab-layout: split          <span class="c"># split, focus, drawer or ide</span>
+lab-tabs: shell, shell Broker log · tail -f /var/log/rabbitmq/rabbit.log, file todo.txt
+
+<span class="c"># in a step</span>
+<span class="k">```bash tab="Shell 2"</span>     <span class="c"># Run goes to that shell (made if missing)</span>
+python3 consume.py
+<span class="k">```</span>
+&lt;!-- open: publish.py --&gt;      <span class="c"># opens (or brings up) that file's tab</span>
+&lt;!-- shell: Logs · tail -f app.log --&gt;  <span class="c"># a shell tab running a command</span></pre>
+    </div>
+    <p class="lede">The learner's arrangement (which tabs, in which area, which file is open) is kept per lab in the browser, so a reload puts everything back. On a phone the areas stack into one, the tabs scroll sideways.</p>
 
     <div class="cap"><h3>The key</h3><span>the lab page is locked until the learner gives the key from the container's log</span></div>
     <div class="grid2">
@@ -410,7 +490,9 @@ si lab 4.16.0 · RabbitMQ in an afternoon
       <tr><td><code>lab-base:</code></td><td>the base image, <code>ubuntu:24.04</code> by default</td></tr>
       <tr><td><code>sandbox-setup:</code></td><td>commands run at build time (§37)</td></tr>
       <tr><td><code>sandbox-start:</code></td><td>commands run when the container starts</td></tr>
-      <tr><td><code>lab-layout:</code></td><td><code>split</code>, <code>ide</code> or <code>drawer</code></td></tr>
+      <tr><td><code>lab-layout:</code></td><td>where the tabs start: <code>split</code>, <code>focus</code>, <code>drawer</code> or <code>ide</code></td></tr>
+      <tr><td><code>lab-tabs:</code></td><td>the tabs to open first: <code>shell</code>, <code>shell Name · command</code>, <code>file path</code></td></tr>
+      <tr><td><code>tab=</code> on a fence</td><td>the shell tab Run types into</td></tr>
       <tr><td><code>lab-editor: off</code></td><td>terminal only</td></tr>
       <tr><td><code>lab-docker: on</code></td><td>Docker inside the lab</td></tr>
       <tr><td><code>lab-sudo: on</code></td><td>the learner may use sudo</td></tr>
