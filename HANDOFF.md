@@ -3,9 +3,29 @@
 Read this, then `FEATURE.md`, then `CLAUDE.md`. This is a Go CLI (`si`) that turns
 Markdown/AsciiDoc into animated, self-contained HTML slide decks.
 
-## Current state (2026-12-03, end of session) — START HERE
+## Current state (2026-12-04, end of session) — START HERE
 
-si **5.13.0** is tagged and installed (2026-12-04). `main` is clean and pushed.
+si **5.13.0** is tagged, pushed and installed (2026-12-04). `main` is clean and pushed (untracked and never committed: `.serena/`, `si-docs-site/`).
+
+**Where we are: UML and flowcharts** (spec `docs/superpowers/specs/2026-12-04-uml-flowcharts.md`, RULES §43 "Flowcharts and UML"). Phases 1–3 are DONE (v5.8.0 to v5.13.0, details below).
+- **NEXT: phase 4**, following the spec:
+  - `si diagram import flow.mmd|seq.puml|schema.sql` (Mermaid, PlantUML, and SQL `CREATE TABLE` → ```er).
+  - `si diagram export page.md --mermaid|--plantuml`.
+  - Diagrams drawn in the terminal (`si play --terminal`, `si view`, `si --terminal`): box-drawing characters from the layer grid.
+  - MCP `si_diagram`.
+  - Studio leftovers: drag to place (`· at col,row`, Tidy), and the PNG/SVG/GIF/MP4 and Mermaid exports from the view.
+- **Open finding (not fixed, founder not asked yet):** Studio hints show `⌘Z`, `⌘C` and the like even on Windows. The keys work (Ctrl), only the labels are wrong. About 10 files: app, palette, tour, gallery, history, map/diagram/runbook/video editors. Fix: one helper that shows ⌘ on Mac and Ctrl elsewhere.
+- **Windows testing:** Baraka, `ssh lab`.
+  - Node 26 is installed, and Playwright 1.49.1 is in `C:\si-test\e2e` (installed with `PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1`; it uses the installed Chrome 158 and Edge 158).
+  - Run: `C:\si-test\run.cmd`. It sets `SI_BIN=C:\si-test\si.exe` and `SI_CHANNEL=chrome|msedge`, then runs `node diagram.e2e.mjs`.
+  - Cross-build `si.exe` with `GOOS=windows GOARCH=amd64 go build`, then scp it to `C:\si-test\`.
+  - ssh quoting is fragile: write a `.ps1` or `.cmd` file and scp it.
+- **Later:** operator API "Ask for help" (a quick tunnel to 7071 plus a help code), then seats for classes, then proctored exams (design awaiting review), then the design-page `mockup` fence.
+- **YouTube:**
+  - The trailer `intro-00-introducing-si` publishes **Sun 2026-12-06 10:00**; the founder will remind.
+  - Flash cards was also slotted for 12-06: ask whether to publish both or shift a week.
+  - The API audit was submitted 2026-12-03; until it passes, the founder uploads public videos by hand.
+  - Plan: `docs/youtube/README.md`, films in `~/Downloads/si-youtube/videos/`.
 
 - **v5.0.0 (2026-12-04): design pages, `type: design`.** The founder loved the look of the design review pages and asked for that exact look in Markdown and AsciiDoc. It is RULES §42.
   - Code: `internal/render/design.go`, `internal/assets/web/design.css`.
