@@ -4,6 +4,7 @@
 // Go rewrites the Markdown (POST codewin) and the new text goes into the
 // editor as one undoable change. Dragging a callout in the preview writes its
 // place back as at=.
+import { DIAGRAM_KINDS } from "./diagram-editor";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { api, type Problem } from "./api";
 import { resolvedTheme } from "./theme";
@@ -59,7 +60,7 @@ export function codeFenceAt(text: string, line: number): number {
     if (!m) continue;
     let end = ls.length;
     for (let j = i + 1; j < ls.length; j++) if (ls[j].trim() === m[1]) { end = j; break; }
-    if (m[2] !== "mindmap" && m[2] !== "mermaid" && m[2] !== "stage" && line - 1 >= i && line - 1 <= end) return i + 1;
+    if (m[2] !== "mindmap" && m[2] !== "mermaid" && m[2] !== "stage" && !DIAGRAM_KINDS.includes(m[2].toLowerCase()) && line - 1 >= i && line - 1 <= end) return i + 1;
     i = end;
   }
   return 0;

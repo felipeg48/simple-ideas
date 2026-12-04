@@ -21,6 +21,7 @@ import { eolOf, toLF, withEol } from "./eol";
 import { Icon } from "./navigator";
 import { MapEditor, isMindmapPage, mindmapFenceAt } from "./map-editor";
 import { WindowEditor, codeFenceAt } from "./window-editor";
+import { DiagramEditor, diagramFenceAt } from "./diagram-editor";
 import { ThemeEditor } from "./theme-editor";
 import { MotionEditor, isMotionFile } from "./motion-editor";
 import { VideoEditor, isVideoEdit } from "./video-editor";
@@ -212,6 +213,8 @@ export function Editor(p: Props) {
   const videoDoc = useRef(false); // the open file is a video edit (the Video view follows the cursor line)
   const cursorLine = useRef(1);
   const [winEdit, setWinEdit] = useState<{ path: string; line: number } | null>(null);
+  const dgLine = useRef(0); // the diagram fence under the cursor (its opening line), 0: none
+  const [dgEdit, setDgEdit] = useState<{ path: string; line: number } | null>(null);
 
   const text = (d: Doc) => (cur.current === d.path && view.current ? view.current.state.doc.toString() : d.state.doc.toString());
   const status = (d: Doc) =>
@@ -278,6 +281,8 @@ export function Editor(p: Props) {
         if (f !== fenceLine.current) { fenceLine.current = f; rerender(); }
         const c = codeFenceAt(u.state.doc.toString(), u.state.doc.lineAt(u.state.selection.main.head).number);
         if (c !== codeLine.current) { codeLine.current = c; rerender(); }
+        const g = diagramFenceAt(u.state.doc.toString(), u.state.doc.lineAt(u.state.selection.main.head).number);
+        if (g !== dgLine.current) { dgLine.current = g; rerender(); }
       }
       if (u.selectionSet && cur.current === path && videoDoc.current) {
         const n = u.state.doc.lineAt(u.state.selection.main.head).number;
@@ -455,7 +460,10 @@ export function Editor(p: Props) {
   const mmPage = !!d && isMindmapPage(body);
   const fenceOn = !!d && !mmPage && fenceEdit?.path === d.path && mindmapFenceAt(body, fenceEdit.line) === fenceEdit.line;
   const mapOn = (mmPage && mapView(d!.path) === "map") || fenceOn;
-  const winOn = !!d && !mapOn && winEdit?.path === d.path && codeFenceAt(body, winEdit.line) > 0;
+  const dgPage = !!d && isMarkdownKind(p.kind) && /^---\s*\n[\s\S]*?^type:\s*["']?diagram\b/m.test(body.slice(0, 2048));
+  const dgFirst = dgPage ? body.split("\n").findIndex((l, i, ls) => diagramFenceAt(ls.join("\n"), i + 1) === i + 1) + 1 : 0;
+  const dgOn = !!d && !mapOn && dgEdit?.path === d.path && diagramFenceAt(body, dgEdit.line) === dgEdit.line;
+  const winOn = !!d && !mapOn && !dgOn && winEdit?.path === d.path && codeFenceAt(body, winEdit.line) > 0;
   const cssBody = d && p.kind === "css" ? text(d) : "";
   const themeFile = !!d && isThemeFile(cssBody);
   const themeOn = themeFile && themeView(d!.path) === "theme";
@@ -543,7 +551,16 @@ export function Editor(p: Props) {
           </div>
         </div>
       )}
-      {!mmPage && !fenceOn && d && isMarkdownKind(p.kind) && (winOn || codeLine.current > 0) && (
+      {!mmPage && !fenceOn && d && isMarkdownKind(p.kind) && (dgOn || dgLine.current > 0 || dgFirst > 0) && (
+        <div class="rb-bar">
+          <span class="rb-kind"><Icon name="diagram" />Diagram</span>
+          <div class="seg rb-mode" role="group" aria-label="Diagram view">
+            <button class={dgOn ? "on" : ""} aria-pressed={dgOn} onClick={() => setDgEdit({ path: d.path, line: dgLine.current || dgEdit?.line || dgFirst })}>Diagram</button>
+            <button class={dgOn ? "" : "on"} aria-pressed={!dgOn} onClick={() => { setDgEdit(null); requestAnimationFrame(() => view.current?.requestMeasure()); }}>Text</button>
+          </div>
+        </div>
+      )}
+      {!mmPage && !fenceOn && !dgOn && d && isMarkdownKind(p.kind) && (winOn || codeLine.current > 0) && (
         <div class="rb-bar">
           <span class="rb-kind"><Icon name="terminal" />Code block</span>
           <div class="seg rb-mode" role="group" aria-label="Code block view">
@@ -590,6 +607,10 @@ export function Editor(p: Props) {
       {themeOn && (
         <ThemeEditor path={d!.path} text={cssBody} setText={editMap} undo={(r) => view.current && (r ? redo : undo)(view.current)} />
       )}
+      {dgOn && (
+        <DiagramEditor path={d!.path} text={body} line={dgEdit!.line} setText={editMap} getText={() => view.current?.state.doc.toString() ?? body}
+          undo={(r) => view.current && (r ? redo : undo)(view.current)} />
+      )}
       {winOn && (
         <WindowEditor path={d!.path} text={body} line={winEdit!.line} setText={editMap}
           undo={(r) => view.current && (r ? redo : undo)(view.current)} />
@@ -603,7 +624,7 @@ export function Editor(p: Props) {
         <RunbookEditor text={text(d!)} edit={editRunbook} toJson={(l, c) => showJson(d!.path, l, c)}
           undo={(r) => view.current && (r ? redo : undo)(view.current)} />
       )}
-      <div class={"ed-cm" + (vidOn ? " ed-cm-under" : "")} ref={host} hidden={!d || visual || mapOn || winOn || themeOn || motionOn} />
+      <div class={"ed-cm" + (vidOn ? " ed-cm-under" : "")} ref={host} hidden={!d || visual || mapOn || winOn || dgOn || themeOn || motionOn} />
     </div>
   );
 }

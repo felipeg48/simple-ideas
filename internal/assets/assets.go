@@ -153,6 +153,11 @@ var VideoplayerCSS string
 //go:embed web/videoplayer.js
 var VideoplayerJS string
 
+// DiagramEditJS is the Studio Diagram view inside its canvas (si --web only).
+//
+//go:embed web/diagram-edit.js
+var DiagramEditJS string
+
 // MindmapEditJS is the Studio map editor inside its canvas (si --web only).
 //
 //go:embed web/mindmap-edit.js

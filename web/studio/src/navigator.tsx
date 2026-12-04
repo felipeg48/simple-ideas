@@ -18,6 +18,7 @@ const paths: Record<string, JSX.Element> = {
   page: <><rect x="2.5" y="3" width="11" height="10" rx="1.2" /><path d="M2.5 5.5h11M5 8h6M5 10.5h4" /></>,
   timeline: <><path d="M2 8h12" /><circle cx="4" cy="8" r="1.3" /><circle cx="8" cy="8" r="1.3" /><circle cx="12" cy="8" r="1.3" /><path d="M4 6.7V3.5M8 9.3v3.2M12 6.7V3.5" /></>,
   infographic: <><path d="M2.5 13.5h11M4 13.5V9.5M6.5 13.5V6" /><circle cx="11" cy="6.5" r="2.5" /><path d="M11 4v2.5h2.5" /></>,
+  diagram: <><rect x="1.5" y="2" width="5" height="3.5" rx="1" /><rect x="9.5" y="10.5" width="5" height="3.5" rx="1" /><path d="M8 3.8 12 3.8 12 10.5M10.6 8.9 12 10.5 13.4 8.9" /><path d="M4 5.5v6.5h5.5" /></>,
   mindmap: <><circle cx="8" cy="8" r="2" /><circle cx="3" cy="3.5" r="1.3" /><circle cx="13" cy="3.5" r="1.3" /><circle cx="3" cy="12.5" r="1.3" /><circle cx="13" cy="12.5" r="1.3" /><path d="M6.4 6.8 4 4.5M9.6 6.8 12 4.5M6.4 9.2 4 11.5M9.6 9.2 12 11.5" /></>,
   nav: <><path d="M3 4h10M3 8h10M3 12h6" /><circle cx="12" cy="12" r="1" /></>,
   markdown: <><path d="M4 2.5h5l3 3v8H4z" /><path d="M6 8.5h4M6 10.5h3" /></>,

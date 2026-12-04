@@ -675,6 +675,9 @@ button.link { color: var(--blue); text-decoration: underline; text-underline-off
 .mapx-maps .btn.on { border-color: var(--accent); color: var(--accent); }
 .mapx-problems { margin: 10px 0 0; padding-left: 18px; color: var(--red); }
 .ed-host:has(.mapx) { container-type: inline-size; }
+.dgx-palette .btn { padding: 3px 9px; font-size: 12px; }
+.dgx-lines { display: grid; gap: 5px; margin-top: 10px; }
+.dgx-line { font-family: var(--mono, ui-monospace, monospace); font-size: 12px; }
 /* a narrow editor pane: the panels go under the canvas, which keeps the full width */
 @container (max-width: 760px) { .mapx { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 3fr) minmax(0, 2fr); } .mapx-side { border-left: 0; border-top: 1px solid var(--line); } }
 /* the Window view (code windows): steps, callouts, exports */

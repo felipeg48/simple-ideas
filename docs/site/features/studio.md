@@ -28,6 +28,7 @@ si --web .                      # opens the Studio for this folder in your brows
 | **Present** | **Play** opens the deck and its teleprompter |
 | **Lab** | a deck's commands (runbook, demo scripts) beside a real terminal |
 | **Map view** | edit a mind map by dragging topics; Tab adds a child, Enter a sibling |
+| **Diagram view** | edit a flowchart, class, sequence, state, use case or ER diagram: drag from one box to another to connect, add shapes from a palette, rename, delete |
 | **Window view** | style a code window, its steps and callouts, and export it as PNG, SVG, GIF or MP4 |
 | **Theme view** | make your own theme: start from a built-in, pick colours light and dark, fonts and sizes beside a live deck at four screen sizes, with contrast checks that **Fix** a pair that fails (**New theme** in ⌘K, File › New Theme… in the Mac app); or start **From a logo…**: pick an image in the folder or upload one, see the colours found, light and dark, and get a theme whose every pair passes |
 | **History** | git without leaving the page: what changed, commit, earlier versions, branches, pull and push |

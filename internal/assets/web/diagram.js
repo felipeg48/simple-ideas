@@ -11,7 +11,7 @@
 (function () {
   'use strict';
   var figs = document.querySelectorAll('.si-dg[data-dg]');
-  if (!figs.length) return;
+  if (!figs.length && !document.querySelector('.si-dg-edit')) return; /* the Studio's Diagram canvas starts empty */
   var reduce = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
   var still = /si-view=thumb|si-handout=/.test(location.search);
   var film = /si-ig-film/.test(location.search);
@@ -216,5 +216,6 @@
       seek: function (t) { prev.seek(t); mine.seek(t); }, final: function () { prev.final(); mine.final(); }, replay: prev.replay
     };
   }
+  window.siDiagramStart = start; /* the Studio's Diagram view draws new figures */
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();

@@ -261,6 +261,44 @@ clipboard's list. The editor draws the map in 2D, also for a `view: 3d` page
 (its preview pane shows 3D). Keys and drags: RULES.md §24, *Editing in the
 Studio*.
 
+## Diagrams: the Diagram view
+
+A diagram fence under the cursor (```` ```flowchart ````, ```` ```activity ````,
+```` ```class ````, ```` ```sequence ````, ```` ```state ````, ```` ```usecase ````,
+```` ```er ```` and the delivery diagrams of RULES §38), or any place in a
+`type: diagram` page, offers **Diagram** in the bar above the editor (those
+fences no longer offer the Window view). The canvas is the real runtime
+(`web/diagram.js`) plus `web/diagram-edit.js`, served by
+`GET /_si/studio/api/dgcanvas?path=` in an iframe; the UI
+(`web/studio/src/diagram-editor.tsx`) posts the editor's current text, the
+fence's line, the selection and an op to `POST /_si/studio/api/diagram`, where
+`internal/diagram` finds the fence (`FenceAt`), applies the op to its lines
+(`Apply`, `SetOption`) and `render.DiagramEdit` draws the figure; the answer
+carries the new text, the figure, the lines that name the selection and the
+fence's options. The new text goes into CodeMirror as one change (Undo,
+autosave and the Text view as for typing).
+
+- **Canvas:** click selects a box (a dashed outline), a drag from one box to
+  another writes a connection in the kind's words (`A → B`, `A has B`,
+  `A 1 ── * B`, `A → B: call`), <kbd>Delete</kbd> removes the box and every
+  line about it (or takes it out of a list), <kbd>F2</kbd>, <kbd>Enter</kbd> or
+  a double-click renames (every line), <kbd>⌘Z</kbd> / <kbd>⇧⌘Z</kbd> undo and
+  redo through the editor. The figure's own ← → Play steps through it.
+- **Add:** the kind's palette (flowchart: box, decision, terminal, io, db,
+  doc, sub, prep, note, manual, delay; class: class, interface, abstract,
+  enum; sequence: participant, actor, database, queue; state: state, choice;
+  use case: actor, use case; er: entity), each a new line with a unique name.
+- **Selected:** its name, its shape (flowchart) or kind (class, sequence),
+  and every line that names it, each editable in place (empty removes it).
+- **This diagram:** the title, the direction (flowchart), numbers
+  (sequence) and steps (one per click or the last only), written on the
+  fence's opening line; the problems `si check` would report.
+
+The e2e test (`web/studio/e2e/diagram.e2e.mjs`) also runs against a `si --web`
+started elsewhere: `SI_URL=http://127.0.0.1:PORT/?token=… node
+e2e/diagram.e2e.mjs`, with `flow.md` from the test in the served folder; it
+passes against Windows 11 (`si.exe --web` through an ssh tunnel).
+
 ## Themes: the Theme view
 
 ⌘K › *New theme* (File › New Theme… in the Mac app, `window.siStudio.newTheme`)

@@ -5,6 +5,14 @@ description: si 5 writes design specs in Markdown or AsciiDoc that look like a d
 
 # What's new in si 5
 
+## The Diagram view in the Studio (5.13)
+
+Put the cursor in any diagram fence and choose **Diagram**: click a box to
+select it, drag from one box to another to connect them, add shapes from the
+kind's palette, rename with F2, delete with Delete, and set the title,
+direction or numbers. It all writes the same lines you would type, so ⌘Z
+and the Text view work as usual. Tested on macOS and Windows.
+
 ## Use case and ER diagrams (5.12)
 
 Two new fences. ```` ```usecase ````: `actor` lines, a `system` box of use

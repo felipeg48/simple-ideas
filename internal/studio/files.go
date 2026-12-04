@@ -51,6 +51,8 @@ func (a *api) routes(mux *http.ServeMux) {
 	mux.HandleFunc("POST "+apiPrefix+"mindmap", a.mindmap)
 	mux.HandleFunc("GET "+apiPrefix+"mmcanvas", a.mmcanvas)
 	mux.HandleFunc("POST "+apiPrefix+"codewin", a.codewin)
+	mux.HandleFunc("POST "+apiPrefix+"diagram", a.diagram)
+	mux.HandleFunc("GET "+apiPrefix+"dgcanvas", a.dgcanvas)
 	mux.HandleFunc("POST "+apiPrefix+"codewin/export", a.codewinExport)
 	mux.HandleFunc("POST "+apiPrefix+"motion", a.motion)
 	mux.HandleFunc("POST "+apiPrefix+"video", a.video)

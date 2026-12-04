@@ -282,6 +282,12 @@ join Print label, Wrap items → Seal parcel
 ----
 ```
 
+**In the Studio** (`si --web`), a diagram fence under the cursor offers a
+**Diagram** view: click a box to select it, drag from one box to another to
+connect them, add from the kind's palette, rename, change a shape, edit the
+lines about the selection, and set the title, direction or numbers. Every
+change is a change to these lines, so Undo and the Text view work as usual.
+
 Both kinds work everywhere a §38 diagram does: a slide (a build step per
 `token` step), an article or guide page (← → Play), a `type: diagram` page
 (`examples/diagram/returns.md`, `examples/diagram/packing.adoc`,

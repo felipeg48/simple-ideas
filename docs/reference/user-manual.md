@@ -177,6 +177,7 @@ A nested list becomes a map you can fold, move and drill into:
 - A `view: 3d` map: `--png` / `--pdf` picture the 3D view (`--scale`); no SVG of 3D (raster only: `--svg` writes the 2D map)
 - 3D on a phone (≤ 480 px wide or upright): branches on one side, labels read level, icon tools; one finger orbits, two pinch and pan, a tap opens the card
 - In the Studio, Map view: Tab adds a child, Enter a sibling, drag to move, typing renames
+- In the Studio, Diagram view (a diagram fence under the cursor): click selects, drag from one box to another connects, Delete removes, F2 renames, the palette adds the kind's shapes
 
 ---
 

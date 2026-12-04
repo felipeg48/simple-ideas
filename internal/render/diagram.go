@@ -247,3 +247,34 @@ func DiagramPage(d *deck.Deck, opt Options) Result {
 	res.HTML, res.body = b.Bytes(), body.String()
 	return res
 }
+
+// DiagramEdit is one diagram fence drawn for the Studio's Diagram view: the
+// figure (every state, ending on the last) and its problems.
+func DiagramEdit(d *deck.Deck, lang, info, body string, opt Options) (string, []string) {
+	dr := &deckRenderer{d: d, opt: opt, doc: true, lastState: map[string][]string{}, words: map[string]bool{}, files: map[string]string{}}
+	dr.md = dr.markdown()
+	dr.resolveTheme()
+	var probs []string
+	html := dr.diagramFence(lang, fenceAttrs(strings.TrimLeft(strings.TrimSpace(info), "`~")), body, func(p string) { probs = append(probs, p) })
+	return html, probs
+}
+
+// DiagramCanvas is the Diagram view's canvas page: the theme, the diagram
+// look and runtime, and the editing script; the Studio sends the figure.
+func DiagramCanvas(d *deck.Deck, opt Options) []byte {
+	dr := &deckRenderer{d: d, opt: opt, doc: true, lastState: map[string][]string{}, words: map[string]bool{}, files: map[string]string{}}
+	dr.md = dr.markdown()
+	dr.resolveTheme()
+	var b bytes.Buffer
+	modeAttr := dr.head(&b)
+	b.WriteString(`<style id="si-css">` + "\n" + assets.LayerOrder + assets.DocCSS + dr.themeCSS + dr.accentCSS() + assets.DiagramCSS + "</style>\n")
+	dr.userAndMode(&b, modeAttr)
+	b.WriteString("</head>\n<body class=\"si-doc si-dg-edit\" data-si-doc=\"diagram\">\n<main id=\"si-dg-host\"></main>\n")
+	b.WriteString("<script>\n" + assets.DiagramJS + "</script>\n<script>\n" + assets.DiagramEditJS + "</script>\n</body>\n</html>\n")
+	return b.Bytes()
+}
+
+// FenceOptions are a fence opening line's options (title, direction, numbers …).
+func FenceOptions(info string) map[string]string {
+	return fenceAttrs(strings.TrimLeft(strings.TrimSpace(info), "`~"))
+}

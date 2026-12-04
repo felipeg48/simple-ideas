@@ -320,7 +320,7 @@ flowcharts with a moving token (swimlanes, shapes,
 groups, forks and joins, top to bottom or left to right), UML activity
 diagrams, UML sequence diagrams (actors, activation bars, alt/loop
 frames), use case and entity-relationship diagrams, UML class diagrams (members, kinds, composition, multiplicities,
-packages), work breakdowns and story maps.
+packages), work breakdowns and story maps, all editable in the Studio's Diagram view.
 [Delivery diagrams →](https://simple-ideas.org/features/diagrams.html)
 
 ### Sandbox labs

@@ -67,6 +67,8 @@ export const api = {
   build: (pdf: boolean) => call<{ code: number; output: string; url: string }>("POST", "build", { pdf }),
   /** mindmap redraws a mind map from text (a page, or the ```mindmap fence holding line), applying op first if given. */
   mindmap: (path: string, text: string, line: number, op: unknown) => call<any>("POST", "mindmap", { path, text, line, op }),
+  /** diagram redraws the diagram fence holding line (0: a diagram page's first), applying op first if given. */
+  diagram: (path: string, text: string, line: number, select: string, op: unknown) => call<any>("POST", "diagram", { path, text, line, select, op }),
   /** codewin redraws the code window (or show) holding line, applying op first if given. */
   codewin: (path: string, text: string, line: number, op: unknown) => call<any>("POST", "codewin", { path, text, line, op }),
   /** motion reads an SVG canvas as frames, applying op first if given (internal/motion). */
