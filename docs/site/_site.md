@@ -77,6 +77,7 @@ footer: simple-ideas
   - [A return, a flowchart with lanes](live/diagram/returns.md)
   - [Packing an order, an activity diagram in AsciiDoc](live/diagram/packing.adoc)
   - [The order model, a UML class diagram](live/diagram/model.md)
+  - [Paying for an order, a UML sequence diagram](live/diagram/checkout.md)
 - [Themes](themes.md)
 - [AI agents](agents.md)
 - [Rules](rules/)

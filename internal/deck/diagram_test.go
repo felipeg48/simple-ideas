@@ -91,6 +91,51 @@ today 2026-12-10 · Design done, API 50%, Nope 3%`)
 	}
 }
 
+func TestSequenceUML(t *testing.T) {
+	d, probs := ParseDiagram("sequence", map[string]string{"numbers": ""}, `actor Customer
+database Orders
+create Courier
+Customer → Shop: place order
+Shop → Orders: insert · 12 ms
+Orders --> Shop: id
+alt card accepted
+  Shop → Payments: charge
+  Payments --> Shop: ok
+else declined
+  Shop --> Customer: try another card
+end
+loop every 5 s
+  Customer ->> Shop: status?
+end
+Shop → Courier: pick up
+destroy Courier
+else`)
+	if len(probs) != 1 || !strings.Contains(probs[0], "else without") {
+		t.Errorf("problems %q", probs)
+	}
+	count := func(c string) int { return len(elsOf(d, c)) }
+	if count("si-dg-picon") != 2 || count("si-dg-frag") != 2 || count("si-dg-else") != 1 || count("si-dg-destroy") != 1 || count("is-async") != 1 {
+		t.Errorf("icons %d, fragments %d, else %d, destroy %d, async %d", count("si-dg-picon"), count("si-dg-frag"), count("si-dg-else"), count("si-dg-destroy"), count("is-async"))
+	}
+	if count("si-dg-activation") != 3 {
+		t.Errorf("three activations (Shop, Orders, Payments), got %d", count("si-dg-activation"))
+	}
+	if d.Steps[0] != "1. place order" {
+		t.Errorf("numbers: %q", d.Steps[0])
+	}
+	last := d.States[len(d.States)-1]
+	for _, i := range elsOf(d, "si-dg-frag") {
+		if d.States[0][i].O != 0 || last[i].O != 1 {
+			t.Error("a fragment appears with its first message")
+		}
+	}
+	for i, e := range d.Els {
+		if e.C == "si-dg-actor" && last[i].T == "Courier" && (d.States[1][i].O != 0 || last[i].O != 1 || last[i].Y < 200) {
+			t.Errorf("a created head appears where it is made: %+v", last[i])
+		}
+	}
+}
+
 func TestSequence(t *testing.T) {
 	d, probs := ParseDiagram("sequence", nil, `Browser → Shop: POST /orders
 Shop → Payments: authorise · 380 ms

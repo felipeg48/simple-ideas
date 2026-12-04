@@ -437,7 +437,10 @@ Not everything is a slide deck. Pick the type by what the reader does:
   `ID → Column`, `ID blocked: why`, `+ ID Title · Column`), ```` ```gantt
   start=YYYY-MM-DD ```` (`Task · 5d · after A`, `milestone`, `section`,
   `today DATE · Task 60%` steps) and ```` ```sequence ```` (`A → B: call`,
-  `A --> B: reply`, `note A: text`). One step = one `[CLICK]` in `Notes:`.
+  `A --> B: reply`, `note A: text`; §43: `actor`/`database`/`queue` parties,
+  `->>` async, `alt …`/`else …`/`end`, `loop`, `opt`, `par`, `create`,
+  `destroy`, `numbers` on the fence; activation bars are automatic). One step
+  = one `[CLICK]` in `Notes:`.
   `type: diagram` for a page of its own. Use the team's real ids and dates;
   never invent progress. Flow metrics: ```` ```cfd ```` / ```` ```burndown ```` /
   ```` ```throughput ```` from a table of the team's real counts, ```` ```cycle-time ````

@@ -51,7 +51,7 @@ func dgElSVG(b *strings.Builder, i int, e deck.DEl, s deck.DState, clip string) 
 		if s.U != "" {
 			ty -= 8
 		}
-		if strings.Contains(e.C, "si-dg-swim") || strings.Contains(e.C, "si-dg-pkg") { // a lane's or package's name at its top, a group's at its foot
+		if strings.Contains(e.C, "si-dg-swim") || strings.Contains(e.C, "si-dg-pkg") || strings.Contains(e.C, "si-dg-frag") { // a lane's or package's name at its top, a group's at its foot
 			ty = 14
 		} else if strings.Contains(e.C, "si-dg-group") {
 			ty = s.H - 8

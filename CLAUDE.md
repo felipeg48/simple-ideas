@@ -278,7 +278,9 @@ pass. The steps that matter:
   RULES §43): flowchart lanes, shapes, groups, fork/join, edge styles,
   `direction=down` and ```activity DONE v5.8.0 (`internal/deck/diagram_flowchart.go`);
   class kinds, members, relations, multiplicities, packages DONE v5.9.0
-  (`internal/deck/diagram_class.go`). Next: sequence, then state.
+  (`internal/deck/diagram_class.go`); sequence parties, async, activation,
+  fragments, create/destroy, numbers DONE v5.10.0. Next: state, then
+  phase 2 (usecase, er).
 - **Delivery diagrams** (DONE v4.1.0, RULES §38, spec
   `docs/superpowers/specs/2026-11-23-dev-diagrams.md` phase 1): ```kanban,
   ```gantt, ```sequence fences and `type: diagram` pages;

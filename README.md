@@ -317,7 +317,8 @@ metrics too: cumulative flow, burndown, cycle time and throughput, revealed
 day by day with the throughput, the pace and the percentiles worked out.
 And state machines, flowcharts with a moving token (swimlanes, shapes,
 groups, forks and joins, top to bottom or left to right), UML activity
-diagrams, UML class diagrams (members, kinds, composition, multiplicities,
+diagrams, UML sequence diagrams (actors, activation bars, alt/loop
+frames), UML class diagrams (members, kinds, composition, multiplicities,
 packages), work breakdowns and story maps.
 [Delivery diagrams →](https://simple-ideas.org/features/diagrams.html)
 

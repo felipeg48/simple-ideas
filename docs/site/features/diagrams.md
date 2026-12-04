@@ -246,7 +246,8 @@ release MVP: Map, Label, Code by SMS
   [a plan](../live/diagram/plan.md), [a request](../live/diagram/request.md),
   [a return with lanes](../live/diagram/returns.md),
   [an activity diagram in AsciiDoc](../live/diagram/packing.adoc),
-  [a class model](../live/diagram/model.md).
+  [a class model](../live/diagram/model.md),
+  [a sequence with frames](../live/diagram/checkout.md).
 - **Files:** `si build board.md --png --jpg --pdf --svg --gif --mp4`, and a
   picture of every step with `--png`.
 

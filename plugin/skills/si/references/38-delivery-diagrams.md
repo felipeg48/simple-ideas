@@ -76,7 +76,8 @@ Shop --> Browser: 201 Created
 `participants:` line). `A → B: what` is a call, `A --> B: what` a reply
 (dashed), `A → A: what` a call to itself, and `· 380 ms` a timing badge;
 `note A: text` puts a note on a lifeline. One message per step: the arrow
-draws itself and the two parties light up.
+draws itself and the two parties light up. UML icons, async messages,
+activation bars, fragments and numbers are in §43.
 
 **Flow metrics.** Four more fences draw a team's numbers on a plot, and
 reveal them left to right, one click per day (or per finished item, per

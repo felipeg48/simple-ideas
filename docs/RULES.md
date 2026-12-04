@@ -6753,7 +6753,8 @@ Shop --> Browser: 201 Created
 `participants:` line). `A → B: what` is a call, `A --> B: what` a reply
 (dashed), `A → A: what` a call to itself, and `· 380 ms` a timing badge;
 `note A: text` puts a note on a lifeline. One message per step: the arrow
-draws itself and the two parties light up.
+draws itself and the two parties light up. UML icons, async messages,
+activation bars, fragments and numbers are in §43.
 
 **Flow metrics.** Four more fences draw a team's numbers on a plot, and
 reveal them left to right, one click per day (or per finished item, per
@@ -7434,9 +7435,56 @@ classes. One class per step, in the order they are first named; `· step 2`
 at the end of a class line puts it in that step (two classes can share
 one). A relation appears once both of its classes are shown.
 
+### Sequence diagrams
+
+````markdown
+```sequence numbers
+actor Customer
+database Orders
+Customer → Shop: Pay €84
+Shop → Orders: insert order · 12 ms
+Orders --> Shop: #4711
+alt card accepted
+  Shop → Payments: charge €84
+  Payments --> Shop: ok · 380 ms
+  Shop ->> Warehouse: pick #4711
+else declined
+  Payments --> Shop: declined
+end
+Shop --> Customer: receipt
+```
+````
+
+**Parties.** `actor`, `database`, `queue`, `boundary`, `control` or
+`entity` before a name draws its UML icon over the party; `participant
+Name` (or a `participants:` line) only sets the order. Others appear as
+they are first named.
+
+| Line | Draws |
+|---|---|
+| `A → B: text` | a call: a filled arrowhead |
+| `A ->> B: text` | an async message: an open arrowhead |
+| `A --> B: text` | a reply: dashed |
+| `A → A: text` | a call to itself |
+| `· 380 ms` after the text | a timing badge |
+| `note A: text` | a note on A's lifeline |
+| `create B` | B's head drawn where B first takes part, not at the top |
+| `destroy B` | an X that ends B's lifeline (a step of its own) |
+| `alt cond` … `else cond` … `end` | a frame with its operator, its conditions and a dashed line between the branches |
+| `loop`, `opt`, `par`, `critical`, `break` | the other frames (`par` branches with `else` or `and`); frames nest |
+
+**Activation bars** need no syntax: a call opens a bar on the party it
+calls, and that party's reply (`-->`) to the caller closes it. The bar grows
+step by step while the call is open; calls inside it stack a second bar.
+Async messages and calls to oneself open none.
+
+`numbers` on the fence numbers the messages (`1. Pay €84`), in the steps
+too. A frame appears with its first message. An `else` or `end` with no
+frame before it, and a frame never closed, are `si check` problems.
+
 **AsciiDoc.** The same lines in a source block: `[source,flowchart,
-direction=down]`, `[source,activity]` or `[source,class]`, between `----`
-lines.
+direction=down]`, `[source,activity]`, `[source,class]` or
+`[source,sequence,numbers]`, between `----` lines.
 
 ```asciidoc
 [source,activity,title="Packing"]
@@ -7450,10 +7498,11 @@ join Print label, Wrap items → Seal parcel
 Both kinds work everywhere a §38 diagram does: a slide (a build step per
 `token` step), an article or guide page (← → Play), a `type: diagram` page
 (`examples/diagram/returns.md`, `examples/diagram/packing.adoc`,
-`examples/diagram/model.md`), and the
+`examples/diagram/model.md`, `examples/diagram/checkout.md`), and the
 picture and video exports of `si build --png --gif --mp4`. The looks are
 the `.si-dg-swim`, `.si-dg-group`, `.si-dg-fork`, `.si-dg-dash`,
 `.si-dg-thick`, `.si-dg-fig.is-<shape>`, `.si-dg-cls`, `.si-dg-rel`,
-`.si-dg-relhead` and `.si-dg-pkg` hooks (`si --export
+`.si-dg-relhead`, `.si-dg-pkg`, `.si-dg-activation`, `.si-dg-frag`,
+`.si-dg-else`, `.si-dg-destroy` and `.si-dg-picon.is-<icon>` hooks (`si --export
 css-rules`).
 

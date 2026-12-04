@@ -48,6 +48,17 @@
 .si-dg-msg .u{fill:var(--si-accent-2);font-family:var(--si-font-mono);font-size:.8em}
 .si-dg-note>rect{fill:color-mix(in srgb,var(--si-accent-2) 14%,var(--si-surface));stroke:color-mix(in srgb,var(--si-accent-2) 45%,transparent)}
 .si-dg-note .t{font-size:.9em}
+.si-dg-msg.is-call>path{fill:var(--si-fg)}
+.si-dg-msg.is-call.is-on>path{fill:var(--si-accent)}
+.si-dg-activation>rect{fill:var(--si-surface);stroke:color-mix(in srgb,var(--si-fg) 45%,transparent);stroke-width:1.1}
+.si-dg-frag>rect{fill:color-mix(in srgb,var(--si-fg) 2.5%,transparent);stroke:color-mix(in srgb,var(--si-fg) 40%,transparent);stroke-width:1.1}
+.si-dg-frag .t,.si-dg-else .t{paint-order:stroke;stroke:var(--si-bg);stroke-width:4px;stroke-linejoin:round}
+.si-dg-frag .t{font-family:var(--si-font-mono);font-size:.74em;font-weight:600;fill:var(--si-fg)}
+.si-dg-else>path{stroke:color-mix(in srgb,var(--si-fg) 40%,transparent);stroke-width:1.1;stroke-dasharray:5 4;fill:none}
+.si-dg-else .t{font-family:var(--si-font-mono);font-size:.74em;fill:var(--si-muted)}
+.si-dg-destroy>path{stroke:var(--si-fg);stroke-width:2;fill:none}
+.si-dg-picon>path{fill:none;stroke:var(--si-fg);stroke-width:1.4;stroke-linejoin:round}
+.si-dg-picon.is-database>path,.si-dg-picon.is-queue>path{fill:var(--si-surface-2)}
 /* the facts, the controls */
 .si-dg-facts{display:flex;flex-wrap:wrap;gap:.3em 1.2em;justify-content:center;font-size:.8em;color:var(--si-muted)}
 .si-dg-nav{display:flex;flex-wrap:wrap;gap:.5em;align-items:center;justify-content:center;font-size:.85em}

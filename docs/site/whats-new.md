@@ -5,6 +5,16 @@ description: si 5 writes design specs in Markdown or AsciiDoc that look like a d
 
 # What's new in si 5
 
+## UML sequence diagrams (5.10)
+
+A ```` ```sequence ```` is real UML now: `actor`, `database`, `queue` and
+the other parties draw their icons, calls have filled heads and `->>` async
+messages open ones, activation bars grow from a call to its reply, `alt` /
+`else` / `end`, `loop`, `opt` and `par` frames hold their messages,
+`create` and `destroy` start and end a lifeline, and `numbers` numbers the
+messages. Still one message per click. See
+[§43](rules/43-flowcharts-and-uml.md) and [a live example](live/diagram/checkout.md).
+
 ## UML class diagrams (5.9)
 
 A ```` ```class ```` reads UML now: `+id: UUID` and `+total(): Money` in
