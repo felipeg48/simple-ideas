@@ -23,6 +23,7 @@
 /* code: dark, in both modes */
 .si-design pre:has(>code){background:var(--_dz-code);color:var(--_dz-code-fg);border:0;border-radius:var(--_dz-r);padding:1em 1.15em;font:.82rem/1.7 var(--si-font-mono)}
 .si-design pre:has(>code) code{background:none;color:inherit;font:inherit;padding:0}
+.si-design :is(pre,pre:has(>code),code,kbd,.si-design-tree,.si-design-console),.si-design pre:has(>code) code,.si-design-steps code{font-variant-ligatures:none;font-feature-settings:"liga" 0,"calt" 0}
 .si-design pre .si-tk-c{color:var(--_dz-code-dim);font-style:italic}
 .si-design pre :is(.si-tk-k,.si-tk-m,.si-tk-f){color:var(--_dz-code-key)}
 .si-design pre :is(.si-tk-s,.si-tk-t){color:var(--_dz-code-str)}

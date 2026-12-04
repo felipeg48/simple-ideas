@@ -3,6 +3,8 @@
 What changed in each release of si, newest first. Every release, with its
 binaries and the Mac app: https://github.com/felipeg48/simple-ideas/releases
 
+- **v5.0.1:** Design pages show code as typed: `<!--`, `-->` and `->` are
+  no longer drawn as JetBrains Mono ligatures (arrows and long dashes).
 - **v5.0.0:** **Design pages.** `type: design` turns a Markdown or AsciiDoc
   file into a design spec: `status:` over the title, `description:` under
   it, `tags:` as chips; each `## section` under a rule with its lead; dark
