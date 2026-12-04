@@ -948,6 +948,37 @@ Where the voice comes from:
   `--zip` also writes the folder as `dist-zip/decks.zip` beside `dist/`.
   `si build --zip` does the same for any build, as `<name>.zip` beside the
   output folder.
+- **`si dist --container`** makes an image anyone runs with the tool they
+  already have. Beside `dist/` it writes `dist-container/`: a plain
+  `Containerfile` (`FROM scratch`: no operating system, nothing to patch),
+  `site/` (a copy of `dist/`), `bin/si-linux-<arch>` (the Linux si of the
+  same version, downloaded from its release and checked against
+  `SHA256SUMS.txt`, cached in `~/.si/cache/dist/`) and a `README.md`; then it
+  builds the image with the first engine that answers: Apple `container`
+  (macOS 26), Docker, Podman, nerdctl. The image serves the site with `si
+  serve` on port 7070, as a non-root user, with a `HEALTHCHECK` (`si health`,
+  `/_si/health`); the presenter-only parts of si never answer through its
+  port.
+
+  ```bash
+  si dist handbook/ --container            # dist/, dist-container/, image si/handbook
+  docker run --rm -p 8080:7070 si/handbook # http://localhost:8080
+  container run --rm -p 8080:7070 si/handbook
+  ```
+
+  | Option | What it does |
+  |---|---|
+  | `--tag NAME[:TAG]` | the image name (default `si/<folder>:<date>` and `:latest`) |
+  | `--engine container\|docker\|podman\|nerdctl` | the engine; default the first that answers |
+  | `--platform linux/amd64,linux/arm64` | the architectures (default this computer's; two need Docker's buildx) |
+  | `--serve site\|live` | serve the built pages (default) or the Markdown, rendered per request |
+  | `--files-only` | write `dist-container/` and build nothing (no engine needed) |
+  | `--run` | start it on `localhost:8080` (as `si-<name>`) and say how to stop it |
+  | `--si-binary FILE` | a Linux si to use instead of the release (one `--platform`) |
+
+  When no engine answers, `dist-container/` is written anyway with the one
+  command to build it. A development si with no release builds its Linux
+  binary from si's own source folder when Go is installed.
 - **Incremental.** `si build` and `si dist` remember in
   `<out>/.si-build.json` what each output was made from: the si version,
   the flags, si.conf, the page, its includes and the Markdown it names, and

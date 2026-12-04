@@ -184,7 +184,8 @@ each, with the hand-over. **Record your talk** with one button, then
 shows where you ran long. **Auto-play** (`v`): the deck presents itself,
 reading its `Notes:` aloud in the deck's voice and advancing at each
 `[CLICK]`; `si build --autoplay` ships the voice with the page, and
-`si dist decks/ --voice kokoro:af_heart --zip` makes the folder to hand out.
+`si dist decks/ --voice kokoro:af_heart --zip` makes the folder to hand out,
+and `--container` an image anyone runs: `docker run -p 8080:7070 si/decks`.
 
 ![The teleprompter](docs/screenshots/readme/teleprompter.jpg)
 

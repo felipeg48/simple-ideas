@@ -138,6 +138,10 @@ func New(root string, css []string, theme, conf string) (*Server, error) {
 // Handler serves the index, the decks, the SSE endpoint and static files.
 func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
+	mux.HandleFunc("GET /_si/health", func(w http.ResponseWriter, r *http.Request) { // a probe: a container's HEALTHCHECK, Kubernetes
+		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+		w.Write([]byte("ok\n"))
+	})
 	mux.HandleFunc("/_si/events", s.events)
 	if s.pos == nil {
 		s.pos = newPositions()

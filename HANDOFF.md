@@ -13,6 +13,13 @@ si **5.0.0** is tagged and installed (2026-12-04). `main` is clean and pushed.
   - What it draws: a status line and chips, leads, dark code, a source beside its drawing, and the `layers`, `steps`, `tree` and `console` fences.
   - Styles are scoped to `.si-design`, so an embedded design page keeps its look.
   - Examples: `examples/design/container.md` and `container-asciidoc.adoc`.
+- **v5.2.0 (2026-12-04): `si dist --container`, phase 1 DONE** (`cmd/si/container.go`).
+  - The image: `dist-container/` holds a Containerfile `FROM scratch`, `site/`, `bin/si-linux-<arch>` (the release, checksum-checked, cached in `~/.si/cache/dist/`) and a README.
+  - Engines, first that answers: Apple container, Docker, Podman, nerdctl. `--tag`, `--platform`, `--serve site|live`, `--files-only`, `--run`, `--si-binary`.
+  - New `si health`; `si serve` answers `/_si/health`.
+  - Tested for real here with Apple container 1.7.1 and Docker Desktop (container healthy, image 51.6 MB).
+  - A dev build without a release cross-compiles itself when run in si's source folder.
+  - **Next: phase 2, labs in the image** (approved).
 - **v5.1.0 (2026-12-04): incremental builds.** `<out>/.si-build.json` (`cmd/si/incremental.go`) and a progress bar (`buildBar`; `ui.Terminal` sees through writers that have `File()`).
   - An unchanged guide is skipped; its key is computed again after the build, because filming writes into the folder.
   - A top-level page is always rendered, but its exports are skipped when its key is unchanged.

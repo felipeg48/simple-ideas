@@ -1,6 +1,6 @@
 # `si dist --container` (design, 2026-12-04)
 
-Status: design, waiting for the founder's go.
+Status: phase 1 DONE (v5.2.0); labs (phase 2) approved, next. Built as designed, with two changes: the default platform is this computer's (two need `--platform`), and Apple `container` 1.x publishes ports with `-p` like the others.
 
 The goal: hand anyone a deck, a tutorial, a book, a course or a site as one
 image they run with the tool they already have:

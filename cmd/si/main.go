@@ -58,7 +58,7 @@ import (
 	"github.com/felipeg48/simple-ideas/internal/ui"
 )
 
-const version = "5.1.0"
+const version = "5.2.0"
 
 // Exit codes.
 const (
@@ -115,6 +115,13 @@ Usage:
         the build to hand out: si build into dist/, every deck voiced for auto-play (v) with
         --voice (kokoro:af_heart, clone:<name>, system; else the deck's voice: or si.conf's);
         --zip also writes dist-zip/<name>.zip beside dist/; needs ffmpeg for the voice
+        --container also writes dist-container/ (a plain Containerfile, the site, a Linux si) and
+        builds an image with the first engine that answers (Apple container, docker, podman,
+        nerdctl; --engine to choose): docker run -p 8080:7070 si/<name>. --tag NAME[:TAG],
+        --platform linux/amd64,linux/arm64 (default: this computer's), --serve site|live,
+        --files-only (the folder, no image), --run (start it on localhost:8080), --si-binary FILE
+  si health [url]
+        exit 0 when the address answers (default http://127.0.0.1:7070/_si/health; the image's HEALTHCHECK)
         si build and si dist are incremental: a second run keeps what did not change (an unchanged
         guide is not built again; a page's PDF, video, pictures and voice are kept) and shows a
         progress bar on a terminal; --force builds everything again
@@ -474,11 +481,13 @@ type options struct {
 	noInline, pdf, slides, dev, web, noOpen, private, force                bool
 	argv                                                                   []string // the command line as given (si build: what changes the output)
 	bar                                                                    *buildBar
-	share                                                                  bool // --share-assets
-	md, docx, rtf, epub                                                    bool // si build <book|guide|article> --md --docx --rtf --epub
-	write                                                                  bool // si fix --write
-	terminal, notes                                                        bool // si play --terminal [--notes]; si --terminal
-	dump                                                                   int  // si play --terminal --dump N
+	container, filesOnly, runIt                                            bool   // si dist --container
+	tag, engine, platform, serveAs, siBinary                               string // si dist --container
+	share                                                                  bool   // --share-assets
+	md, docx, rtf, epub                                                    bool   // si build <book|guide|article> --md --docx --rtf --epub
+	write                                                                  bool   // si fix --write
+	terminal, notes                                                        bool   // si play --terminal [--notes]; si --terminal
+	dump                                                                   int    // si play --terminal --dump N
 	size                                                                   string
 	speaker                                                                string     // si play --terminal --notes --speaker Ana
 	serveMode                                                              bool       // si serve: play without the terminal (everything, for readers)
@@ -592,6 +601,14 @@ func parseArgs(argv []string, stderr io.Writer) (*options, error) {
 	fl.StringVar(&o.clientFile, "client-file", "", "")
 	fl.BoolVar(&o.private, "private", false, "")
 	fl.BoolVar(&o.force, "force", false, "")
+	fl.BoolVar(&o.container, "container", false, "")
+	fl.BoolVar(&o.filesOnly, "files-only", false, "")
+	fl.BoolVar(&o.runIt, "run", false, "")
+	fl.StringVar(&o.tag, "tag", "", "")
+	fl.StringVar(&o.engine, "engine", "", "")
+	fl.StringVar(&o.platform, "platform", "", "")
+	fl.StringVar(&o.serveAs, "serve", "site", "")
+	fl.StringVar(&o.siBinary, "si-binary", "", "")
 	fl.StringVar(&o.canonical, "canonical", "", "")
 	fl.StringVar(&o.baseURL, "base-url", "", "")
 	fl.BoolVar(&o.yes, "yes", false, "")
@@ -902,6 +919,8 @@ func run(argv []string, stdout, stderr io.Writer) int {
 			return code
 		}
 		return buildAndVoice(src, o, stdout, stderr)
+	case "health":
+		return health(rest, stdout, stderr)
 	case "dist":
 		if len(rest) != 1 {
 			return usageErr(stderr, "dist needs one <dir|file.md>")
@@ -3118,8 +3137,16 @@ func dist(src string, o *options, stdout, stderr io.Writer) int {
 	}
 	zipIt := o.zip
 	o.zip = false
+	if o.container && o.serveAs != "site" && o.serveAs != "live" {
+		return usageErr(stderr, fmt.Sprintf("--serve %q: use site (the built pages) or live (the sources)", o.serveAs))
+	}
 	if code := buildAndVoice(src, o, stdout, stderr); code != exitOK {
 		return code
+	}
+	if o.container {
+		if code := containerize(src, o, stdout, stderr); code != exitOK {
+			return code
+		}
 	}
 	if !zipIt {
 		return exitOK

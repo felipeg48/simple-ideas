@@ -3,6 +3,15 @@
 What changed in each release of si, newest first. Every release, with its
 binaries and the Mac app: https://github.com/felipeg48/simple-ideas/releases
 
+- **v5.2.0:** `si dist --container`: an image of the built site that anyone
+  runs with the tool they already have (`docker run --rm -p 8080:7070
+  si/<name>`). Beside `dist/` it writes `dist-container/` (a plain
+  Containerfile `FROM scratch`, the site, the Linux si of the same version
+  from its release, checksum-checked, and a README) and builds it with the
+  first engine that answers: Apple container, Docker, Podman or nerdctl
+  (`--engine`). `--tag`, `--platform`, `--serve site|live`, `--files-only`,
+  `--run`, `--si-binary`. The image runs as a non-root user and has a
+  HEALTHCHECK: new `si health [url]`, and `si serve` answers `/_si/health`.
 - **v5.1.0:** Incremental builds. `si build` and `si dist` remember what each
   output was made from (`<out>/.si-build.json`) and build only what changed:
   an unchanged guide, course or book is skipped, a page keeps its PDF, video,
