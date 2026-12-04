@@ -5,7 +5,16 @@ Markdown/AsciiDoc into animated, self-contained HTML slide decks.
 
 ## Current state (2026-12-04, end of session) — START HERE
 
-si **5.13.0** is tagged, pushed and installed (2026-12-04). `main` is clean and pushed (untracked and never committed: `.serena/`, `si-docs-site/`).
+si **5.14.0** is tagged, pushed and installed (2026-12-04). `main` is clean and pushed (untracked and never committed: `.serena/`, `si-docs-site/`).
+
+**Done after 5.13 (2026-12-04):**
+- v5.13.1 / 5.13.2: no "Result:" under demo scripts on the docs site (`demoScriptRE` in `internal/docsite/adoc.go`); sequence icons drawn in party order (the page differed per build).
+- v5.14.0 "web demos you can see":
+  - Northwind Shop redesigned (`examples/webdemo/app/`, every label and flow kept).
+  - `examples/webdemo/tour.md` filmed into `docs/site/features/img/webdemos/tour.mp4` (+ `.vtt`, `tour.jpg` poster, `zoom.mp4` / `spotlight.mp4` loops); refilm with `SHOP_PASSWORD=shop-demo si demo run examples/webdemo/tour.md`.
+  - The ```` ```video ```` fence's new `transcript` flag (`videoplayer.js` `transcript()`).
+  - Report redesign: a verdict ring, a filmstrip of per-step frames (`StepResult.Frame`, `runner.frame()` takes a plain JPEG and shrinks it in Go, because a screenshot with clip/scale re-created cross-origin frames), Expected beside Found, a lightbox by `:target`.
+- **Next week (founder, 2026-12-04):** `si publish --to instagram|tiktok`. Plan: TikTok first (drafts to the inbox need no audit), Instagram Reels after; a `social.txt` beside the video; use the vertical cut. Verify both APIs against current docs first; the founder creates the developer apps.
 
 **Where we are: UML and flowcharts** (spec `docs/superpowers/specs/2026-12-04-uml-flowcharts.md`, RULES §43 "Flowcharts and UML"). Phases 1–3 are DONE (v5.8.0 to v5.13.0, details below).
 - **NEXT: phase 4**, following the spec:
