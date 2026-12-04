@@ -152,7 +152,7 @@ it, and the learner's choice is kept.
 | ```` ```bash tab="Logs" ```` | its **Run in Logs** types into that shell tab (made if missing) |
 | `<!-- check: … · as "notes exists" -->` | the sentence the learner reads; the command folds under it |
 | `<!-- hint: Folder names are case sensitive. -->` | a hint, folded until opened |
-| `<!-- open: todo.txt -->` | the step opens that file in a tab, once, when the learner reaches it |
+| `<!-- open: todo.txt -->` | the step opens that file in a tab, once, when the learner reaches it (in the background: the tab in front stays) |
 | `<!-- shell: Build · make -->` | the step opens a shell tab, and runs the command, once |
 | `In [the terminal](tab:lab), …` · `Go to [SQL](tab:SQL)` | a pill in the text: it jumps to that shell tab (made if missing); `tab:2` is the second shell. In AsciiDoc: `link:tab:SQL[SQL]` |
 | `Open [app.py](file:app.py#33)` | a pill that opens the file in an editor tab at that line |

@@ -140,7 +140,7 @@ const labWorkspaceJS = `(function () {
     '.si-lab-bar .res{color:#4a4f5a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.si-lab-bar .sp{flex:1}' +
     '.si-check.si-check-passed .si-check-run::after{content:" ✓";}' +
     '.si-hint{margin:.6em 0;padding:.5em .8em;border:1px dashed #2f55d4;border-radius:8px}.si-hint summary{cursor:pointer;font-weight:600;color:#2f55d4}' +
-    'body.si-lab .si-check-run{padding:.3rem .65rem;font-size:.8rem}body.si-lab .si-run{font-size:.7rem;padding:.3em .6em}' +
+    'body.si-lab .si-check-run{padding:.18rem .5rem;font-size:.72rem;border-radius:5px}body.si-lab .si-run{font-size:.7rem;padding:.3em .6em}' +
     '.si-check-as{font-weight:600}.si-check-cmd summary{cursor:pointer;color:#7a7f8a;font-size:.85em}' +
     /* the activity bar on the left, as in an editor: contents, lesson, terminal, text size */
     'body.si-lab{padding-left:36px}body.si-lab .si-term:not(.si-dock-side){left:36px}body.si-lab .si-lab-bar{left:36px}' +
@@ -172,7 +172,7 @@ const labWorkspaceJS = `(function () {
   function once(id) { try { if (sessionStorage.getItem(id)) return false; sessionStorage.setItem(id, '1'); } catch (e) {} return true; }
   function stepTabs(i) {
     var s = steps[i]; if (!s) return;
-    within(s, '.si-lab-open').forEach(function (m) { if (once('si-lab-o:' + location.pathname + ':' + m.dataset.arg)) load(function () { window.siTerm.openFile(m.dataset.arg); }); });
+    within(s, '.si-lab-open').forEach(function (m) { if (once('si-lab-o:' + location.pathname + ':' + m.dataset.arg)) load(function () { window.siTerm.openFile(m.dataset.arg, 0, false, true); }); });
     within(s, '.si-lab-shell').forEach(function (m) { if (once('si-lab-s:' + location.pathname + ':' + m.dataset.arg)) load(function () {
       var api = window.siTerm.api; api.open(m.dataset.arg).then(function () { if (m.dataset.cmd) return api.run(m.dataset.arg, m.dataset.cmd); }); }); });
   }
@@ -242,9 +242,9 @@ const labWorkspaceJS = `(function () {
     if (t.querySelector('.si-lab-grip')) return;
     var g = document.createElement('div'); g.className = 'si-lab-grip'; g.setAttribute('role', 'separator'); g.setAttribute('aria-label', 'Drag to resize the lesson and the terminal');
     g.addEventListener('pointerdown', function (ev) {
-      ev.preventDefault(); g.setPointerCapture(ev.pointerId); g.classList.add('is-drag');
+      ev.preventDefault(); g.setPointerCapture(ev.pointerId); g.classList.add('is-drag'); window.siTermHold = true; /* the shell hears the size once, on release */
       function move(e) { var w = Math.max(280, Math.min(window.innerWidth - 300, window.innerWidth - e.clientX)); prefs.w = Math.round(w); document.documentElement.style.setProperty('--si-lab-w', prefs.w + 'px'); }
-      function up() { g.classList.remove('is-drag'); g.removeEventListener('pointermove', move); g.removeEventListener('pointerup', up); savePrefs(); window.dispatchEvent(new Event('resize')); }
+      function up() { window.siTermHold = false; g.classList.remove('is-drag'); g.removeEventListener('pointermove', move); g.removeEventListener('pointerup', up); savePrefs(); window.dispatchEvent(new Event('resize')); }
       g.addEventListener('pointermove', move); g.addEventListener('pointerup', up);
     });
     t.appendChild(g);

@@ -302,7 +302,7 @@
         roRaf = 0;
         shownTabs().forEach(function (t) { if (!t.viewer && t.pane.clientWidth && t.pane.clientHeight) { try { t.fit.fit(); } catch (e) {} } });
         clearTimeout(roSettle);
-        roSettle = setTimeout(function () { shownTabs().forEach(sendResize); }, 220);
+        roSettle = setTimeout(function settle() { if (held()) { roSettle = setTimeout(settle, 200); return; } shownTabs().forEach(sendResize); }, 220);
       });
     }).observe(bodyEl);
   }
@@ -502,7 +502,9 @@
   /* the shell's size is xterm's: sent when it changes (t.sent), the Promise
      resolves when the server has set it */
   /* the size, once the box has been still for 200 ms (a drag, a dock, an animation) */
-  function resizeLater(t) { clearTimeout(t.rsTimer); t.rsTimer = setTimeout(function () { sendResize(t); }, 200); }
+  /* a drag is on (the lab's grip, the drawer's height, a divider, a panel): the shell waits for the release */
+  function held() { return !!window.siTermHold || root.classList.contains('is-resizing') || root.classList.contains('is-sizing'); }
+  function resizeLater(t) { clearTimeout(t.rsTimer); t.rsTimer = setTimeout(function () { if (held()) { resizeLater(t); return; } sendResize(t); }, 200); }
   function sendResize(t) {
     if (t.viewer || !t.id || !t.term.cols || !t.term.rows) return Promise.resolve();
     var s = t.term.cols + 'x' + t.term.rows;
@@ -1699,5 +1701,9 @@
   window.siTerm = { api: api, toggle: toggle, show: show, hide: hide, runbook: toggleRunbook, demos: toggleDemos, viewer: function () { show(true); newViewer(); },
     quickOpen: quickOpen, search: function () { openSearch(); },
     /* a file into the first Viewer tab (a new one when there is none): a lab's <!-- open: --> and lab-tabs: */
-    openFile: function (p, line, fresh) { openAt(tabs.filter(function (t) { return t.viewer; })[0] || null, p, line || 0, '', fresh); }, split: function (dir) { if (dir) splitOpen(dir === 'add' ? null : dir); else splitClose(); } };
+    openFile: function (p, line, fresh, background) {
+      var was = tabs[active];
+      openAt(tabs.filter(function (t) { return t.viewer; })[0] || null, p, line || 0, '', fresh);
+      if (background && was && tabs.indexOf(was) >= 0) select(tabs.indexOf(was)); /* opened, not shown: the learner's tab stays in front */
+    }, split: function (dir) { if (dir) splitOpen(dir === 'add' ? null : dir); else splitClose(); } };
 })();
