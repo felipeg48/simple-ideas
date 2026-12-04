@@ -155,11 +155,23 @@ it, and the learner's choice is kept.
 | `<!-- open: todo.txt -->` | the step opens that file in a tab, once, when the learner reaches it |
 | `<!-- shell: Build · make -->` | the step opens a shell tab, and runs the command, once |
 
+An activity bar on the left, as in an editor, shows and hides each part:
+**On this page** (the contents), **the lesson**, **the terminal and files**,
+and sets the lesson's text size (**A−**, **A+**; click the size for 100%).
+Drag the terminal's edge to share the width between the lesson and the
+terminal (or its top edge, at the bottom). With the lesson hidden, the
+terminal and files take the whole window. All of it is kept per lab.
+
 Pressing a step's **Run** also runs its checks a moment later. In `si
 lab` the checks that passed are kept in `/lab/.si-progress.json` (a volume
 keeps them with the files), and **↺** on the terminal's bar resets the
 whole lab: the files back from the image's pristine copy (`/lab.orig`), the
 progress cleared, the shells restarted.
+
+`si lab` on a terminal shows what it serves and takes keys, as `si play`
+does: **o** opens the browser with the key link, **r** twice resets the
+lab, **q** quits. In a container (no terminal) it prints plain lines and
+stops at Ctrl-C.
 
 ### Classes
 

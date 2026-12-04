@@ -113,7 +113,22 @@ const labWorkspaceJS = `(function () {
     '.si-lab-bar .res{color:#4a4f5a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.si-lab-bar .sp{flex:1}' +
     '.si-check.si-check-passed .si-check-run::after{content:" ✓";}' +
     '.si-hint{margin:.6em 0;padding:.5em .8em;border:1px dashed #2f55d4;border-radius:8px}.si-hint summary{cursor:pointer;font-weight:600;color:#2f55d4}' +
-    '.si-check-as{font-weight:600}.si-check-cmd summary{cursor:pointer;color:#7a7f8a;font-size:.85em}';
+    '.si-check-as{font-weight:600}.si-check-cmd summary{cursor:pointer;color:#7a7f8a;font-size:.85em}' +
+    /* the activity bar on the left, as in an editor: contents, lesson, terminal, text size */
+    'body.si-lab{padding-left:44px}body.si-lab .si-term:not(.si-dock-side){left:44px}body.si-lab .si-lab-bar{left:44px}' +
+    '.si-lab-acts{position:fixed;left:0;top:0;bottom:0;width:44px;z-index:9002;display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 0;background:#141821;border-right:1px solid #232a37}' +
+    '.si-lab-acts button{width:34px;height:34px;display:grid;place-items:center;border:0;border-radius:7px;background:transparent;color:#8892a6;cursor:pointer;font:700 12px/1 system-ui,sans-serif}' +
+    '.si-lab-acts button:hover{color:#e6e8ee;background:#1f2633}.si-lab-acts button.on{color:#fff;box-shadow:inset 2px 0 0 #7b9bff}' +
+    '.si-lab-acts button:focus-visible{outline:2px solid #7b9bff;outline-offset:1px}.si-lab-acts hr{width:22px;border:0;border-top:1px solid #2a3140;margin:4px 0}' +
+    '.si-lab-acts .fs{font:600 10px ui-monospace,Menlo,monospace;color:#6b7488}' +
+    'body.si-lab-notoc .si-doc-toc{display:none}body.si-lab-notoc .si-doc-layout{grid-template-columns:minmax(0,1fr)!important}' +
+    'body.si-lab .si-doc-layout,body.si-lab .si-doc-head{zoom:var(--si-lab-fs,1)}' +
+    'body.si-lab-nolesson .si-doc-layout,body.si-lab-nolesson .si-doc-head,body.si-lab-nolesson .si-doc-foot{display:none}' +
+    'body.si-lab-nolesson .si-term.is-open{left:44px!important;right:0!important;width:auto!important;top:0!important;height:100vh!important}' +
+    'body.si-lab-nolesson .si-term.is-open.si-dock-full{top:2.9rem!important;height:calc(100vh - 2.9rem)!important}' +
+    'body.si-lab-nolesson.si-lab-side{padding-right:0}' +
+    '.si-lab-grip{position:absolute;left:-3px;top:0;bottom:0;width:7px;cursor:ew-resize;z-index:3}.si-lab-grip:hover,.si-lab-grip.is-drag{background:#7dd3fc55}' +
+    '.si-term:not(.si-dock-side) .si-lab-grip{display:none}';
   document.head.appendChild(st);
   /* the steps: each ## with its runs, its checks and its tab markers */
   var body = document.querySelector('.si-doc-body') || document.body, steps = [];
@@ -160,12 +175,58 @@ const labWorkspaceJS = `(function () {
     else if (a === 'lesson') { set('split'); steps[cur] && steps[cur].h.scrollIntoView(); }
   });
   new MutationObserver(paintBar).observe(body, { subtree: true, childList: true, characterData: true });
+  /* the activity bar: contents, lesson, terminal, text size (kept per lab) */
+  var pk = 'si-lab-prefs:' + location.pathname, prefs = {};
+  try { prefs = JSON.parse(localStorage.getItem(pk) || '{}'); } catch (e) {}
+  function savePrefs() { try { localStorage.setItem(pk, JSON.stringify(prefs)); } catch (e) {} }
+  document.body.classList.add('si-lab');
+  var acts = document.createElement('nav'); acts.className = 'si-lab-acts'; acts.setAttribute('aria-label', 'Lab tools');
+  var I = {
+    toc: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>',
+    lesson: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/></svg>',
+    term: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9l3 3-3 3M13 15h4"/></svg>'
+  };
+  function act(id, html, title, on) { var b = document.createElement('button'); b.type = 'button'; b.dataset.a = id; b.innerHTML = html; b.title = title; b.setAttribute('aria-label', title); b.addEventListener('click', on); acts.appendChild(b); return b; }
+  var hasToc = !!document.querySelector('.si-doc-toc');
+  var bToc = hasToc ? act('toc', I.toc, 'On this page: show or hide', function () { prefs.notoc = !prefs.notoc; savePrefs(); paintActs(); }) : null;
+  var bLesson = act('lesson', I.lesson, 'The lesson: show or hide', function () { prefs.nolesson = !prefs.nolesson; savePrefs(); paintActs(); });
+  var bTerm = act('term', I.term, 'The terminal and files: show or hide (\x60)', function () { load(function () { window.siTerm.toggle(); }); });
+  acts.appendChild(document.createElement('hr'));
+  function fs(d) { prefs.fs = Math.max(0.7, Math.min(1.8, Math.round(((prefs.fs || 1) + d) * 10) / 10)); savePrefs(); paintActs(); }
+  act('smaller', 'A−', 'Smaller lesson text', function () { fs(-0.1); });
+  var bFs = document.createElement('span'); bFs.className = 'fs'; bFs.title = 'Lesson text size; click for 100%'; bFs.style.cursor = 'pointer'; bFs.addEventListener('click', function () { prefs.fs = 1; savePrefs(); paintActs(); }); acts.appendChild(bFs);
+  act('larger', 'A+', 'Larger lesson text', function () { fs(0.1); });
+  document.body.appendChild(acts);
+  function paintActs() {
+    document.body.classList.toggle('si-lab-notoc', !!prefs.notoc);
+    document.body.classList.toggle('si-lab-nolesson', !!prefs.nolesson);
+    document.documentElement.style.setProperty('--si-lab-fs', prefs.fs || 1);
+    if (prefs.w) document.documentElement.style.setProperty('--si-lab-w', prefs.w + 'px');
+    bFs.textContent = Math.round((prefs.fs || 1) * 100) + '%';
+    if (bToc) bToc.classList.toggle('on', !prefs.notoc);
+    bLesson.classList.toggle('on', !prefs.nolesson);
+    var t = document.querySelector('.si-term'); bTerm.classList.toggle('on', !!(t && t.classList.contains('is-open')));
+  }
+  paintActs();
+  /* the side dock resizes from its left edge */
+  function grip(t) {
+    if (t.querySelector('.si-lab-grip')) return;
+    var g = document.createElement('div'); g.className = 'si-lab-grip'; g.setAttribute('role', 'separator'); g.setAttribute('aria-label', 'Drag to resize the lesson and the terminal');
+    g.addEventListener('pointerdown', function (ev) {
+      ev.preventDefault(); g.setPointerCapture(ev.pointerId); g.classList.add('is-drag');
+      function move(e) { var w = Math.max(280, Math.min(window.innerWidth - 300, window.innerWidth - e.clientX)); prefs.w = Math.round(w); document.documentElement.style.setProperty('--si-lab-w', prefs.w + 'px'); }
+      function up() { g.classList.remove('is-drag'); g.removeEventListener('pointermove', move); g.removeEventListener('pointerup', up); savePrefs(); window.dispatchEvent(new Event('resize')); }
+      g.addEventListener('pointermove', move); g.addEventListener('pointerup', up);
+    });
+    t.appendChild(g);
+  }
   /* docking */
   function sync() {
     var t = document.querySelector('.si-term'), open = t && t.classList.contains('is-open'), side = layout === 'split' || layout === 'ide';
     document.body.classList.toggle('si-lab-side', !!(side && open));
     bar.hidden = !(layout === 'focus' && open); paintBar();
     var d = t && t.querySelector('.si-lab-dock'); if (d) Array.prototype.forEach.call(d.children, function (b) { b.classList.toggle('on', b.dataset.l === layout); });
+    paintActs();
   }
   function apply() {
     load(function () {
@@ -188,6 +249,7 @@ const labWorkspaceJS = `(function () {
         var bt = t.querySelector('.si-term-bar'); bt.insertBefore(d, bt.querySelector('.si-term-tabs'));
         new MutationObserver(sync).observe(t, { attributes: true, attributeFilter: ['class'] });
       }
+      grip(t);
       t.classList.toggle('si-dock-side', layout === 'split' || layout === 'ide');
       t.classList.toggle('si-dock-full', layout === 'focus');
       window.siTerm.api.state('restore');

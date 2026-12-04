@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/felipeg48/simple-ideas/internal/serve"
+	"github.com/felipeg48/simple-ideas/internal/ui"
 )
 
 // si lab <dir|file.md> [--addr 127.0.0.1:7070] [--key K] [--dir D]: one
@@ -73,14 +74,68 @@ func runLab(args []string, o *options, stdout, stderr io.Writer) int {
 	hs := &http.Server{Handler: srv.LabHandler(lab), ReadHeaderTimeout: 10 * time.Second}
 	go hs.Serve(ln)
 	open := "http://localhost:" + portOf(ln.Addr().String())
-	fmt.Fprintf(stdout, "si lab %s · %s\n  files        %s\n  open         %s/go/%s\n  key          %s\n", version, filepath.Base(absOr(src)), dir, open, key, key)
-	fmt.Fprintln(stdout, "  This page gives a shell to whoever has the key.\n  Ctrl-C stops the lab.")
+	link := open + "/go/" + key
 	sig := make(chan os.Signal, 1)
 	signal.Notify(sig, os.Interrupt, syscall.SIGTERM)
-	<-sig
-	close(stop)
-	hs.Close()
-	return exitOK
+	pr := printer(stdout, stderr)
+	if pr == nil || !ui.Terminal(os.Stdin) { // a container, a pipe: plain lines, Ctrl-C (the operator reads the key from the log)
+		fmt.Fprintf(stdout, "si lab %s · %s\n  files        %s\n  open         %s\n  key          %s\n", version, filepath.Base(absOr(src)), dir, link, key)
+		fmt.Fprintln(stdout, "  This page gives a shell to whoever has the key.\n  Ctrl-C stops the lab.")
+		<-sig
+		close(stop)
+		hs.Close()
+		return exitOK
+	}
+	pr.Header("🧪", "si lab "+version, "serving "+shown(src))
+	pr.Item(ui.OK, "files", dir, "shells, Run and checks run here")
+	if lab.Orig != "" {
+		pr.Item(ui.OK, "reset", lab.Orig, "the pristine copy")
+	}
+	pr.Item(ui.Info, "open", link, "the link carries the key")
+	pr.Item(ui.Info, "key", key, "anyone with it gets a shell here")
+	pr.Hint("o open · r reset the lab (twice) · q quit")
+	restore := ui.Keys(os.Stdin)
+	defer restore()
+	keys := make(chan byte, 4)
+	go func() {
+		b := make([]byte, 1)
+		for {
+			if n, err := os.Stdin.Read(b); err != nil || n == 0 {
+				return
+			}
+			keys <- b[0]
+		}
+	}()
+	armed := time.Time{}
+	for {
+		select {
+		case <-sig:
+			close(stop)
+			hs.Close()
+			return exitOK
+		case k := <-keys:
+			switch k {
+			case 'q', 'Q', 3: // q, Ctrl-C in cbreak
+				close(stop)
+				hs.Close()
+				return exitOK
+			case 'o', 'O':
+				openBrowser(link)
+			case 'r', 'R':
+				if time.Since(armed) > 3*time.Second {
+					armed = time.Now()
+					pr.Item(ui.Warn, "reset", "press r again to reset the lab", "files back, progress cleared, shells restarted")
+					continue
+				}
+				armed = time.Time{}
+				if err := lab.Reset(); err != nil {
+					pr.Item(ui.Fail, "reset", err.Error(), "")
+				} else {
+					pr.Item(ui.OK, "reset", "the lab is as it started", "reload the page")
+				}
+			}
+		}
+	}
 }
 
 func portOf(addr string) string {

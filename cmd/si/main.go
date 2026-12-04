@@ -58,7 +58,7 @@ import (
 	"github.com/felipeg48/simple-ideas/internal/ui"
 )
 
-const version = "5.4.0"
+const version = "5.5.0"
 
 // Exit codes.
 const (
@@ -128,7 +128,9 @@ Usage:
         machine in --lab-dir; opened with a key (printed; $SI_LAB_KEY or --key to fix it): anyone with
         the key gets a shell. The entry point of a --lab image. The page is a workspace: lab-layout:
         split|focus|drawer|ide, lab-tabs:, tab= on a fence, <!-- hint: -->, <!-- open: -->, <!-- shell: -->,
-        check · as "…"; progress kept in /lab/.si-progress.json, ↺ resets the lab from /lab.orig
+        check · as "…"; progress kept in /lab/.si-progress.json, ↺ resets the lab from /lab.orig; an
+        activity bar hides or shows the contents, the lesson and the terminal and sets the text size; the
+        terminal's edge resizes. On a terminal: o open · r reset (twice) · q quit
   si health [url]
         exit 0 when the address answers (default http://127.0.0.1:7070/_si/health; the image's HEALTHCHECK)
         si build and si dist are incremental: a second run keeps what did not change (an unchanged

@@ -3,6 +3,13 @@
 What changed in each release of si, newest first. Every release, with its
 binaries and the Mac app: https://github.com/felipeg48/simple-ideas/releases
 
+- **v5.5.0:** The lab workspace as an editor: an activity bar on the left
+  shows and hides the contents (On this page), the lesson and the terminal,
+  and sets the lesson's text size; drag the terminal's edge to share the
+  width (the top edge at the bottom); with the lesson hidden the terminal
+  and files take the whole window; all kept per lab. `si lab` on a terminal
+  looks like `si play`: what it serves, and keys o open, r reset (twice),
+  q quit.
 - **v5.4.0:** The lab workspace. A lab page with the terminal docks it
   where the lab wants it (`lab-layout: drawer|split|focus|ide`, buttons on
   the terminal's bar to move it, the choice kept): `focus` gives the whole
