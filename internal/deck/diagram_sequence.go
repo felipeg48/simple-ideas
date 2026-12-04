@@ -315,7 +315,11 @@ func parseSequence(attrs map[string]string, body string) (*Diagram, []string) {
 		}
 	}
 	iconAt := map[int]int{}
-	for i, k := range icon {
+	for i := range parts { // in party order: the same page every time
+		k, ok := icon[i]
+		if !ok {
+			continue
+		}
 		y0 := top
 		if created[i] {
 			y0 = firstMsg[i] - sHeadH/2 - 30
