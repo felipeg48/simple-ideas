@@ -3,6 +3,19 @@
 What changed in each release of si, newest first. Every release, with its
 binaries and the Mac app: https://github.com/felipeg48/simple-ideas/releases
 
+- **v5.0.0:** **Design pages.** `type: design` turns a Markdown or AsciiDoc
+  file into a design spec: `status:` over the title, `description:` under
+  it, `tags:` as chips; each `## section` under a rule with its lead; dark
+  code; a code fence followed by a diagram, chart or flow fence becomes a
+  pair, the source beside the drawing; ```` ```layers ````, ```` ```steps ````,
+  ```` ```tree ```` and ```` ```console ```` draw an image's layers, numbered
+  steps with their commands, a file tree and a terminal; `> [!WARNING]` and
+  `> [!IMPORTANT]` are its notes. Space Grotesk, Inter and JetBrains Mono
+  ship with si (SIL Open Font License), so the page looks the same offline.
+  Embedded with `<!-- embed: spec.md full -->` it keeps its look. `si new
+  spec --type design`, the Studio's New and gallery, `si --export example
+  --type design` (Markdown and AsciiDoc), RULES §42, the docs site's Design
+  pages and "What's new in si 5".
 - **v4.14.0:** `si dist <dir|file.md>`: the build to hand out. It is `si build`
   into `dist/` with every deck voiced for auto-play, so decks speak with real
   voice files, not the browser's. `--voice` picks the engine for all of them

@@ -13,7 +13,7 @@ footer: simple-ideas
 ---
 
 - [Home](index.md)
-- [What's new in si 4](whats-new.md)
+- [What's new in si 5](whats-new.md)
 - Features
   - [Decks](features/decks.md)
     - [Draw and the board](features/draw.md)
@@ -28,6 +28,7 @@ footer: simple-ideas
     - [Animated charts](rules/33-animated-charts.md)
     - [Scenes](rules/34-scenes-objects-that-move.md)
   - [Architecture pages](features/architecture.md)
+  - [Design pages](features/design.md)
   - [Status boards](features/status.md)
   - [Delivery diagrams](features/diagrams.md)
   - [Video edits](features/video.md)
@@ -62,6 +63,7 @@ footer: simple-ideas
   - [The 600 ms checkout, an infographic](live/infographic/checkout.md)
   - [Algorithms in numbers, a poster](live/infographic/algorithms.md)
   - [A lab platform, an architecture page](live/architecture/labs.md)
+  - [si dist --container, a design page](live/design/container.md)
   - [A lab platform, a status board](live/status/labs.md)
   - [Postgres timeouts, flash cards](live/flashcard/timeouts.md)
   - [How a message travels through a broker, animated](live/infographic/broker-flow.md)

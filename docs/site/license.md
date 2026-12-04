@@ -14,7 +14,8 @@ commercial work, as long as you keep the license and its notices.
 
 The fonts, scripts and models si bundles or downloads keep their own
 licenses: three.js (MIT), Mermaid (MIT), xterm.js (MIT), the Kokoro voice
-models (Apache 2.0), and the fonts you add with `fonts:` (most under the SIL
+models (Apache 2.0), Space Grotesk, Inter and JetBrains Mono for design pages
+(SIL Open Font License 1.1, their licenses in `internal/assets/web/fonts/`), and the fonts you add with `fonts:` (most under the SIL
 Open Font License 1.1).
 
 ## No warranty

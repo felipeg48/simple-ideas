@@ -1,9 +1,40 @@
 ---
-title: What's new in si 4
-description: si 4 teaches classes from your own computer, a Docker box per learner beside the lesson. si 3 finished web demos.
+title: What's new in si 5
+description: si 5 writes design specs in Markdown or AsciiDoc that look like a designer made them. si 4 taught classes from your own computer; si 3 finished web demos.
 ---
 
-# What's new in si 4
+# What's new in si 5
+
+## Design pages (5.0)
+
+`type: design` turns a Markdown or AsciiDoc file into a design spec: a
+status line and chips over the title, each section under a rule with its
+lead, dark code, and a code fence beside the drawing it makes (any diagram,
+chart or flow). Four fences of its own draw an image's layers, numbered
+steps with their commands, a file tree and a console; `> [!WARNING]` and
+`> [!IMPORTANT]` are its notes. Space Grotesk, Inter and JetBrains Mono ship
+with si, so it looks the same offline, in the theme, light and dark. `si new
+spec --type design` starts one. See [§42](rules/42-design-pages.md) and
+[a live example](live/design/container.md).
+
+## Hand it out: si dist (4.14)
+
+`si dist decks/ --voice kokoro:af_heart --zip` is the build to give away:
+`dist/` with every deck voiced for auto-play, and `dist-zip/decks.zip`.
+
+## Videos to YouTube (4.13)
+
+`si publish <video folder> --to youtube` uploads a filmed demo with the
+title, description, tags and publish date from a `youtube.txt` beside it,
+and its subtitles.
+
+## Install in one command (4.12)
+
+A downloaded si installs itself: `./si selfinstall` asks where, copies
+itself there and says how to put it on your `PATH`. `si selfupdate` shows a
+progress bar.
+
+# si 4
 
 ## Listen to a page (4.4)
 

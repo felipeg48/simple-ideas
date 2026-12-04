@@ -406,6 +406,13 @@ Not everything is a slide deck. Pick the type by what the reader does:
   a definition list, and the ordered list of a `## Phases` section phase
   cards (end the current one with `(now)`). Keep the author's sections; do
   not invent numbers or decisions.
+- **Design pages** (RULES.md §42): `type: design`, `status:`, `description:`,
+  `tags:`; each `## section` under a rule with its first paragraph as lead;
+  a code fence followed directly by a diagram/chart/flow fence is a pair
+  (source beside drawing); ```` ```layers ```` `Name · size · note · ok`,
+  ```` ```steps ```` ``Title · `command` · text``, ```` ```tree ```` and
+  ```` ```console ```` draw a stack, numbered steps, a file tree and a
+  terminal; `> [!WARNING]` and `> [!IMPORTANT]` are notes. Same in AsciiDoc.
 - **Status boards** (RULES.md §36): `type: status`; `updated:`, `meta:` items
   `- label: value | ok|warn|plain`, `tiles:` items `- num: …; lbl: …; sub: …`
   (`gate:` for the one gate, `{open}` `{pct}` `{done}` `{missing}`

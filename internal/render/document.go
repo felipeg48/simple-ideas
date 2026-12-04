@@ -155,6 +155,9 @@ func (dr *deckRenderer) docBody(s *deck.Slide, sl slugger, title *string) (strin
 	if dr.d.IsArchitecture() {
 		dr.architecture(doc, src, sc)
 	}
+	if dr.d.IsDesign() {
+		dr.design(doc, src)
+	}
 	var tables []ast.Node
 	_ = ast.Walk(doc, func(n ast.Node, entering bool) (ast.WalkStatus, error) {
 		if _, ok := n.(*east.Table); ok && entering {
@@ -424,7 +427,17 @@ func (dr *deckRenderer) docPage(body string, toc []tocEntry, problems []deck.Pro
 	if dr.flashcard {
 		mmCSS += assets.FlashcardCSS + dr.helperCSS() // a card's canvas: its state rules
 	}
-	b.WriteString(`<style id="si-css">` + "\n" + assets.LayerOrder + assets.DocCSS + dr.themeCSS + dr.accentCSS() + mmCSS + "</style>\n")
+	designFonts := ""
+	if dr.designEmbed && !dr.d.IsDesign() { // an embedded design page: its look, the host's fonts
+		mmCSS += assets.DesignCSS
+	}
+	if dr.d.IsDesign() {
+		mmCSS += assets.DesignCSS
+		if dr.fontsCSS == "" { // fonts: (or si.conf's) wins over the design faces
+			designFonts = designFontsCSS()
+		}
+	}
+	b.WriteString(`<style id="si-css">` + "\n" + assets.LayerOrder + assets.DocCSS + dr.themeCSS + designFonts + dr.accentCSS() + mmCSS + "</style>\n")
 	dr.codewinCSS(&b)
 	dr.videoplayerCSS(&b)
 	dr.timelineCSS(&b)
@@ -501,7 +514,7 @@ func (dr *deckRenderer) docPage(body string, toc []tocEntry, problems []deck.Pro
 			h2s++
 		}
 	}
-	if len(toc) > 0 && kind != "status" && kind != "architecture" && kind != "task" && kind != "flashcard" && (kind != "article" || h2s >= 3) {
+	if len(toc) > 0 && kind != "status" && kind != "architecture" && kind != "design" && kind != "task" && kind != "flashcard" && (kind != "article" || h2s >= 3) {
 		var t strings.Builder
 		t.WriteString("<nav class=\"si-doc-toc\" aria-label=\"On this page\"><details open><summary>On this page</summary>\n<ol>\n")
 		for _, e := range toc {
@@ -584,12 +597,18 @@ func (dr *deckRenderer) docPage(body string, toc []tocEntry, problems []deck.Pro
 		}
 	} else {
 		b.WriteString("<header class=\"si-doc-head\"><div class=\"si-doc-head-in\">\n")
-		fmt.Fprintf(&b, "<h1 class=\"si-doc-title\">%s</h1>\n%s%s", dr.inline(d.Title()), lede, metaHTML)
+		if kind == "design" {
+			b.WriteString(dr.designHead(m, d.Title()) + metaHTML)
+		} else {
+			fmt.Fprintf(&b, "<h1 class=\"si-doc-title\">%s</h1>\n%s%s", dr.inline(d.Title()), lede, metaHTML)
+		}
 		if d.IsDemo() {
 			b.WriteString(demoFacts(m))
 		}
 		b.WriteString(modeBtn + "</div></header>\n<div class=\"si-doc-layout\">\n")
-		if kind == "article" || kind == "architecture" || kind == "status" || kind == "task" || kind == "flashcard" {
+		if kind == "design" {
+			b.WriteString("<main class=\"si-doc-body si-design\">\n" + body + dr.pager() + "</main>\n" + tocHTML + "</div>\n")
+		} else if kind == "article" || kind == "architecture" || kind == "status" || kind == "task" || kind == "flashcard" {
 			b.WriteString("<main class=\"si-doc-body\">\n" + body + dr.pager() + "</main>\n" + tocHTML + "</div>\n")
 		} else {
 			b.WriteString(tocHTML + "<main class=\"si-doc-body\">\n" + body + dr.pager() + "</main>\n</div>\n")

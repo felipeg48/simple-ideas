@@ -31,6 +31,10 @@ func (d *Deck) IsStatus() bool { return d.Meta.Type == "status" }
 // IsArchitecture reports whether the file is an architecture page.
 func (d *Deck) IsArchitecture() bool { return d.Meta.Type == "architecture" }
 
+// IsDesign is a design page (type: design, RULES §42): a design spec with
+// a status line, chips, dark code, pairs, layers, steps, trees and consoles.
+func (d *Deck) IsDesign() bool { return d.Meta.Type == "design" }
+
 // Status is a parsed status board.
 type Status struct {
 	Pills   []StatusPill

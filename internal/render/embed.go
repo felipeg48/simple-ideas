@@ -131,6 +131,10 @@ func (dr *deckRenderer) embed(val string, s *deck.Slide, sc *slideCtx) string {
 	}
 	res := Deck(d, Options{Media: MediaInline, Theme: dr.opt.Theme, Config: dr.opt.Config})
 	dr.adopt(res.body)
+	cls := "si-embed-doc"
+	if d.IsDesign() {
+		dr.designEmbed, cls = true, "si-embed-doc si-design"
+	}
 	switch {
 	case frag != "":
 		sec := sectionHTML(res.body, frag)
@@ -138,12 +142,12 @@ func (dr *deckRenderer) embed(val string, s *deck.Slide, sc *slideCtx) string {
 			dr.problem(sc, "embed: %s has no section #%s", path, frag)
 			return ""
 		}
-		return fmt.Sprintf(`<section class="si-embed-doc">%s<p class="si-embed-from">From <a href="%s#%s">%s</a></p></section>`,
+		return fmt.Sprintf(`<section class="`+cls+`">%s<p class="si-embed-from">From <a href="%s#%s">%s</a></p></section>`,
 			sec, html.EscapeString(href), html.EscapeString(frag), html.EscapeString(plain(d.Title())))
 	case rest == "full" && bare:
-		return `<section class="si-embed-doc">` + res.body + `</section>`
+		return `<section class="` + cls + `">` + res.body + `</section>`
 	case rest == "full":
-		return fmt.Sprintf(`<section class="si-embed-doc"><h2>%s</h2>%s<p class="si-embed-from">From <a href="%s">%s</a></p></section>`,
+		return fmt.Sprintf(`<section class="`+cls+`"><h2>%s</h2>%s<p class="si-embed-from">From <a href="%s">%s</a></p></section>`,
 			dr.inline(d.Title()), res.body, html.EscapeString(href), html.EscapeString(plain(d.Title())))
 	}
 	var facts []string

@@ -185,8 +185,14 @@ func (dr *deckRenderer) sitePage(b *strings.Builder, body, lede, metaHTML, tocHT
 	if side {
 		layout = "site-sidebar"
 	}
-	fmt.Fprintf(b, "<div class=\"si-doc-layout\" data-layout=\"%s\">\n<main class=\"si-doc-body\">\n", layout)
-	if m.Title != "off" {
+	mainCls := "si-doc-body"
+	if d.IsDesign() {
+		mainCls += " si-design"
+	}
+	fmt.Fprintf(b, "<div class=\"si-doc-layout\" data-layout=\"%s\">\n<main class=\"%s\">\n", layout, mainCls)
+	if m.Title != "off" && d.IsDesign() {
+		b.WriteString(dr.designHead(m, d.Title()) + metaHTML)
+	} else if m.Title != "off" {
 		fmt.Fprintf(b, "<h1 class=\"si-doc-title\">%s</h1>\n%s%s", dr.inline(d.Title()), lede, metaHTML)
 	}
 	if c := ctaLink(m.CTA, filepath.Dir(d.Path), d.Path); c != "" { // a page's own cta: a button under its title

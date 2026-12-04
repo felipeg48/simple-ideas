@@ -284,6 +284,14 @@ Exchange fans out → Email, Stock, Analytics
 - A section titled `Phases` with an ordered list: phase cards, `(now)` marks the current one
 - `si new design --type architecture`; full guide: RULES.md §35
 
+## Design pages
+
+- `type: design`: `status:` over the title, `description:` under it, `tags:` as chips; each `## section` under a rule, its first paragraph the lead
+- A code fence followed at once by a diagram, chart or flow fence: a pair, the source beside the drawing
+- ```` ```layers ```` (`Name · size · note · ok|accent|dim`), ```` ```steps ```` (``Title · `command` · text``), ```` ```tree ```` (`*` `+` `~`, `# note`), ```` ```console ```` (`$` `#` `>` `!`)
+- `> [!WARNING]` a warning note, `> [!IMPORTANT]` a dashed "to decide" box; Markdown or AsciiDoc (`:type: design`, `[source,layers]`)
+- `si new spec --type design`; full guide: RULES.md §42
+
 ---
 
 ## Status boards

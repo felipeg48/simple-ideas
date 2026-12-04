@@ -167,6 +167,8 @@ type deckRenderer struct {
 	themeName     string                  // resolved theme name (or "custom" for a CSS-file theme)
 	themeCSS      string                  // the si.theme layer CSS for this deck
 	fontsCSS      string                  // fonts: inlined @font-face rules and font tokens (fonts.go)
+	designPics    map[ast.Node]bool       // design pages: the drawings of pairs (design.go)
+	designEmbed   bool                    // a design page is embedded here: carry its CSS
 	fontSubsets   []string                // fonts-subset: the subsets kept from a split family
 	anims         []animEntry             // resolved break-timer animations (empty if none)
 	problems      []deck.Problem

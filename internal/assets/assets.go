@@ -105,6 +105,22 @@ var DiagramCSS string
 //go:embed web/diagram.js
 var DiagramJS string
 
+// DesignCSS is the look of a design page (type: design, RULES §42); only
+// design pages carry it, with the three faces below (SIL OFL 1.1, the
+// licenses beside them in web/fonts/).
+//
+//go:embed web/design.css
+var DesignCSS string
+
+//go:embed web/fonts/inter.woff2
+var Inter []byte
+
+//go:embed web/fonts/space-grotesk.woff2
+var SpaceGrotesk []byte
+
+//go:embed web/fonts/jetbrains-mono.woff2
+var JetBrainsMono []byte
+
 // FlashcardCSS and FlashcardJS are flash cards (RULES §41): the looks and
 // the turn, and the study page (spaced repetition, grid, pomodoro). Only
 // pages with a card carry them; a slide turns its cards by build steps.

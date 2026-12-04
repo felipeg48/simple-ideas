@@ -63,6 +63,9 @@ var Credits = []Credit{
 	{"Preact", "MIT", "https://github.com/preactjs/preact", "the Studio"},
 	{"CodeMirror", "MIT", "https://github.com/codemirror/dev", "the Studio editor"},
 	{"three.js", "MIT", "https://github.com/mrdoob/three.js", "3D mind maps"},
+	{"Space Grotesk", "OFL-1.1", "https://github.com/floriankarsten/space-grotesk", "design pages"},
+	{"Inter", "OFL-1.1", "https://github.com/rsms/inter", "design pages"},
+	{"JetBrains Mono", "OFL-1.1", "https://github.com/JetBrains/JetBrainsMono", "design pages"},
 	{"axe-core", "MPL-2.0", "https://github.com/dequelabs/axe-core", "accessibility tests only, never shipped"},
 }
 

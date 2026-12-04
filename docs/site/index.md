@@ -70,6 +70,12 @@ or message, built one click at a time.
 A design document from one file: numbered sections, cards, a flow, notes and
 phases. [See architecture pages](features/architecture.md)
 
+
+### Design pages · specs · teal
+
+A design spec in Markdown or AsciiDoc: a status line and chips, dark code
+beside the drawing it makes, layers, steps, trees and consoles.
+[See design pages](features/design.md)
 ### Status boards · progress · ok
 
 Pills, tiles and one card per area, every bar counted from your checklists.

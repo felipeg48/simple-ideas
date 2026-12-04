@@ -58,3 +58,4 @@ this file; `examples/showcase.md` uses every rule in a real talk.
 39. [Listen: text to speech](#39-listen-text-to-speech)
 40. [Task lists](#40-task-lists)
 41. [Flash cards](#41-flash-cards)
+42. [Design pages](#42-design-pages)

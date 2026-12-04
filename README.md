@@ -284,6 +284,14 @@ turn bars into a donut on a click.
 
 ![A bar chart race: late orders by cause, the road cut-off now in the lead](docs/screenshots/readme/chart-race.jpg)
 
+### Design pages
+
+`type: design` turns a Markdown or AsciiDoc file into a design spec that
+looks like a designer made it: a status line and chips over the title, dark
+code beside the drawing it makes, an image's layers, numbered steps with
+their commands, a file tree and a console, in the theme, light and dark.
+[Design pages →](https://simple-ideas.org/features/design.html)
+
 ### Architecture pages and status boards
 
 `type: architecture` turns a design doc into numbered sections with leads,

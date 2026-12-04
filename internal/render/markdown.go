@@ -135,6 +135,9 @@ func (r *nodeRenderer) fence(
 		if n.Info != nil {
 			attrs = fenceAttrs(string(n.Info.Segment.Value(src)))
 		}
+		if r.dr.designPics[n] && attrs["width"] == "" { // beside its source on a design page: laid out narrower
+			attrs["width"] = "600"
+		}
 		w.WriteString(r.dr.diagramFence(lang, attrs, body, func(p string) { r.dr.problemAt(r.dr.cur, n, src, "%s", p) }))
 		return ast.WalkSkipChildren, nil
 	}
@@ -194,7 +197,11 @@ func (r *nodeRenderer) fence(
 		w.WriteString(r.dr.quizHTML(body, attrs["pass"]))
 		return ast.WalkSkipChildren, nil
 	}
-	if lang == "stage" || (lang == "flow" && r.dr.d.IsArchitecture()) { // an architecture page calls the stage fence flow
+	if designFences[lang] && r.dr.doc && r.dr.d.IsDesign() {
+		w.WriteString(r.dr.designFence(lang, body))
+		return ast.WalkSkipChildren, nil
+	}
+	if lang == "stage" || (lang == "flow" && (r.dr.d.IsArchitecture() || r.dr.d.IsDesign())) { // architecture and design pages call the stage fence flow
 		r.dr.stageN++
 		svg, stepOps, err := genStage(body, r.dr.stageN)
 		if err != nil {
