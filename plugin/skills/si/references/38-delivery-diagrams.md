@@ -173,10 +173,11 @@ release 2: Opening hours, QR code
 ```
 ````
 
-- **`state`**: `A → B on event` transitions (`[*] → A` names the first
-  state; else the first written). Each `event name` line is a step: the
-  current state (lit) follows its transition, which lights up. The first
-  state is a pill.
+- **`state`**: `A → B on event` transitions (`[*] → A` draws the start
+  dot; without it the first state written is a pill and the start). Each
+  `event name` line is a step: the current state (lit) follows its
+  transition, which lights up. The end, choices, composite states, forks
+  and actions are in §43.
 - **`flowchart`**: `A → B` or `A → B: label` (a box can be named alone on
   a line); a name ending in `?` is a decision (a diamond), `Start`, `End`,
   `Done` and `Stop` are pills. `token A → B → C` lines are steps: a token

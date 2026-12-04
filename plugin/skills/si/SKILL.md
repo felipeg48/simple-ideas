@@ -470,7 +470,9 @@ Not everything is a slide deck. Pick the type by what the reader does:
   never invent progress. Flow metrics: ```` ```cfd ```` / ```` ```burndown ```` /
   ```` ```throughput ```` from a table of the team's real counts, ```` ```cycle-time ````
   one `ID · YYYY-MM-DD · days` line per finished item; never make numbers up.
-  Graphs and maps: ```` ```state ```` (`A → B on event`, `event` steps),
+  Graphs and maps: ```` ```state ```` (`A → B on event`, `event` steps;
+  §43: `[*] → A` start, `A → [*]` end, `A? → B: guard` choices, `state Name:
+  A → B` composites, `fork`/`join`, `A: entry / text`),
   ```` ```flowchart ```` (`A → B: label`, `Ready?` decisions, `token` steps;
   RULES.md §43: `## Lane` swimlanes, `· db|io|doc|sub|prep|note|manual|delay`
   shapes, `-->` dashed, `==>` thick, `↔` both ways, `group Name: A, B`,

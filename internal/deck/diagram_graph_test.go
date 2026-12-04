@@ -19,6 +19,41 @@ func TestState(t *testing.T) {
 	}
 }
 
+func TestStateUML(t *testing.T) {
+	d, probs := ParseDiagram("state", nil, `[*] → Placed
+Placed → Paid on authorised
+Paid → Shipping on picked
+state Shipping: Packed → Labelled → Handed over
+Shipping → Delivered? on scanned
+Delivered? → [*]: yes
+Delivered? → Returned: no
+fork Returned → Refund, Restock
+join Refund, Restock → Closed
+Placed: entry / reserve stock
+event authorised
+event picked
+event Labelled
+event scanned
+event yes`)
+	if len(probs) != 0 {
+		t.Fatalf("problems %q", probs)
+	}
+	for c, n := range map[string]int{"is-start": 1, "is-end": 1, "si-dg-dec": 1, "si-dg-comp": 1, "si-dg-fork": 2} {
+		if got := len(elsOf(d, c)); got != n {
+			t.Errorf("%s: %d, want %d", c, got, n)
+		}
+	}
+	want := []string{"authorised → Paid", "picked → Packed", "Labelled", "scanned → Delivered?", "yes → the end"}
+	if strings.Join(d.Steps, "|") != strings.Join(want, "|") {
+		t.Errorf("steps %q", d.Steps)
+	}
+	for i, e := range d.Els {
+		if strings.Contains(e.C, "si-dg-node") && d.States[0][i].T == "Placed" && (d.States[0][i].U != "entry / reserve stock" || d.States[0][i].C != "is-on") {
+			t.Errorf("Placed: %+v", d.States[0][i])
+		}
+	}
+}
+
 func TestFlowchart(t *testing.T) {
 	d, probs := ParseDiagram("flowchart", nil, "Start → In stock?\nIn stock? → Pay: yes\nIn stock? → Wait: no\nWait → Pay\nPay → End\ntoken Start → In stock? → Pay → End → Nowhere")
 	if len(probs) != 1 || !strings.Contains(probs[0], `"Nowhere" is not a box`) {

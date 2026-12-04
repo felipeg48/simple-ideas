@@ -315,7 +315,8 @@ their own (`type: diagram`) exported as PNG, JPG, PDF, SVG, GIF or MP4. si
 works out the critical path and flags a column over its WIP limit. Flow
 metrics too: cumulative flow, burndown, cycle time and throughput, revealed
 day by day with the throughput, the pace and the percentiles worked out.
-And state machines, flowcharts with a moving token (swimlanes, shapes,
+And UML state machines (start and end, choices, composite states),
+flowcharts with a moving token (swimlanes, shapes,
 groups, forks and joins, top to bottom or left to right), UML activity
 diagrams, UML sequence diagrams (actors, activation bars, alt/loop
 frames), UML class diagrams (members, kinds, composition, multiplicities,

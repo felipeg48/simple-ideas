@@ -5,6 +5,15 @@ description: si 5 writes design specs in Markdown or AsciiDoc that look like a d
 
 # What's new in si 5
 
+## UML state machines (5.11)
+
+A ```` ```state ```` draws the rest of UML now: `[*]` for the start dot and
+the end bullseye, `A?` choices with `[guard]` labels, `state Shipping:
+Packed → Labelled` composite states, `fork` and `join` bars, and `entry /`,
+`exit /`, `do /` actions under a name. `event` lines still walk it one
+transition per click, through choices and composites. See
+[§43](rules/43-flowcharts-and-uml.md) and [a live example](live/diagram/lifecycle.md).
+
 ## UML sequence diagrams (5.10)
 
 A ```` ```sequence ```` is real UML now: `actor`, `database`, `queue` and

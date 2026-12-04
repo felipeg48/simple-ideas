@@ -397,7 +397,7 @@ func (m *metric) drawFlow(g *graph, kind string, below, above float64) (edgeAt, 
 			nodeAt = append(nodeAt, m.add(DEl{K: "box", C: "si-dg-fork", R: 2}, st))
 		case "box":
 			r := 8.0
-			if kind == "activity" {
+			if kind == "activity" || kind == "state" {
 				r = 16
 			}
 			nodeAt = append(nodeAt, m.add(DEl{K: "box", C: "si-dg-node si-dg-mid", R: r}, st))

@@ -78,6 +78,7 @@ footer: simple-ideas
   - [Packing an order, an activity diagram in AsciiDoc](live/diagram/packing.adoc)
   - [The order model, a UML class diagram](live/diagram/model.md)
   - [Paying for an order, a UML sequence diagram](live/diagram/checkout.md)
+  - [An order's life, a UML state machine](live/diagram/lifecycle.md)
 - [Themes](themes.md)
 - [AI agents](agents.md)
 - [Rules](rules/)

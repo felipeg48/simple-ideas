@@ -28,10 +28,8 @@ type gEdge struct {
 }
 
 var (
-	stEdgeRE = regexp.MustCompile(`^(.+?)\s*(?:-->|->|→)\s*(.+?)(?:\s+on\s+(.+))?$`)
-	fcEdgeRE = regexp.MustCompile(`^(.+?)\s*(?:-->|->|→)\s*(.+?)(?:\s*:\s*(.+))?$`)
-	tokenRE  = regexp.MustCompile(`(?i)^token\s+(.+)$`)
-	eventRE  = regexp.MustCompile(`(?i)^event\s+(.+)$`)
+	tokenRE = regexp.MustCompile(`(?i)^token\s+(.+)$`)
+	eventRE = regexp.MustCompile(`(?i)^event\s+(.+)$`)
 )
 
 // graph holds nodes by name, in the order they appear.
@@ -40,6 +38,7 @@ type graph struct {
 	by    map[string]int
 	edges []gEdge
 	down  bool // a flowchart with direction=down: layers top to bottom
+	end   int  // a node laid out alone in the last layer (a final state), when > 0
 }
 
 func (g *graph) node(name string) int {
@@ -83,6 +82,10 @@ func (g *graph) layout(nw, nh, gapX, gapY, top float64) (W, H float64) {
 		}
 		maxL = max(maxL, n.layer)
 	}
+	if g.end > 0 {
+		maxL++
+		g.nodes[g.end].layer = maxL
+	}
 	per := make([]int, maxL+1)
 	for _, n := range g.nodes {
 		n.idx = per[n.layer]
@@ -104,6 +107,16 @@ func (g *graph) layout(nw, nh, gapX, gapY, top float64) (W, H float64) {
 		n.y = top + nh/2 + (float64(rows-col)*(nh+gapY))/2 + float64(n.idx)*(nh+gapY)
 	}
 	return W, H
+}
+
+// blocked reports whether a node sits on the straight row between a and b.
+func (g *graph) blocked(a, b *gNode) bool {
+	for _, n := range g.nodes {
+		if n.layer > a.layer && n.layer < b.layer && math.Abs(n.y-a.y) < n.h/2+4 {
+			return true
+		}
+	}
+	return false
 }
 
 // edgePath is the path of edge e in absolute coordinates, where its label
@@ -129,6 +142,9 @@ func (g *graph) edgePath(e gEdge, below, above float64) (d string, lx, ly float6
 			y1, y2, ang = a.y-a.h/2, b.y+b.h/2, -math.Pi/2
 		}
 		return fmt.Sprintf("M%.1f %.1f L%.1f %.1f", a.x, y1, b.x, y2) + head(b.x, y2, ang), a.x + 30, (y1 + y2) / 2
+	case b.layer > a.layer+1 && (b.y != a.y || g.blocked(a, b)): // over a layer or more: under the chart, not through it
+		x1, y1, x2, y2 := a.x, a.y+a.h/2, b.x, b.y+b.h/2
+		return fmt.Sprintf("M%.1f %.1f C%.1f %.1f %.1f %.1f %.1f %.1f", x1, y1, x1, below, x2, below, x2, y2) + head(x2, y2, -math.Pi/2), (x1 + x2) / 2, below - 22
 	case b.layer > a.layer:
 		x1, y1, x2, y2 := a.x+a.w/2, a.y, b.x-b.w/2, b.y
 		mx := (x1 + x2) / 2
@@ -142,100 +158,12 @@ func (g *graph) edgePath(e gEdge, below, above float64) (d string, lx, ly float6
 	}
 }
 
-// drawGraph adds the edges (behind) and the nodes; it returns their
-// element indexes.
-func (m *metric) drawGraph(g *graph, below, above float64) (edgeAt, nodeAt []int) {
-	for _, e := range g.edges {
-		d, lx, ly := g.edgePath(e, below, above)
-		edgeAt = append(edgeAt, m.add(DEl{K: "line", C: "si-dg-edge", D: d, TX: lx, TY: ly}, DState{O: 1, P: 1, T: e.label}))
-	}
-	for _, n := range g.nodes {
-		k, c := "box", "si-dg-node si-dg-mid"
-		switch n.shape {
-		case "dia":
-			k, c = "dia", "si-dg-node si-dg-dec si-dg-mid"
-		case "pill":
-			c += " is-end"
-		}
-		r := 8.0
-		if n.shape == "pill" {
-			r = n.h / 2
-		}
-		nodeAt = append(nodeAt, m.add(DEl{K: k, C: c, R: r}, DState{X: n.x - n.w/2, Y: n.y - n.h/2, W: n.w, H: n.h, O: 1, T: n.name}))
-	}
-	return edgeAt, nodeAt
-}
-
 func graphMetric(kind string, attrs map[string]string) *metric {
 	m := &metric{d: &Diagram{Kind: kind, Title: attrs["title"]}}
 	if m.d.Title != "" {
 		m.add(DEl{K: "text", C: "si-dg-title"}, DState{X: 12, Y: 20, O: 1, T: strings.ToUpper(m.d.Title)})
 	}
 	return m
-}
-
-// ---------- state ----------
-
-func parseState(attrs map[string]string, body string) (*Diagram, []string) {
-	var probs []string
-	g := &graph{}
-	var events []string
-	for _, l := range diagramLines(body) {
-		switch {
-		case eventRE.MatchString(l):
-			events = append(events, strings.TrimSpace(eventRE.FindStringSubmatch(l)[1]))
-		case stEdgeRE.MatchString(l):
-			mm := stEdgeRE.FindStringSubmatch(l)
-			from := strings.TrimSpace(mm[1])
-			if from == "[*]" || strings.EqualFold(from, "start") {
-				g.node(mm[2])
-				continue
-			}
-			g.edges = append(g.edges, gEdge{a: g.node(from), b: g.node(mm[2]), label: strings.TrimSpace(mm[3])})
-		default:
-			probs = append(probs, fmt.Sprintf("state %q: write A → B on event, or event name for a step", l))
-		}
-	}
-	if len(g.nodes) == 0 {
-		return emptyDiagram("state"), append(probs, "state: no transitions (Placed → Paid on authorised)")
-	}
-	g.nodes[0].shape = "pill"
-	m := graphMetric("state", attrs)
-	top := 20.0
-	if m.d.Title != "" {
-		top += 22
-	}
-	m.d.W, m.d.H = g.layout(150, 46, 110, 34, top+34)
-	m.d.W = math.Max(m.d.W, dgWidth(attrs, 0))
-	edgeAt, nodeAt := m.drawGraph(g, m.d.H-30, top+10)
-	cur := 0
-	m.st0[nodeAt[cur]].C = "is-on"
-	m.d.States = append(m.d.States, m.st0)
-	for _, ev := range events {
-		st := dsCopy(m.st0)
-		found := -1
-		for i, e := range g.edges {
-			if e.a == cur && strings.EqualFold(e.label, ev) {
-				found = i
-				break
-			}
-		}
-		if found < 0 {
-			probs = append(probs, fmt.Sprintf("state: no transition from %s on %q", g.nodes[cur].name, ev))
-		} else {
-			cur = g.edges[found].b
-			st[edgeAt[found]].C = "is-on"
-		}
-		st[nodeAt[0]].C = ""
-		st[nodeAt[cur]].C = "is-on"
-		m.d.States = append(m.d.States, st)
-		m.d.Steps = append(m.d.Steps, ev+" → "+g.nodes[cur].name)
-	}
-	m.d.In = dsCopy(m.st0)
-	for _, i := range edgeAt {
-		m.d.In[i].P = 0
-	}
-	return m.d, probs
 }
 
 func arrowAt(x, y, ang float64) string {

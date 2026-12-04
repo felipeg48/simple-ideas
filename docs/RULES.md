@@ -6850,10 +6850,11 @@ release 2: Opening hours, QR code
 ```
 ````
 
-- **`state`**: `A → B on event` transitions (`[*] → A` names the first
-  state; else the first written). Each `event name` line is a step: the
-  current state (lit) follows its transition, which lights up. The first
-  state is a pill.
+- **`state`**: `A → B on event` transitions (`[*] → A` draws the start
+  dot; without it the first state written is a pill and the start). Each
+  `event name` line is a step: the current state (lit) follows its
+  transition, which lights up. The end, choices, composite states, forks
+  and actions are in §43.
 - **`flowchart`**: `A → B` or `A → B: label` (a box can be named alone on
   a line); a name ending in `?` is a decision (a diamond), `Start`, `End`,
   `Done` and `Stop` are pills. `token A → B → C` lines are steps: a token
@@ -7482,9 +7483,49 @@ Async messages and calls to oneself open none.
 too. A frame appears with its first message. An `else` or `end` with no
 frame before it, and a frame never closed, are `si check` problems.
 
+### State machines
+
+````markdown
+```state
+[*] → Placed
+Placed: entry / reserve stock
+Placed → Paid on authorised
+Placed → Cancelled on timeout
+Paid → Shipping on picked
+state Shipping: Packed → Labelled → Handed over
+Shipping → Delivered? on scanned
+Delivered? → [*]: yes
+Delivered? → Returned: no
+Returned → Refunded on received
+Cancelled → [*]
+event authorised
+event picked
+event Labelled
+event scanned
+event yes
+```
+````
+
+| Line | Draws |
+|---|---|
+| `[*] → A` | the start: a filled dot, an arrow to A |
+| `A → [*]` | the end: a bullseye, in a column of its own at the right |
+| `A → B on event` | a transition, labelled with its event |
+| `A? → B: guard` | a choice (a name ending in `?` is a diamond); its ways out carry `[guard]` |
+| `state Name: A → B → C` | a composite state: a box named Name around A, B, C. A transition *to* Name enters A; one *from* Name leaves from whichever of them is current |
+| `fork A → B, C` / `join B, C → D` | the bars, as in flowcharts |
+| `A: entry / text` | an action under A's name (also `exit /` and `do /`; several join with ·) |
+
+**Steps.** Each `event name` line moves the current state along the
+transition from it on that event; on a choice, name the guard (`event
+yes`). Inside a composite state, a transition with no event is taken by
+naming the state it goes to (`event Labelled`). An event with no
+transition from the current state is a `si check` problem. Arrows that skip
+a column go under the diagram instead of through the states between.
+
 **AsciiDoc.** The same lines in a source block: `[source,flowchart,
-direction=down]`, `[source,activity]`, `[source,class]` or
-`[source,sequence,numbers]`, between `----` lines.
+direction=down]`, `[source,activity]`, `[source,class]`,
+`[source,sequence,numbers]` or `[source,state]`, between `----` lines.
 
 ```asciidoc
 [source,activity,title="Packing"]
@@ -7498,11 +7539,12 @@ join Print label, Wrap items → Seal parcel
 Both kinds work everywhere a §38 diagram does: a slide (a build step per
 `token` step), an article or guide page (← → Play), a `type: diagram` page
 (`examples/diagram/returns.md`, `examples/diagram/packing.adoc`,
-`examples/diagram/model.md`, `examples/diagram/checkout.md`), and the
+`examples/diagram/model.md`, `examples/diagram/checkout.md`, `examples/diagram/lifecycle.md`), and the
 picture and video exports of `si build --png --gif --mp4`. The looks are
 the `.si-dg-swim`, `.si-dg-group`, `.si-dg-fork`, `.si-dg-dash`,
 `.si-dg-thick`, `.si-dg-fig.is-<shape>`, `.si-dg-cls`, `.si-dg-rel`,
 `.si-dg-relhead`, `.si-dg-pkg`, `.si-dg-activation`, `.si-dg-frag`,
-`.si-dg-else`, `.si-dg-destroy` and `.si-dg-picon.is-<icon>` hooks (`si --export
+`.si-dg-else`, `.si-dg-destroy`, `.si-dg-picon.is-<icon>` and `.si-dg-comp`
+hooks (`si --export
 css-rules`).
 

@@ -110,6 +110,10 @@
 .si-dg-col .t,.si-dg-col .u{display:none}
 /* graphs: state machines, flowcharts, class diagrams */
 .si-dg-mid .t{text-anchor:middle}
+.si-dg-mid .u{text-anchor:middle;font-family:var(--si-font-mono);font-size:.74em;fill:var(--si-muted)}
+.si-dg .si-dg-node.is-on .u{fill:var(--si-on-accent)}
+.si-dg-comp>rect{fill:color-mix(in srgb,var(--si-fg) 3%,transparent);stroke:color-mix(in srgb,var(--si-fg) 35%,transparent);stroke-width:1.2}
+.si-dg-comp .t{font-weight:700;font-size:.82em}
 .si-dg-node>rect,.si-dg-node>path{fill:var(--si-surface-2);stroke:color-mix(in srgb,var(--si-fg) 25%,transparent);stroke-width:1.2}
 .si-dg-node .t{font-weight:600}
 .si-dg-node.is-end>rect{fill:color-mix(in srgb,var(--si-accent-2) 18%,var(--si-surface))}

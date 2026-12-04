@@ -51,7 +51,7 @@ func dgElSVG(b *strings.Builder, i int, e deck.DEl, s deck.DState, clip string) 
 		if s.U != "" {
 			ty -= 8
 		}
-		if strings.Contains(e.C, "si-dg-swim") || strings.Contains(e.C, "si-dg-pkg") || strings.Contains(e.C, "si-dg-frag") { // a lane's or package's name at its top, a group's at its foot
+		if strings.Contains(e.C, "si-dg-swim") || strings.Contains(e.C, "si-dg-pkg") || strings.Contains(e.C, "si-dg-frag") || strings.Contains(e.C, "si-dg-comp") { // a lane's or package's name at its top, a group's at its foot
 			ty = 14
 		} else if strings.Contains(e.C, "si-dg-group") {
 			ty = s.H - 8
@@ -61,7 +61,11 @@ func dgElSVG(b *strings.Builder, i int, e deck.DEl, s deck.DState, clip string) 
 			tx = s.W / 2
 		}
 		fmt.Fprintf(b, `<text class="t" x="%g" y="%g">%s</text>`, tx, ty, html.EscapeString(s.T))
-		fmt.Fprintf(b, `<text class="u" x="10" y="%g">%s</text>`, s.H/2+10, html.EscapeString(s.U))
+		ux := 10.0
+		if strings.Contains(e.C, "si-dg-mid") {
+			ux = tx
+		}
+		fmt.Fprintf(b, `<text class="u" x="%g" y="%g">%s</text>`, ux, s.H/2+10, html.EscapeString(s.U))
 	case "bar":
 		fmt.Fprintf(b, `<rect class="b" width="%g" height="%g" rx="%g"/><rect class="q" width="%g" height="%g" rx="%g"/>`, s.W, s.H, e.R, s.W*s.P, s.H, e.R)
 	case "ms":
