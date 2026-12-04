@@ -3,7 +3,67 @@
 Read this, then `FEATURE.md`, then `CLAUDE.md`. This is a Go CLI (`si`) that turns
 Markdown/AsciiDoc into animated, self-contained HTML slide decks.
 
-## Current state (2026-11-30, end of session)
+## Current state (2026-12-03, end of session) — START HERE
+
+si **4.13.0** is tagged, released (CI and release green) and installed. `main` is clean and pushed (last commit d11a93a).
+
+Shipped this session:
+- **v4.11.2:** on lined flash cards, every line sits on a rule. An embedded flash card page now brings its own runtime. Docs site: a Flash cards feature page, plus home tiles for Flash cards and View Markdown/AsciiDoc.
+- **v4.11.3:** `si selfupdate` reads the latest tag from github.com's releases page, not the API (the API answered 403 on shared addresses).
+- **v4.12.0:** new `si selfinstall [dir]`, and `si selfupdate` shows a progress bar.
+- **v4.12.1:** `si play cards.md --terminal` no longer crashes on its first draw (`internal/tui/cards.go` `render`).
+- **v4.13.0:**
+  - `si publish <video folder> --to youtube` and `si publish login youtube` (`internal/publish/youtube.go`):
+    - The folder's `youtube.txt` has the sections TITLE, DESCRIPTION, TAGS, FILES (`Video:`, `Subtitles:`) and PUBLISH (a date; the video is private until then).
+    - Uploads with a resumable `videos.insert`, then `captions.insert` for the `.srt`.
+    - Login is OAuth with PKCE and a loopback answer; the refresh token is stored in `~/.si/publish.json`.
+    - Documented in RULES §27 "Publish to YouTube", `docs/publish.md` and the privacy and terms pages.
+  - Demo chapter titles drop the backticks of `code` spans (`cardPlain` in `internal/webdemo/film.go`).
+
+### YouTube channel @si-simple-ideas (the founder's priority now)
+- **Plan:** `docs/youtube/README.md`.
+  - The rules for the loop and for Shorts.
+  - A 45-Sunday calendar covering every feature, with a deck episode every other week.
+  - A Short every Wednesday.
+- **Scripts:**
+  - `docs/youtube/introducing-si.md` (a tour of the website) and `flash-cards.md`.
+  - `docs/youtube/shorts/flash-cards.md`, and `shorts/finish.sh`. `finish.sh` scales a 540×880 clip to 1080×1760 and adds a bottom band with the logo and https://simple-ideas.org.
+  - The getting-started video is `docs/demos/decks.md`, which now has `intro:`/`outro:` cards.
+- **Founder's rules:**
+  - Every video opens and closes on the same "This is how `si` …" card (`intro:`/`outro:`, `logo: ../brand/mark.svg`, `url:`), and the last `Say:` line repeats it.
+  - Write `si` as `` `si` `` on every card, so it is drawn in the accent blue.
+  - Shorts:
+    - open with "Did you know that with Simple Ideas you can …?" and end with "Easy, right? So, did you know …";
+    - no title cards;
+    - `viewport: 540x880`, filmed with `--with clips,subtitles`, then run through `finish.sh`.
+- **Films** are in `~/Downloads/si-youtube/videos/<slot>/`, each with a `youtube.txt` holding the title, description, chapters, tags and publish date:
+
+  | Slot | Video | Publish |
+  |---|---|---|
+  | `intro-00-introducing-si` | the channel trailer | **Sunday 2026-12-06 10:00**; the founder will remind you |
+  | `intro-01-getting-started` | getting started | |
+  | `sunday-01-flash-cards` | flash cards | also planned for 2026-12-06: **a clash, ask the founder** to publish both or move flash cards to 12-13 and shift the calendar a week |
+  | `short-01-flash-cards` | the flash cards Short | Wednesday 2026-12-09 |
+
+- **Google:**
+  - Cloud project `si-publish` (number 154002785220). The Desktop client JSON is at `~/.si/youtube-client.json`, and the founder is logged in.
+  - App verification is not needed: Google refused it as "personal use", which is fine. Keep the app in Production, not Testing (Testing expires the token in 7 days).
+  - **The YouTube API audit was submitted on 2026-12-03 and we are waiting for Google's email.** Its evidence is in `~/Downloads/si-youtube/audit/`.
+  - Until the audit passes, every upload from si is locked private, so the founder uploads public videos by hand in Studio.
+  - Keep the unlisted demo video https://youtu.be/9NRRuiG0UEw and the private test video `jZxooYket3g` until the audit is decided. Another test copy, `Lfzfyp1LF58`, can be deleted.
+- **How to film:** `si demo test x.md`, then `si demo run x.md -o ~/Downloads/si-youtube/videos/<slot> --with captions,chapters,subtitles`. Check the frames with ffmpeg before reporting.
+  - **Gotcha:** `start:` runs before `setup:`, so files a `start:` needs must be copied in `prepare:`.
+  - **Gotcha:** in zsh, an unquoted `$W` holding several flags is passed as one argument.
+
+### Next, in order
+1. Settle the 12-06 clash with the founder.
+2. Write, test and film the Sunday 2026-12-13 video ("Deck: slide transitions") and that week's Short, following the README rules.
+3. **Possible bug in si:** the demo script step `scroll to "#see-it-move"` reports "nothing matches", although the home page has that heading id. `role=heading "…"` works. Look at the CSS-selector locator in `internal/webdemo`.
+4. Status board artifact https://claude.ai/code/artifact/1dc6fd53-0b3f-4a86-a379-59db56d274da: add v4.12.1 through v4.13.0 and the YouTube work.
+5. When Google's audit email comes, help the founder answer it. Once it is approved, publish with `si publish <folder> --to youtube --yes`.
+6. Still open: guess polls on flash cards tested with real phones; the audio notes idea waits for the founder's go.
+
+## Earlier state (2026-11-30, end of session)
 
 **IDEAS QUEUE (2026-12-01): nothing below is built. The founder will say when to start, and which idea first. Write a spec in `docs/superpowers/specs/` before coding.** si 4.6.2 is tagged and installed. `main` is clean and pushed.
 
