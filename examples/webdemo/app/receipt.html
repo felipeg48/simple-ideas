@@ -9,14 +9,25 @@
 <script src="app.js"></script>
 </head>
 <body>
-<header class="bar"><span class="brand">Northwind Shop</span><a href="orders.html">Your orders</a></header>
-<main>
-  <h1 id="title">Order</h1>
-  <div class="card">
-    <p class="paid">Paid</p>
-    <p>Thank you. The receipt is in your email, and the order leaves Rotterdam today.</p>
+<div class="shell">
+  <nav class="side" aria-label="Sections">
+    <span class="logo"><span class="mark">N</span>Northwind</span>
+    <div class="nav"><a class="on" href="orders.html"><i class="i-o"></i>Orders</a><a href="#"><i class="i-p"></i>Products</a><a href="#"><i class="i-c"></i>Customers</a><a href="#"><i class="i-i"></i>Insights</a></div>
+    <div class="foot"><b>Next roast</b>Harbor blend · Thursday 7:00</div>
+  </nav>
+  <div>
+    <header class="top"><span class="crumb">Shop › Orders › <b>Receipt</b></span><a href="orders.html">Your orders</a></header>
+    <main class="page">
+      <h1 id="title">Order</h1>
+      <div class="card done">
+        <div class="check" aria-hidden="true"></div>
+        <p class="paid">Paid</p>
+        <p class="muted">Thank you. The receipt is in your email, and the order leaves Rotterdam today.</p>
+        <div class="steps"><span class="on">Paid</span><span>Packed</span><span>On its way</span></div>
+      </div>
+    </main>
   </div>
-</main>
+</div>
 <script>receipt();</script>
 </body>
 </html>

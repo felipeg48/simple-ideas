@@ -9,18 +9,25 @@
 <script src="app.js"></script>
 </head>
 <body>
-<header class="bar"><span class="brand">Northwind Shop</span><span class="muted">Coffee, tea and the things around them</span></header>
-<main>
-  <h1>Sign in</h1>
-  <form id="signin" class="card">
-    <label for="username">Username</label>
-    <input id="username" type="text" autocomplete="username">
-    <label for="password">Password</label>
-    <input id="password" type="password" autocomplete="current-password">
-    <p id="signin-error" class="error" role="alert"></p>
-    <button type="submit">Sign in</button>
-  </form>
-</main>
+<div class="split">
+  <aside class="hero">
+    <span class="logo"><span class="mark">N</span>Northwind Shop</span>
+    <blockquote>Coffee, tea and the things around them, roasted in Rotterdam.</blockquote>
+    <small>Orders ship within a day · 1,284 cups poured this week</small>
+  </aside>
+  <main class="signin">
+    <form id="signin" class="card">
+      <h1>Sign in</h1>
+      <p class="muted">Your orders, payments and deliveries in one place.</p>
+      <label for="username">Username</label>
+      <input id="username" type="text" autocomplete="username">
+      <label for="password">Password</label>
+      <input id="password" type="password" autocomplete="current-password">
+      <p id="signin-error" class="error" role="alert"></p>
+      <button type="submit">Sign in</button>
+    </form>
+  </main>
+</div>
 <script>signIn();</script>
 </body>
 </html>

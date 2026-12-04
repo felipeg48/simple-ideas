@@ -9,17 +9,31 @@
 <script src="app.js"></script>
 </head>
 <body>
-<header class="bar"><span class="brand">Northwind Shop</span><span>Welcome back, <strong id="who"></strong></span></header>
-<main>
-  <h1>Your orders</h1>
-  <div class="card">
-    <div class="row">
-      <div><label for="search">Find an order</label><input id="search" type="search" placeholder="Order number"></div>
-    </div>
-    <label class="inline"><input id="show-paid" type="checkbox" checked> Show paid orders</label>
-    <ul id="orders" class="orders" aria-label="Orders"></ul>
+<div class="shell">
+  <nav class="side" aria-label="Sections">
+    <span class="logo"><span class="mark">N</span>Northwind</span>
+    <div class="nav"><a class="on" href="orders.html"><i class="i-o"></i>Orders</a><a href="#"><i class="i-p"></i>Products</a><a href="#"><i class="i-c"></i>Customers</a><a href="#"><i class="i-i"></i>Insights</a></div>
+    <div class="foot"><b>Next roast</b>Harbor blend · Thursday 7:00</div>
+  </nav>
+  <div>
+    <header class="top"><span class="crumb">Shop › <b>Orders</b></span><span class="who">Welcome back, <strong id="who"></strong><span class="avatar">D</span></span></header>
+    <main class="page">
+      <div class="head"><div><h1>Your orders</h1><p class="muted" style="margin:6px 0 0">Everything you ordered from Northwind, newest first.</p></div></div>
+      <section class="kpis" aria-label="This week">
+        <div class="card kpi"><div class="l">Spent this year</div><div class="v">€214.80</div><div class="d">▲ 12% on last year</div><div class="spark"><span style="height:40%"></span><span style="height:55%"></span><span style="height:35%"></span><span style="height:70%"></span><span style="height:60%"></span><span style="height:85%"></span><span style="height:100%"></span></div></div>
+        <div class="card kpi"><div class="l">Orders</div><div class="v">3</div><div class="d">1 waiting for payment</div><div class="spark"><span style="height:30%"></span><span style="height:60%"></span><span style="height:45%"></span><span style="height:80%"></span><span style="height:50%"></span><span style="height:65%"></span><span style="height:90%"></span></div></div>
+        <div class="card kpi"><div class="l">Delivery</div><div class="v">1.2 days</div><div class="d">on average, from Rotterdam</div><div class="spark"><span style="height:90%"></span><span style="height:75%"></span><span style="height:80%"></span><span style="height:60%"></span><span style="height:55%"></span><span style="height:45%"></span><span style="height:40%"></span></div></div>
+      </section>
+      <div class="card">
+        <div class="tools">
+          <div><label for="search">Find an order</label><input id="search" type="search" placeholder="Order number"></div>
+          <label class="inline"><input id="show-paid" type="checkbox" checked> Show paid orders</label>
+        </div>
+        <ul id="orders" class="orders" aria-label="Orders"></ul>
+      </div>
+    </main>
   </div>
-</main>
+</div>
 <script>orders();</script>
 </body>
 </html>

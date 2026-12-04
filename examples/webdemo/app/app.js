@@ -1,10 +1,12 @@
 // Northwind Shop: a tiny static shop (no network, no build step). The
 // signed-in customer lives in sessionStorage, the orders below.
 var ORDERS = {
-  4711: { items: [["Harbor blend coffee, 1 kg", 24.5], ["Two mugs", 18.0]], paid: false },
-  4712: { items: [["Tea sampler", 12.9]], paid: true },
-  4698: { items: [["Grinder", 64.0]], paid: true }
+  4711: { items: [["Harbor blend coffee, 1 kg", 24.5], ["Two mugs", 18.0]], paid: false, when: "Today, 9:41" },
+  4712: { items: [["Tea sampler", 12.9]], paid: true, when: "Monday" },
+  4698: { items: [["Grinder", 64.0]], paid: true, when: "12 Nov" }
 };
+// a product's tile: its initials on a colour of its own
+function tile(name, i) { var w = name.replace(/[^A-Za-z ]/g, "").split(" "); return '<span class="thumb t' + (i % 3) + '">' + (w[0][0] + (w[1] ? w[1][0] : "")).toUpperCase() + "</span>"; }
 var SHIPPING = { Standard: 4.9, Express: 9.9 };
 var GIFT = 2.5;
 
@@ -41,8 +43,9 @@ function orders() {
       if (o.paid && !showPaid.checked) return;
       var li = document.createElement("li");
       var total = o.items.reduce(function (s, it) { return s + it[1]; }, 0);
-      li.innerHTML = '<a href="order.html?id=' + id + '">Order #' + id + '</a><span class="muted">' +
-        euro(total) + " · " + (o.paid ? "paid" : "waiting for payment") + "</span>";
+      li.innerHTML = tile(o.items[0][0], +id) + '<span><a href="order.html?id=' + id + '">Order #' + id + '</a><br><span class="muted">' +
+        o.items.map(function (it) { return it[0]; }).join(", ") + " · " + o.when + '</span></span><span class="n">' + euro(total) +
+        '</span><span class="pill ' + (o.paid ? "paid" : "wait") + '">' + (o.paid ? "paid" : "waiting for payment") + "</span>";
       list.appendChild(li);
     });
     if (!list.children.length) list.innerHTML = '<li class="muted">No orders match.</li>';
@@ -60,10 +63,12 @@ function order() {
   var id = param("id"), o = ORDERS[id];
   if (!o) { $("main").innerHTML = "<h1>No such order</h1>"; return; }
   $("#title").textContent = "Order #" + id;
+  $("#crumb").textContent = "#" + id;
+  if (o.paid) { $("#state").textContent = "paid"; $("#state").className = "pill paid"; }
   var body = $("#items");
-  o.items.forEach(function (it) {
+  o.items.forEach(function (it, i) {
     var tr = document.createElement("tr");
-    tr.innerHTML = "<td>" + it[0] + '</td><td class="n">' + euro(it[1]) + "</td>";
+    tr.innerHTML = "<td>" + tile(it[0], i) + it[0] + '</td><td class="n">' + euro(it[1]) + "</td>";
     body.appendChild(tr);
   });
   var ship = $("#shipping"), gift = $("#gift"), discount = 0;
