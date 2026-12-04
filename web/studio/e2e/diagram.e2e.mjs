@@ -3,7 +3,9 @@
 // dark pictures. Run: make build && node e2e/diagram.e2e.mjs
 // SI_URL=http://127.0.0.1:PORT/?k=KEY runs it against a si --web started
 // elsewhere (the Windows machine through an ssh tunnel) whose folder holds
-// flow.md as written below.
+// flow.md as written below. SI_BIN is the si to start (default bin/si);
+// SI_CHANNEL=chrome or msedge drives that installed browser (on Windows:
+// npm i playwright with PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 is enough).
 import { chromium } from "playwright";
 import { spawn } from "node:child_process";
 import { mkdtempSync, writeFileSync, mkdirSync } from "node:fs";
@@ -22,7 +24,7 @@ let srv;
 if (!url) {
   const root = mkdtempSync(join(tmpdir(), "si-dg-"));
   writeFileSync(join(root, "flow.md"), FLOW);
-  srv = spawn(join(here, "../../../bin/si"), ["--web", root, "--addr", "127.0.0.1:0", "--no-open"], { stdio: ["ignore", "pipe", "pipe"] });
+  srv = spawn(process.env.SI_BIN || join(here, "../../../bin/si"), ["--web", root, "--addr", "127.0.0.1:0", "--no-open"], { stdio: ["ignore", "pipe", "pipe"] });
   process.on("exit", () => srv.kill());
   url = await new Promise((res, rej) => {
     let buf = "";
@@ -42,7 +44,8 @@ const until = async (fn, ms = 6000, what = "condition") => {
 };
 const ok = (c, msg) => { if (!c) throw new Error("FAIL: " + msg); console.log("ok  " + msg); };
 
-const browser = await chromium.launch({ headless: true });
+const browser = await chromium.launch({ headless: true, channel: process.env.SI_CHANNEL || undefined });
+console.log("browser:", process.env.SI_CHANNEL || "chromium", browser.version(), "on", process.platform);
 const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
 await ctx.addInitScript(() => { try { if (!localStorage.getItem("si-studio-theme")) localStorage.setItem("si-studio-theme", "light"); localStorage.setItem("si-studio-toured", "1"); } catch {} });
 const page = await ctx.newPage();

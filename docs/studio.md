@@ -297,7 +297,11 @@ autosave and the Text view as for typing).
 The e2e test (`web/studio/e2e/diagram.e2e.mjs`) also runs against a `si --web`
 started elsewhere: `SI_URL=http://127.0.0.1:PORT/?token=… node
 e2e/diagram.e2e.mjs`, with `flow.md` from the test in the served folder; it
-passes against Windows 11 (`si.exe --web` through an ssh tunnel).
+passes against Windows 11 (`si.exe --web` through an ssh tunnel). On Windows
+itself: `npm i playwright` with `PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1`, then
+`SI_BIN=C:\si-test\si.exe SI_CHANNEL=chrome` (or `msedge`) `node
+diagram.e2e.mjs`; it passes in Chrome 158 and Edge 158 on Windows 11, where
+the shortcuts are Ctrl, not ⌘.
 
 ## Themes: the Theme view
 
