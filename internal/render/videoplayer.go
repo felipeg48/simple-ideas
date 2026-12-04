@@ -40,7 +40,7 @@ import (
 var (
 	vpModes = []string{"inline", "modal", "facade"}
 	vpHUDs  = []string{"on", "native", "off"}
-	vpOpts  = []string{"src", "poster", "mode", "title", "width", "aspect", "ratio", "autoplay", "loop", "muted", "captions", "chapters", "group", "start", "hud", "lang"}
+	vpOpts  = []string{"src", "poster", "mode", "title", "width", "aspect", "ratio", "autoplay", "loop", "muted", "captions", "chapters", "group", "start", "hud", "lang", "transcript"}
 )
 
 // docVideoTag starts the <video> of a ![](x.mp4) figure (media.go, videoImgRE).
@@ -161,6 +161,9 @@ func (dr *deckRenderer) vpFence(attrs map[string]string, caption string, sc *sli
 	}
 	if src == "" {
 		b.WriteString(` data-vp-disabled`)
+	}
+	if _, ok := attrs["transcript"]; ok && mode == "inline" && hud == "on" {
+		b.WriteString(` data-vp-transcript`) // what is said, listed beside the video (from the captions)
 	}
 	if len(vars) > 0 {
 		fmt.Fprintf(&b, ` style="%s"`, html.EscapeString(strings.Join(vars, ";")))

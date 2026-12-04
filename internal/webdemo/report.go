@@ -65,6 +65,7 @@ type StepResult struct {
 	Found      string   `json:"found,omitempty"`
 	Candidates []string `json:"closest,omitempty"`
 	Shot       string   `json:"screenshot,omitempty"` // relative to the report folder
+	Frame      string   `json:"frame,omitempty"`      // si demo test: a small picture of the page after the step
 	Note       string   `json:"note,omitempty"`
 	Output     string   `json:"output,omitempty"` // a failed terminal or program step: its last 40 lines
 }
@@ -139,7 +140,7 @@ func (r *Report) Write(dir string) error {
 		return err
 	}
 	var sb strings.Builder
-	if err := reportTmpl.Execute(&sb, r.view(dir)); err != nil {
+	if err := reportTmpl.Execute(&sb, r.view(dir, "r")); err != nil {
 		return err
 	}
 	return os.WriteFile(filepath.Join(dir, "report.html"), []byte(sb.String()), 0o644)
@@ -147,21 +148,39 @@ func (r *Report) Write(dir string) error {
 
 type stepView struct {
 	StepResult
-	Img template.URL
+	N     int          // the step's number in its feature
+	ID    string       // the anchor of its frame, large
+	Img   template.URL // the failure's (or screenshot step's) picture
+	Thumb template.URL // the frame after the step
+	New   bool         // the frame differs from the step before (shown in the filmstrip)
 }
 
 type featureView struct {
 	FeatureResult
-	Steps []stepView
-	Aside bool // the run's own part, not a feature
+	Steps  []stepView
+	Frames []stepView // the steps whose frame is new: the filmstrip
+	Aside  bool       // the run's own part, not a feature
 }
 
 type reportView struct {
 	*Report
 	Views []featureView
+	Ring  string // the passed share of the ring, as a stroke-dasharray
 }
 
-func (r *Report) view(dir string) reportView {
+// dataURL inlines a file of the report folder, "" when it is not there.
+func dataURL(dir, rel, mime string) template.URL {
+	if rel == "" {
+		return ""
+	}
+	raw, err := os.ReadFile(filepath.Join(dir, filepath.FromSlash(rel)))
+	if err != nil {
+		return ""
+	}
+	return template.URL("data:" + mime + ";base64," + base64.StdEncoding.EncodeToString(raw))
+}
+
+func (r *Report) view(dir, prefix string) reportView {
 	var fs []featureView
 	around := r.around()
 	var all []featureView
@@ -174,20 +193,31 @@ func (r *Report) view(dir string) reportView {
 	if around[1] != nil {
 		all = append(all, featureView{FeatureResult: *around[1], Aside: true})
 	}
-	for _, fv := range all {
+	for fi, fv := range all {
 		f := fv.FeatureResult
-		for _, s := range f.Steps {
-			sv := stepView{StepResult: s}
-			if s.Shot != "" {
-				if raw, err := os.ReadFile(filepath.Join(dir, filepath.FromSlash(s.Shot))); err == nil {
-					sv.Img = template.URL("data:image/png;base64," + base64.StdEncoding.EncodeToString(raw))
-				}
+		last := ""
+		for si, s := range f.Steps {
+			sv := stepView{StepResult: s, N: si + 1, ID: fmt.Sprintf("%s-%d-%d", prefix, fi, si+1), Img: dataURL(dir, s.Shot, "image/png")}
+			if s.Frame != "" && s.Frame != last {
+				sv.Thumb, sv.New, last = dataURL(dir, s.Frame, "image/jpeg"), true, s.Frame
+			}
+			if s.Status == "failed" && s.Shot != "" { // the failure's picture closes the filmstrip
+				sv.Thumb, sv.New = sv.Img, true
 			}
 			fv.Steps = append(fv.Steps, sv)
+			if sv.New && sv.Thumb != "" {
+				fv.Frames = append(fv.Frames, sv)
+			}
 		}
 		fs = append(fs, fv)
 	}
-	return reportView{r, fs}
+	total := r.Passed + r.Failed + r.Skipped
+	ring := "0 100"
+	if total > 0 {
+		p := 100 * float64(r.Passed) / float64(total)
+		ring = fmt.Sprintf("%.1f %.1f", p, 100-p)
+	}
+	return reportView{r, fs, ring}
 }
 
 // Suite is a folder's run: one report per script, in name order.
@@ -231,7 +261,7 @@ func (s *Suite) Write(dir string) error {
 	}
 	var views []reportView
 	for i, r := range s.Reports {
-		views = append(views, r.view(filepath.Join(dir, filepath.FromSlash(s.Dirs[i]))))
+		views = append(views, r.view(filepath.Join(dir, filepath.FromSlash(s.Dirs[i])), fmt.Sprintf("s%d", i)))
 	}
 	var sb strings.Builder
 	if err := suiteTmpl.Execute(&sb, struct {
@@ -271,50 +301,84 @@ var suiteTmpl = template.Must(template.Must(template.New("s").Funcs(tmplFuncs).P
 `))
 
 const reportStyle = `{{define "style"}}<style>
-:root{--bg:#f7f7f4;--fg:#1d1f24;--muted:#5d6370;--card:#fff;--line:#dcdcd6;--ok:#1f7a4d;--bad:#b3261e;--skip:#7a6a1f;--accent:#1f4fa3;color-scheme:light dark}
-@media (prefers-color-scheme:dark){:root{--bg:#15171c;--fg:#e8e8e3;--muted:#a3a8b3;--card:#1e2128;--line:#343842;--ok:#5fcf95;--bad:#ff8a80;--skip:#e0c860;--accent:#8ab4ff}}
+:root{--bg:#f6f6f3;--fg:#191b20;--muted:#5d6370;--card:#fff;--card2:#fafaf7;--line:#e2e1db;--ok:#17804f;--ok-bg:#e2f4ea;--bad:#c0392b;--bad-bg:#fdebe8;--skip:#8a6d00;--accent:#2f5fd0;color-scheme:light dark}
+@media (prefers-color-scheme:dark){:root{--bg:#121418;--fg:#ebebe6;--muted:#a3a8b3;--card:#1b1e24;--card2:#20242b;--line:#30343d;--ok:#5fcf95;--ok-bg:#16301f;--bad:#ff8a80;--bad-bg:#3a1a17;--skip:#e0c860;--accent:#8ab4ff}}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:clamp(.95rem,.9rem + .25vw,1.05rem)/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;padding:clamp(1rem,3vw,3rem)}
-main{max-width:70rem;margin:0 auto}
-h1{font-size:clamp(1.5rem,1.2rem + 1.5vw,2.4rem);margin:0 0 .3em}
-h2{font-size:1.25em;margin:0}
-.meta{color:var(--muted);display:flex;flex-wrap:wrap;gap:.3em 1.2em;margin-bottom:1.5em}
-.sum{display:flex;flex-wrap:wrap;gap:.6em;margin:0 0 2em}
-.pill{border-radius:999px;padding:.2em .8em;border:1px solid var(--line);background:var(--card);font-weight:600}
-.passed{color:var(--ok)}.failed{color:var(--bad)}.skipped{color:var(--skip)}
-section{background:var(--card);border:1px solid var(--line);border-radius:.8em;padding:1.2em clamp(1em,2vw,1.6em);margin:0 0 1.2em}
-section.st-failed{border-color:var(--bad)}
-header{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.5em;align-items:baseline}
-.what{color:var(--muted);margin:.3em 0 .8em}
-ol{list-style:none;padding:0;margin:0}
-li{border-top:1px solid var(--line);padding:.45em 0}
-.row{display:flex;gap:.7em;align-items:baseline}
-.mark{width:1.2em;flex:none;font-weight:700}
-code{font:.92em ui-monospace,SFMono-Regular,Menlo,monospace;overflow-wrap:anywhere}
-.t{margin-left:auto;color:var(--muted);font-variant-numeric:tabular-nums;flex:none}
-dl{display:grid;grid-template-columns:max-content 1fr;gap:.2em 1em;margin:.6em 0 .2em 1.9em}
-dt{color:var(--muted)}dd{margin:0;overflow-wrap:anywhere}
-figure{margin:.6em 0 .2em 1.9em}
-figure img{max-width:100%;height:auto;border:1px solid var(--line);border-radius:.4em}
-figcaption{color:var(--muted);font-size:.9em}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.55 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;padding:clamp(1rem,3vw,3rem)}
+main{max-width:74rem;margin:0 auto}
+h1{font-size:clamp(1.6rem,1.2rem + 1.6vw,2.6rem);letter-spacing:-.02em;margin:0 0 .2em}
+h2{font-size:1.2em;margin:0;letter-spacing:-.01em}
 a{color:var(--accent)}
-.out{margin:0;padding:.6em .8em;max-height:24em;overflow:auto;background:#0f1420;color:#d8dee9;border-radius:.4em;font:.85em/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre-wrap}
+code{font:.9em ui-monospace,SFMono-Regular,Menlo,monospace;overflow-wrap:anywhere}
+.meta{color:var(--muted);display:flex;flex-wrap:wrap;gap:.2em 1.2em;margin-bottom:1.4em;font-size:.92em}
+.banner{display:flex;align-items:center;gap:1.4em;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:1.1em;padding:1.1em 1.4em;margin:0 0 1.6em;box-shadow:0 1px 2px rgb(0 0 0/.04),0 10px 30px rgb(0 0 0/.05)}
+.banner.ok{border-color:color-mix(in srgb,var(--ok) 40%,var(--line))}.banner.bad{border-color:color-mix(in srgb,var(--bad) 45%,var(--line))}
+.ring{width:4.6em;height:4.6em;flex:none}
+.ring circle{fill:none;stroke-width:3.6}
+.ring .bg{stroke:var(--bad)}.ring.empty .bg{stroke:var(--line)}
+.ring .fg{stroke:var(--ok);stroke-linecap:round;transform:rotate(-90deg);transform-origin:center}
+.verdict b{display:block;font-size:1.35em;letter-spacing:-.01em}
+.verdict span{color:var(--muted)}
+.sum{display:flex;flex-wrap:wrap;gap:.5em;margin-left:auto}
+.pill{border-radius:999px;padding:.25em .85em;border:1px solid var(--line);background:var(--card2);font-weight:650;font-size:.92em;text-decoration:none}
+.passed{color:var(--ok)}.failed{color:var(--bad)}.skipped{color:var(--skip)}
+.film{display:block;width:100%;max-height:70vh;border-radius:.9em;background:#000;margin:0 0 1.6em}
+section{background:var(--card);border:1px solid var(--line);border-radius:1.1em;padding:1.2em clamp(1em,2vw,1.6em);margin:0 0 1.4em;box-shadow:0 1px 2px rgb(0 0 0/.03)}
+section.st-failed{border-color:color-mix(in srgb,var(--bad) 55%,var(--line))}
+section.aside{background:transparent;border-style:dashed;box-shadow:none}
+header{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.5em;align-items:center}
+.chip{font-size:.8em;font-weight:750;padding:.2em .75em;border-radius:99px;text-transform:uppercase;letter-spacing:.05em}
+.chip.passed{background:var(--ok-bg)}.chip.failed{background:var(--bad-bg)}.chip.skipped{background:var(--card2)}
+.what{color:var(--muted);margin:.3em 0 .9em}
+.strip{display:flex;gap:.7em;overflow-x:auto;padding:.3em .1em .8em;margin:0 0 .6em;scroll-snap-type:x proximity}
+.strip a{flex:0 0 auto;width:13.5em;scroll-snap-align:start;text-decoration:none;color:inherit;position:relative}
+.strip img{display:block;width:100%;aspect-ratio:16/10;object-fit:cover;object-position:top;border-radius:.55em;border:1px solid var(--line);background:var(--card2);transition:transform .15s,box-shadow .15s}
+.strip a:hover img,.strip a:focus-visible img{transform:translateY(-2px);box-shadow:0 8px 22px rgb(0 0 0/.15)}
+.strip .n{position:absolute;top:.4em;left:.4em;font-size:.75em;font-weight:800;padding:.1em .5em;border-radius:99px;background:var(--ok);color:#fff}
+.strip .n.failed{background:var(--bad)}
+.strip small{display:block;margin-top:.35em;color:var(--muted);font-size:.8em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ol{list-style:none;padding:0;margin:0}
+li{border-top:1px solid var(--line);padding:.5em 0}
+.row{display:flex;gap:.7em;align-items:baseline}
+.num{width:1.8em;flex:none;color:var(--muted);font-variant-numeric:tabular-nums;font-size:.85em;text-align:right}
+.mark{width:1.2em;flex:none;font-weight:800}
+.t{margin-left:auto;color:var(--muted);font-variant-numeric:tabular-nums;flex:none;font-size:.88em}
+.why{display:grid;grid-template-columns:repeat(auto-fit,minmax(16em,1fr));gap:.8em;margin:.7em 0 .3em 3.7em}
+.why div{border-radius:.7em;padding:.7em .9em;background:var(--card2);border:1px solid var(--line)}
+.why div.found{background:var(--bad-bg);border-color:transparent}
+.why b{display:block;font-size:.75em;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:.2em}
+.why p{margin:0;overflow-wrap:anywhere}
+figure{margin:.7em 0 .2em 3.7em}
+figure img{max-width:100%;height:auto;border:1px solid var(--line);border-radius:.6em;box-shadow:0 8px 24px rgb(0 0 0/.08)}
+figcaption{color:var(--muted);font-size:.85em}
+.out{margin:0;padding:.6em .8em;max-height:24em;overflow:auto;background:#0f1420;color:#d8dee9;border-radius:.5em;font:.85em/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre-wrap}
 .log{margin:.8em 0 0;color:var(--bad)}
 .log ul{margin:.2em 0 0;padding-left:1.2em}
-section.aside{background:transparent;border-style:dashed}
+.lb{display:none;position:fixed;inset:0;z-index:9;background:rgb(10 12 16/.82);place-items:center;padding:3vmin;text-decoration:none;color:#fff}
+.lb:target{display:grid}
+.lb img{max-width:100%;max-height:86vh;border-radius:.6em;box-shadow:0 20px 60px rgb(0 0 0/.5)}
+.lb span{display:block;text-align:center;margin-top:.6em;font:.95em ui-monospace,Menlo,monospace}
 .toc ol{list-style:decimal;padding-left:1.4em;margin:0 0 2em}.toc li{border:0;padding:.15em 0}
 h2.script{font-size:clamp(1.25rem,1.1rem + .8vw,1.8rem);margin:2em 0 .3em}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>{{end}}
 {{define "body"}}<div class="meta"><span>{{.Script}}</span><span>{{.App}}</span><span>{{.Viewport}}</span><span>{{.Chrome}}</span><span>si {{.SI}}</span><span>{{.Date}}</span></div>
-<div class="sum"><span class="pill passed">{{.Passed}} passed</span><span class="pill failed">{{.Failed}} failed</span>{{if .Skipped}}<span class="pill skipped">{{.Skipped}} skipped</span>{{end}}<span class="pill">{{secs .Seconds}}</span>{{if .Video}}<a class="pill" href="{{.Video}}">▶ {{.Video}}</a>{{end}}</div>
+<div class="banner {{if .OK}}ok{{else}}bad{{end}}">
+<svg class="ring{{if not (or .Passed .Failed)}} empty{{end}}" viewBox="0 0 40 40" aria-hidden="true"><circle class="bg" cx="20" cy="20" r="15.9155"/><circle class="fg" cx="20" cy="20" r="15.9155" stroke-dasharray="{{.Ring}}"/></svg>
+<div class="verdict">{{if .OK}}<b class="passed">Everything works</b>{{else}}<b class="failed">{{.Failed}} of {{len .Features}} feature(s) broke</b>{{end}}<span>{{.Passed}} passed{{if .Failed}}, {{.Failed}} failed{{end}}{{if .Skipped}}, {{.Skipped}} skipped{{end}} in {{secs .Seconds}}</span></div>
+<div class="sum">{{if .Video}}<a class="pill" href="{{.Video}}">▶ {{.Video}}</a>{{end}}</div>
+</div>
+{{if .Video}}<video class="film" src="{{.Video}}" controls preload="metadata"></video>{{end}}
 {{range .Views}}<section class="st-{{.Status}}{{if .Aside}} aside{{end}}">
-<header><h2>{{.Name}}</h2><span class="{{.Status}}">{{.Status}} · {{secs .Seconds}}{{if .Video}} · <a href="{{.Video}}">▶ {{.Video}}</a>{{end}}{{if .Captioned}} · <a href="{{.Captioned}}">with captions</a>{{end}}{{if .Silent}} · <a href="{{.Silent}}">picture only</a>{{end}}</span></header>
+<header><h2>{{.Name}}</h2><span><span class="chip {{.Status}}">{{.Status}}</span> <span class="t">{{secs .Seconds}}</span>{{if .Video}} · <a href="{{.Video}}">▶ {{.Video}}</a>{{end}}{{if .Captioned}} · <a href="{{.Captioned}}">with captions</a>{{end}}{{if .Silent}} · <a href="{{.Silent}}">picture only</a>{{end}}</span></header>
 {{if .What}}<p class="what">{{.What}}</p>{{end}}
+{{if .Frames}}<div class="strip" role="list" aria-label="The page after each step">{{range .Frames}}<a role="listitem" href="#{{.ID}}"><img src="{{.Thumb}}" alt="the page after step {{.N}}: {{.Text}}" loading="lazy"><span class="n {{.Status}}">{{.N}}</span><small>{{.Text}}</small></a>{{end}}</div>{{end}}
 <ol>{{range .Steps}}<li>
-<div class="row"><span class="mark {{.Status}}">{{if eq .Status "passed"}}✓{{else if eq .Status "failed"}}✗{{else}}–{{end}}</span><code>{{.Text}}</code><span class="t">{{if .Line}}line {{.Line}} · {{end}}{{if ne .Status "skipped"}}{{secs .Seconds}}{{else}}skipped{{end}}</span></div>
-{{if eq .Status "failed"}}<dl>{{if .Expected}}<dt>expected</dt><dd>{{.Expected}}</dd>{{end}}<dt>found</dt><dd>{{.Found}}</dd>{{if .Candidates}}<dt>closest</dt><dd>{{range $i, $c := .Candidates}}{{if $i}}, {{end}}<code>{{$c}}</code>{{end}}</dd>{{end}}{{if .Output}}<dt>output</dt><dd><pre class="out">{{.Output}}</pre></dd>{{end}}</dl>{{end}}
+<div class="row"><span class="num">{{.N}}</span><span class="mark {{.Status}}">{{if eq .Status "passed"}}✓{{else if eq .Status "failed"}}✗{{else}}–{{end}}</span><code>{{.Text}}</code><span class="t">{{if .Line}}line {{.Line}} · {{end}}{{if ne .Status "skipped"}}{{secs .Seconds}}{{else}}skipped{{end}}</span></div>
+{{if eq .Status "failed"}}<div class="why">{{if .Expected}}<div><b>Expected</b><p>{{.Expected}}</p></div>{{end}}<div class="found"><b>Found</b><p>{{.Found}}</p></div>{{if .Candidates}}<div><b>Closest</b><p>{{range $i, $c := .Candidates}}{{if $i}}, {{end}}<code>{{$c}}</code>{{end}}</p></div>{{end}}</div>{{if .Output}}<figure><pre class="out">{{.Output}}</pre></figure>{{end}}{{end}}
 {{if .Img}}<figure><img src="{{.Img}}" alt="the page after: {{.Text}}"><figcaption>{{.Shot}}</figcaption></figure>{{end}}
 </li>{{end}}</ol>
+{{range .Frames}}<a class="lb" id="{{.ID}}" href="#_" aria-label="Close"><span><img src="{{.Thumb}}" alt=""><span>{{.N}} · {{.Text}}</span></span></a>{{end}}
 {{if or .Errors .Requests}}<div class="log">{{if .Errors}}<strong>Console errors</strong><ul>{{range .Errors}}<li><code>{{.}}</code></li>{{end}}</ul>{{end}}{{if .Requests}}<strong>Failed requests</strong><ul>{{range .Requests}}<li><code>{{.}}</code></li>{{end}}</ul>{{end}}</div>{{end}}
 </section>{{end}}{{end}}`
 

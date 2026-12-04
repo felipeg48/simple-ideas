@@ -230,6 +230,7 @@ the play control disabled, rather than erroring.
 | `autoplay` | a flag | `inline` only, always muted (browsers block sound) |
 | `muted`, `loop` | flags | starts muted; loops |
 | `lang=` | a language code | the captions' language (default: the page's `lang:`) |
+| `transcript` | a flag | `inline` only: what is said (the captions' lines, with their times) listed beside the video on a wide page, under it on a narrow one; the line being said is marked and kept in view, and a click plays from that line |
 | `width=` | a length (`40rem`, `70%`) | caps the player width |
 | `aspect=` | a ratio (`16/9` default, `4/3`, `1/1`) | the player's aspect ratio (`ratio=` works too) |
 

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"image"
 	"image/color"
+	"image/jpeg"
 	"image/png"
 	"strconv"
 	"strings"
@@ -246,6 +247,25 @@ func firstPositive(a ...int) int {
 
 // screenshot is the page in front as a PNG of the viewport's size: a
 // supersampled page's picture is scaled down (shrink).
+// frame is a small JPEG of the page (about 460 pixels wide) for the
+// report's filmstrip.
+func (r *runner) frame() ([]byte, error) {
+	raw, err := r.c.ScreenshotJPEG(85)
+	if err != nil {
+		return nil, err
+	}
+	m, err := jpeg.Decode(bytes.NewReader(raw))
+	if err != nil {
+		return nil, err
+	}
+	k := max(1, (m.Bounds().Dx()+230)/460)
+	var buf bytes.Buffer
+	if err := jpeg.Encode(&buf, shrink(m, k), &jpeg.Options{Quality: 72}); err != nil {
+		return nil, err
+	}
+	return buf.Bytes(), nil
+}
+
 func (r *runner) screenshot() ([]byte, error) {
 	raw, err := r.c.Screenshot()
 	if err != nil || r.k <= 1 {

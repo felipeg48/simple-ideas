@@ -1,6 +1,7 @@
 package webdemo
 
 import (
+	"bytes"
 	_ "embed"
 	"encoding/json"
 	"errors"
@@ -93,6 +94,8 @@ type runner struct {
 	lastLoad   time.Time       // the last start or stop of a load
 	inner      map[string]bool // frames inside the page (iframes): their loads never hold a step
 	shotN      int
+	lastFrame  []byte // the last step's frame (si demo test), not saved again when a step changes nothing
+	frameRel   string
 	curFeature *Feature        // the feature running now (for its region)
 	tk         *take           // the feature being filmed (run)
 	stems      map[string]bool // the file stems of the clips so far (run)
@@ -729,6 +732,14 @@ func (r *runner) feature(f *Feature, section bool) (fr FeatureResult, cl *clip) 
 			if shot != "" {
 				sr.Shot = shot
 			}
+			if r.tk == nil && err == nil && r.o.Out != "" && !strings.HasPrefix(st.Kind, "expect") && st.Kind != "note" && st.Kind != "screenshot" { // si demo test: a small frame of the page after a step that can change it, for the report's filmstrip
+				if jpg, e := r.frame(); e == nil {
+					if !bytes.Equal(jpg, r.lastFrame) {
+						r.lastFrame, r.frameRel = jpg, r.saveAs(f.Name, fmt.Sprintf("step-%d-%d", b.Line, i+1), jpg, "jpg")
+					}
+					sr.Frame = r.frameRel
+				}
+			}
 			if st.Kind == "note" {
 				sr.Note = st.Value.String()
 			}
@@ -851,12 +862,16 @@ func slug(s string) string {
 // save writes a screenshot into the report folder and returns its path
 // relative to it ("" when there is no folder).
 func (r *runner) save(feature, name string, png []byte) string {
+	return r.saveAs(feature, name, png, "png")
+}
+
+func (r *runner) saveAs(feature, name string, data []byte, ext string) string {
 	if r.o.Out == "" {
 		return ""
 	}
 	r.shotN++
-	rel := fmt.Sprintf("shots/%02d-%s-%s.png", r.shotN, slug(feature), slug(name))
-	if os.WriteFile(filepath.Join(r.o.Out, rel), png, 0o644) != nil {
+	rel := fmt.Sprintf("shots/%02d-%s-%s.%s", r.shotN, slug(feature), slug(name), ext)
+	if os.WriteFile(filepath.Join(r.o.Out, rel), data, 0o644) != nil {
 		return ""
 	}
 	return rel

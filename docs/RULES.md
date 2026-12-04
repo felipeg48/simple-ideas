@@ -3586,6 +3586,7 @@ the play control disabled, rather than erroring.
 | `autoplay` | a flag | `inline` only, always muted (browsers block sound) |
 | `muted`, `loop` | flags | starts muted; loops |
 | `lang=` | a language code | the captions' language (default: the page's `lang:`) |
+| `transcript` | a flag | `inline` only: what is said (the captions' lines, with their times) listed beside the video on a wide page, under it on a narrow one; the line being said is marked and kept in view, and a click plays from that line |
 | `width=` | a length (`40rem`, `70%`) | caps the player width |
 | `aspect=` | a ratio (`16/9` default, `4/3`, `1/1`) | the player's aspect ratio (`ratio=` works too) |
 
@@ -3824,9 +3825,14 @@ Pay for an order
 si demo: 0 passed, 1 failed in 6.9s; report: demo-out/shop/report.html
 ```
 
-- `si demo test` writes `report.html` (one page, screenshots inlined) and
+- `si demo test` writes `report.html` (one page, every picture inlined) and
   `report.json` into `demo-out/<script>/`, exits 1 when a feature failed,
   and with `--junit file.xml` writes JUnit XML (one test case per feature).
+  The report opens on the verdict, and each feature shows a strip of small
+  pictures of the page after every step that can change it (not after an
+  `expect`, a `note` or a `screenshot`), the failed one last and marked; a
+  click opens one large. Each picture is that step's `frame` in
+  `report.json` (a file in `shots/`).
   `--viewport phone|tablet|WxH` overrides the script's size (both commands).
 - `--webhook URL` posts one summary when the run ends (a script or a folder),
   so the team sees it in its channel; `--webhook-format json` (default),

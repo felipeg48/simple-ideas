@@ -440,6 +440,49 @@
       opener.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') fire(e); });
     }
   }
+  /* transcript: the captions as a list beside the video; the line being said
+     is marked and kept in view, a click plays from that line */
+  function transcript(fig, P) {
+    var v = P.v, list = el('ol', 'si-vp-transcript'), items = [];
+    list.setAttribute('aria-label', 'Transcript');
+    var cap = fig.querySelector('.si-vp-cap');
+    fig.insertBefore(list, cap);
+    function fill() {
+      var t = null;
+      for (var i = 0; i < v.textTracks.length; i++) { var k = v.textTracks[i].kind; if (k === 'captions' || k === 'subtitles') { t = v.textTracks[i]; break; } }
+      if (!t || !t.cues || !t.cues.length || items.length) return;
+      Array.prototype.forEach.call(t.cues, function (c) {
+        var li = el('li'), b = el('button', 'si-vp-line');
+        b.type = 'button';
+        var at = el('span', 'si-vp-at'); at.textContent = fmt(c.startTime);
+        var tx = el('span', 'si-vp-said'); tx.textContent = c.text.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ');
+        b.appendChild(at); b.appendChild(tx);
+        b.addEventListener('click', function () { P.seek(c.startTime + 0.01); mark(); P.play(); });
+        li.appendChild(b); list.appendChild(li);
+        items.push({ li: li, s: c.startTime, e: c.endTime });
+      });
+      fig.setAttribute('data-vp-transcript', 'ready');
+    }
+    var cur = -1;
+    function mark() {
+      fill();
+      var t = v.currentTime, n = -1;
+      items.forEach(function (it, i) { if (it.s <= t + 0.05) n = i; });
+      if (n === cur) return;
+      if (cur >= 0) items[cur].li.removeAttribute('aria-current');
+      cur = n;
+      if (n >= 0) {
+        items[n].li.setAttribute('aria-current', 'true');
+        var top = items[n].li.offsetTop - list.offsetTop;
+        if (top < list.scrollTop || top > list.scrollTop + list.clientHeight - items[n].li.offsetHeight) list.scrollTop = top - 8;
+      }
+    }
+    v.addEventListener('timeupdate', mark);
+    v.addEventListener('seeked', mark);
+    Array.prototype.forEach.call(v.querySelectorAll('track'), function (tr) { tr.addEventListener('load', fill); });
+    v.addEventListener('loadedmetadata', function () { setTimeout(fill, 50); });
+    setTimeout(fill, 300);
+  }
   function tracksOf(v) {
     return Array.prototype.map.call(v.querySelectorAll('track'), function (t) {
       return { src: t.getAttribute('src'), kind: t.getAttribute('kind'), srclang: t.getAttribute('srclang'), label: t.getAttribute('label'), default: t.hasAttribute('default') };
@@ -458,7 +501,7 @@
       }, fig.querySelector('.si-vp-open'));
       return;
     }
-    if (hud === 'on') new Player(v, { title: v.dataset.vpTitle });
+    if (hud === 'on') { var P = new Player(v, { title: v.dataset.vpTitle }); if (fig.hasAttribute('data-vp-transcript')) transcript(fig, P); }
     else if (hud === 'off') v.addEventListener('click', function () { if (v.paused) play(v); else v.pause(); });
     else if (!v.getAttribute('src') && v.dataset.vpSrc) v.src = v.dataset.vpSrc;
   }

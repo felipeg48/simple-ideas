@@ -5,6 +5,18 @@ description: si 5 writes design specs in Markdown or AsciiDoc that look like a d
 
 # What's new in si 5
 
+## Web demos you can see (5.14)
+
+The [web demos page](features/webdemos.md) now opens on what they are for, with
+the film playing: the Northwind shop, redesigned as a real back office,
+filmed and narrated from a 40-line script that passes as a test too. Beside
+the film, its **transcript**: a new `transcript` flag on the ```` ```video ````
+fence lists what is said, marks the line being said, and plays from any line
+you click. `si demo test` reports open on the verdict and show each feature
+as a **strip of pictures**, the page after every step, so a failure is seen
+before it is read. And no example on the site is followed by a "Result"
+that a demo script cannot have.
+
 ## The Diagram view in the Studio (5.13)
 
 Put the cursor in any diagram fence and choose **Diagram**: click a box to

@@ -256,6 +256,16 @@ func (c *Client) Key(name string, code int) error {
 }
 
 // Screenshot is the page as a PNG.
+// ScreenshotJPEG is the visible page as a JPEG (no clip or scale: those
+// change the emulated view, which re-creates cross-origin frames).
+func (c *Client) ScreenshotJPEG(quality int) ([]byte, error) {
+	var shot struct{ Data string }
+	if err := c.Call("Page.captureScreenshot", map[string]any{"format": "jpeg", "quality": quality}, &shot); err != nil {
+		return nil, err
+	}
+	return base64.StdEncoding.DecodeString(shot.Data)
+}
+
 func (c *Client) Screenshot() ([]byte, error) {
 	var shot struct{ Data string }
 	if err := c.Call("Page.captureScreenshot", map[string]any{"format": "png"}, &shot); err != nil {

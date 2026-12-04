@@ -17,8 +17,8 @@ two things with it:
 Both come from the one script, so the video never goes stale: when the app
 changes, the test fails before anyone films an old screen.
 
-```video src="../live/video/shop.mp4" title="Northwind Shop, filmed by si demo run"
-Every click, word and caption here came from a short Markdown script.
+```video src="img/webdemos/tour.mp4" poster="img/webdemos/tour.jpg" aspect=16/10 transcript title="Northwind Shop, filmed by si demo run"
+Every click, word and caption here came from the 40-line script in `examples/webdemo/tour.md`; the same script passes as a test.
 ```
 
 A web demo is a demo script with an `app:` (the address of your app, or its
@@ -96,14 +96,18 @@ XML that GitHub Actions, GitLab and Jenkins read.
 
 ## When a step fails
 
-The feature stops there, and the report says what the step expected, what
-it found, the elements that came closest, and shows the page at that moment,
-with the console errors and failed requests up to then.
+The feature stops there. The report opens on the verdict, then shows each
+feature as a strip of small pictures, the page after every step that can
+change it, so you can see where it went wrong before you read a line. A
+click on a picture opens it large. The failed step says what it expected
+beside what it found, names the elements that came closest, and shows the
+page at that moment, with the console errors and failed requests up to then.
 
-![The report of a failed run: six steps passed, then expect text "10% off" failed; it shows the page's words, and a screenshot of the order with "That coupon is not valid."](img/webdemos/report.jpg)
+![The report of a failed run: a red verdict, "1 of 1 feature(s) broke", a strip of six pictures of the shop, step by step, the last one marked red, then expect text "10% off" with Expected and Found side by side, and the order page with "That coupon is not valid."](img/webdemos/report.jpg)
 
-`report.html` is one page with the screenshots inside, so it travels as an
-attachment or a CI artifact; `report.json` has the same for your own tools.
+`report.html` is one page with every picture inside, so it travels as an
+attachment or a CI artifact; `report.json` has the same for your own tools
+(each step's `frame` is a file under `shots/`).
 
 ## The script
 
@@ -131,7 +135,7 @@ each button and a ripple marks the click; `note "Username: demo" at
 "Username"` puts a bubble beside the field until the narration moves on; text
 is typed at a person's pace, and a field typed from a `$VAR` is blurred.
 
-![A frame of the sign-in captions video: the drawn cursor in the Username field as "demo" is typed, the picture a little smaller at the top, and under it, in a dark band, the caption "Northwind keeps your orders behind one sign-in."](img/webdemos/film.jpg)
+![A frame of the captions video: order #4711 with the drawn cursor near the total, the picture a little smaller at the top, and under it, in a dark band, the caption "Order 4711 is still waiting for payment."](img/webdemos/film.jpg)
 
 **The words set the pace.** Every `Say:` line is voiced before the take and
 measured; the steps under it are spread over its words, and a block whose
@@ -275,7 +279,8 @@ Say: Help is one question mark away.
 - hover "Help"
 ```
 
-![A frame of the shop demo zoomed in on the order: the Shipping list set to Express, Gift wrap checked, and the total, €54.90, large in the frame with the cursor beside it.](img/webdemos/zoom.jpg)
+```video src="img/webdemos/zoom.mp4" autoplay muted loop hud=off aspect=16/10 width=40rem title="The camera leans in on the total, €54.90, then pulls back"
+```
 
 `zoom to` glides to the element with a margin and stays, `pan to` glides
 across at the same zoom, `zoom out` comes back, and `· 1.2s` sets how long
@@ -291,7 +296,8 @@ Say: Pay sits at the bottom, under the delivery promise.
 - click role=button "Pay"
 ```
 
-![A frame of the shop demo with the page darkened except a rounded cut-out around the Pay button, ringed in blue, with a small blue tag above it reading "One tap to pay".](img/webdemos/spotlight.jpg)
+```video src="img/webdemos/spotlight.mp4" autoplay muted loop hud=off aspect=16/10 width=40rem title="A spotlight on the Pay button, labelled One tap to pay"
+```
 
 The dark layer fades in and the cut-out closes from the whole screen onto the
 element, then follows it; `· circle` makes it round, `· blur` blurs the page
@@ -431,7 +437,7 @@ Say: Here is a shop that sends its orders to Harbor.
 - **Short cuts.** `--with vertical` gives a 9:16 cut for phones, `--with
   highlight` a minute of each feature's first sentence, from the same take.
 
-![The vertical cut: the film across the middle over a blurred copy, the caption large under it](img/webdemos/vertical.jpg)
+![The vertical cut: the film across the middle over a blurred copy of itself, a spotlight on Pay labelled "One tap to pay", and the caption large under it](img/webdemos/vertical.jpg)
 
 ## si's own demos
 
