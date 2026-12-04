@@ -939,6 +939,19 @@ Where the voice comes from:
   relative URL (copy the folder with the page). `--autoplay=inline` puts
   them inside the page for a single file to share (a warning over 20 MB).
   `--voice kokoro:bf_emma` picks another voice for the build.
+- **`si dist decks/`** is the build to hand out: `si build` into `dist/`
+  (`-o` for another folder) with `--autoplay` on, so every deck speaks with
+  real voice files, not the browser's. `--voice` picks the engine for all of
+  them (`kokoro:af_heart`, `clone:felipe` for your own cloned voice in its
+  language, `system`); without it each deck keeps its `voice:` or si.conf's.
+  `--zip` also writes the folder as `dist-zip/decks.zip` beside `dist/`.
+  `si build --zip` does the same for any build, as `<name>.zip` beside the
+  output folder.
+
+  ```bash
+  si dist decks/ --voice kokoro:af_heart --zip   # dist/ and dist-zip/decks.zip
+  si dist decks/ --voice clone:felipe            # your own voice
+  ```
 - **A deck with no audio** (a plain build, a part that failed) speaks with
   the browser's own voice (Web Speech), labelled *browser voice*, offline.
 

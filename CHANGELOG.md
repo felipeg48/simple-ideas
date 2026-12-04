@@ -3,6 +3,13 @@
 What changed in each release of si, newest first. Every release, with its
 binaries and the Mac app: https://github.com/felipeg48/simple-ideas/releases
 
+- **v4.14.0:** `si dist <dir|file.md>`: the build to hand out. It is `si build`
+  into `dist/` with every deck voiced for auto-play, so decks speak with real
+  voice files, not the browser's. `--voice` picks the engine for all of them
+  (`kokoro:af_heart`, `clone:<name>` for your own voice, `system`); without it
+  each deck keeps its `voice:` or si.conf's. `--zip` adds
+  `dist-zip/<name>.zip`. `si build --zip` now zips any build (it was courses
+  only), as `<name>.zip` beside the output folder.
 - **v4.13.0:** `si publish <video folder> --to youtube`: a filmed video goes
   to your own YouTube channel, with the title, description, tags and publish
   date from a `youtube.txt` beside it (private until that date, then public;

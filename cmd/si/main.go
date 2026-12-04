@@ -58,7 +58,7 @@ import (
 	"github.com/felipeg48/simple-ideas/internal/ui"
 )
 
-const version = "4.13.0"
+const version = "4.14.0"
 
 // Exit codes.
 const (
@@ -111,6 +111,10 @@ Usage:
         a project whose si.conf has a structure: block (folders, each with the kinds that go
         there: deck, deck:pdf, html/:zip, ...) builds each kind into its folder, links
         rewritten, bundles zipped last; without one, the layout above (RULES.md, Project structure)
+  si dist <dir|file.md> [-o dist/] [--voice engine:name] [--autoplay=inline] [--zip]
+        the build to hand out: si build into dist/, every deck voiced for auto-play (v) with
+        --voice (kokoro:af_heart, clone:<name>, system; else the deck's voice: or si.conf's);
+        --zip also writes dist-zip/<name>.zip beside dist/; needs ffmpeg for the voice
   si [build] <map.md> [--svg] [--png [--scale 2]] [--pdf] [--mp4]
         mind map pages: every map as <name>-<id>.svg / .png (2D, theme and watermark
         baked in), pdfs/<name>.pdf with one page per map (map › links work), and
@@ -313,7 +317,7 @@ Flags (GNU style, before or after the path):
       --no-instructor   build: leave the instructor demo scripts (type: demo) out of a participant build
       --instructor      build a course (_course.md) for the instructor: the demos' runbooks, the decks' teleprompter,
                         instructor notes, lab solutions open (the default build is the learner's)
-      --zip             build a course: also write <course>.zip beside the output folder
+      --zip             also write the whole output folder as <name>.zip beside it (decks, a course, any folder)
       --scorm[=single]  build a course: also write <course>-scorm12.zip (SCORM 1.2) beside the output folder, one SCO
                         per lesson, or one for the whole course with =single
       --no-film         build a course: do not film its web demo lessons (si demo run) when their video is missing or old
@@ -892,6 +896,15 @@ func run(argv []string, stdout, stderr io.Writer) int {
 			return code
 		}
 		return buildAndVoice(src, o, stdout, stderr)
+	case "dist":
+		if len(rest) != 1 {
+			return usageErr(stderr, "dist needs one <dir|file.md>")
+		}
+		src, code := deckTarget(rest[0], o, stderr)
+		if src == "" {
+			return code
+		}
+		return dist(src, o, stdout, stderr)
 	}
 	if len(o.args) != 1 {
 		return usageErr(stderr, fmt.Sprintf("unknown command %q", cmd))
@@ -1410,6 +1423,15 @@ func build(src string, o *options, stdout, stderr io.Writer) int {
 	if err := os.WriteFile(filepath.Join(out, "index.html"), render.Index(title, entries, render.Options{UserCSS: css, Theme: indexTheme}), 0o644); err != nil {
 		fmt.Fprintf(stderr, "si: %v\n", err)
 		return exitProblems
+	}
+	if o.zip && !failed { // the whole output folder, one file to hand on: <name>.zip beside it
+		name := strings.TrimSuffix(filepath.Base(absOr(src)), ".md")
+		if zp, err := zipDir(out, filepath.Join(filepath.Dir(filepath.Clean(out)), name+".zip")); err != nil {
+			fmt.Fprintf(stderr, "si: --zip: %v\n", err)
+			failed = true
+		} else {
+			fmt.Fprintf(stdout, "  %-40s (zip, %d KB)\n", filepath.ToSlash(zp), fileKB(zp))
+		}
 	}
 	if pr != nil {
 		pr.Break()
@@ -3020,4 +3042,45 @@ func mergeIndex(out string, entries []render.IndexEntry) []render.IndexEntry {
 		}
 	}
 	return append(kept, entries...)
+}
+
+// absOr is p made absolute, or p when that fails.
+func absOr(p string) string {
+	if a, err := filepath.Abs(p); err == nil {
+		return a
+	}
+	return p
+}
+
+// dist is si dist <src>: the build to hand out. si build into dist/ (or -o)
+// with every deck voiced for auto-play (--voice picks the engine; else the
+// deck's voice: or si.conf's), and with --zip the folder as
+// dist-zip/<name>.zip beside it.
+func dist(src string, o *options, stdout, stderr io.Writer) int {
+	if o.output == "" {
+		o.output = "dist"
+	}
+	if o.autoplay == "" {
+		o.autoplay = "files"
+	}
+	zipIt := o.zip
+	o.zip = false
+	if code := buildAndVoice(src, o, stdout, stderr); code != exitOK {
+		return code
+	}
+	if !zipIt {
+		return exitOK
+	}
+	dir := filepath.Join(filepath.Dir(filepath.Clean(o.output)), "dist-zip")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		fmt.Fprintf(stderr, "si: --zip: %v\n", err)
+		return exitProblems
+	}
+	zp, err := zipDir(o.output, filepath.Join(dir, strings.TrimSuffix(filepath.Base(absOr(src)), ".md")+".zip"))
+	if err != nil {
+		fmt.Fprintf(stderr, "si: --zip: %v\n", err)
+		return exitProblems
+	}
+	fmt.Fprintf(stdout, "  %-40s (zip, %d KB)\n", filepath.ToSlash(zp), fileKB(zp))
+	return exitOK
 }

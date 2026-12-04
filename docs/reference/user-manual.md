@@ -468,7 +468,9 @@ part is voiced with the deck's voice (Kokoro `af_heart` when installed,
 `voice:` and `voices: Ada=af_heart, Ravi=am_michael` to choose) and cached;
 `si build talk.md --autoplay` writes the voice beside the page
 (`talk.voice/`), `--autoplay=inline` inside it; a plain build speaks with the
-browser's voice. Captions show the line being said; `#autoplay` in the
+browser's voice. `si dist decks/ --voice kokoro:af_heart --zip` is the
+build to hand out: `dist/` with every deck voiced, and `dist-zip/decks.zip`.
+Captions show the line being said; `#autoplay` in the
 address opens it ready. Pause and Resume on the same slide carry on
 mid-part (the voice from where it stopped, the browser's voice from its
 sentence); another slide starts its part from the beginning.

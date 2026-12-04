@@ -44,6 +44,7 @@ si build <dir> -o html/ --pdf   # also a PDF per deck (needs headless Chrome)
 si build <dir> --handout        # handouts/<deck>.pdf for the audience: slides only (=points / =notes add speaker text)
 si build talk.md --narration latest  # talk.mp4 paced and voiced by a teleprompter recording (● Record in si play)
 si build talk.md --autoplay     # auto-play (v) voiced: talk.voice/<slide>-<part>.m4a beside the page (=inline: inside it)
+si dist decks/ --voice kokoro:af_heart --zip   # the build to hand out: dist/ voiced, dist-zip/decks.zip
 si build talk.md --mp4 --voice kokoro  # talk.mp4 narrated from its own Notes: (needs ffmpeg)
 si new course --structure       # a project with a structure map in si.conf: folders per kind, sources in md/
 si rehearse talk.md             # a recording's pace: planned vs spoken per slide, words per minute
