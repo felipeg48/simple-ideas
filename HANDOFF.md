@@ -3,6 +3,17 @@
 Read this, then `FEATURES.md`, `CLAUDE.md`, and `MEMORY.md`. This is a Go CLI (`si`) that turns
 Markdown/AsciiDoc into animated, self-contained HTML slide decks.
 
+**2026-12-08 v5.15.1 released:** Commit `8d89556` was pushed to `main`; the
+annotated `v5.15.1` tag was pushed. GitHub's release workflow succeeded and
+published 12 assets, including `SHA256SUMS.txt` and the Mac app. The docs
+site deployed successfully; the live Install page shows v5.15.1 and the
+Docker option. Both main and tag container-image workflows succeeded;
+`ghcr.io/felipeg48/si:v5.15.1` is anonymously pullable (HTTP 200) with
+`linux/amd64` and `linux/arm64` manifests. CI passed its test, Windows,
+demo and headless Studio jobs. The newest change is this handoff update;
+it has no product-code changes. The unrelated untracked `.serena/` and
+`si-docs-site/` remain outside commits. No decisions remain for this release.
+
 **2026-12-08 v5.15.1 release work:** The general-purpose image and its
 clickable Studio startup log are ready for release. `cmd/si/main.go` is
 5.15.1. CLI help, RULES §11, the Install si and Studio pages, the site's Help
