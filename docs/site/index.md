@@ -91,6 +91,11 @@ and a certificate. [See courses](features/courses.md)
 Cards to study with spaced repetition, turning on a slide, printed
 double-sided or filmed as a reel. [See flash cards](features/flashcards.md)
 
+### Task lists · si task · ok
+
+A task list in plain Markdown, kept from the command line: projects, due
+dates, a timer, boards and tables. [See task lists](features/tasks.md)
+
 ### View Markdown and AsciiDoc · si view · hi
 
 Any Markdown or AsciiDoc file read in the terminal, in colour, with pictures
