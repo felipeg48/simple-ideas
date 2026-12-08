@@ -2732,7 +2732,7 @@ func writeExampleKind(dir, kind string) error {
 		top, _, _ := strings.Cut(p, "/")
 		switch kind {
 		case "deck":
-			return p, top != "article" && top != "guide" && top != "book" && top != "site" && top != "course" && top != "timeline" && top != "infographic" && top != "video" && top != "architecture" && top != "status" && top != "sandbox" && top != "diagram" && top != "task" && top != "flashcard" && top != "design" // greeting/: the showcase thanks the night shift with a card
+			return p, top != "article" && top != "guide" && top != "book" && top != "site" && top != "course" && top != "timeline" && top != "infographic" && top != "video" && top != "architecture" && top != "status" && top != "sandbox" && top != "diagram" && top != "task" && top != "flashcard" && top != "design" && top != "greeting"
 		case "book":
 			r, ok := strings.CutPrefix(p, "book/")
 			return r, ok
@@ -2803,7 +2803,7 @@ func writeExamples(dir, mainName string) error {
 		if strings.HasSuffix(p, ".go") {
 			return nil
 		}
-		if top, _, _ := strings.Cut(p, "/"); top == "article" || top == "guide" || top == "book" || top == "course" || top == "timeline" || top == "infographic" || top == "video" || top == "architecture" || top == "status" || top == "task" || top == "flashcard" || top == "design" { // greeting/ stays: the showcase has a card
+		if top, _, _ := strings.Cut(p, "/"); top == "article" || top == "guide" || top == "book" || top == "course" || top == "timeline" || top == "infographic" || top == "video" || top == "architecture" || top == "status" || top == "task" || top == "flashcard" || top == "design" || top == "greeting" {
 			if e.IsDir() {
 				return fs.SkipDir // si new scaffolds a deck; the document examples are --export example --type
 			}

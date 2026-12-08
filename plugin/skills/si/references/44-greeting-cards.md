@@ -103,5 +103,6 @@ si build holidays.md --pdf                      # pdfs/holidays.pdf, A5 sheets
 si build holidays.md --pdf=fold                 # an A4 sheet to fold
 ```
 
-The eight example cards are in `examples/greeting/`; the showcase talk
-thanks the night shift with `examples/greeting/thanks.md` on a slide.
+The eight example cards are in `examples/greeting/`, with
+`examples/greeting/year-end.md`, a short year-end talk that closes on
+`thanks.md`.

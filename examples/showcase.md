@@ -490,19 +490,6 @@ Notes: (1 min) Hands-on: open the sample workspace and send order #4711 through 
 
 ---
 
-## The night shift kept the promise
-
-<!-- greeting: greeting/thanks.md -->
-
-Notes: (1 min)
-Order #4711 arrived on Thursday because the night shift stayed late for three weeks. This card goes to them from all of us. [CLICK] Inside, Lin's note: three weeks of double shifts, and not one parcel late.
-
-Points:
-- The card opens on the click: one build step
-- Lin leads the warehouse night shift; say her name
-
----
-
 # Thank you
 
 Questions about order #4711, the retry rule or the returns desk are welcome.

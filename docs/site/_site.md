@@ -77,6 +77,7 @@ footer: simple-ideas
     - [Linen, a wedding](live/greeting/wedding.md)
     - [Cloud, a new baby](live/greeting/baby.md)
     - [Laurel, a graduation](live/greeting/graduation.md)
+    - [A year-end talk that closes on a card](live/greeting/year-end.md)
   - [How a message travels through a broker, animated](live/infographic/broker-flow.md)
   - [The checkout board, a kanban](live/diagram/board.md)
   - [Parcel lockers, a gantt plan](live/diagram/plan.md)
