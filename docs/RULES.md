@@ -995,6 +995,29 @@ Where the voice comes from:
   When no engine answers, `dist-container/` is written anyway with the one
   command to build it. A development si with no release builds its Linux
   binary from si's own source folder when Go is installed.
+- **Run si itself in a container.** The general-purpose
+  `ghcr.io/felipeg48/si` image is separate from `si dist --container`: it
+  works on a mounted workspace and starts Studio by default. Use a version
+  tag for repeatable runs (`v5.15.1` here), then command-click the **open**
+  link in the startup log. The link includes a one-time token. `-p
+  8734:7070` publishes on all host interfaces; prefix it with
+  `127.0.0.1:` to limit access to this machine.
+
+  ```bash
+  docker run --rm -p 8734:7070 \
+    -v "$PWD:/workspace" ghcr.io/felipeg48/si:v5.15.1
+  docker run --rm -v "$PWD:/workspace" \
+    ghcr.io/felipeg48/si:v5.15.1 check /workspace
+  docker run --rm -v "$PWD:/workspace" \
+    ghcr.io/felipeg48/si:v5.15.1 build /workspace -o /workspace/html
+  ```
+
+  The image has a shell, Git, SSH and CA certificates, but no Chrome or
+  ffmpeg for PDF and video exports. With another host port, set
+  `-e SI_STUDIO_PUBLIC_PORT=PORT` so the printed link uses it. Studio's
+  token, Host and Origin checks also apply in the container. The
+  [Install page](https://simple-ideas.org/download.html) has the current
+  version and the other ways to run si.
 - **Incremental.** `si build` and `si dist` remember in
   `<out>/.si-build.json` what each output was made from: the si version,
   the flags, si.conf, the page, its includes and the Markdown it names, and

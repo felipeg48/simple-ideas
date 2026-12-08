@@ -26,6 +26,7 @@ const assetsPrefix = "/_si/studio/assets/"
 type Gateway struct {
 	token, cookie string
 	hosts         map[string]bool
+	loopbackPorts bool
 }
 
 // NewGateway allows requests whose Host is one of hosts (host:port); the
@@ -48,6 +49,25 @@ func NewGateway(token string, hosts []string) *Gateway {
 	return g
 }
 
+// AllowLoopbackPorts accepts a loopback Host with any port. Container port
+// publishing can change the browser's port without changing the listen port.
+// It is enabled only for the container Studio listener.
+func (g *Gateway) AllowLoopbackPorts() { g.loopbackPorts = true }
+
+func (g *Gateway) allowedHost(host string) bool {
+	if g.hosts[host] {
+		return true
+	}
+	if !g.loopbackPorts {
+		return false
+	}
+	name, port, err := net.SplitHostPort(host)
+	if err != nil || port == "" {
+		return false
+	}
+	return name == "localhost" || name == "127.0.0.1" || name == "::1"
+}
+
 // NewToken returns 32 random bytes as 64 hex characters.
 func NewToken() string {
 	b := make([]byte, 32)
@@ -66,7 +86,7 @@ func (g *Gateway) equal(s string) bool {
 // same-origin check for non-GET/HEAD.
 func (g *Gateway) Wrap(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if !g.hosts[r.Host] {
+		if !g.allowedHost(r.Host) {
 			http.Error(w, "forbidden host", http.StatusForbidden)
 			return
 		}

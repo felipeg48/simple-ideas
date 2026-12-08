@@ -1,0 +1,14 @@
+simple-ideas (si) is licensed under Apache License 2.0. The full license is
+included at /usr/share/licenses/si/LICENSE.
+
+The embedded three.js runtime is licensed under MIT; its exact license is at
+/usr/share/licenses/si/three.js/LICENSE. Embedded font license files are at
+/usr/share/licenses/si/fonts/ beside the corresponding font files.
+
+Exact license and notice files for Go modules and JavaScript packages are
+included under /usr/share/licenses/si/go/ and /usr/share/licenses/si/javascript/.
+The vendored xterm.js license is under /usr/share/licenses/si/xterm/.
+
+Names and trademarks of third parties belong to their respective owners.
+Their inclusion does not imply endorsement. This notice does not restrict
+commercial use beyond the terms of the applicable licenses.

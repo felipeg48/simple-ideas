@@ -1,11 +1,86 @@
 # HANDOFF — for the next agent
 
-Read this, then `FEATURE.md`, then `CLAUDE.md`. This is a Go CLI (`si`) that turns
+Read this, then `FEATURES.md`, `CLAUDE.md`, and `MEMORY.md`. This is a Go CLI (`si`) that turns
 Markdown/AsciiDoc into animated, self-contained HTML slide decks.
+
+**2026-12-08 v5.15.1 release work:** The general-purpose image and its
+clickable Studio startup log are ready for release. `cmd/si/main.go` is
+5.15.1. CLI help, RULES §11, the Install si and Studio pages, the site's Help
+menu and What's new, README, CHANGELOG, and MCP's new read-only `si_install`
+tool explain Docker use. The `container image` GitHub Action publishes
+Linux amd64 and arm64 on every main push (`:latest`) and on version tags
+(`:vX.Y.Z` and `:latest`). The release workflow still publishes binaries,
+packages and the Mac app; the Pages workflow rebuilds the site on main.
+Generated Claude plugin references and version are in sync. Verified before
+commit: actionlint, gofmt, `go vet ./...`, `go test ./...`, all five example
+budget checks, `make docs-site`, headless Install page at 1440x900, 400x800,
+820x1180 and 3840x2160 with no horizontal overflow, and a local arm64
+`si:5.15.1` image reporting the correct version. Next: commit and push main,
+tag/push v5.15.1, then verify GHCR, release and Pages. The unrelated
+untracked `.serena/` and `si-docs-site/` must stay uncommitted.
+
+**2026-12-08 container retry:** Rebuilt the local `si:test` image. The default
+Studio start now prints the same structured ledger style as `si play`, with
+a command-clickable `open` URL. The image defaults
+`SI_STUDIO_PUBLIC_PORT=8734`, so `docker run --rm -p 8734:7070 -v
+"$PWD:/workspace" si:test` prints the correct host URL; override the env var
+for another host port. Docker's short `-p` publishes on all host interfaces;
+the longer `127.0.0.1:` form remains available. A container cannot discover
+its host port mapping itself. Updated the Studio docs and eight e2e URL
+parsers. Verified the exact short `-p` mapping (401 without token, 303 with
+token), the startup log, headless Studio start e2e, `go vet ./...`,
+`go test ./...`, and `git diff --check`. The smoke-test container was stopped.
+No image was pushed. Remaining: user retry with the local `si:test` image;
+future GHCR release validation after a tag.
+
+**2026-12-08 local image test:** Built `si:test` from
+`packaging/container/Dockerfile` on this Mac (arm64, 92,164,303 bytes).
+Started its default Studio with a repository mount and a loopback published
+port; the unauthenticated endpoint returned 401 and the log contained a
+64-character launch token. The temporary smoke-test container was stopped.
+The image is local only, ready for `docker run --rm -p
+127.0.0.1:8734:7070 -v "$PWD:/workspace" si:test`; copy the token from the
+log into `http://127.0.0.1:8734/?token=TOKEN`. No source changes were made in
+this test task. No GHCR push was made.
+
+## Current state (2026-12-08) — general-purpose container image
+
+- Implemented `packaging/container/Dockerfile`: Alpine runtime, static si, Git,
+  SSH client, CA certificates, non-root UID 1000, Studio by default on port
+  7070; the entry point accepts any si command. It collects the exact Go and
+  Studio JavaScript dependency license and notice files, plus the vendored
+  three.js, xterm.js and font licenses. `NOTICE` names external trademarks
+  without implying endorsement or limiting commercial use.
+- `SI_STUDIO_CONTAINER=1` permits Studio to listen on an unspecified container
+  address. The gateway accepts loopback browser Host values on a mapped port;
+  token login and Origin checks remain. Ordinary `si --web` still refuses a
+  non-loopback listener. The release workflow will publish amd64 and arm64
+  images as `ghcr.io/felipeg48/si:vX.Y.Z` and `:latest` on the next tag.
+- Documented usage and limitations in `docs/container-image.md`, linked from
+  README and FEATURES. Chromium and FFmpeg are deferred to a separate export
+  image. No tag was made or pushed, so GHCR does not yet contain this image.
+- Verified: `go vet ./...` and `go test ./...` passed, Docker image built,
+  unauthenticated Studio 401, token login 303, foreign Host 403, and `check`
+  and `build` succeeded in the image with a mounted workspace. `git diff
+  --check` passed.
+- Remaining: on a future release, confirm the multi-architecture GHCR job and
+  published image pull. The existing uncommitted AGENTS/MEMORY/CLAUDE/HANDOFF
+  edits from the prior session are still present; `.serena/` and
+  `si-docs-site/` remain untracked and unrelated.
+
+**Standing instruction from the founder (2026-12-08):** Update this file at the
+end of every task, keeping the latest state near the top. `AGENTS.md` and
+`CLAUDE.md` both carry this instruction; `MEMORY.md` records durable preferences.
+This session added those files and rules; `git diff --check` passed. The edits
+remain uncommitted.
 
 ## Current state (2026-12-08) — START HERE
 
-si **5.15.0** is tagged, pushed and installed (2026-12-08). `main` is clean and pushed (untracked and never committed: `.serena/`, `si-docs-site/`).
+si **5.15.0** is tagged, pushed and installed (2026-12-08). Before this handoff update, `main` was clean and pushed (untracked and never committed: `.serena/`, `si-docs-site/`).
+
+**General-purpose image:** the proposal from this entry has now been implemented; see the newest entry above. Publishing to GHCR awaits the next version tag.
+
+**Codex setup:** `~/.codex/config.toml` was updated to `approval_policy = "on-request"` and `approvals_reviewer = "auto_review"`, and TOML parsing was verified. A new chat is needed for the setting to take effect. This file is outside the repository and is not part of a commit.
 
 **Done 2026-12-08:**
 - **v5.14.1, `si play` shows the PDFs.** The play index links `pdfs/<name>.pdf` and `handouts/<name>.pdf` that sit beside the decks (`serve.index`). `si play <dir> --pdf` (`cmd/si/playpdf.go`) builds the missing and stale ones (older than the deck or its includes; pictures and themes are not compared) in the background: a `si build <deck> --pdf` subprocess per deck into a temporary folder, the PDF copied in through `Server.Quietly` (no reload on screen), one `pdf: [████░░] i/n name` line each through the play log. The founder's CACI course uses it: `si play decks/ --pdf`.

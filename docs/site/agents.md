@@ -91,6 +91,7 @@ in (paths outside it are refused):
 | `si_new` | a starter: deck, article, guide, book, site, mindmap, codeshow, design, … |
 | `si_build` | self-contained HTML (and PDF, a zip); incremental, `force` builds all |
 | `si_dist` | the distribution: `dist/` with voiced decks, a zip, a container image, or a lab image |
+| `si_install` | install or run the current si version, including the general-purpose container image |
 | `si_qr` | a QR code file |
 | `si_screenshot` | a slide or page as a picture, light or dark, at any size: the agent sees what it made |
 | `si_theme_spec` | the theme tokens by group, each with its kind and units, and the built-in themes to start from |

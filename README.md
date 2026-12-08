@@ -52,6 +52,10 @@ si selfupdate                                         # later: update in place, 
 or `make install` from a clone. On a Mac, **si Studio.app** is on the same
 releases page.
 
+**Container:** the versioned `ghcr.io/felipeg48/si:vX.Y.Z` image runs Studio
+or any `si` command with a mounted workspace. See the
+[container guide](docs/container-image.md).
+
 ## Thirty seconds
 
 ```bash

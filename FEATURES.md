@@ -1,5 +1,8 @@
 # si: every feature
 
+The general-purpose, versioned [container image](docs/container-image.md)
+runs Studio, build, check and play with a mounted workspace.
+
 `si` turns Markdown (or AsciiDoc) into talks, articles, guides, books, mind
 maps, code shows and whole websites: fluid on every screen, one
 self-contained HTML file each. This is the complete list; the site shows each

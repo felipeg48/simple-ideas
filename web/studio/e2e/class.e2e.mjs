@@ -22,7 +22,7 @@ process.on("exit", () => { srv.kill(); rmSync(root, { recursive: true, force: tr
 const url = await new Promise((res, rej) => {
   let buf = "";
   const t = setTimeout(() => rej(new Error("no URL from si --web: " + buf)), 10000);
-  const on = (d) => { buf += d; const m = buf.match(/at (http:\/\/\S+)/); if (m) { clearTimeout(t); res(m[1]); } };
+  const on = (d) => { buf += d; const m = buf.match(/open\s+(http:\/\/\S+)/); if (m) { clearTimeout(t); res(m[1]); } };
   srv.stdout.on("data", on); srv.stderr.on("data", on);
 });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

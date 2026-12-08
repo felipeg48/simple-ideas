@@ -46,7 +46,8 @@ func runMCP(rest []string, stdout, stderr io.Writer) int {
 const mcpInstructions = "si turns Markdown into slide decks (with a teleprompter script in Notes:), articles, guides, books, mind maps and code shows. " +
 	"Work in a loop: write the Markdown, call si_check and fix every problem, call si_screenshot to see the result, and only then report it done. " +
 	"Look syntax up with si_rules instead of guessing. Notes: is what the speaker says to the room, word for word; Points: is the speaker's own list. " +
-	"A theme is a .css file of --si-* tokens: si_theme_spec for the tokens, si_theme_write, si_theme_check (fix every contrast pair), si_theme_preview light and dark."
+	"A theme is a .css file of --si-* tokens: si_theme_spec for the tokens, si_theme_write, si_theme_check (fix every contrast pair), si_theme_preview light and dark. " +
+	"Call si_install for ways to run si, including its versioned container image."
 
 // mcpMu runs one si command at a time: the CLI keeps a few package settings.
 var mcpMu sync.Mutex
@@ -90,6 +91,21 @@ func mcpTools(root string) []mcp.Tool {
 	}
 	problemRE := regexp.MustCompile(`^(.+?):(\d+): (.+)$`)
 	return append([]mcp.Tool{
+		{Name: "si_install", Title: "Run or install si", ReadOnly: true,
+			Description: "Ways to run this version of si, including its general-purpose Docker image (Studio by default, or check and build), plus the Install page for native packages. The image is different from si dist --container, which packages one project.",
+			Input:       obj(nil, map[string]any{}),
+			Call: func(json.RawMessage) (mcp.Result, error) {
+				image := "ghcr.io/felipeg48/si:v" + version
+				studio := `docker run --rm -p 8734:7070 -v "$PWD:/workspace" ` + image
+				check := `docker run --rm -v "$PWD:/workspace" ` + image + ` check /workspace`
+				build := `docker run --rm -v "$PWD:/workspace" ` + image + ` build /workspace -o /workspace/html`
+				return mcp.Result{Text: "Studio (command-click its printed open link):\n" + studio +
+					"\n\nCheck:\n" + check + "\n\nBuild:\n" + build +
+					"\n\nDocker's short -p publishes on all host interfaces. Use -p 127.0.0.1:8734:7070 for this machine only. " +
+					"The image has no Chrome or ffmpeg. Native packages: https://simple-ideas.org/download.html",
+					Structured: map[string]any{"version": version, "image": image, "studio": studio, "check": check, "build": build,
+						"install_url": "https://simple-ideas.org/download.html"}}, nil
+			}},
 		{Name: "si_check", Title: "Check si documents", ReadOnly: true,
 			Description: "Validate a deck, document or folder like `si check`: front matter, directives, layouts, files, includes, links, Notes: [CLICK] cues. Returns every problem with its file and line; fix them all before you finish.",
 			Input:       obj([]string{"path"}, map[string]any{"path": str("a .md file or a folder, relative to the served folder")}),

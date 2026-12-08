@@ -1,0 +1,11 @@
+.git
+.serena
+si-docs-site
+web/studio/node_modules
+desktop/dist
+dist
+bin
+html
+out
+**/*.mp4
+**/*.pdf

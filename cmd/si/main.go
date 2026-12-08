@@ -58,7 +58,7 @@ import (
 	"github.com/felipeg48/simple-ideas/internal/ui"
 )
 
-const version = "5.15.0"
+const version = "5.15.1"
 
 // Exit codes.
 const (
@@ -285,6 +285,11 @@ Usage:
   si selfupdate
         download the latest release binary for this OS/arch (checksum-verified) and
         replace the running si; needs write access to si's install directory
+  Use si without installing it (Docker or a compatible engine):
+        docker run --rm -p 8734:7070 -v "$PWD:/workspace" ghcr.io/felipeg48/si:latest
+        the default is Studio; command-click its printed link. Add check /workspace
+        or build /workspace -o /workspace/html after the image for other commands.
+        See https://simple-ideas.org/download.html for versioned tags and details.
   si rules
         print the markdown rules (RULES.md); every rule, the manual and live examples
         are on https://simple-ideas.org/
@@ -2275,13 +2280,14 @@ func web(dir string, o *options, stdout, stderr io.Writer) int {
 		return exitProblems
 	}
 	defer ln.Close()
-	if ta, ok := ln.Addr().(*net.TCPAddr); !ok || !ta.IP.IsLoopback() {
+	containerStudio := os.Getenv("SI_STUDIO_CONTAINER") == "1"
+	if ta, ok := ln.Addr().(*net.TCPAddr); !ok || (!ta.IP.IsLoopback() && (!containerStudio || !ta.IP.IsUnspecified())) {
 		fmt.Fprintln(stderr, "si: si --web is loopback-only in this version")
 		return exitUsage
 	}
 	tok := studio.NewToken()
 	// SI_STUDIO_TOKEN fixes the token for scripts (web demos, tests) that must
-	// know the URL in advance; still loopback-only, and never a short one
+	// know the URL in advance; never a short one.
 	if t := os.Getenv("SI_STUDIO_TOKEN"); t != "" {
 		if len(t) < 32 {
 			fmt.Fprintln(stderr, "si: SI_STUDIO_TOKEN must be at least 32 characters")
@@ -2289,14 +2295,36 @@ func web(dir string, o *options, stdout, stderr io.Writer) int {
 		}
 		tok = t
 	}
-	st, err := studio.New(dir, studio.Options{CSS: o.css, Theme: o.theme, Conf: o.conf, Title: o.title, Token: tok, Addr: ln.Addr().String(), Version: version,
+	st, err := studio.New(dir, studio.Options{CSS: o.css, Theme: o.theme, Conf: o.conf, Title: o.title, Token: tok, Addr: ln.Addr().String(), Version: version, Container: containerStudio,
 		Run: func(args []string, out io.Writer) int { return run(args, out, out) }})
 	if err != nil {
 		fmt.Fprintf(stderr, "si: %v\n", err)
 		return exitProblems
 	}
 	url := "http://" + ln.Addr().String() + "/?token=" + tok
-	fmt.Fprintf(stdout, "si --web: Studio for %s at %s (Ctrl+C stops)\n", dir, url)
+	if containerStudio {
+		port := os.Getenv("SI_STUDIO_PUBLIC_PORT")
+		if port == "" {
+			port = strconv.Itoa(ln.Addr().(*net.TCPAddr).Port)
+		}
+		n, err := strconv.Atoi(port)
+		if err != nil || n < 1 || n > 65535 {
+			fmt.Fprintln(stderr, "si: SI_STUDIO_PUBLIC_PORT must be a port from 1 to 65535")
+			return exitUsage
+		}
+		url = "http://" + net.JoinHostPort("127.0.0.1", port) + "/?token=" + tok
+	}
+	pr := printer(stdout, stderr)
+	if pr == nil {
+		pr = ui.New(stdout, uiView, false) // structured logs in docker without a TTY
+	}
+	pr.Header("🖥️", "si --web "+version, "Studio for "+shown(dir))
+	pr.Item(ui.OK, "workspace", shown(dir), "files can be edited")
+	pr.Item(ui.OK, "live", "live reload on", "changes appear in the preview")
+	pr.Break()
+	pr.Item(ui.Info, "open", url, "")
+	pr.Hint("Ctrl+C stops")
+	pr.End()
 	stop := make(chan struct{})
 	go st.Watch(stop)
 	hs := &http.Server{Handler: st.Handler(), ReadHeaderTimeout: 10 * time.Second}

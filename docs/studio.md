@@ -24,13 +24,16 @@ per-launch token; keep it private.
   `si --web` under `/_si/studio/assets/`. A built deck never contains or loads
   any of it.
 
-Both exceptions are contained because Studio is loopback only (see Security).
+Both exceptions are contained because Studio is loopback only on the host;
+the container image has a separate token-gated listener (see Security).
 
 ## Security (enforced)
 
-- **Loopback only.** `si --web` refuses any non-loopback `--addr`
-  ("si --web is loopback-only in this version"). The Studio exposes file writes
-  and a shell terminal, so a reachable address would be remote code execution.
+- **Loopback by default.** `si --web` refuses a non-loopback `--addr`
+  ("si --web is loopback-only in this version"). The container image sets
+  `SI_STUDIO_CONTAINER=1` to listen on its interface; its gateway accepts
+  loopback browser Host values on the published port. Studio exposes file
+  writes and a shell terminal, so the launch token must stay private.
 - **Token to cookie.** Each launch generates a random token (a script that
   must know the URL in advance, such as a web demo, sets `SI_STUDIO_TOKEN` to
   a value of 32 characters or more; still loopback only). The opened URL
@@ -40,9 +43,10 @@ Both exceptions are contained because Studio is loopback only (see Security).
   other's session. Cookies are scoped by host, not port, so the browser still
   sends the cookie value to every server on `127.0.0.1`; do not run untrusted
   local servers next to Studio.
-- **Host allowlist.** Only `127.0.0.1:PORT`, `localhost:PORT` and the listen
-  address itself (for example `[::1]:PORT`) are accepted, which blocks DNS
-  rebinding.
+- **Host allowlist.** The local listener accepts `127.0.0.1:PORT`,
+  `localhost:PORT` and its listen address (for example `[::1]:PORT`). The
+  container listener accepts loopback Host values on the published port,
+  which can differ from its internal port. Other Host values are rejected.
 - **Origin check.** A non-GET/HEAD request carrying a foreign `Origin` is
   rejected.
 - **Terminal methods.** The shell endpoints accept only the drawer's methods

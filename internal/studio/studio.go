@@ -20,6 +20,7 @@ type Options struct {
 	CSS                             []string
 	Theme, Conf, Title, Token, Addr string
 	Version                         string // si's version, for About and Report a Problem
+	Container                       bool   // loopback Host on a published container port
 	// Run runs an si command line (the CLI's own entry point), for Build.
 	Run func(args []string, out io.Writer) int
 }
@@ -70,8 +71,15 @@ func New(dir string, opt Options) (*Studio, error) {
 	if _, port, err := net.SplitHostPort(opt.Addr); err == nil {
 		// the listen address itself too, so --addr [::1]:PORT works
 		hosts = []string{"127.0.0.1:" + port, "localhost:" + port, opt.Addr}
+		if opt.Container {
+			hosts = []string{"127.0.0.1:" + port, "localhost:" + port, "[::1]:" + port}
+		}
 	}
-	return &Studio{srv: srv, h: NewGateway(opt.Token, hosts).Wrap(mux), cls: cls}, nil
+	gate := NewGateway(opt.Token, hosts)
+	if opt.Container {
+		gate.AllowLoopbackPorts()
+	}
+	return &Studio{srv: srv, h: gate.Wrap(mux), cls: cls}, nil
 }
 
 func (s *Studio) Handler() http.Handler { return s.h }

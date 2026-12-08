@@ -110,7 +110,7 @@ for (const t of themes) for (const type of ["article", "deck"]) for (const dark 
   const url = await new Promise((res, rej) => {
     let buf = "";
     const t = setTimeout(() => rej(new Error("no URL from si --web")), 10000);
-    const on = (d) => { buf += d; const m = buf.match(/at (http:\/\/\S+)/); if (m) { clearTimeout(t); res(m[1]); } };
+    const on = (d) => { buf += d; const m = buf.match(/open\s+(http:\/\/\S+)/); if (m) { clearTimeout(t); res(m[1]); } };
     srv.stdout.on("data", on); srv.stderr.on("data", on);
   });
   for (const dark of [false, true]) {

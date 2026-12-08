@@ -35,6 +35,39 @@ func TestGatewayRejectsForeignHost(t *testing.T) {
 	}
 }
 
+func TestContainerGatewayPublishedPort(t *testing.T) {
+	g := NewGateway(tok, []string{"0.0.0.0:7070"})
+	g.AllowLoopbackPorts()
+	h := g.Wrap(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(200) }))
+	for _, host := range []string{"127.0.0.1:8734", "localhost:8734", "[::1]:8734"} {
+		r := httptest.NewRequest("GET", "/?token="+tok, nil)
+		r.Host = host
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, r)
+		if w.Code != 303 {
+			t.Errorf("%s: %d", host, w.Code)
+		}
+	}
+	for _, host := range []string{"evil.com:8734", "192.168.1.2:8734", "127.0.0.1", "0.0.0.0:8734"} {
+		r := httptest.NewRequest("GET", "/?token="+tok, nil)
+		r.Host = host
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, r)
+		if w.Code != 403 {
+			t.Errorf("%s: %d", host, w.Code)
+		}
+	}
+	r := httptest.NewRequest("POST", "/", nil)
+	r.Host = "127.0.0.1:8734"
+	r.Header.Set("Origin", "http://evil.com")
+	r.AddCookie(&http.Cookie{Name: "si_studio_7070", Value: tok})
+	w := httptest.NewRecorder()
+	h.ServeHTTP(w, r)
+	if w.Code != 403 {
+		t.Errorf("origin: %d", w.Code)
+	}
+}
+
 func TestGatewayLoginSetsCookieAndRedirects(t *testing.T) {
 	w := do("GET", "/?token="+tok, "127.0.0.1:7070", nil)
 	if w.Code != 303 || w.Header().Get("Location") != "/" {

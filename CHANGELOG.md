@@ -3,6 +3,13 @@
 What changed in each release of si, newest first. Every release, with its
 binaries and the Mac app: https://github.com/felipeg48/simple-ideas/releases
 
+- **v5.15.1:** A general-purpose `ghcr.io/felipeg48/si:v5.15.1` image runs
+  Studio by default, or `si check`, `build`, `play` and other commands against
+  a mounted workspace. The small Alpine image includes Git, SSH and a shell;
+  Chrome and ffmpeg remain separate. Studio's container listener keeps its
+  token, Host and Origin checks; its startup log now prints a command-clickable
+  host URL in the same style as `si play`. The Install page, help, RULES and
+  MCP explain the option. The image is published for Linux amd64 and arm64.
 - **v5.15.0:** Greeting cards. `type: greeting` (RULES §44) is a card with
   `## Front`, `## Inside`, `## Left` and `## Back`, `to:` and `from:`, in one
   of eight occasion looks (`christmas`, `halloween`, `birthday`, `new-year`,

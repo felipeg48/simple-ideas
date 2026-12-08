@@ -13,6 +13,9 @@ browser or as a Mac app; both are the same Studio.
 si --web .                      # opens the Studio for this folder in your browser
 ```
 
+With Docker already installed, [run the general-purpose image](../download.md#run-with-docker-without-installing-si)
+to use Studio without installing si on the host.
+
 ![The Studio: files, the editor and the live preview of a deck](img/studio-write-light.jpg)
 
 <!-- si-video: studio -->
@@ -62,9 +65,10 @@ On Windows and Linux, `si --web` gives you the same Studio in the browser.
 
 ## Safe by default
 
-The Studio listens on your own computer only (127.0.0.1), behind a key in the
-link it opens, and reads and writes only inside the folder you gave it.
-Nothing goes to a server.
+When run directly, the Studio listens on your own computer only (127.0.0.1).
+The container image listens inside Docker; publish it on 127.0.0.1 if only
+this computer should reach its port. Both paths require the key in the printed
+link and read and write only inside the folder you give them.
 
 ## In the terminal
 

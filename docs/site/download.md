@@ -1,6 +1,6 @@
 ---
 title: Install
-description: Install si with Homebrew, a .deb or .rpm, winget or Scoop, or one file for any system; si Studio for the Mac.
+description: Install si with Homebrew, a .deb or .rpm, winget or Scoop, or one file for any system; or run Studio in Docker without installing si.
 ---
 
 # Install
@@ -9,6 +9,40 @@ The latest si is **v$SI_VERSION**:
 [release notes](https://github.com/felipeg48/simple-ideas/releases/tag/v$SI_VERSION).
 si is one program with nothing else to install; Chrome and ffmpeg are only
 needed for PDF, picture and video exports.
+
+## Run with Docker, without installing si
+
+If Docker is already installed, run the versioned si image in the folder you
+want to edit:
+
+```bash
+docker run --rm -p 8734:7070 \
+  -v "$PWD:/workspace" \
+  ghcr.io/felipeg48/si:v$SI_VERSION
+```
+
+The default is Studio. Command-click the **open** link in its startup log;
+the link carries a one-time launch token. Press Ctrl+C to stop. The mounted
+folder is your workspace, so edits appear on your computer. On Linux, give
+UID 1000 write access to the folder. `-p 8734:7070` publishes on all host
+interfaces; use `-p 127.0.0.1:8734:7070` to limit access to this computer.
+Studio still requires its token.
+
+The image's entry point is si, so the same image runs other commands:
+
+```bash
+docker run --rm -v "$PWD:/workspace" \
+  ghcr.io/felipeg48/si:v$SI_VERSION check /workspace
+docker run --rm -v "$PWD:/workspace" \
+  ghcr.io/felipeg48/si:v$SI_VERSION \
+  build /workspace -o /workspace/html
+```
+
+The image includes Git, SSH and a shell. Chrome and ffmpeg are not included,
+so PDF and video exports need a separate environment. To publish Studio on
+another host port, set `-e SI_STUDIO_PUBLIC_PORT=PORT` alongside the matching
+`-p PORT:7070` so its printed link is correct. This general-purpose image is
+different from `si dist --container`, which packages one finished project.
 
 ## macOS and Linux: Homebrew
 

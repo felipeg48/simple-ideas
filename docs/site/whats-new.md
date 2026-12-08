@@ -5,6 +5,15 @@ description: si 5 writes design specs in Markdown or AsciiDoc that look like a d
 
 # What's new in si 5
 
+## Run si without installing it (5.15.1)
+
+The [versioned container image](download.md#run-with-docker-without-installing-si)
+opens Studio for a mounted folder, or runs `si check` and `si build` with
+arguments. Its startup log gives a link to command-click. GitHub Actions
+publishes Linux amd64 and arm64 images on each change to `main` (`:latest`)
+and on version tags (`:vX.Y.Z`). This is the tool itself; `si dist
+--container` still packages one finished project.
+
 ## Greeting cards (5.15)
 
 Just in time for the holidays: a [greeting card](features/greetings.md) is a

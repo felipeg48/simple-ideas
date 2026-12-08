@@ -9,6 +9,11 @@ generalises that idea and keeps the quality bar of those decks.
 Full autonomy: do not ask for confirmation; pick sensible defaults and say
 what you chose.
 
+At the end of every task, update `HANDOFF.md` with the current state, what was
+done, what remains, and any decisions the next agent needs. Keep the latest
+entry near the top. Use `MEMORY.md` for durable project preferences and keep it
+current when those preferences change.
+
 ## Non-negotiable rules
 
 1. **Fluid and responsive, never fixed.** No fixed slide canvas (no
