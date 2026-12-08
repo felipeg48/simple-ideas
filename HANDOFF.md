@@ -3,9 +3,21 @@
 Read this, then `FEATURE.md`, then `CLAUDE.md`. This is a Go CLI (`si`) that turns
 Markdown/AsciiDoc into animated, self-contained HTML slide decks.
 
-## Current state (2026-12-04, end of session) — START HERE
+## Current state (2026-12-08) — START HERE
 
-si **5.14.0** is tagged, pushed and installed (2026-12-04). `main` is clean and pushed (untracked and never committed: `.serena/`, `si-docs-site/`).
+si **5.15.0** is tagged, pushed and installed (2026-12-08). `main` is clean and pushed (untracked and never committed: `.serena/`, `si-docs-site/`).
+
+**Done 2026-12-08:**
+- **v5.14.1, `si play` shows the PDFs.** The play index links `pdfs/<name>.pdf` and `handouts/<name>.pdf` that sit beside the decks (`serve.index`). `si play <dir> --pdf` (`cmd/si/playpdf.go`) builds the missing and stale ones (older than the deck or its includes; pictures and themes are not compared) in the background: a `si build <deck> --pdf` subprocess per deck into a temporary folder, the PDF copied in through `Server.Quietly` (no reload on screen), one `pdf: [████░░] i/n name` line each through the play log. The founder's CACI course uses it: `si play decks/ --pdf`.
+- **Docs site: Task lists** got a home tile, `features/tasks.md` (in `internal/docsite/features.go`) and menu entries; `examples/task/tasks.md` is live.
+- **v5.15.0, greeting cards (RULES §44, `type: greeting`, alias `greeting-card`).** The founder approved all eight looks from the mockup artifact (https://claude.ai/code/artifact/bda5a98d-33d2-491b-b593-7e067f80c9e5).
+  - Parse: `internal/deck/greeting.go` (`Occasions`, `ParseGreeting`: `## Front`, `## Inside`, `## Left`, `## Back`; the AsciiDoc `= Title` before `== Front` is dropped when the front has its own heading). Meta `occasion`, `to`, `from`, `print` (flat|fold), also as AsciiDoc header attributes (`internal/deck/adoc.go`).
+  - Render: `internal/render/greeting.go` (`GreetingPage`, `greetingCard`, `greetingRef` for `<!-- greeting: card.md -->`, the drawings `gcArt`, the default left-page words `gcLeft`, the faces `gcFaces`). `web/greeting.css` (the `--si-gc-*` tokens per occasion, the open turn, print flat 210×148 or fold on A4 portrait), `web/greeting.js` (one motion per occasion on a canvas, open on click, `?si-fold`). The faces are in `web/fonts/greeting/` (latin woff2 + OFL each, inlined only for the occasions on the page).
+  - CLI: `--pdf=fold` (`pdfFlag` in main.go; `o.pdfFold` passes `?si-fold` to `pagePDF`), `si new --type greeting` (starter `internal/studio/starters/greeting.md`, so it is also in the Studio's New gallery), `si --export example --type greeting`.
+  - Examples: `examples/greeting/*.md` (8 cards). The showcase slide "The night shift kept the promise" embeds `greeting/thanks.md`, so `si new` and the deck export keep `greeting/`.
+  - Site: the Greeting cards tile and `features/greetings.md`; all eight are live under Examples.
+  - Also fixed: a front matter value may end with `  # comment` (two spaces or a tab, `metaCommentRE` in deck.go). Before this, copying the RULES flash-card example failed `si check`.
+  - **Founder's next for cards (phase 2/3, not now):** a card designer in the Studio. Phase 2 ideas: `--png/--gif/--mp4` for social media, `--for names.csv` (one card per person), a photo slot and a QR code to a video message, more occasions (Hanukkah, Diwali, Lunar New Year, Valentine's Day).
 
 **Done after 5.13 (2026-12-04):**
 - v5.13.1 / 5.13.2: no "Result:" under demo scripts on the docs site (`demoScriptRE` in `internal/docsite/adoc.go`); sequence icons drawn in party order (the page differed per build).

@@ -25,7 +25,7 @@ import (
 //	<!-- embed: … -->             see embed.go
 
 // Plugins are the plugin directive names (documents only).
-var Plugins = []string{"alert", "badge", "logo", "qr", "flashcard", "poll", "cloud", "accordion", "modal", "solution", "check", "hint", "open", "shell", "end", "carousel", "event", "embed"}
+var Plugins = []string{"alert", "badge", "logo", "qr", "flashcard", "greeting", "poll", "cloud", "accordion", "modal", "solution", "check", "hint", "open", "shell", "end", "carousel", "event", "embed"}
 
 // pluginKinds are the looks of an alert or a badge.
 var pluginKinds = map[string]bool{"info": true, "ok": true, "warn": true, "crit": true}
@@ -181,6 +181,8 @@ func (dr *deckRenderer) plugins(doc ast.Node, src []byte, s *deck.Slide, sc *sli
 			doc.ReplaceChild(doc, c, &rawNode{html: dr.qrHTML(val, s, sc)})
 		case "flashcard":
 			doc.ReplaceChild(doc, c, &rawNode{html: dr.flashcardRef(val, sc)})
+		case "greeting":
+			doc.ReplaceChild(doc, c, &rawNode{html: dr.greetingRef(val, sc)})
 		case "poll":
 			doc.ReplaceChild(doc, c, &rawNode{html: dr.pollHTML(val, sc, false)})
 		case "cloud":

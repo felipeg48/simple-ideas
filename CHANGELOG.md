@@ -3,6 +3,19 @@
 What changed in each release of si, newest first. Every release, with its
 binaries and the Mac app: https://github.com/felipeg48/simple-ideas/releases
 
+- **v5.15.0:** Greeting cards. `type: greeting` (RULES §44) is a card with
+  `## Front`, `## Inside`, `## Left` and `## Back`, `to:` and `from:`, in one
+  of eight occasion looks (`christmas`, `halloween`, `birthday`, `new-year`,
+  `thanks`, `wedding`, `baby`, `graduation`; `none` takes the theme), each
+  with its colours, an inlined display face (SIL OFL), a drawing and a motion
+  (snow, bats, confetti, fireworks, leaves, petals, stars, sparkles). The page
+  opens the card on a click; `si build --pdf` prints A5 landscape sheets and
+  `--pdf=fold` (or `print: fold`) one A4 sheet folded across;
+  `<!-- greeting: card.md -->` puts a card on a slide, opening it a build
+  step. Markdown or AsciiDoc; `si new --type greeting`, eight example cards
+  in `examples/greeting/`, a Greeting cards page and tile on the docs site.
+  Also: a front matter value may end with a comment after two spaces
+  (`look: tile  # the look`), as the RULES examples write them.
 - **v5.14.1:** `si play` shows the PDFs. The index links every
   `pdfs/<name>.pdf` (and `handouts/<name>.pdf`) already beside the decks, and
   `si play decks/ --pdf` builds the missing ones, and those older than their

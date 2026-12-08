@@ -48,7 +48,7 @@ func pdfNeeds(src string) (dir string, stale []*deck.Deck, fresh int) {
 
 // printsAsSlides is si build --pdf's test for the slides PDF (main.go).
 func printsAsSlides(d *deck.Deck) bool {
-	return (!d.IsDoc() || d.IsArchitecture() || d.IsStatus() || d.Meta.Type == "flashcard") && !d.IsInfographic() && !d.IsTimeline()
+	return (!d.IsDoc() || d.IsArchitecture() || d.IsStatus() || d.Meta.Type == "flashcard" || d.IsGreeting()) && !d.IsInfographic() && !d.IsTimeline()
 }
 
 func newerThan(files []string, t time.Time) bool {

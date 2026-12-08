@@ -389,6 +389,8 @@ func (dr *deckRenderer) transform(doc ast.Node, src []byte, sc *slideCtx) {
 					c = &rawNode{html: dr.qrHTML(val, sc.s, sc)}
 				case "flashcard":
 					c = &rawNode{html: dr.flashcardRef(val, sc)}
+				case "greeting":
+					c = &rawNode{html: dr.greetingRef(val, sc)}
 				case "poll":
 					c = &rawNode{html: dr.pollHTML(val, sc, true)}
 				case "cloud":

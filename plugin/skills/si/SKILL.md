@@ -438,6 +438,13 @@ Not everything is a slide deck. Pick the type by what the reader does:
   ```` ```steps ```` ``Title · `command` · text``, ```` ```tree ```` and
   ```` ```console ```` draw a stack, numbered steps, a file tree and a
   terminal; `> [!WARNING]` and `> [!IMPORTANT]` are notes. Same in AsciiDoc.
+- **Greeting cards** (RULES.md §44): `type: greeting`, `occasion:` (one of
+  christmas, halloween, birthday, new-year, thanks, wedding, baby,
+  graduation, none), `to:`, `from:`, optional `print: fold`; the parts are
+  `## Front` (one `# ` heading: the big words), `## Inside` (a few short
+  sentences), optional `## Left` and `## Back`. Write the message the person
+  asked for; never invent names. On a slide `<!-- greeting: card.md -->` is
+  one build step (one `[CLICK]`). Same in AsciiDoc (`:occasion:`, `== Inside`).
 - **Status boards** (RULES.md §36): `type: status`; `updated:`, `meta:` items
   `- label: value | ok|warn|plain`, `tiles:` items `- num: …; lbl: …; sub: …`
   (`gate:` for the one gate, `{open}` `{pct}` `{done}` `{missing}`
@@ -704,3 +711,4 @@ Not everything is a slide deck. Pick the type by what the reader does:
 - [41. Flash cards](references/41-flash-cards.md)
 - [42. Design pages](references/42-design-pages.md)
 - [43. Flowcharts and UML](references/43-flowcharts-and-uml.md)
+- [44. Greeting cards](references/44-greeting-cards.md)

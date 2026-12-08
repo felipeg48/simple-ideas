@@ -270,4 +270,10 @@ Which timeout ends an idle open transaction?
 
 ---
 
+## The night shift
+
+<!-- greeting: card.md -->
+
+---
+
 # The end

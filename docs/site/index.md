@@ -96,6 +96,11 @@ double-sided or filmed as a reel. [See flash cards](features/flashcards.md)
 A task list in plain Markdown, kept from the command line: projects, due
 dates, a timer, boards and tables. [See task lists](features/tasks.md)
 
+### Greeting cards · holidays · orange
+
+Christmas, Halloween, birthday and thank-you cards that move, open on a
+click, print to fold and go on a slide. [See greeting cards](features/greetings.md)
+
 ### View Markdown and AsciiDoc · si view · hi
 
 Any Markdown or AsciiDoc file read in the terminal, in colour, with pictures

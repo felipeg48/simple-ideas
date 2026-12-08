@@ -58,7 +58,7 @@ import (
 	"github.com/felipeg48/simple-ideas/internal/ui"
 )
 
-const version = "5.14.1"
+const version = "5.15.0"
 
 // Exit codes.
 const (
@@ -259,7 +259,7 @@ Usage:
         --budget (or budget.page / budget.3d in si.conf) also fails pages over 1 MB (3D: 1.5 MB)
         a project with a structure: also checks every folder of sources and warns about the
         map: a bundle that would be empty, a kind with no folder, a source in another kind's folder
-  si new <name> [--type deck|article|guide|book|course|site|website|page|lab|demo|mindmap|mindmap3d|codeshow|timeline|infographic|architecture|design|status|flashcard]
+  si new <name> [--type deck|article|guide|book|course|site|website|page|lab|demo|mindmap|mindmap3d|codeshow|timeline|infographic|architecture|design|status|flashcard|greeting]
         [--kind resume|portfolio|landing]
         scaffold <name>/ with a deck that uses every rule; with --type, a small
         starter of that type (<name>.md, or a <name>/ folder for guide, book,
@@ -392,6 +392,26 @@ func (h *handoutFlag) Set(v string) error {
 	return nil
 }
 
+// pdfFlag is --pdf, or --pdf=fold: a greeting card on an A4 sheet folded
+// across instead of one A5 sheet per side.
+type pdfFlag struct{ on, fold *bool }
+
+func (f *pdfFlag) IsBoolFlag() bool { return true }
+func (f *pdfFlag) String() string   { return "" }
+func (f *pdfFlag) Set(v string) error {
+	switch v {
+	case "true", "flat":
+		*f.on, *f.fold = true, false
+	case "fold":
+		*f.on, *f.fold = true, true
+	case "false":
+		*f.on, *f.fold = false, false
+	default:
+		return fmt.Errorf("--pdf=%q: use --pdf, or --pdf=fold for a greeting card", v)
+	}
+	return nil
+}
+
 // scormFlag is --scorm (one SCO per lesson) or --scorm=single (one SCO for
 // the whole course).
 type scormFlag string
@@ -497,6 +517,7 @@ type options struct {
 	voice                                                                  string       // si build --mp4 --voice engine[:name]: narrate from the Notes:
 	open, help, ver, verbose, feature                                      bool
 	noInline, pdf, slides, dev, web, noOpen, private, force                bool
+	pdfFold                                                                bool     // --pdf=fold: a greeting card printed to fold
 	argv                                                                   []string // the command line as given (si build: what changes the output)
 	bar                                                                    *buildBar
 	container, filesOnly, runIt, lab                                       bool   // si dist --container [--lab]
@@ -600,7 +621,7 @@ func parseArgs(argv []string, stderr io.Writer) (*options, error) {
 	fl.BoolVar(&o.noInline, "no-inline-media", false, "")
 	fl.BoolVar(&o.share, "share-assets", false, "")
 	fl.BoolVar(&o.structure, "structure", false, "")
-	fl.BoolVar(&o.pdf, "pdf", false, "")
+	fl.Var(&pdfFlag{&o.pdf, &o.pdfFold}, "pdf", "")
 	fl.BoolVar(&o.md, "md", false, "")
 	fl.BoolVar(&o.docx, "docx", false, "")
 	fl.BoolVar(&o.rtf, "rtf", false, "")
@@ -1422,13 +1443,13 @@ func build(src string, o *options, stdout, stderr io.Writer) int {
 					entry.PDF = rel
 				}
 			}
-			if chrome != "" && o.pdf && (!d.IsDoc() || d.IsArchitecture() || d.IsStatus() || d.Meta.Type == "flashcard") && !d.IsInfographic() && !d.IsTimeline() { // the slides PDF; of documents only an architecture page, a status board or a flash card page (its cut-out sheets) prints this way (print CSS)
+			if chrome != "" && o.pdf && (!d.IsDoc() || d.IsArchitecture() || d.IsStatus() || d.Meta.Type == "flashcard" || d.IsGreeting()) && !d.IsInfographic() && !d.IsTimeline() { // the slides PDF; of documents only an architecture page, a status board or a flash card page (its cut-out sheets) prints this way (print CSS)
 				rel := filepath.Join("pdfs", d.Name+".pdf") // a pdfs/ folder beside the decks; linked from the index tiles
 				pdf := filepath.Join(out, rel)
 				if err := os.MkdirAll(filepath.Dir(pdf), 0o755); err != nil {
 					fmt.Fprintf(stderr, "si: %v\n", err)
 					failed = true
-				} else if err := deckToPDF(chrome, dest, pdf); err != nil {
+				} else if err := pagePDF(chrome, dest, pdf, map[bool]string{true: "?si-fold"}[o.pdfFold && d.IsGreeting()]); err != nil {
 					fmt.Fprintf(stderr, "si: pdf %s: %v\n", d.Name, err)
 					failed = true
 				} else {
@@ -2697,7 +2718,7 @@ func scaffold(name string, stdout, stderr io.Writer) int {
 // exampleKinds maps --type (and its aliases) to an example set.
 var exampleKinds = map[string]string{"": "deck", "deck": "deck", "slides": "deck", "article": "article",
 	"guide": "guide", "guides": "guide", "tutorial": "guide", "tutorials": "guide", "lab": "lab",
-	"book": "book", "reference": "book", "demo": "demo", "site": "site", "website": "site", "all": "all", "mindmap": "deck", "mindmaps": "deck", "course": "course", "courses": "course", "timeline": "timeline", "timelines": "timeline", "infographic": "infographic", "infographics": "infographic", "video": "video", "videos": "video", "architecture": "architecture", "status": "status", "status-board": "status", "sandbox": "sandbox", "sandbox-lab": "sandbox", "diagram": "diagram", "diagrams": "diagram", "kanban": "diagram", "gantt": "diagram", "sequence": "diagram", "task": "task", "tasks": "task", "flashcard": "flashcard", "flashcards": "flashcard", "cards": "flashcard", "design": "design", "designs": "design", "spec": "design"}
+	"book": "book", "reference": "book", "demo": "demo", "site": "site", "website": "site", "all": "all", "mindmap": "deck", "mindmaps": "deck", "course": "course", "courses": "course", "timeline": "timeline", "timelines": "timeline", "infographic": "infographic", "infographics": "infographic", "video": "video", "videos": "video", "architecture": "architecture", "status": "status", "status-board": "status", "sandbox": "sandbox", "sandbox-lab": "sandbox", "diagram": "diagram", "diagrams": "diagram", "kanban": "diagram", "gantt": "diagram", "sequence": "diagram", "task": "task", "tasks": "task", "flashcard": "flashcard", "flashcards": "flashcard", "cards": "flashcard", "design": "design", "designs": "design", "spec": "design", "greeting": "greeting", "greetings": "greeting", "greeting-card": "greeting"}
 
 // writeExampleKind writes one example set into dir (which must not exist or
 // be empty): deck = the showcase decks (today's export), article = the article
@@ -2711,7 +2732,7 @@ func writeExampleKind(dir, kind string) error {
 		top, _, _ := strings.Cut(p, "/")
 		switch kind {
 		case "deck":
-			return p, top != "article" && top != "guide" && top != "book" && top != "site" && top != "course" && top != "timeline" && top != "infographic" && top != "video" && top != "architecture" && top != "status" && top != "sandbox" && top != "diagram" && top != "task" && top != "flashcard" && top != "design"
+			return p, top != "article" && top != "guide" && top != "book" && top != "site" && top != "course" && top != "timeline" && top != "infographic" && top != "video" && top != "architecture" && top != "status" && top != "sandbox" && top != "diagram" && top != "task" && top != "flashcard" && top != "design" // greeting/: the showcase thanks the night shift with a card
 		case "book":
 			r, ok := strings.CutPrefix(p, "book/")
 			return r, ok
@@ -2739,7 +2760,7 @@ func writeExampleKind(dir, kind string) error {
 		case "video":
 			r, ok := strings.CutPrefix(p, "video/")
 			return r, ok
-		case "architecture", "status", "sandbox", "diagram", "task", "flashcard", "design":
+		case "architecture", "status", "sandbox", "diagram", "task", "flashcard", "design", "greeting":
 			r, ok := strings.CutPrefix(p, kind+"/")
 			return r, ok
 		case "lab":
@@ -2782,7 +2803,7 @@ func writeExamples(dir, mainName string) error {
 		if strings.HasSuffix(p, ".go") {
 			return nil
 		}
-		if top, _, _ := strings.Cut(p, "/"); top == "article" || top == "guide" || top == "book" || top == "course" || top == "timeline" || top == "infographic" || top == "video" || top == "architecture" || top == "status" || top == "task" || top == "flashcard" || top == "design" {
+		if top, _, _ := strings.Cut(p, "/"); top == "article" || top == "guide" || top == "book" || top == "course" || top == "timeline" || top == "infographic" || top == "video" || top == "architecture" || top == "status" || top == "task" || top == "flashcard" || top == "design" { // greeting/ stays: the showcase has a card
 			if e.IsDir() {
 				return fs.SkipDir // si new scaffolds a deck; the document examples are --export example --type
 			}
@@ -2959,7 +2980,7 @@ func newStarter(name, kind string, stdout, stderr io.Writer) int {
 		fmt.Fprintf(stdout, "si: created %s/ (lab.md with sandbox:, env/ copied into the box, a Dockerfile for your own image)\n  si sandbox host init   (once: the Colima VM the boxes run in)\n  si play %s/lab.md --open\n", dir, dir)
 		return exitOK
 	}
-	if alias, ok := map[string]string{"slides": "deck", "tutorial": "guide", "reference": "book", "mindmap-3d": "mindmap3d", "code": "codeshow", "website": "site", "status-board": "status", "flashcards": "flashcard", "cards": "flashcard"}[kind]; ok {
+	if alias, ok := map[string]string{"slides": "deck", "tutorial": "guide", "reference": "book", "mindmap-3d": "mindmap3d", "code": "codeshow", "website": "site", "status-board": "status", "flashcards": "flashcard", "cards": "flashcard", "greetings": "greeting", "greeting-card": "greeting"}[kind]; ok {
 		kind = alias
 	}
 	folder := studio.StarterFolder(kind)

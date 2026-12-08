@@ -233,6 +233,23 @@ var Features = []feature{
 		},
 		Commands: "si task add \"Receipts in Spanish\" --project 1 --priority low\nsi task add project \"Warehouse\"\nsi task modify \"Receipts in Spanish and Portuguese\" --task 4 --due tomorrow\nsi task start 3                    # the timer; si task stop adds the time\nsi task done 3\nsi task list                       # the open tasks by project, in colour\nsi task list --output html --open  # the page of boards and tables\nsi task list --output kanban       # a kanban fence to paste into a deck; also gantt, md, adoc, json",
 		Rules:    []string{"40", "38"}},
+	{Slug: "greetings", Title: "Greeting cards",
+		Lede: "Holiday, birthday and thank-you cards from a few lines of Markdown: eight occasion looks, each with its own colours, face, drawing and motion, that open on a click, print on A5 or fold from A4, and go on a slide.",
+		What: "A greeting card is a Markdown file with `type: greeting`: `## Front`, `## Inside`, and optionally `## Left` and `## Back`, with `to:` and `from:` in the front matter. `occasion:` picks the look: snow for Christmas, bats crossing the moon for Halloween, confetti for a birthday, fireworks at midnight for the New Year, falling leaves for a thank-you, petals for a wedding, twinkling stars for a new baby, rising gold for a graduation. The faces are inlined, so the card works offline. On its own page the card opens on a click; on a slide opening it is a build step; `si build --pdf` prints it flat on A5 sheets or as an A4 sheet you fold.",
+		Live: func() string {
+			return "<!-- embed: ../live/greeting/christmas.md full -->\n\nThe other seven looks, live: [Hollow, Halloween](../live/greeting/halloween.md) · [Confetti, a birthday](../live/greeting/birthday.md) · [Midnight, New Year](../live/greeting/new-year.md) · [Harvest, thanks](../live/greeting/thanks.md) · [Linen, a wedding](../live/greeting/wedding.md) · [Cloud, a new baby](../live/greeting/baby.md) · [Laurel, a graduation](../live/greeting/graduation.md)"
+		}, Open: "../live/greeting/christmas.md",
+		Source: "greeting/christmas.md",
+		Options: [][2]string{
+			{"`type: greeting`", "a card on its own page; it opens on a click"},
+			{"`occasion:`", "christmas, halloween, birthday, new-year, thanks, wedding, baby, graduation, or none for the theme's colours"},
+			{"`to:` `from:`", "the To line over the front, the signature inside"},
+			{"`## Front` `## Inside` `## Left` `## Back`", "the parts; the left page has the occasion's drawing and word unless you write it; the back only prints"},
+			{"`print: fold` `--pdf=fold`", "an A4 sheet folded across instead of A5 sheets"},
+			{"`<!-- greeting: card.md -->`", "the card on a slide (opening it is a build step) or in any page"},
+		},
+		Commands: "si new holidays --type greeting\nsi play holidays.md --open\nsi build holidays.md --pdf          # pdfs/holidays.pdf: front, inside, back on A5\nsi build holidays.md --pdf=fold     # one A4 sheet, printed both sides, folded\nsi --export example --type greeting # the eight cards",
+		Rules:    []string{"44"}},
 	{Slug: "code", Title: "Code windows and shows",
 		Lede: "Code in a macOS, Windows or terminal window, with callouts you place by hand and lines that glide from one step to the next.",
 		What: "Any code fence becomes a window with `window=mac`. Fences that share an `id=` become one show: the lines that stay glide to their new place, new ones fade in. On a slide each step is a click; in a page it gets ← → and Play.",

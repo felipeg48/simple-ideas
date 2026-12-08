@@ -5,6 +5,25 @@ description: si 5 writes design specs in Markdown or AsciiDoc that look like a d
 
 # What's new in si 5
 
+## Greeting cards (5.15)
+
+Just in time for the holidays: a [greeting card](features/greetings.md) is a
+Markdown or AsciiDoc file with `type: greeting`, a front, an inside and the
+names it goes to and from. Eight occasion looks each bring their own colours,
+face, drawing and motion: snow for Christmas, bats crossing the moon for
+Halloween, confetti for a birthday, fireworks for the New Year, falling leaves
+for a thank-you, petals for a wedding, twinkling stars for a new baby, rising
+gold for a graduation. The card opens on a click; `--pdf` prints it on A5
+sheets, `--pdf=fold` on one A4 sheet you fold; and on a slide, opening it is
+a build step. See [§44](rules/44-greeting-cards.md) and
+[all eight, live](live/greeting/christmas.md).
+
+## si play shows the PDFs (5.14.1)
+
+The index `si play` serves links every PDF already in `pdfs/`, and
+`si play decks/ --pdf` builds the missing ones, and those older than their
+deck, in the background with a progress line per deck.
+
 ## Web demos you can see (5.14)
 
 The [web demos page](features/webdemos.md) now opens on what they are for, with

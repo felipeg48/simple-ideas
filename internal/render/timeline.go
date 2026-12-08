@@ -576,4 +576,5 @@ func (dr *deckRenderer) timelineJS(b *bytes.Buffer) {
 	if dr.diagram {
 		b.WriteString("<script>\n" + assets.DiagramJS + "</script>\n")
 	}
+	dr.greetingJS(b)
 }

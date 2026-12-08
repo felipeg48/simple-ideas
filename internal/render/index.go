@@ -150,6 +150,8 @@ func (e IndexEntry) SizeLabel() string {
 		return fmt.Sprintf("%d chapters", e.Sections)
 	case "course":
 		return fmt.Sprintf("%d lessons", e.Sections)
+	case "greeting":
+		return "a card"
 	case "mindmap":
 		if e.Sections == 1 {
 			return "1 map"

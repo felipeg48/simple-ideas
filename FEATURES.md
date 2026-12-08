@@ -157,6 +157,13 @@ an example for every rule: [RULES.md](docs/RULES.md).
   left, right, top or bottom, sticky or not, as an accordion, collapsed or
   numbered; on a phone it folds into a Menu button.
 - **Demo scripts:** facts, `> Say:` lines, commands with expected output.
+- **Greeting cards:** `type: greeting` with eight occasion looks (Christmas
+  snow, Halloween bats, birthday confetti, New Year fireworks, thank-you
+  leaves, wedding petals, baby stars, graduation gold), each with its colours,
+  an inlined display face and a drawing; `## Front`, `## Inside`, `## Left`,
+  `## Back`, `to:` and `from:`; a click opens it; `--pdf` on A5 sheets or
+  `--pdf=fold` on one A4 sheet; `<!-- greeting: card.md -->` on a slide
+  (opening it is a build step). Markdown or AsciiDoc.
 - **Plugins:** alerts, badges, logos, QR codes, event countdowns, accordions,
   modals, carousels, cards, tabs, `embed:` (cards, sections, whole documents,
   live slides).

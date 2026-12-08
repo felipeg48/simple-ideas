@@ -269,4 +269,10 @@ func (dr *deckRenderer) adopt(body string) {
 	if strings.Contains(body, ` class="si-fc`) {
 		dr.flashcard = true
 	}
+	for _, m := range gcOccasionRE.FindAllStringSubmatch(body, -1) { // greeting cards: their faces too
+		if dr.greeting == nil {
+			dr.greeting = map[string]bool{}
+		}
+		dr.greeting[m[1]] = true
+	}
 }

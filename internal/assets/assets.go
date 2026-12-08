@@ -131,6 +131,20 @@ var FlashcardCSS string
 //go:embed web/flashcard.js
 var FlashcardJS string
 
+// GreetingCSS and GreetingJS are greeting cards (RULES §44): the occasion
+// looks, the opening, the motion of each occasion and the printed sides.
+// Only pages with a card carry them, with the faces of the occasions it
+// uses from GreetingFonts (SIL OFL 1.1, the licenses beside them).
+//
+//go:embed web/greeting.css
+var GreetingCSS string
+
+//go:embed web/greeting.js
+var GreetingJS string
+
+//go:embed web/fonts/greeting
+var GreetingFonts embed.FS
+
 //go:embed web/mindmap.js
 var MindmapJS string
 

@@ -45,6 +45,7 @@ func (dr *deckRenderer) page(slides string, problems []deck.Problem, opt Options
 	if dr.flashcard {
 		b.WriteString(assets.FlashcardCSS)
 	}
+	b.WriteString(dr.greetingCSS())
 	if dr.scene {
 		b.WriteString(assets.SceneCSS)
 	}

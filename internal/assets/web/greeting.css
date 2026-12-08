@@ -1,0 +1,82 @@
+/* Greeting cards (render/greeting.go, RULES §44). A card is an A5 landscape
+   leaf (210 x 148) whose type is in cqi of its own width: the front, and
+   behind it the inside (a left and a right page). .is-open (a page) or
+   .is-visible (a slide: opening is a build step) turns it. Each occasion
+   sets the greeting tokens (si-gc); occasion: none takes the theme's. The back is
+   only printed. Printed: flat (one sheet per side, 210 x 148) or fold (A4
+   portrait folded across: back upside down over the front, then the inside). */
+.si-gc{--si-gc-bg:var(--si-bg);--si-gc-ink:var(--si-fg);--si-gc-accent:var(--si-accent);--si-gc-accent-2:var(--si-muted);
+  --si-gc-paper:color-mix(in srgb,var(--si-fg) 3%,var(--si-bg));--si-gc-ink-2:var(--si-fg);--si-gc-mark:var(--si-gc-accent);--si-gc-font:var(--si-font-heading);--si-gc-weight:600;--si-gc-size:8.4cqi;
+  margin:0;inline-size:100%;display:grid;justify-items:center;gap:.9rem}
+.si-gc[data-occasion="christmas"]{--si-gc-bg:#14382b;--si-gc-ink:#f6efe2;--si-gc-accent:#c8363a;--si-gc-accent-2:#d9b45a;--si-gc-paper:#fbf8f1;--si-gc-ink-2:#1f3a2e;--si-gc-font:"Fraunces",Georgia,serif}
+.si-gc[data-occasion="halloween"]{--si-gc-bg:#1b1226;--si-gc-ink:#f3e9d2;--si-gc-accent:#f07a1a;--si-gc-accent-2:#8a6bc4;--si-gc-paper:#f3e9d2;--si-gc-ink-2:#2a1d38;--si-gc-mark:#b4500a;--si-gc-font:"Creepster",Impact,sans-serif;--si-gc-weight:400;--si-gc-size:9.6cqi}
+.si-gc[data-occasion="birthday"]{--si-gc-bg:#d8efff;--si-gc-ink:#22305e;--si-gc-accent:#ff5c6c;--si-gc-accent-2:#ffc93c;--si-gc-paper:#fff;--si-gc-ink-2:#22305e;--si-gc-font:"Fredoka","Trebuchet MS",sans-serif}
+.si-gc[data-occasion="new-year"]{--si-gc-bg:#0e1633;--si-gc-ink:#f5e6b8;--si-gc-accent:#e3b64a;--si-gc-accent-2:#7fb3ff;--si-gc-paper:#141d3d;--si-gc-ink-2:#f5e6b8;--si-gc-mark:#e3b64a;--si-gc-font:"Poiret One",Futura,sans-serif;--si-gc-weight:400;--si-gc-size:9cqi}
+.si-gc[data-occasion="thanks"]{--si-gc-bg:#7a3b1e;--si-gc-ink:#fbeedd;--si-gc-accent:#e7a43c;--si-gc-accent-2:#9bb08a;--si-gc-paper:#fbf3e8;--si-gc-ink-2:#4e2614;--si-gc-mark:#9a4a16;--si-gc-font:"DM Serif Display",Georgia,serif;--si-gc-weight:400}
+.si-gc[data-occasion="wedding"]{--si-gc-bg:#f7e6e3;--si-gc-ink:#4a3236;--si-gc-accent:#a9707a;--si-gc-accent-2:#7f9a83;--si-gc-paper:#fffaf8;--si-gc-ink-2:#4a3236;--si-gc-font:"Great Vibes","Snell Roundhand",cursive;--si-gc-weight:400;--si-gc-size:10.5cqi}
+.si-gc[data-occasion="baby"]{--si-gc-bg:#e3f1ec;--si-gc-ink:#2f4858;--si-gc-accent:#8a74c8;--si-gc-accent-2:#f5c45e;--si-gc-paper:#fff;--si-gc-ink-2:#2f4858;--si-gc-font:"Quicksand",Avenir,sans-serif}
+.si-gc[data-occasion="graduation"]{--si-gc-bg:#13284a;--si-gc-ink:#f4efe3;--si-gc-accent:#d7b24a;--si-gc-accent-2:#6f8fbf;--si-gc-paper:#f7f4ec;--si-gc-ink-2:#13284a;--si-gc-mark:#7a5c0c;--si-gc-font:"Cinzel","Trajan Pro",serif;--si-gc-weight:700;--si-gc-size:7.2cqi}
+
+.si-gc-leaf{position:relative;display:block;inline-size:100%;aspect-ratio:210/148;perspective:1600px;cursor:pointer;outline:none;
+  animation:si-gc-in .9s cubic-bezier(.2,.7,.2,1) both}
+.si-gc-turn{position:absolute;inset:0;transform-style:preserve-3d;transition:transform 1s cubic-bezier(.2,.7,.2,1)}
+.si-gc.is-open .si-gc-turn,.si-gc[data-step].is-visible .si-gc-turn{transform:rotateY(180deg)}
+.si-gc-leaf:focus-visible{outline:3px solid var(--si-accent);outline-offset:6px;border-radius:2cqi}
+.si-gc-face{position:absolute;inset:0;container-type:inline-size;overflow:hidden;border-radius:1.4cqi;backface-visibility:hidden;-webkit-backface-visibility:hidden;
+  box-shadow:0 .3cqi .6cqi rgb(0 0 0 / .12),0 3cqi 6cqi -3cqi rgb(0 0 0 / .4);print-color-adjust:exact;-webkit-print-color-adjust:exact}
+.si-gc-front{background:var(--si-gc-bg);color:var(--si-gc-ink)}
+.si-gc-sky{position:absolute;inset:0;inline-size:100%;block-size:100%;display:block;pointer-events:none}
+.si-gc-art{position:absolute;inset-inline-end:6%;inset-block-start:9%;inline-size:36%}
+.si-gc-art svg,.si-gc-mark svg{display:block;inline-size:100%;block-size:auto}
+.si-gc-greet{position:absolute;inset-inline-start:7%;inset-inline-end:44%;inset-block-end:10%;display:grid;gap:1.4cqi}
+.si-gc[data-occasion="none"] .si-gc-greet{inset-inline-end:7%}
+.si-gc-to{font:500 2.6cqi/1 var(--si-font-body);letter-spacing:.14em;text-transform:uppercase;opacity:.8}
+.si-gc-say{display:grid;gap:1.6cqi;font:400 3.2cqi/1.4 var(--si-font-body)}
+.si-gc-say>*,.si-gc-right>*,.si-gc-left>*,.si-gc-back>*{margin:0}
+.si-gc-say :is(h1,h2,h3){font-family:var(--si-gc-font);font-weight:var(--si-gc-weight);font-size:var(--si-gc-size);line-height:1.02;letter-spacing:normal;text-transform:none;color:inherit;text-wrap:balance}
+.si-gc-inside{transform:rotateY(180deg);background:var(--si-gc-paper);color:var(--si-gc-ink-2);display:grid;grid-template-columns:1fr 1fr}
+.si-gc-left{display:grid;place-content:center;justify-items:center;gap:3cqi;padding:6cqi;text-align:center;border-inline-end:1px dashed color-mix(in srgb,var(--si-gc-ink-2) 25%,transparent);
+  font-family:var(--si-gc-font);font-weight:var(--si-gc-weight);font-size:6cqi;line-height:1.1;color:var(--si-gc-mark)}
+.si-gc-mark{inline-size:40%}
+.si-gc-left :is(h1,h2,h3,p){font:inherit;color:inherit}
+.si-gc-right{display:grid;align-content:center;gap:2.4cqi;padding:6cqi;font:400 2.9cqi/1.5 var(--si-font-body)}
+.si-gc-right :is(h1,h2,h3){font-family:var(--si-gc-font);font-weight:var(--si-gc-weight);font-size:4.6cqi;line-height:1.1;color:var(--si-gc-mark)}
+.si-gc-from{font-family:var(--si-gc-font);font-weight:var(--si-gc-weight);font-size:4cqi;line-height:1.1;color:var(--si-gc-mark)}
+.si-gc-back{display:none}
+.si-gc-open{font:500 clamp(.95rem,1.6vmin,2rem)/1 var(--si-font-body);color:var(--si-fg);background:var(--si-bg);border:1px solid color-mix(in srgb,var(--si-fg) 22%,transparent);border-radius:99px;padding:.6rem 1.1rem;cursor:pointer}
+.si-gc-open:hover{border-color:var(--si-accent)}
+.si-gc-open:focus-visible{outline:3px solid var(--si-accent);outline-offset:2px}
+@keyframes si-gc-in{from{transform:translateY(1.2rem) scale(.97)}}
+@media (prefers-reduced-motion:reduce){.si-gc-leaf{animation:none}.si-gc-turn{transition:none}}
+
+/* the card's own page: the card in the middle of the screen, as large as fits */
+.si-gc-page{margin:0;min-block-size:100svh;display:grid;place-items:center;background:color-mix(in srgb,var(--si-fg) 6%,var(--si-bg));color:var(--si-fg);font-family:var(--si-font-body);
+  padding:max(16px,env(safe-area-inset-left,0px))}
+.si-gc-page>main{inline-size:100%;display:grid;justify-items:center}
+.si-gc-page .si-gc{inline-size:min(100%,92vw,calc((100svh - 4rem - 5vmin) * 210 / 148));gap:2vmin}
+/* on a slide: as large as the slide allows */
+.si-slide .si-gc{inline-size:min(100%,calc(70cqb * 210 / 148));margin-inline:auto}
+
+@media print{
+  @page{margin:0}
+  .si-gc-page>main{display:block}
+  html:has(.si-gc-page),.si-gc-page{background:#fff!important;padding:0!important;min-block-size:0;display:block}
+  .si-gc-page .si-gc{inline-size:210mm;display:block}
+  .si-gc-open{display:none}
+  .si-gc-leaf{aspect-ratio:auto;perspective:none;animation:none}
+  .si-gc-turn{position:static;transform:none!important;transition:none}
+  .si-gc-face{position:relative;inline-size:210mm;block-size:148mm;border-radius:0;box-shadow:none;backface-visibility:visible;-webkit-backface-visibility:visible;transform:none;break-inside:avoid}
+  .si-gc-front,.si-gc-inside{break-after:page}
+  .si-gc-back{display:grid;place-content:center;justify-items:center;gap:4cqi;background:var(--si-gc-paper);color:var(--si-gc-ink-2);font:400 2.6cqi/1.5 var(--si-font-body);text-align:center}
+  .si-gc:not(.has-back) .si-gc-back{display:none}
+  /* fold: A4 portrait folded across. Sheet 1: the back upside down over
+     the front; sheet 2: the inside's left page over its right page. */
+  [data-si-print="fold"] .si-gc .si-gc-back{display:grid}
+  [data-si-print="fold"] .si-gc-leaf{display:flex;flex-direction:column}
+  [data-si-print="fold"] .si-gc-turn{display:contents}
+  [data-si-print="fold"] .si-gc-back{order:1;transform:rotate(180deg)}
+  [data-si-print="fold"] .si-gc-front{order:2}
+  [data-si-print="fold"] .si-gc-inside{order:3;display:block;block-size:296mm;break-after:auto}
+  [data-si-print="fold"] .si-gc-left,[data-si-print="fold"] .si-gc-right{block-size:148mm;box-sizing:border-box;border:0;padding:8% 12%}
+  [data-si-print="fold"] .si-gc-left{border-block-end:.2mm dashed #bbb}
+}

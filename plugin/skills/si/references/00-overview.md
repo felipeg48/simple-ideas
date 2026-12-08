@@ -59,3 +59,5 @@ this file; `examples/showcase.md` uses every rule in a real talk.
 40. [Task lists](#40-task-lists)
 41. [Flash cards](#41-flash-cards)
 42. [Design pages](#42-design-pages)
+43. [Flowcharts and UML](#43-flowcharts-and-uml)
+44. [Greeting cards](#44-greeting-cards)

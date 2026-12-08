@@ -23,6 +23,7 @@ var help = map[string]string{
 	"poll":       "a live poll the room answers on their phones (si play --audience): id · option · option … · multiple · hidden",
 	"cloud":      "a word cloud of the room's short answers (si play --audience): id · hidden",
 	"flashcard":  "a card of a flash card page: cards.md#3 · #2-4 · #1,3 · no # for all of them",
+	"greeting":   "a greeting card (type: greeting): card.md; on a slide the next click opens it",
 	"qr":         "a QR code for a link or text: https://… · caption=The slides · size=small|medium|large · dots · logo=path/mark.svg · ec=L|M|Q|H",
 	"cards":      "the ### headings that follow become cards: ### Title · tag · teal|orange|ok|crit|hi (cards: 2|3|4 columns)",
 	"accordion":  "the ### questions that follow, one open at a time",

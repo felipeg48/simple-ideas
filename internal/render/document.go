@@ -33,6 +33,9 @@ func Document(d *deck.Deck, opt Options) Result {
 	if d.IsDiagram() {
 		return DiagramPage(d, opt)
 	}
+	if d.IsGreeting() {
+		return GreetingPage(d, opt)
+	}
 	dr := &deckRenderer{d: d, opt: opt, doc: true, lastState: map[string][]string{}, words: map[string]bool{}, files: map[string]string{}}
 	dr.md = dr.markdown()
 	dr.resolveTheme()
@@ -427,6 +430,7 @@ func (dr *deckRenderer) docPage(body string, toc []tocEntry, problems []deck.Pro
 	if dr.flashcard {
 		mmCSS += assets.FlashcardCSS + dr.helperCSS() // a card's canvas: its state rules
 	}
+	mmCSS += dr.greetingCSS()
 	designFonts := ""
 	if dr.designEmbed && !dr.d.IsDesign() { // an embedded design page: its look, the host's fonts
 		mmCSS += assets.DesignCSS
