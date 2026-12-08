@@ -76,3 +76,17 @@ photo as two backgrounds and a figure) is embedded once. Files above 2 MB draw
 a warning; build with
 `--no-inline-media` to copy media next to the HTML instead. `si play` links
 files from the deck directory directly. A missing file fails `si check`.
+
+**PDFs while you play.** `si build decks/ --pdf` writes `pdfs/<name>.pdf`
+for every deck and a PDF badge on its index tile. `si play` shows the badge
+for every PDF already in `pdfs/`, and `si play decks/ --pdf` keeps them
+current: a PDF that is missing, or older than its deck or the deck's
+includes, is built in the background (headless Chrome) while the server
+answers, one progress line per deck; an up-to-date one is only checked.
+
+```bash
+si play decks/ --pdf
+# pdf: 5 up to date, building 2 in the background
+# pdf: [██████████░░░░░░░░░░] 1/2 c2-monitoring.pdf 5.0s
+# pdf: [████████████████████] 2/2 c3-maintenance.pdf 5.3s
+```

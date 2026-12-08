@@ -3,6 +3,12 @@
 What changed in each release of si, newest first. Every release, with its
 binaries and the Mac app: https://github.com/felipeg48/simple-ideas/releases
 
+- **v5.14.1:** `si play` shows the PDFs. The index links every
+  `pdfs/<name>.pdf` (and `handouts/<name>.pdf`) already beside the decks, and
+  `si play decks/ --pdf` builds the missing ones, and those older than their
+  deck or its includes, in the background with a progress line per deck;
+  up-to-date PDFs are only checked. A new PDF does not reload the deck on
+  screen.
 - **v5.7.0:** The operator API. `si serve` and `si lab` answer
   `/_si/ops/v1` on their own port (7071, `--ops-addr`, `--operator off`)
   behind a token printed once (or `$SI_OPERATOR_TOKEN`): status, read and

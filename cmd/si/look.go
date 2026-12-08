@@ -215,6 +215,8 @@ func (r *recent) Write(b []byte) (int, error) {
 	st := ui.Warn
 	if strings.Contains(text, "change detected") {
 		text, st = "reloaded", ui.OK
+	} else if strings.HasPrefix(text, "pdf: ") && !strings.Contains(text, "failed:") { // si play --pdf progress
+		st = ui.OK
 	}
 	r.lines = append(r.lines, ui.LogLine{At: time.Now(), St: st, Text: text})
 	if len(r.lines) > 6 {

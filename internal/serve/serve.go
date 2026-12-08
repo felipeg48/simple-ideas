@@ -385,7 +385,16 @@ func (s *Server) index(w http.ResponseWriter) {
 	var entries []render.IndexEntry
 	for _, f := range files {
 		if d, err := deck.Parse(f); err == nil {
-			entries = append(entries, render.Entry(d))
+			e := render.Entry(d)
+			for _, p := range []struct {
+				dir  string
+				href *string
+			}{{"pdfs", &e.PDF}, {"handouts", &e.Handout}} { // PDFs si build --pdf / --handout (or si play --pdf) left beside the decks
+				if _, err := os.Stat(filepath.Join(s.dir, p.dir, d.Name+".pdf")); err == nil {
+					*p.href = p.dir + "/" + d.Name + ".pdf"
+				}
+			}
+			entries = append(entries, e)
 		}
 	}
 	if dirs, err := os.ReadDir(s.dir); err == nil { // a guide in a subfolder is one tile
@@ -506,6 +515,10 @@ func (s *Server) quietly(write func()) {
 	write()
 	s.watchSig = s.signature()
 }
+
+// Quietly is quietly for other packages: si play --pdf writes a deck's PDF
+// without reloading the deck on screen.
+func (s *Server) Quietly(write func()) { s.quietly(write) }
 
 // watchIncludes adds the included files outside the served folder to what
 // Watch looks at, quietly: a new one is the baseline, not a change.

@@ -58,7 +58,7 @@ import (
 	"github.com/felipeg48/simple-ideas/internal/ui"
 )
 
-const version = "5.14.0"
+const version = "5.14.1"
 
 // Exit codes.
 const (
@@ -78,6 +78,8 @@ Usage:
         serve the decks, rendered from markdown on every request, live reload on change
         --autoplay opens each deck ready to present itself (the Auto-play bar, key v): its
         Notes: read aloud with the deck's voice, an advance at each [CLICK]
+        --pdf keeps pdfs/<name>.pdf beside each deck: missing or older than the deck (or its
+        includes), it is built in the background with a progress line; the index links every PDF
   si serve <dir|file.md> [--addr 127.0.0.1:7070] [--open] [--css <dir|file.css>]...
         serve everything for readers, live: decks, articles, guides (with their
         navigation) and labs; like play, without the terminal drawer
@@ -358,6 +360,7 @@ Flags (GNU style, before or after the path):
       --review          play, serve: a keyed link (port + 2) where reviewers on your network leave comments on slides and sections
       --review-addr <host:port> the --review address (default 0.0.0.0, the port + 2)
       --pdf             build: also render each deck to pdfs/<name>.pdf and link it from the index tiles (needs headless Chrome);
+                        play: build the missing and stale pdfs/<name>.pdf in the background, with progress;
                         a course: <course>-workbook.pdf (with --instructor, <course>-instructor-guide.pdf)
       --export <what>   css-rules, rules, conf, example, themes, agent-rules, skill or player
   -h, --help            this help
@@ -1858,6 +1861,9 @@ func play(src string, o *options, stdout, stderr io.Writer) int {
 	}
 	if pr != nil {
 		playStart(pr, srv, src, cmdName, openURL, phone, port, keys, o, stdout)
+	}
+	if o.pdf { // each deck's pdfs/<name>.pdf, built in the background when missing or older than the deck
+		go playPDFs(srv, src, o, logs)
 	}
 	if o.serveMode { // the operator API, on its own port (si ops)
 		root := src

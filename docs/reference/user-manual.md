@@ -932,6 +932,7 @@ structure:
 
 ```bash
 si play <dir>              # serve with live reload (--dev: in-place hot reload)
+si play <dir> --pdf        # also keep pdfs/<name>.pdf current: missing or stale ones built in the background
 si build <dir> --pdf       # self-contained HTML (+ PDF)
 si build talk.md --handout # handouts/talk.pdf: slides only; =lines, =points, =notes add space or speaker text
 si check <dir>             # validate; exit 1 on a problem

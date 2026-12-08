@@ -186,3 +186,27 @@ func TestWatchOutsideInclude(t *testing.T) {
 		t.Fatal("an edit of the included file outside the folder is not seen")
 	}
 }
+
+func TestIndexLinksPDFsBesideTheDecks(t *testing.T) {
+	dir := t.TempDir()
+	for _, n := range []string{"a", "b"} {
+		os.WriteFile(filepath.Join(dir, n+".md"), []byte("# "+n+"\n"), 0o644)
+	}
+	os.MkdirAll(filepath.Join(dir, "pdfs"), 0o755)
+	os.WriteFile(filepath.Join(dir, "pdfs", "a.pdf"), []byte("%PDF"), 0o644)
+	s, err := New(dir, nil, "", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	ts := httptest.NewServer(s.Handler())
+	defer ts.Close()
+	res, err := http.Get(ts.URL + "/")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer res.Body.Close()
+	b, _ := io.ReadAll(res.Body)
+	if !strings.Contains(string(b), `href="pdfs/a.pdf"`) || strings.Contains(string(b), "pdfs/b.pdf") {
+		t.Errorf("index should link pdfs/a.pdf only")
+	}
+}
