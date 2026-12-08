@@ -22,7 +22,7 @@ func listing(t *testing.T, dir string) string {
 	t.Helper()
 	var lines []string
 	filepath.WalkDir(dir, func(p string, e fs.DirEntry, err error) error {
-		if err != nil || e.IsDir() {
+		if err != nil || e.IsDir() || e.Name() == buildRecordName { // the incremental build's record: what made each output, machine by machine
 			return err
 		}
 		raw, _ := os.ReadFile(p)
