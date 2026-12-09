@@ -74,8 +74,9 @@ Usage:
         present in the terminal (no browser); --notes is the teleprompter (--speaker: one
         speaker's script, speakers:), in a second
         terminal; --dump prints one slide and exits
-  si play <dir|file.md> [--addr 127.0.0.1:7070] [--open] [--css <dir|file.css>]... [--remote[=tp,draw,clicker]]
+  si play <dir|file.md> [--addr 127.0.0.1:7070] [--open] [--no-reload] [--css <dir|file.css>]... [--remote[=tp,draw,clicker]]
         serve the decks, rendered from markdown on every request, live reload on change
+        --no-reload keeps open pages stable when files beside a deck change during a demo
         --autoplay opens each deck ready to present itself (the Auto-play bar, key v): its
         Notes: read aloud with the deck's voice, an advance at each [CLICK]
         --pdf keeps pdfs/<name>.pdf beside each deck: missing or older than the deck (or its
@@ -521,7 +522,7 @@ type options struct {
 	autoplay                                                               autoplayFlag // si play --autoplay; si build --autoplay[=inline]
 	voice                                                                  string       // si build --mp4 --voice engine[:name]: narrate from the Notes:
 	open, help, ver, verbose, feature                                      bool
-	noInline, pdf, slides, dev, web, noOpen, private, force                bool
+	noInline, pdf, slides, dev, web, noOpen, noReload, private, force      bool
 	pdfFold                                                                bool     // --pdf=fold: a greeting card printed to fold
 	argv                                                                   []string // the command line as given (si build: what changes the output)
 	bar                                                                    *buildBar
@@ -623,6 +624,7 @@ func parseArgs(argv []string, stderr io.Writer) (*options, error) {
 	fl.BoolVar(&o.dev, "dev", false, "")
 	fl.BoolVar(&o.web, "web", false, "")
 	fl.BoolVar(&o.noOpen, "no-open", false, "")
+	fl.BoolVar(&o.noReload, "no-reload", false, "")
 	fl.BoolVar(&o.noInline, "no-inline-media", false, "")
 	fl.BoolVar(&o.share, "share-assets", false, "")
 	fl.BoolVar(&o.structure, "structure", false, "")
@@ -1838,7 +1840,11 @@ func play(src string, o *options, stdout, stderr io.Writer) int {
 	}
 	pr := printer(stdout, stderr) // nil: the plain lines (not a terminal, NO_COLOR)
 	if pr == nil {
-		fmt.Fprintf(stdout, "%s: serving %s at %s (live reload on; Ctrl+C stops)\n", cmdName, src, url)
+		reload := "on"
+		if o.noReload {
+			reload = "off"
+		}
+		fmt.Fprintf(stdout, "%s: serving %s at %s (live reload %s; Ctrl+C stops)\n", cmdName, src, url, reload)
 	}
 	phone, port := "", 0
 	srv.Relay = o.relay // course result events through /_si/relay: always on loopback, elsewhere only when asked
@@ -1926,7 +1932,9 @@ func play(src string, o *options, stdout, stderr io.Writer) int {
 		defer unlist()
 	}
 	stop := make(chan struct{})
-	go srv.Watch(stop)
+	if !o.noReload {
+		go srv.Watch(stop)
+	}
 	hs := &http.Server{Handler: srv.Handler(), ReadHeaderTimeout: 10 * time.Second}
 	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer cancel()

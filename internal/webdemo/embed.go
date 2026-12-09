@@ -140,7 +140,7 @@ func (r *runner) playDeck() (string, error) {
 // playProgram is the start: program of an app: deck (shell: is the drawer's
 // shell); its drawer's shells start with si's neutral prompt (SI_TERM_PROMPT).
 func playProgram(bin, deckPath string, port int, shell string) *Program {
-	cmd := fmt.Sprintf("SI_TERM_PROMPT=clean exec %s play %s --addr 127.0.0.1:%d", shellQuote(bin), shellQuote(deckPath), port)
+	cmd := fmt.Sprintf("SI_TERM_PROMPT=clean exec %s play %s --addr 127.0.0.1:%d --no-reload", shellQuote(bin), shellQuote(deckPath), port)
 	if shell != "" {
 		cmd = "SHELL=" + shellQuote(shell) + " " + cmd
 	}

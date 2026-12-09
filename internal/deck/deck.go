@@ -1114,6 +1114,11 @@ func (d *Deck) buildSlide(c []srcLine, first bool) *Slide {
 		body = append(body, l.text)
 	}
 	s.Body = strings.TrimSpace(strings.Join(body, "\n"))
+	for _, b := range blocks {
+		if !b.points {
+			d.checkMinuteCue(b)
+		}
+	}
 	if speakers := d.Meta.SpeakerList(); len(speakers) > 0 {
 		d.voices(s, blocks, speakers)
 		return s
@@ -1147,6 +1152,24 @@ type noteBlock struct {
 	name   string
 	lines  []string
 	at     srcLine
+}
+
+var leadingParentheticalRE = regexp.MustCompile(`^\s*(\([^)]*\))`)
+var fullMinutesRE = regexp.MustCompile(`^\(\d+(?:\.\d+)?\s*min\)$`)
+
+// checkMinuteCue catches a planned-time cue that Minutes cannot sum. A
+// leading aside without "min" is ordinary narration, not a time cue.
+func (d *Deck) checkMinuteCue(b noteBlock) {
+	if len(b.lines) == 0 {
+		return
+	}
+	m := leadingParentheticalRE.FindStringSubmatch(b.lines[0])
+	if m == nil || !strings.Contains(strings.ToLower(m[1]), "min") || fullMinutesRE.MatchString(m[1]) {
+		return
+	}
+	label := strings.SplitN(b.at.text, ":", 2)[0]
+	d.Warnings = append(d.Warnings, Problem{File: rel(b.at.file), Line: b.at.no,
+		Msg: fmt.Sprintf("%s: time cue %q cannot be summed; write (N min) with a number", label, m[1])})
 }
 
 // voices splits a slide's script by speaker: each Notes block is a voice in

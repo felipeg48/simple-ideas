@@ -758,7 +758,10 @@ Points: What to cover, not a script
   `Notes:` that is not read aloud: the teleprompter shows it as a ▶ CLICK
   badge, so the speaker knows when to press. Put one per build step, and at
   most one more for moving on to the next slide; `si check` warns when a slide
-  has fewer cues than steps, or more than steps + 1.
+  has fewer cues than steps, or more than steps + 1. When a canvas, stage
+  diagram or code window is already visible at step 0, `si check` also warns
+  if the first cue comes before any spoken description of that initial state.
+  A list hidden by `<!-- steps -->` can begin with a cue.
 
   ```markdown
   Notes: (1 min)
@@ -816,6 +819,8 @@ Points: What to cover, not a script
   blocks are optional and may appear in either order; neither swallows the other.
 - `(N min)` on the `Notes:` line is the slide's planned time; the deck total is
   the sum, shown in the index, the build summary and the teleprompter.
+  `si check` warns about a leading time-like cue it cannot sum, such as
+  `(~1 min)` or `(1-2 min)`; write one numeric value instead.
 - Both are hidden on the slides.
 
 **Teleprompter (`p` or `Shift+S`).** A second window, synced with the
@@ -4273,10 +4278,16 @@ A course video often wants the slides on screen with `si play`'s own tools
 over them: the terminal drawer running the lab's commands and a console in a
 browser window over the slide, as the presenter would show them. With
 `app:` a deck (a `.md` path next to the script), `si demo test` and `si demo
-run` start `si play <deck> --addr 127.0.0.1:<free port>` themselves (with
+run` start `si play <deck> --addr 127.0.0.1:<free port> --no-reload` themselves (with
 the `start:` programs, first; `shell:` is the drawer's shell) and stop it at
 the end; its drawer's shells start with a clean prompt (the folder's name and
-`$`, none of your rc files), so no account, host or cloud name gets filmed; `app:` may also be the URL of a deck `si play` already serves.
+`$`, none of your rc files), so no account, host or cloud name gets filmed.
+The demo's running programs may write beside the deck: `--no-reload` keeps
+those writes from replacing the page during an embed call. For example, a
+terminal command that writes `out.txt` every second can run while the demo
+switches terminal tabs. `si play talk.md --no-reload` is also available for
+manual runs. To film live reload itself, start `si play` separately and use
+its URL as `app:`; `si play` watches files by default.
 
 When the deck has its own `setup:` and `start:` lines (§14), `si play` shows
 its getting-ready page while they run; the demo waits until the talk itself

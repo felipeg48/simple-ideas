@@ -3,6 +3,19 @@
 Read this, then `FEATURES.md`, `CLAUDE.md`, and `MEMORY.md`. This is a Go CLI (`si`) that turns
 Markdown/AsciiDoc into animated, self-contained HTML slide decks.
 
+**2026-12-08 GitHub issues #29, #31, #32:** Fixed the web demo race by
+starting an `app: talk.md` deck with `si play --no-reload`; the new flag skips
+the watcher and reports its state in both terminal and plain startup logs.
+The exact issue #29 demo, with a writer changing `out.txt` every 0.5s while
+switching terminal tabs, now passes all steps in about 1.5s. `si check` now
+warns when `[CLICK]` precedes narration of a visible step 0 (canvas, stage or
+code window), and when a leading time cue such as `(~1 min)` cannot be
+summed. RULES, generated plugin references and tests were updated. Verified
+`gofmt`, `go vet ./...`, `go test ./...`, `make docs-site`, and `git diff
+--check`. All three GitHub issues are closed. These fixes can be included in
+a future release. The unrelated untracked `.serena/` and
+`si-docs-site/` remain outside commits.
+
 **2026-12-08 v5.15.1 released:** Commit `8d89556` was pushed to `main`; the
 annotated `v5.15.1` tag was pushed. GitHub's release workflow succeeded and
 published 12 assets, including `SHA256SUMS.txt` and the Mac app. The docs

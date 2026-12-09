@@ -371,6 +371,9 @@ func (dr *deckRenderer) slide(s *deck.Slide, n, topic int) (string, *slideCtx) {
 		if clicks > 0 && (clicks < sc.steps || clicks > sc.steps+1) {
 			dr.warnings = append(dr.warnings, dr.at(sc, "notes: %d [CLICK] cue(s) for %d build step(s): one per step, plus at most one for the next slide (auto-play advances at each cue)", clicks, sc.steps))
 		}
+		if sc.steps > 0 && (len(sc.canvases) > 0 || strings.Contains(body, `class="si-stage`) || strings.Contains(body, `class="si-cw"`)) && firstClickBeforeNarration(s) {
+			dr.warn(sc, "notes: [CLICK] comes before narration of the visible step 0; speak about the initial state before advancing")
+		}
 		fmt.Fprintf(&b, `<aside class="si-notes" hidden>%s</aside>`+"\n", notes)
 	}
 	if s.Points != "" && !dr.opt.NoSpeakerText {
@@ -387,6 +390,19 @@ func (dr *deckRenderer) slide(s *deck.Slide, n, topic int) (string, *slideCtx) {
 	}
 	b.WriteString("</section>\n")
 	return b.String(), sc
+}
+
+// firstClickBeforeNarration uses the same spoken parts as auto-play, so
+// presenter-tool badges and Markdown formatting do not count as words.
+func firstClickBeforeNarration(s *deck.Slide) bool {
+	spoken := false
+	for _, p := range s.Parts() {
+		if p.Click {
+			return !spoken
+		}
+		spoken = spoken || p.Text != ""
+	}
+	return false
 }
 
 var (

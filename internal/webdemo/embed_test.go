@@ -107,7 +107,7 @@ func TestSinceRun(t *testing.T) {
 
 func TestPlayProgram(t *testing.T) {
 	p := playProgram("/usr/local/bin/si", "/a b/talk.md", 7411, "/bin/bash")
-	if p.Cmd != "SHELL='/bin/bash' SI_TERM_PROMPT=clean exec '/usr/local/bin/si' play '/a b/talk.md' --addr 127.0.0.1:7411" && p.Cmd != "SHELL=/bin/bash SI_TERM_PROMPT=clean exec /usr/local/bin/si play '/a b/talk.md' --addr 127.0.0.1:7411" {
+	if p.Cmd != "SHELL='/bin/bash' SI_TERM_PROMPT=clean exec '/usr/local/bin/si' play '/a b/talk.md' --addr 127.0.0.1:7411 --no-reload" && p.Cmd != "SHELL=/bin/bash SI_TERM_PROMPT=clean exec /usr/local/bin/si play '/a b/talk.md' --addr 127.0.0.1:7411 --no-reload" {
 		t.Errorf("cmd = %s", p.Cmd)
 	}
 	if p.Ready.Port != 7411 || !p.Ready.Gate || p.Within != 10*time.Minute || p.Name != "si-play" {

@@ -22,7 +22,10 @@ Points: What to cover, not a script
   `Notes:` that is not read aloud: the teleprompter shows it as a ▶ CLICK
   badge, so the speaker knows when to press. Put one per build step, and at
   most one more for moving on to the next slide; `si check` warns when a slide
-  has fewer cues than steps, or more than steps + 1.
+  has fewer cues than steps, or more than steps + 1. When a canvas, stage
+  diagram or code window is already visible at step 0, `si check` also warns
+  if the first cue comes before any spoken description of that initial state.
+  A list hidden by `<!-- steps -->` can begin with a cue.
 
   ```markdown
   Notes: (1 min)
@@ -80,6 +83,8 @@ Points: What to cover, not a script
   blocks are optional and may appear in either order; neither swallows the other.
 - `(N min)` on the `Notes:` line is the slide's planned time; the deck total is
   the sum, shown in the index, the build summary and the teleprompter.
+  `si check` warns about a leading time-like cue it cannot sum, such as
+  `(~1 min)` or `(1-2 min)`; write one numeric value instead.
 - Both are hidden on the slides.
 
 **Teleprompter (`p` or `Shift+S`).** A second window, synced with the

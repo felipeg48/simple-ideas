@@ -168,7 +168,11 @@ func playStart(p *ui.Printer, srv *serve.Server, src, cmd, open, phone string, p
 	default:
 		p.Item(ui.OK, "pages", plural(len(srv.RemoteDecks()), "page"), "and the guides beside them")
 	}
-	p.Item(ui.OK, "live", "live reload on", plural(srv.Live().Files, "file")+" watched")
+	if o.noReload {
+		p.Item(ui.Info, "live", "live reload off", "open pages stay stable")
+	} else {
+		p.Item(ui.OK, "live", "live reload on", plural(srv.Live().Files, "file")+" watched")
+	}
 	if srv.Terminal {
 		p.Item(ui.OK, "drawer", "press ` on the deck", "local commands, loopback only")
 	}
