@@ -13,6 +13,12 @@ import (
 	"os"
 	"os/exec"
 	"sync"
+	"time"
+)
+
+const (
+	callTimeout       = 90 * time.Second
+	screenshotTimeout = 12 * time.Second
 )
 
 // Event is one DevTools event: its method, the session it came from ("" for
@@ -184,6 +190,10 @@ func (c *Client) Call(method string, params, out any) error {
 // CallIn sends one command to session ("" for the browser) and waits for its
 // reply, decoded into out when out is not nil.
 func (c *Client) CallIn(session, method string, params, out any) error {
+	return c.callIn(session, method, params, out, callTimeout)
+}
+
+func (c *Client) callIn(session, method string, params, out any, wait time.Duration) error {
 	if params == nil {
 		params = map[string]any{}
 	}
@@ -211,7 +221,15 @@ func (c *Client) CallIn(session, method string, params, out any) error {
 		c.mu.Unlock()
 		return err
 	}
-	rep := <-ch
+	var rep reply
+	select {
+	case rep = <-ch:
+	case <-time.After(wait):
+		c.mu.Lock()
+		delete(c.pending, id)
+		c.mu.Unlock()
+		return fmt.Errorf("%s: Chrome did not reply within %s", method, wait)
+	}
 	if rep.err != nil {
 		return fmt.Errorf("%s: %v", method, rep.err)
 	}
@@ -260,7 +278,7 @@ func (c *Client) Key(name string, code int) error {
 // change the emulated view, which re-creates cross-origin frames).
 func (c *Client) ScreenshotJPEG(quality int) ([]byte, error) {
 	var shot struct{ Data string }
-	if err := c.Call("Page.captureScreenshot", map[string]any{"format": "jpeg", "quality": quality}, &shot); err != nil {
+	if err := c.callIn(c.Session, "Page.captureScreenshot", map[string]any{"format": "jpeg", "quality": quality}, &shot, screenshotTimeout); err != nil {
 		return nil, err
 	}
 	return base64.StdEncoding.DecodeString(shot.Data)
@@ -268,7 +286,7 @@ func (c *Client) ScreenshotJPEG(quality int) ([]byte, error) {
 
 func (c *Client) Screenshot() ([]byte, error) {
 	var shot struct{ Data string }
-	if err := c.Call("Page.captureScreenshot", map[string]any{"format": "png"}, &shot); err != nil {
+	if err := c.callIn(c.Session, "Page.captureScreenshot", map[string]any{"format": "png"}, &shot, screenshotTimeout); err != nil {
 		return nil, err
 	}
 	return base64.StdEncoding.DecodeString(shot.Data)

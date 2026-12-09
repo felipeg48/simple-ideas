@@ -79,32 +79,33 @@ type failure struct {
 func (f *failure) Error() string { return f.found }
 
 type runner struct {
-	s          *Script
-	o          Options
-	c          *cdp.Client
-	base       string // the app's URL, without a trailing / or a query: paths join on it
-	start      string // where a feature opens the app: app: as written (its ?token=… kept)
-	secrets    []string
-	mu         sync.Mutex
-	errs       []string // console errors and exceptions of this feature
-	reqs       []string // failed requests of this feature
-	urls       map[string]string
-	session    string          // the page whose events count
-	loading    map[string]bool // the page's own frames loading now, by frame id (a click or a key may start a navigation)
-	lastLoad   time.Time       // the last start or stop of a load
-	inner      map[string]bool // frames inside the page (iframes): their loads never hold a step
-	shotN      int
-	lastFrame  []byte // the last step's frame (si demo test), not saved again when a step changes nothing
-	frameRel   string
-	curFeature *Feature        // the feature running now (for its region)
-	tk         *take           // the feature being filmed (run)
-	stems      map[string]bool // the file stems of the clips so far (run)
-	lines      map[*Block]Line // each Say: line voiced (run)
-	timeout    time.Duration   // how long a step waits for its element
-	tr         Transition      // the transition of the step running (run)
-	mx, my     float64         // where the last mouse event went
-	moused     bool
-	k          int // device pixels per CSS pixel of the pages (1 in a test; Scale in a run)
+	s                *Script
+	o                Options
+	c                *cdp.Client
+	base             string // the app's URL, without a trailing / or a query: paths join on it
+	start            string // where a feature opens the app: app: as written (its ?token=… kept)
+	secrets          []string
+	mu               sync.Mutex
+	errs             []string // console errors and exceptions of this feature
+	reqs             []string // failed requests of this feature
+	urls             map[string]string
+	session          string          // the page whose events count
+	loading          map[string]bool // the page's own frames loading now, by frame id (a click or a key may start a navigation)
+	lastLoad         time.Time       // the last start or stop of a load
+	inner            map[string]bool // frames inside the page (iframes): their loads never hold a step
+	shotN            int
+	lastFrame        []byte // the last step's frame (si demo test), not saved again when a step changes nothing
+	frameRel         string
+	frameUnavailable bool            // Chrome stopped answering optional filmstrip screenshots
+	curFeature       *Feature        // the feature running now (for its region)
+	tk               *take           // the feature being filmed (run)
+	stems            map[string]bool // the file stems of the clips so far (run)
+	lines            map[*Block]Line // each Say: line voiced (run)
+	timeout          time.Duration   // how long a step waits for its element
+	tr               Transition      // the transition of the step running (run)
+	mx, my           float64         // where the last mouse event went
+	moused           bool
+	k                int // device pixels per CSS pixel of the pages (1 in a test; Scale in a run)
 
 	// windows the app opened (window steps)
 	appTarget   string
@@ -732,12 +733,15 @@ func (r *runner) feature(f *Feature, section bool) (fr FeatureResult, cl *clip) 
 			if shot != "" {
 				sr.Shot = shot
 			}
-			if r.tk == nil && err == nil && r.o.Out != "" && !strings.HasPrefix(st.Kind, "expect") && st.Kind != "note" && st.Kind != "screenshot" { // si demo test: a small frame of the page after a step that can change it, for the report's filmstrip
+			if r.tk == nil && err == nil && r.o.Out != "" && !r.frameUnavailable && !strings.HasPrefix(st.Kind, "expect") && st.Kind != "note" && st.Kind != "screenshot" { // si demo test: a small frame of the page after a step that can change it, for the report's filmstrip
 				if jpg, e := r.frame(); e == nil {
 					if !bytes.Equal(jpg, r.lastFrame) {
 						r.lastFrame, r.frameRel = jpg, r.saveAs(f.Name, fmt.Sprintf("step-%d-%d", b.Line, i+1), jpg, "jpg")
 					}
 					sr.Frame = r.frameRel
+				} else {
+					r.frameUnavailable = true
+					fmt.Fprintf(r.o.Log, "  report filmstrip stopped: %v\n", e)
 				}
 			}
 			if st.Kind == "note" {
