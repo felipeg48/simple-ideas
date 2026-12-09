@@ -13,6 +13,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -282,10 +283,10 @@ func TestStorePermissions(t *testing.T) {
 		t.Fatal(err)
 	}
 	st, err := os.Stat(p)
-	if err != nil || st.Mode().Perm() != 0o600 {
+	if err != nil || runtime.GOOS != "windows" && st.Mode().Perm() != 0o600 {
 		t.Fatalf("mode %v %v", st.Mode(), err)
 	}
-	if ds, _ := os.Stat(filepath.Dir(p)); ds.Mode().Perm() != 0o700 {
+	if ds, _ := os.Stat(filepath.Dir(p)); runtime.GOOS != "windows" && ds.Mode().Perm() != 0o700 {
 		t.Errorf("dir mode %v", ds.Mode())
 	}
 	got, err := Load()

@@ -54,14 +54,14 @@ func commandSecrets(s *Script) []string {
 
 // startProgram starts a program in the background and waits for it to be
 // ready.
-func (r *runner) startProgram(name, cmd string, rd Ready, within time.Duration, local bool, dir string) error {
+func (r *runner) startProgram(name, cmd string, rd Ready, within time.Duration, local bool, dir string, direct *directExec) error {
 	t := time.Now()
 	r.pm.Lock() // held while it starts: a shutdown never misses it
 	if r.stopping {
 		r.pm.Unlock()
 		return errStopping
 	}
-	p, err := startProc(name, cmd, dir, logPath(r.o.Out, name), r.mask)
+	p, err := startProc(name, cmd, dir, logPath(r.o.Out, name), r.mask, direct)
 	if err != nil {
 		r.pm.Unlock()
 		return &failure{expected: name + " starts", found: err.Error()}
@@ -521,7 +521,7 @@ func (r *runner) termStep(st *Step) error {
 		r.quiet = append(r.quiet, quietCheck{t: t, from: from, text: st.Value.Text, idx: -1})
 		return nil
 	case "start":
-		return r.startProgram(st.Name, st.Value.Text, st.Ready, st.Within, !r.section, r.s.Dir())
+		return r.startProgram(st.Name, st.Value.Text, st.Ready, st.Within, !r.section, r.s.Dir(), nil)
 	case "stop":
 		if !st.Block {
 			p.stop()

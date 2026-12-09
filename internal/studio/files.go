@@ -310,6 +310,12 @@ func (a *api) deleteFile(w http.ResponseWriter, r *http.Request) {
 	}
 	// os.Remove deletes files and empty dirs only, never a tree.
 	err := os.Remove(abs)
+	if err != nil { // Windows reports a non-empty directory with a different error code.
+		if entries, readErr := os.ReadDir(abs); readErr == nil && len(entries) > 0 {
+			fail(w, http.StatusConflict, "directory not empty")
+			return
+		}
+	}
 	switch {
 	case err == nil:
 		w.WriteHeader(http.StatusNoContent)

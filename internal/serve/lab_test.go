@@ -14,7 +14,7 @@ import (
 // and no API; the sources stay hidden; a check runs in the lab folder.
 func TestLabHandler(t *testing.T) {
 	src, work := t.TempDir(), t.TempDir()
-	os.WriteFile(filepath.Join(src, "unix.md"), []byte("---\ntype: lab\ntitle: Unix\n---\n\n# Unix\n\n## Make a folder\n\n```bash\nmkdir notes\n```\n\n<!-- check: test -d notes -->\n"), 0o644)
+	os.WriteFile(filepath.Join(src, "unix.md"), []byte("---\ntype: lab\ntitle: Unix\n---\n\n# Unix\n\n## Make a folder\n\n```bash\nmkdir notes\n```\n\n<!-- check: cd notes -->\n"), 0o644)
 	s, err := New(src, nil, "", "")
 	if err != nil {
 		t.Fatal(err)
@@ -54,7 +54,7 @@ func TestLabHandler(t *testing.T) {
 		t.Errorf("the source is hidden: %d", r.StatusCode)
 	}
 	check := func() string {
-		req, _ := http.NewRequest("POST", ts.URL+"/_si/check", strings.NewReader(`{"page":"/unix.html","cmd":"test -d notes"}`))
+		req, _ := http.NewRequest("POST", ts.URL+"/_si/check", strings.NewReader(`{"page":"/unix.html","cmd":"cd notes"}`))
 		req.Header.Set("Origin", ts.URL)
 		req.Header.Set("Content-Type", "application/json")
 		r, err := c.Do(req)

@@ -3,6 +3,23 @@
 Read this, then `FEATURES.md`, `CLAUDE.md`, and `MEMORY.md`. This is a Go CLI (`si`) that turns
 Markdown/AsciiDoc into animated, self-contained HTML slide decks.
 
+**2026-12-08 v5.15.2 release candidate:** The founder asked for native Windows
+testing on PC `Baraka` (`ssh lab`, 192.168.72.129) and a 5.15.2 release once
+everything passes. The isolated Windows checkout is
+`C:\si-test\simple-ideas-lf` with the candidate changes applied; its final
+`go vet ./...` and `go test ./...` both pass. A live PowerShell writer changing
+`out.txt` every 0.5s while the demo switches terminal tabs passed there too.
+Local Mac `go vet ./...`, `go test ./...`, `make docs-site`, skill sync and
+`git diff --check` pass. Fixed native Windows deck demo launch with direct
+execution, local video sidecars mistaken for URL schemes, 3D map SVG export
+starting WebGL unnecessarily, generated container binary mode, Studio folder
+deletion, terminal lab commands, and platform-sensitive test fixtures. Added
+`.gitattributes` to keep source and embedded assets LF on Windows. CLI version,
+CHANGELOG, What's new, RULES Docker examples, plugin metadata and generated
+references are 5.15.2. Next: commit/push main, tag/push v5.15.2, then verify
+the release, docs site, multiarchitecture image and CI. The unrelated
+untracked `.serena/` and `si-docs-site/` stay out of commits.
+
 **2026-12-08 GitHub issues #29, #31, #32:** Fixed the web demo race by
 starting an `app: talk.md` deck with `si play --no-reload`; the new flag skips
 the watcher and reports its state in both terminal and plain startup logs.

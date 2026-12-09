@@ -51,6 +51,11 @@ func cleanSrc(src string) string {
 }
 
 func isExternal(src string) bool {
+	// An absolute Windows path (C:\deck\clip.vtt) has a colon, but is a
+	// local file, not a URL scheme. Sidecars use absolute paths internally.
+	if filepath.IsAbs(src) && !strings.HasPrefix(src, "//") {
+		return false
+	}
 	return strings.HasPrefix(src, "//") || schemeRE.MatchString(src)
 }
 

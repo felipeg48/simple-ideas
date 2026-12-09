@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -41,8 +42,8 @@ func TestPublishCourseSkillJarDryRun(t *testing.T) {
 	if code := run([]string{"publish", "login", "skilljar", "--token", "sk-secret"}, &stdout, &stderr); code != 0 {
 		t.Fatalf("login: %s", stderr.String())
 	}
-	if fi, err := os.Stat(filepath.Join(tmp, "publish.json")); err != nil || fi.Mode().Perm() != 0o600 {
-		t.Errorf("the login file is 0600: %v %v", fi, err)
+	if fi, err := os.Stat(filepath.Join(tmp, "publish.json")); err != nil || runtime.GOOS != "windows" && fi.Mode().Perm() != 0o600 {
+		t.Errorf("the login file has owner-only permissions on Unix: %v %v", fi, err)
 	}
 	stdout.Reset()
 	stderr.Reset()

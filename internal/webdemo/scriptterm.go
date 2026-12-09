@@ -14,7 +14,8 @@ import (
 // whole run) or a start step (its feature).
 type Program struct {
 	Cmd     string
-	Name    string // as NAME (an unnamed start: is start-<n>); its log is <name>.log
+	direct  *directExec // internal app: deck player: launch without a shell on every OS
+	Name    string      // as NAME (an unnamed start: is start-<n>); its log is <name>.log
 	Ready   Ready
 	Within  time.Duration // how long Ready may take (0 = 30 s)
 	Line    int

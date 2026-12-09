@@ -320,7 +320,7 @@ func TestPromoMath(t *testing.T) {
 		t.Errorf("studio's background: %q", f)
 	}
 	cuts := highlightCuts([]*clip{{Name: "a", Seconds: 20, Hi: &span{2, 6}}, {Name: "b", Seconds: 4}}, "/w", 60)
-	if len(cuts) != 2 || cuts[0].From != 1.6 || cuts[0].To != 6.5 || cuts[1].From != 0.5 || cuts[1].To != 4 || cuts[0].Clip != "/w/a.mp4" {
+	if len(cuts) != 2 || cuts[0].From != 1.6 || cuts[0].To != 6.5 || cuts[1].From != 0.5 || cuts[1].To != 4 || cuts[0].Clip != filepath.Join("/w", "a.mp4") {
 		t.Errorf("highlight cuts: %+v", cuts)
 	}
 	if cuts := highlightCuts([]*clip{{Name: "a", Seconds: 90, Hi: &span{1, 80}}}, "/w", 60); cuts[0].To-cuts[0].From > 60 {

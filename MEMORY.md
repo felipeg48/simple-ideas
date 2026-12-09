@@ -2,6 +2,8 @@
 
 - The founder wants agents to work autonomously, choose sensible defaults, and
   report their choices. Do not ask for confirmation on routine project work.
+- Validate Windows behavior on the founder's Windows PC (SSH alias `lab`,
+  currently `192.168.72.129`), not only on a GitHub Actions Windows runner.
 - Update `HANDOFF.md` at the end of every task so a new chat can continue from
   the latest state. Put the newest entry near the top and record what was done,
   what remains, and important decisions.

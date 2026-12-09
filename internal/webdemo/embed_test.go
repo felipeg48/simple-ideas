@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -107,8 +108,15 @@ func TestSinceRun(t *testing.T) {
 
 func TestPlayProgram(t *testing.T) {
 	p := playProgram("/usr/local/bin/si", "/a b/talk.md", 7411, "/bin/bash")
-	if p.Cmd != "SHELL='/bin/bash' SI_TERM_PROMPT=clean exec '/usr/local/bin/si' play '/a b/talk.md' --addr 127.0.0.1:7411 --no-reload" && p.Cmd != "SHELL=/bin/bash SI_TERM_PROMPT=clean exec /usr/local/bin/si play '/a b/talk.md' --addr 127.0.0.1:7411 --no-reload" {
+	want := "'/usr/local/bin/si' play '/a b/talk.md' --addr 127.0.0.1:7411 --no-reload"
+	if runtime.GOOS == "windows" {
+		want = `"/usr/local/bin/si" play "/a b/talk.md" --addr 127.0.0.1:7411 --no-reload`
+	}
+	if p.Cmd != want {
 		t.Errorf("cmd = %s", p.Cmd)
+	}
+	if p.direct == nil || !reflect.DeepEqual(p.direct.argv, []string{"/usr/local/bin/si", "play", "/a b/talk.md", "--addr", "127.0.0.1:7411", "--no-reload"}) || !reflect.DeepEqual(p.direct.env, []string{"SI_TERM_PROMPT=clean", "SHELL=/bin/bash"}) {
+		t.Errorf("direct launch = %+v", p.direct)
 	}
 	if p.Ready.Port != 7411 || !p.Ready.Gate || p.Within != 10*time.Minute || p.Name != "si-play" {
 		t.Errorf("program = %+v", p)

@@ -267,18 +267,18 @@ Where the voice comes from:
 - **Run si itself in a container.** The general-purpose
   `ghcr.io/felipeg48/si` image is separate from `si dist --container`: it
   works on a mounted workspace and starts Studio by default. Use a version
-  tag for repeatable runs (`v5.15.1` here), then command-click the **open**
+  tag for repeatable runs (`v5.15.2` here), then command-click the **open**
   link in the startup log. The link includes a one-time token. `-p
   8734:7070` publishes on all host interfaces; prefix it with
   `127.0.0.1:` to limit access to this machine.
 
   ```bash
   docker run --rm -p 8734:7070 \
-    -v "$PWD:/workspace" ghcr.io/felipeg48/si:v5.15.1
+    -v "$PWD:/workspace" ghcr.io/felipeg48/si:v5.15.2
   docker run --rm -v "$PWD:/workspace" \
-    ghcr.io/felipeg48/si:v5.15.1 check /workspace
+    ghcr.io/felipeg48/si:v5.15.2 check /workspace
   docker run --rm -v "$PWD:/workspace" \
-    ghcr.io/felipeg48/si:v5.15.1 build /workspace -o /workspace/html
+    ghcr.io/felipeg48/si:v5.15.2 build /workspace -o /workspace/html
   ```
 
   The image has a shell, Git, SSH and CA certificates, but no Chrome or

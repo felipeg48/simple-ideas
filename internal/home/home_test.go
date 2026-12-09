@@ -18,6 +18,7 @@ func TestPathMovesTheOldCopy(t *testing.T) {
 	h, cfg := t.TempDir(), t.TempDir()
 	t.Setenv("SI_HOME", "")
 	t.Setenv("HOME", h)
+	t.Setenv("USERPROFILE", h)       // os.UserHomeDir on Windows
 	t.Setenv("XDG_CONFIG_HOME", cfg) // os.UserConfigDir on Linux
 	t.Setenv("AppData", cfg)         // on Windows
 	old, err := os.UserConfigDir()

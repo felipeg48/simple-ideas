@@ -6,6 +6,7 @@ import (
 	"io"
 	"os"
 	"os/exec"
+	pathpkg "path"
 	"path/filepath"
 	"runtime"
 	"strings"
@@ -106,6 +107,9 @@ func selfInstall(args []string, o *options, stdin io.Reader, stdout, stderr io.W
 // on the PATH, else ~/.local/bin (%LOCALAPPDATA%\Programs\si on Windows).
 func installDir(path, home, goos, existing, localAppData string) string {
 	if existing != "" {
+		if goos != "windows" {
+			return pathpkg.Dir(existing)
+		}
 		return filepath.Dir(existing)
 	}
 	var mine []string
@@ -115,7 +119,7 @@ func installDir(path, home, goos, existing, localAppData string) string {
 		}
 		mine = []string{filepath.Join(localAppData, "Programs", "si")}
 	} else {
-		mine = []string{filepath.Join(home, ".local", "bin"), filepath.Join(home, "bin")}
+		mine = []string{pathpkg.Join(home, ".local", "bin"), pathpkg.Join(home, "bin")}
 	}
 	for _, d := range mine {
 		if onPath(path, d, goos) {

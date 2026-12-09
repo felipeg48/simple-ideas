@@ -44,7 +44,9 @@
     el.classList.add('si-mm-on');
     this.build();
     this.show(this.st.map);
-    if (window.SIMindmap3D && this.opt('view') === '3d') this.set3d(true);
+    /* SVG export uses the 2D map even when the page opens in 3D. Starting
+       WebGL here can crash headless Chrome before it dumps the SVG on Windows. */
+    if (window.SIMindmap3D && this.opt('view') === '3d' && location.hash !== '#si-export') this.set3d(true);
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { self.paint(false); self.setVB(self.fitBox(self.cur.all)); });
     if (window.ResizeObserver) {
       var lastLay = this.lay();

@@ -6,6 +6,7 @@ import (
 	"math"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -403,14 +404,25 @@ func TestArgsGolden(t *testing.T) {
 	e.Resolve(20, nil, nil)
 	pl := e.Plan(20, func(string) float64 { return 3 })
 	e.quantize(pl)
+	fix := "/x/fix.mp4"
+	if runtime.GOOS == "windows" {
+		fix, _ = filepath.Abs(fix)
+	}
 	j := &Job{Src: "/v/src.mp4", W: 640, H: 360, Audio: true, Plan: pl, Spans: pl.Spans(e), Overlay: "/w/ov%05d.png", Cards: map[*Seg]string{},
-		ClipAudio: map[string]bool{"/x/fix.mp4": true}, Says: []Said{{WAV: "/w/say.wav", At: 4, Len: 2, Duck: .3}}, Meta: "/w/chapters.txt", Out: "/o/out.mp4"}
+		ClipAudio: map[string]bool{fix: true}, Says: []Said{{WAV: "/w/say.wav", At: 4, Len: 2, Duck: .3}}, Meta: "/w/chapters.txt", Out: "/o/out.mp4"}
 	for _, s := range pl.Segs {
 		if s.Kind == "card" {
 			j.Cards[s] = "/w/card.png"
 		}
 	}
-	got := strings.Join(j.Args(), "\n") + "\n"
+	got := filepath.ToSlash(strings.Join(j.Args(), "\n") + "\n")
+	if runtime.GOOS == "windows" {
+		// Resolve turns this Unix-style fixture path into an absolute path on
+		// the current drive. Compare the same logical file across platforms.
+		if p, err := filepath.Abs("/x/fix.mp4"); err == nil {
+			got = strings.ReplaceAll(got, filepath.ToSlash(p), "/x/fix.mp4")
+		}
+	}
 	golden := filepath.Join("testdata", "args.golden")
 	if *update {
 		os.MkdirAll("testdata", 0o755)

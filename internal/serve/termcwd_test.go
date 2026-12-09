@@ -2,6 +2,7 @@ package serve
 
 import (
 	"path/filepath"
+	"runtime"
 	"testing"
 )
 
@@ -31,7 +32,11 @@ func TestOscCwd(t *testing.T) {
 	for _, chunk := range []string{"ls\r\n\x1b]7;file:///tm", "p/one\x07$ ", "\x1b]0;si;7;/tmp/two", "\x07"} {
 		s.track([]byte(chunk))
 	}
-	if s.dir != filepath.FromSlash("/tmp/two") || s.oscTail != nil {
+	want := filepath.FromSlash("/tmp/two")
+	if runtime.GOOS == "windows" { // an OSC title with a Unix path is kept verbatim
+		want = "/tmp/two"
+	}
+	if s.dir != want || s.oscTail != nil {
 		t.Errorf("across reads: dir %q, tail %q", s.dir, s.oscTail)
 	}
 }

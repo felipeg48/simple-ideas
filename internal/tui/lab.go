@@ -8,6 +8,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"strings"
 
 	tea "charm.land/bubbletea/v2"
@@ -259,10 +260,19 @@ func (m *studioModel) labRun(c labCmd, run bool) tea.Cmd {
 		}
 	}
 	shell := os.Getenv("SHELL")
-	if shell == "" {
-		shell = "/bin/sh"
+	var cmd *exec.Cmd
+	if runtime.GOOS == "windows" {
+		shell = os.Getenv("COMSPEC")
+		if shell == "" {
+			shell = "cmd"
+		}
+		cmd = exec.Command(shell, "/C", c.command)
+	} else {
+		if shell == "" {
+			shell = "/bin/sh"
+		}
+		cmd = exec.Command(shell, "-c", c.command)
 	}
-	cmd := exec.Command(shell, "-c", c.command)
 	cmd.Dir = m.ws.Root
 	pr, pw, err := os.Pipe()
 	if err != nil {

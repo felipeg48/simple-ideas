@@ -6,6 +6,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -24,7 +25,7 @@ func TestContainerBits(t *testing.T) {
 		t.Error("only linux platforms")
 	}
 	cf := containerfile("si/talk:1", "site", 7070, []string{"arm64"})
-	for _, want := range []string{"FROM scratch", "ARG TARGETARCH=arm64", "COPY bin/si-linux-${TARGETARCH} /si", "COPY --chown=65532:65532 site/ /site/", "USER 65532:65532", "EXPOSE 7070 7071",
+	for _, want := range []string{"FROM scratch", "ARG TARGETARCH=arm64", "COPY --chmod=755 bin/si-linux-${TARGETARCH} /si", "COPY --chown=65532:65532 site/ /site/", "USER 65532:65532", "EXPOSE 7070 7071",
 		`HEALTHCHECK --interval=30s --timeout=3s CMD ["/si", "health", "http://127.0.0.1:7070/_si/health"]`, `ENTRYPOINT ["/si", "serve", "/site", "--addr", "0.0.0.0:7070", "--ops-addr", "0.0.0.0:7071"]`} {
 		if !strings.Contains(cf, want) {
 			t.Errorf("Containerfile lacks %s:\n%s", want, cf)
@@ -95,8 +96,10 @@ func TestDistContainerFilesOnly(t *testing.T) {
 			t.Errorf("missing %s", f)
 		}
 	}
-	if fi, err := os.Stat(filepath.Join(dir, "bin", "si-linux-amd64")); err != nil || fi.Mode()&0o111 == 0 {
-		t.Error("the Linux si is executable")
+	if runtime.GOOS != "windows" {
+		if fi, err := os.Stat(filepath.Join(dir, "bin", "si-linux-amd64")); err != nil || fi.Mode()&0o111 == 0 {
+			t.Error("the Linux si is executable")
+		}
 	}
 	if !strings.Contains(out.String(), "docker build -t si/talk:") {
 		t.Errorf("says how to build it:\n%s", out.String())

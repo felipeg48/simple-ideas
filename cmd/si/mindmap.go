@@ -36,11 +36,11 @@ func mapSVGs(chrome, htmlPath string) ([]mapSVG, error) {
 	}
 	out, err := cdp.Output(chromeWait, chrome, "--headless=new", "--use-mock-keychain", "--password-store=basic", "--disable-gpu", "--virtual-time-budget=4000",
 		"--window-size=1600,1000", "--dump-dom", fileURL(abs)+"#si-export")
-	if err != nil {
-		return nil, fmt.Errorf("chrome: %v", err)
-	}
 	m := exportRE.FindSubmatch(out)
 	if m == nil {
+		if err != nil {
+			return nil, fmt.Errorf("chrome: %v", err)
+		}
 		return nil, fmt.Errorf("the page did not export its maps")
 	}
 	var maps []mapSVG

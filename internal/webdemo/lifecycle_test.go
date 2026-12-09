@@ -85,7 +85,7 @@ func TestParseLifecycle(t *testing.T) {
 	}
 	// fetched: each script quoted, the arguments after it
 	err := s.Resolve(func(src *pinned.Source) ([]string, error) { return []string{"/cache/" + src.Kind + ".sh"}, nil })
-	if err != nil || s.unresolved() != "" || s.Prelude[4].Cmd.Cmds[0] != "'/cache/github.sh' --orders 50" {
+	if err != nil || s.unresolved() != "" || s.Prelude[4].Cmd.Cmds[0] != shellQuote("/cache/github.sh")+" --orders 50" {
 		t.Errorf("resolve: %v %q", err, s.Prelude[4].Cmd.Cmds)
 	}
 	// problems: unpinned, bad clauses, two Befores, a program from ## Before is known

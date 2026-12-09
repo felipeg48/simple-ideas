@@ -6,6 +6,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -81,7 +82,7 @@ func TestReadWriteRoundTrip(t *testing.T) {
 	if m3["content"] != "# two\n" || m3["etag"] != m2["etag"] {
 		t.Fatalf("get2: %v", m3)
 	}
-	if fi, _ := os.Stat(filepath.Join(f.root, "a.md")); fi.Mode().Perm() != 0o600 {
+	if fi, _ := os.Stat(filepath.Join(f.root, "a.md")); runtime.GOOS != "windows" && fi.Mode().Perm() != 0o600 {
 		t.Errorf("mode = %v", fi.Mode())
 	}
 	if code, _ := f.do("GET", "file?path=nope.md", nil); code != 404 {

@@ -3,6 +3,7 @@ package studio
 import (
 	"fmt"
 	"io"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -33,7 +34,7 @@ func TestBuildRunsTheCLI(t *testing.T) {
 	if code != 200 || m["output"] != "si: built" || m["code"].(float64) != 0 {
 		t.Fatalf("%d %v", code, m)
 	}
-	if a := strings.Join(got, " "); !strings.HasPrefix(a, "build "+f.root+" -o "+f.root+"/html") || !strings.HasSuffix(a, "--pdf") {
-		t.Errorf("args %q", a)
+	if len(got) != 5 || got[0] != "build" || got[1] != f.root || got[2] != "-o" || got[3] != filepath.Join(f.root, "html") || got[4] != "--pdf" {
+		t.Errorf("args %q", got)
 	}
 }

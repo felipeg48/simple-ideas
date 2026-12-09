@@ -3,6 +3,12 @@
 What changed in each release of si, newest first. Every release, with its
 binaries and the Mac app: https://github.com/felipeg48/simple-ideas/releases
 
+- **v5.15.2:** Web demos that start a deck keep its page stable while a
+  terminal writes files beside it; the deck player also starts correctly on
+  Windows. `si check` warns about an early `[CLICK]` on a visible first step
+  and time cues it cannot add. Windows builds now find local video captions
+  and chapters, preserve LF in source and embedded assets, and give Linux
+  binaries executable mode in generated container images.
 - **v5.15.1:** A general-purpose `ghcr.io/felipeg48/si:v5.15.1` image runs
   Studio by default, or `si check`, `build`, `play` and other commands against
   a mounted workspace. The small Alpine image includes Git, SSH and a shell;

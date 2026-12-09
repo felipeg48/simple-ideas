@@ -176,7 +176,7 @@ func containerfile(name, serveAs string, port int, archs []string) string {
 #   container build -t %s .     nerdctl build -t %s .
 FROM scratch
 ARG TARGETARCH=%s
-COPY bin/si-linux-${TARGETARCH} /si
+COPY --chmod=755 bin/si-linux-${TARGETARCH} /si
 COPY --chown=65532:65532 %s/ %s/
 USER 65532:65532
 EXPOSE %d 7071
@@ -250,7 +250,7 @@ ENV DEBIAN_FRONTEND=noninteractive
 		fmt.Fprintf(&b, "RUN %s\n", sp.setup)
 	}
 	fmt.Fprintf(&b, `RUN id learner >/dev/null 2>&1 || useradd -m -s /bin/bash learner 2>/dev/null || adduser -D learner
-COPY bin/si-linux-${TARGETARCH} /usr/local/bin/si
+COPY --chmod=755 bin/si-linux-${TARGETARCH} /usr/local/bin/si
 COPY src/ /src/
 COPY lab/ /lab/
 COPY lab/ /lab.orig/

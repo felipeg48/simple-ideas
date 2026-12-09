@@ -392,7 +392,7 @@ func (r *runner) startResult(p *Program) StepResult {
 	fmt.Fprintf(r.o.Log, "start: %s\n", r.mask(p.Cmd))
 	t := time.Now()
 	sr := StepResult{Line: p.Line, Text: "start: " + firstOf(p.Text, p.Cmd), Kind: "start", Status: "passed"}
-	if err := r.startProgram(p.Name, p.Cmd, p.Ready, p.Within, false, r.s.dirOf(p.Dir)); err != nil {
+	if err := r.startProgram(p.Name, p.Cmd, p.Ready, p.Within, false, r.s.dirOf(p.Dir), p.direct); err != nil {
 		sr.Status, sr.Found = "failed", r.mask(err.Error())
 		if fe, ok := err.(*failure); ok {
 			sr.Expected, sr.Found, sr.Output = r.mask(fe.expected), r.mask(fe.found), fe.output

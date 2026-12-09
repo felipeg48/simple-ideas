@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -18,12 +19,12 @@ import (
 // with a terminal are hijacked and echo what they are sent.
 func fakeEngine(t *testing.T) *Engine {
 	t.Helper()
-	dir, err := os.MkdirTemp("/tmp", "sbx") // unix socket paths are short on macOS
+	dir, err := os.MkdirTemp("", "sbx") // keep unix socket paths short on every OS
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { os.RemoveAll(dir) })
-	sock := dir + "/d.sock"
+	sock := filepath.Join(dir, "d.sock")
 	ln, err := net.Listen("unix", sock)
 	if err != nil {
 		t.Fatal(err)

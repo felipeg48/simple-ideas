@@ -31,6 +31,11 @@ type proc struct {
 	once sync.Once
 }
 
+type directExec struct {
+	argv []string
+	env  []string
+}
+
 // shellCmd is `sh -c cmd` (`cmd /C` on Windows) in dir.
 func shellCmd(cmd, dir string) *exec.Cmd {
 	c := exec.Command("sh", "-c", cmd)
@@ -43,8 +48,15 @@ func shellCmd(cmd, dir string) *exec.Cmd {
 
 // startProc starts cmd in dir; its output goes to log (when not "") and is
 // kept for expect output of. Secrets are masked in both.
-func startProc(name, cmd, dir, log string, mask func(string) string) (*proc, error) {
-	p := &proc{name: name, cmd: shellCmd(cmd, dir), done: make(chan struct{}), out: newOutput(mask, nil)}
+func startProc(name, cmd, dir, log string, mask func(string) string, direct ...*directExec) (*proc, error) {
+	c := shellCmd(cmd, dir)
+	if len(direct) > 0 && direct[0] != nil {
+		d := direct[0]
+		c = exec.Command(d.argv[0], d.argv[1:]...)
+		c.Dir = dir
+		c.Env = append(os.Environ(), d.env...)
+	}
+	p := &proc{name: name, cmd: c, done: make(chan struct{}), out: newOutput(mask, nil)}
 	if log != "" {
 		f, err := os.Create(log)
 		if err != nil {

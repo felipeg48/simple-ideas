@@ -5,6 +5,13 @@ description: si 5 writes design specs in Markdown or AsciiDoc that look like a d
 
 # What's new in si 5
 
+## More reliable demos and Windows builds (5.15.2)
+
+A web demo that opens a deck keeps its page steady while terminal commands
+write beside the deck. `si check` points out early `[CLICK]` cues on a visible
+first step and time cues it cannot total. On Windows, deck demos start
+reliably and local videos carry their captions and chapters into the page.
+
 ## Run si without installing it (5.15.1)
 
 The [versioned container image](download.md#run-with-docker-without-installing-si)

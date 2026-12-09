@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -22,7 +23,7 @@ func TestLocalCA(t *testing.T) {
 	if err != nil || !ca.Created {
 		t.Fatalf("create: %v", err)
 	}
-	if fi, _ := os.Stat(filepath.Join(dir, "si-local-ca-key.pem")); fi == nil || fi.Mode().Perm() != 0o600 {
+	if fi, _ := os.Stat(filepath.Join(dir, "si-local-ca-key.pem")); fi == nil || runtime.GOOS != "windows" && fi.Mode().Perm() != 0o600 {
 		t.Errorf("the key must be 0600: %v", fi)
 	}
 	again, err := LoadCA(dir)
