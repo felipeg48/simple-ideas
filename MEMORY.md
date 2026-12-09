@@ -2,6 +2,10 @@
 
 - The founder wants agents to work autonomously, choose sensible defaults, and
   report their choices. Do not ask for confirmation on routine project work.
+- The founder's next product priority is meeting recording with AI-assisted
+  notes that can become a reviewed next-session draft, mind map, and task list.
+  This takes priority over the previously discussed TikTok/Instagram publishing,
+  Windows polish, and diagram expansion until the founder changes direction.
 - Validate Windows behavior on the founder's Windows PC (SSH alias `lab`,
   currently `192.168.72.129`), not only on a GitHub Actions Windows runner.
 - Update `HANDOFF.md` at the end of every task so a new chat can continue from

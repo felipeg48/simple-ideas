@@ -3,6 +3,24 @@
 Read this, then `FEATURES.md`, `CLAUDE.md`, and `MEMORY.md`. This is a Go CLI (`si`) that turns
 Markdown/AsciiDoc into animated, self-contained HTML slide decks.
 
+**2026-12-09 next priority — meeting to next session:** The founder asked to
+record meetings, use AI to produce notes, then generate the next session,
+mind maps, and task lists. This supersedes the previous suggestion to build
+TikTok draft and Instagram Reels publishing next; keep those, Windows polish,
+and diagram phase 4 in the backlog. No implementation was requested in this
+conversation. Recommendation: validate the output workflow first with an
+imported recording or transcript, rather than build a full recorder before
+learning whether the notes and follow-up are useful. Preserve the source
+audio and timestamped transcript, mark speakers and uncertain claims, link
+decisions and tasks back to source moments, and let a person edit and approve
+generated Markdown before it becomes a next-session agenda/deck, mind map,
+or task list. Recording consent and private storage need an explicit product
+design. Existing parts to reuse: `si` teleprompter recording, `si task`, mind
+maps, decks, Studio, and transcript/video tooling. Open decisions for design:
+what “next session” means (meeting agenda, presentation deck, or both), audio
+capture versus imported files in the first release, local versus cloud
+transcription and AI, and retention/sharing defaults. No product code changed.
+
 **2026-12-09 CI green after canceled demo jobs:** Four recent main CI runs had
 test, Windows and Studio green but the demos job blocked for GitHub's six-hour
 limit and was canceled. Older test failures were real failures on older
