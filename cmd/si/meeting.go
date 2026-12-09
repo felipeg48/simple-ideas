@@ -1,0 +1,282 @@
+package main
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"flag"
+	"fmt"
+	"io"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"time"
+
+	"github.com/felipeg48/simple-ideas/internal/meeting"
+)
+
+func runMeeting(args []string, stdout, stderr io.Writer) int {
+	if len(args) == 0 || args[0] == "help" || args[0] == "--help" {
+		fmt.Fprintln(stdout, "Usage: si meeting import <file.txt|srt|vtt> [-o folder]\n       si meeting draft <folder> [--ai 'command']\n       si meeting review <folder>\n       si meeting approve <folder>\n\nImport stays local. --ai sends the transcript prompt to the named command on stdin; inspect that command's privacy policy. Review and edit draft.json before approve.")
+		return exitOK
+	}
+	var err error
+	switch args[0] {
+	case "import":
+		var folder string
+		fs := flag.NewFlagSet("meeting import", flag.ContinueOnError)
+		fs.SetOutput(stderr)
+		fs.StringVar(&folder, "o", "", "meeting folder")
+		file, rest, e := meetingPositional(args[1:], "-o")
+		if e != nil {
+			err = e
+			break
+		}
+		if e = fs.Parse(rest); e != nil {
+			err = e
+			break
+		}
+		if len(fs.Args()) != 0 {
+			err = errors.New("unexpected argument")
+			break
+		}
+		if folder == "" {
+			folder = strings.TrimSuffix(file, filepath.Ext(file)) + "-meeting"
+		}
+		err = meetingImport(file, folder)
+		if err == nil {
+			fmt.Fprintf(stdout, "Imported %s\nNext: si meeting draft %s --ai 'your-agent-command'\n", folder, folder)
+		}
+	case "draft":
+		var agent string
+		fs := flag.NewFlagSet("meeting draft", flag.ContinueOnError)
+		fs.SetOutput(stderr)
+		fs.StringVar(&agent, "ai", "", "agent command (prompt on stdin, JSON on stdout)")
+		folder, rest, e := meetingPositional(args[1:], "--ai")
+		if e != nil {
+			err = e
+			break
+		}
+		if e = fs.Parse(rest); e != nil {
+			err = e
+			break
+		}
+		if len(fs.Args()) != 0 {
+			err = errors.New("unexpected argument")
+			break
+		}
+		t, e := meetingLoadTranscript(folder)
+		if e != nil {
+			err = e
+			break
+		}
+		if agent == "" {
+			fmt.Fprint(stdout, meeting.Prompt(t))
+			break
+		}
+		parts := strings.Fields(agent)
+		if len(parts) == 0 {
+			err = errors.New("--ai needs a command")
+			break
+		}
+		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
+		defer cancel()
+		cmd := exec.CommandContext(ctx, parts[0], parts[1:]...)
+		cmd.Stdin = strings.NewReader(meeting.Prompt(t))
+		var output, errorsOut bytes.Buffer
+		cmd.Stdout = &output
+		cmd.Stderr = &errorsOut
+		if e = cmd.Run(); e != nil {
+			err = fmt.Errorf("AI command: %w: %s", e, strings.TrimSpace(errorsOut.String()))
+			break
+		}
+		var d meeting.Draft
+		dec := json.NewDecoder(&output)
+		dec.DisallowUnknownFields()
+		if e = dec.Decode(&d); e != nil {
+			err = fmt.Errorf("AI output is not draft JSON: %w", e)
+			break
+		}
+		if e = dec.Decode(new(any)); e != io.EOF {
+			err = errors.New("AI output has content after JSON")
+			break
+		}
+		if e = d.Validate(t); e != nil {
+			err = e
+			break
+		}
+		data, _ := json.MarshalIndent(d, "", "  ")
+		if err = meetingWriteNew(filepath.Join(folder, "draft.json"), append(data, '\n')); err != nil {
+			break
+		}
+		fmt.Fprintf(stdout, "Draft saved in %s. Edit draft.json, then run: si meeting review %s\n", folder, folder)
+	case "review", "approve":
+		if len(args) != 2 {
+			err = errors.New("expected meeting folder")
+			break
+		}
+		folder := args[1]
+		t, e := meetingLoadTranscript(folder)
+		if e != nil {
+			err = e
+			break
+		}
+		data, e := os.ReadFile(filepath.Join(folder, "draft.json"))
+		if e != nil {
+			err = e
+			break
+		}
+		var d meeting.Draft
+		if e = json.Unmarshal(data, &d); e != nil {
+			err = e
+			break
+		}
+		if e = d.Validate(t); e != nil {
+			err = e
+			break
+		}
+		if args[0] == "review" {
+			fmt.Fprint(stdout, meeting.Review(t, d))
+			break
+		}
+		err = meetingApprove(folder, t, d)
+		if err == nil {
+			fmt.Fprintf(stdout, "Approved into %s. Review the generated files before using the tasks.\n", filepath.Join(folder, "approved"))
+		}
+	default:
+		err = fmt.Errorf("unknown meeting command %q", args[0])
+	}
+	if err != nil {
+		fmt.Fprintf(stderr, "si meeting: %v\n", err)
+		return exitProblems
+	}
+	return exitOK
+}
+
+// Pull the one positional path out so flags work before or after it.
+func meetingPositional(args []string, valueFlag string) (string, []string, error) {
+	var path string
+	var flags []string
+	for i := 0; i < len(args); i++ {
+		if args[i] == valueFlag {
+			if i+1 >= len(args) {
+				return "", nil, fmt.Errorf("%s needs a value", valueFlag)
+			}
+			flags = append(flags, args[i], args[i+1])
+			i++
+			continue
+		}
+		if strings.HasPrefix(args[i], valueFlag+"=") {
+			flags = append(flags, args[i])
+			continue
+		}
+		if strings.HasPrefix(args[i], "-") {
+			return "", nil, fmt.Errorf("unknown flag %s", args[i])
+		}
+		if path != "" {
+			return "", nil, errors.New("expected one path")
+		}
+		path = args[i]
+	}
+	if path == "" {
+		return "", nil, errors.New("expected a path")
+	}
+	return path, flags, nil
+}
+
+func meetingImport(file, folder string) error {
+	data, err := os.ReadFile(file)
+	if err != nil {
+		return err
+	}
+	t, err := meeting.Parse(file, data)
+	if err != nil {
+		return err
+	}
+	if err = os.Mkdir(folder, 0700); err != nil {
+		return err
+	}
+	ok := false
+	defer func() {
+		if !ok {
+			os.RemoveAll(folder)
+		}
+	}()
+	name := filepath.Base(file)
+	if err = meetingWriteNew(filepath.Join(folder, name), data); err != nil {
+		return err
+	}
+	normalized, _ := json.MarshalIndent(t, "", "  ")
+	if err = meetingWriteNew(filepath.Join(folder, "transcript.json"), append(normalized, '\n')); err != nil {
+		return err
+	}
+	if err = meetingWriteNew(filepath.Join(folder, "transcript.md"), []byte(t.Markdown())); err != nil {
+		return err
+	}
+	ok = true
+	return nil
+}
+
+func meetingLoadTranscript(folder string) (meeting.Transcript, error) {
+	data, err := os.ReadFile(filepath.Join(folder, "transcript.json"))
+	if err != nil {
+		return meeting.Transcript{}, err
+	}
+	var t meeting.Transcript
+	if err = json.Unmarshal(data, &t); err != nil {
+		return t, err
+	}
+	if len(t.Segments) == 0 {
+		return t, errors.New("empty transcript")
+	}
+	return t, nil
+}
+
+func meetingWriteNew(path string, data []byte) error {
+	f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0600)
+	if err != nil {
+		return err
+	}
+	if _, err = f.Write(data); err != nil {
+		f.Close()
+		os.Remove(path)
+		return err
+	}
+	if err = f.Close(); err != nil {
+		os.Remove(path)
+		return err
+	}
+	return nil
+}
+
+func meetingApprove(folder string, t meeting.Transcript, d meeting.Draft) error {
+	dir := filepath.Join(folder, "approved")
+	if err := os.MkdirAll(dir, 0700); err != nil {
+		return err
+	}
+	outputs := meeting.Outputs(t, d)
+	data, _ := json.MarshalIndent(d, "", "  ")
+	outputs["approved.json"] = string(append(data, '\n'))
+	// Check all destinations before writing any, preserving user edits.
+	for name, content := range outputs {
+		old, err := os.ReadFile(filepath.Join(dir, name))
+		if err == nil && string(old) != content {
+			return fmt.Errorf("%s already exists with different content", filepath.Join(dir, name))
+		}
+		if err != nil && !os.IsNotExist(err) {
+			return err
+		}
+	}
+	for name, content := range outputs {
+		path := filepath.Join(dir, name)
+		if _, err := os.Stat(path); err == nil {
+			continue
+		}
+		if err := meetingWriteNew(path, []byte(content)); err != nil {
+			return err
+		}
+	}
+	return nil
+}

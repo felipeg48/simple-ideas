@@ -140,6 +140,9 @@ Usage:
         read the log, give a learner a file, reset the lab or make a new key
   si health [url]
         exit 0 when the address answers (default http://127.0.0.1:7070/_si/health; the image's HEALTHCHECK)
+  si meeting import <file.txt|srt|vtt> [-o folder]
+  si meeting draft <folder> [--ai 'command']; si meeting review|approve <folder>
+        draft source-linked notes, then review and approve local follow-up documents
         si build and si dist are incremental: a second run keeps what did not change (an unchanged
         guide is not built again; a page's PDF, video, pictures and voice are kept) and shows a
         progress bar on a terminal; --force builds everything again
@@ -753,7 +756,10 @@ func main() {
 }
 
 func run(argv []string, stdout, stderr io.Writer) int {
-	render.SIVersion = version              // course result events carry it
+	render.SIVersion = version // course result events carry it
+	if len(argv) > 0 && argv[0] == "meeting" {
+		return runMeeting(argv[1:], stdout, stderr)
+	}
 	if len(argv) > 0 && argv[0] == "demo" { // its own flags (--feature takes a name)
 		return runDemo(argv[1:], stdout, stderr)
 	}

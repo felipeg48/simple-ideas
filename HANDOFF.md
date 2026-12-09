@@ -3,6 +3,25 @@
 Read this, then `FEATURES.md`, `CLAUDE.md`, and `MEMORY.md`. This is a Go CLI (`si`) that turns
 Markdown/AsciiDoc into animated, self-contained HTML slide decks.
 
+**2026-12-09 meeting transcript MVP in progress:** The founder accepted the
+transcript-first, local and explicit-AI design, with a next-meeting agenda as
+the default output and v6.0.0 reserved for a complete, validated workflow.
+Added `docs/superpowers/specs/2026-12-09-meetings.md`, `docs/meetings.md`,
+`internal/meeting` transcript parsing/draft validation/rendering, and
+`si meeting import|draft|review|approve`. Import preserves original TXT/SRT/VTT
+and normalized segment IDs; draft sends a prompt to an explicitly named agent
+command and rejects unknown citations; review shows source excerpts; approve
+creates new notes, `type: task`, `type: mindmap`, and next agenda documents
+without touching existing task files. Added a synthetic VTT fixture and tests
+covering parsing, evidence, approval reruns, edit protection, and `si check`
+on generated task/map files. The founder's Windows PC was unreachable at
+192.168.72.129 (SSH timeout); retry native Windows validation later. Local
+`gofmt`, `go vet ./...`, `go test ./...`, and `git diff --check` passed.
+Still needed for v6.0.0: consented real-meeting validation,
+audio/video transcription, recording, and likely provider integration. Do
+not tag v6.0.0 for this transcript prototype. Unrelated `.serena/` and
+`si-docs-site/` stay untracked.
+
 **2026-12-09 meeting feature phases agreed:** The founder accepted the
 transcript-first recommendation and asked for steps. Before coding, write a
 spec under `docs/superpowers/specs/` and define the meeting document and

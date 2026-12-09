@@ -7,7 +7,11 @@
   This takes priority over the previously discussed TikTok/Instagram publishing,
   Windows polish, and diagram expansion until the founder changes direction.
   The accepted rollout starts with imported transcripts and reviewed outputs,
-  then adds audio transcription and live recording.
+  then adds audio transcription and live recording. The default next-session
+  output is an agenda; a presentation deck is optional. Meeting data stays
+  local by default, AI runs only through an explicit command, and proposed
+  tasks require human review. v6.0.0 is for the first complete, validated
+  meeting workflow, not the initial prototype.
 - Validate Windows behavior on the founder's Windows PC (SSH alias `lab`,
   currently `192.168.72.129`), not only on a GitHub Actions Windows runner.
 - Update `HANDOFF.md` at the end of every task so a new chat can continue from
