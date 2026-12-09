@@ -3,6 +3,28 @@
 Read this, then `FEATURES.md`, `CLAUDE.md`, and `MEMORY.md`. This is a Go CLI (`si`) that turns
 Markdown/AsciiDoc into animated, self-contained HTML slide decks.
 
+**2026-12-09 synthetic two-voice meeting round trip:** The founder suggested
+using si's own Kokoro narration and presentation pipeline before requesting a
+real meeting sample. Confirmed the installed Kokoro already has `af_heart`
+and `am_michael`, so no voice download was needed. Created a four-slide,
+four-turn synthetic meeting deck in
+`/private/tmp/si-meeting-audio-validation/pilot.md`, built a narrated
+`build/pilot.mp4` with `si build --mp4 --voice kokoro:af_heart`, extracted its
+audio with ffmpeg, and transcribed it offline using cached
+`mlx-community/whisper-tiny` (`mlx_whisper`). The VTT recovered all 54
+scripted words after case/punctuation normalization, with timestamps, and
+`si meeting import` accepted it. A separately concatenated two-voice WAV
+also yielded 54/54 words. This proves a clean synthetic audio path and
+transcript parser integration; it does not test microphone capture, noisy or
+overlapping speech, diarization (the VTT has no speaker IDs), or AI summary
+faithfulness. The demo's `--with transcript` is the known Say script, not an
+STT result; use the independently transcribed audio for evaluation. Next:
+implement audio import/transcription in `si meeting`, add speaker attribution
+or explicit unknown speakers, and test noisy/overlapping synthetic cases.
+Real consented meetings are useful later for external validity, but are not
+a prerequisite for the next engineering phase. No product code changed in
+this validation task. `.serena/` and `si-docs-site/` remain untracked.
+
 **2026-12-09 meeting transcript MVP in progress:** The founder accepted the
 transcript-first, local and explicit-AI design, with a next-meeting agenda as
 the default output and v6.0.0 reserved for a complete, validated workflow.

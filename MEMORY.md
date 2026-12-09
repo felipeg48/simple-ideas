@@ -12,6 +12,11 @@
   local by default, AI runs only through an explicit command, and proposed
   tasks require human review. v6.0.0 is for the first complete, validated
   meeting workflow, not the initial prototype.
+- Use si's own Kokoro voices and narrated presentation pipeline to create
+  synthetic, reproducible meeting audio and test transcription before asking
+  the founder for a private recording. Existing `af_heart` and `am_michael`
+  voices suffice. A clean synthetic result must not be treated as validation
+  of speaker attribution, noisy meetings, or summary accuracy.
 - Validate Windows behavior on the founder's Windows PC (SSH alias `lab`,
   currently `192.168.72.129`), not only on a GitHub Actions Windows runner.
 - Update `HANDOFF.md` at the end of every task so a new chat can continue from
