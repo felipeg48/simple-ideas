@@ -3,9 +3,9 @@
 The general-purpose, versioned [container image](docs/container-image.md)
 runs Studio, build, check and play with a mounted workspace.
 
-The transcript-first [meeting workflow](docs/meetings.md) imports TXT, SRT, or
-VTT, drafts evidence-linked notes through an explicit AI command, and creates
-reviewed tasks, a mind map, and a next-session agenda.
+The [meeting workflow](docs/meetings.md) imports TXT, SRT, or VTT, or transcribes
+audio/video locally, drafts evidence-linked notes through an explicit AI
+command, and creates reviewed tasks, a mind map, and a next-session agenda.
 
 `si` turns Markdown (or AsciiDoc) into talks, articles, guides, books, mind
 maps, code shows and whole websites: fluid on every screen, one

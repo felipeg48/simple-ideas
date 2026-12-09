@@ -181,6 +181,8 @@ func (t Transcript) Markdown() string {
 		}
 		if seg.Speaker != "" {
 			label += " · " + seg.Speaker
+		} else {
+			label += " · speaker unknown"
 		}
 		fmt.Fprintf(&b, "**%s**\n\n> %s\n\n", html.EscapeString(label), html.EscapeString(seg.Text))
 	}

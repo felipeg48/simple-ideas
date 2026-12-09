@@ -3,6 +3,27 @@
 Read this, then `FEATURES.md`, `CLAUDE.md`, and `MEMORY.md`. This is a Go CLI (`si`) that turns
 Markdown/AsciiDoc into animated, self-contained HTML slide decks.
 
+**2026-12-09 local meeting transcription implemented:** In response to the
+founder's request to continue after the synthetic voice validation, added
+`si meeting transcribe <audio|video> [-o folder] [--engine auto|mlx-whisper|whisper-cpp] [--model MODEL] [--language CODE]`.
+Auto chooses cached MLX Whisper on macOS when present, else whisper.cpp;
+whisper.cpp requires a local model file and ffmpeg converts source media to
+16 kHz mono WAV. MLX runs with `HF_HUB_OFFLINE=1` so it never downloads a model
+during transcription. The command preserves original media, raw VTT,
+normalized transcript JSON/Markdown, and engine metadata in a private new
+folder; parse or transcriber failures leave no output folder. Unlabelled
+segments explicitly show `speaker unknown`; diarization is not claimed.
+Updated CLI help, FEATURES, docs and spec, plus storage/argument tests.
+Manually ran explicit MLX and default auto paths on the 4-slide, 2-voice
+Kokoro presentation MP4 in `/private/tmp/si-meeting-audio-validation/`;
+both succeeded, and the explicit path recovered all 54 scripted words after
+case/punctuation normalization. Local gofmt, `go vet ./...`, `go test ./...`,
+and a Windows amd64 cross-build passed. The founder's Windows PC remains
+unreachable via SSH (port 22 timeout). Still needed: Windows CI,
+speaker attribution, noisy/overlapping tests, Studio recording, and a
+built-in AI draft path before v6.0.0. Do not release yet. The unrelated
+`.serena/` and `si-docs-site/` remain untracked.
+
 **2026-12-09 synthetic two-voice meeting round trip:** The founder suggested
 using si's own Kokoro narration and presentation pipeline before requesting a
 real meeting sample. Confirmed the installed Kokoro already has `af_heart`

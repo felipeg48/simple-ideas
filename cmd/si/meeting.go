@@ -19,11 +19,13 @@ import (
 
 func runMeeting(args []string, stdout, stderr io.Writer) int {
 	if len(args) == 0 || args[0] == "help" || args[0] == "--help" {
-		fmt.Fprintln(stdout, "Usage: si meeting import <file.txt|srt|vtt> [-o folder]\n       si meeting draft <folder> [--ai 'command']\n       si meeting review <folder>\n       si meeting approve <folder>\n\nImport stays local. --ai sends the transcript prompt to the named command on stdin; inspect that command's privacy policy. Review and edit draft.json before approve.")
+		fmt.Fprintln(stdout, "Usage: si meeting import <file.txt|srt|vtt> [-o folder]\n       si meeting transcribe <audio|video> [-o folder] [--engine auto|mlx-whisper|whisper-cpp] [--model MODEL] [--language CODE]\n       si meeting draft <folder> [--ai 'command']\n       si meeting review <folder>\n       si meeting approve <folder>\n\nImport and transcription stay local. MLX uses a cached model; whisper.cpp needs a local --model file. --ai sends the transcript prompt to the named command on stdin; inspect that command's privacy policy. Review and edit draft.json before approve.")
 		return exitOK
 	}
 	var err error
 	switch args[0] {
+	case "transcribe":
+		err = meetingTranscribeCLI(args[1:], stdout, stderr)
 	case "import":
 		var folder string
 		fs := flag.NewFlagSet("meeting import", flag.ContinueOnError)

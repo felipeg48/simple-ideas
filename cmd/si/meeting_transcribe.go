@@ -1,0 +1,271 @@
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"flag"
+	"fmt"
+	"io"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"runtime"
+	"strings"
+	"time"
+
+	"github.com/felipeg48/simple-ideas/internal/meeting"
+)
+
+type meetingTranscription struct {
+	Source   string `json:"source"`
+	Engine   string `json:"engine"`
+	Model    string `json:"model"`
+	Language string `json:"language,omitempty"`
+}
+
+func meetingTranscribeCLI(args []string, stdout, stderr io.Writer) error {
+	fs := flag.NewFlagSet("meeting transcribe", flag.ContinueOnError)
+	fs.SetOutput(stderr)
+	var folder, engine, model, language string
+	fs.StringVar(&folder, "o", "", "meeting folder")
+	fs.StringVar(&engine, "engine", "auto", "local transcription engine")
+	fs.StringVar(&model, "model", "", "cached MLX model or local whisper.cpp model file")
+	fs.StringVar(&language, "language", "", "language code (default: detect)")
+	file, flags, err := meetingTranscribePositional(args)
+	if err != nil {
+		return err
+	}
+	if err = fs.Parse(flags); err != nil {
+		return err
+	}
+	if len(fs.Args()) != 0 {
+		return errors.New("unexpected argument")
+	}
+	if folder == "" {
+		folder = strings.TrimSuffix(file, filepath.Ext(file)) + "-meeting"
+	}
+	if err = meetingTranscribe(file, folder, engine, model, language); err != nil {
+		return err
+	}
+	fmt.Fprintf(stdout, "Transcribed %s into %s\nSpeakers are unknown unless the transcript labels them. Review transcript.md, then run: si meeting draft %s --ai 'your-agent-command'\n", file, folder, folder)
+	return nil
+}
+
+func meetingTranscribePositional(args []string) (string, []string, error) {
+	valueFlags := map[string]bool{"-o": true, "--engine": true, "--model": true, "--language": true}
+	var file string
+	var flags []string
+	for i := 0; i < len(args); i++ {
+		v := args[i]
+		if valueFlags[v] {
+			if i+1 >= len(args) {
+				return "", nil, fmt.Errorf("%s needs a value", v)
+			}
+			flags = append(flags, v, args[i+1])
+			i++
+			continue
+		}
+		if strings.HasPrefix(v, "-") {
+			flags = append(flags, v)
+			continue
+		}
+		if file != "" {
+			return "", nil, errors.New("expected one audio or video file")
+		}
+		file = v
+	}
+	if file == "" {
+		return "", nil, errors.New("expected an audio or video file")
+	}
+	return file, flags, nil
+}
+
+func meetingTranscribe(file, folder, engine, model, language string) error {
+	info, err := os.Stat(file)
+	if err != nil {
+		return err
+	}
+	if !info.Mode().IsRegular() {
+		return errors.New("source must be a regular audio or video file")
+	}
+	if _, err = os.Stat(folder); err == nil {
+		return fmt.Errorf("%s already exists", folder)
+	} else if !os.IsNotExist(err) {
+		return err
+	}
+	engine, model, err = meetingEngine(engine, model)
+	if err != nil {
+		return err
+	}
+	tmp, err := os.MkdirTemp("", "si-meeting-transcribe-*")
+	if err != nil {
+		return err
+	}
+	defer os.RemoveAll(tmp)
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Hour)
+	defer cancel()
+	vtt, err := meetingRunTranscriber(ctx, file, tmp, engine, model, language)
+	if err != nil {
+		return err
+	}
+	return meetingSaveTranscription(file, folder, engine, model, language, vtt)
+}
+
+func meetingSaveTranscription(file, folder, engine, model, language string, vtt []byte) error {
+	t, err := meeting.Parse("transcript.vtt", vtt)
+	if err != nil {
+		return fmt.Errorf("transcriber output: %w", err)
+	}
+	if err = os.Mkdir(folder, 0700); err != nil {
+		return err
+	}
+	ok := false
+	defer func() {
+		if !ok {
+			os.RemoveAll(folder)
+		}
+	}()
+	if err = meetingCopyNew(file, filepath.Join(folder, filepath.Base(file))); err != nil {
+		return err
+	}
+	if err = meetingWriteNew(filepath.Join(folder, "transcript.vtt"), vtt); err != nil {
+		return err
+	}
+	normalized, _ := json.MarshalIndent(t, "", "  ")
+	if err = meetingWriteNew(filepath.Join(folder, "transcript.json"), append(normalized, '\n')); err != nil {
+		return err
+	}
+	if err = meetingWriteNew(filepath.Join(folder, "transcript.md"), []byte(t.Markdown())); err != nil {
+		return err
+	}
+	meta, _ := json.MarshalIndent(meetingTranscription{Source: filepath.Base(file), Engine: engine, Model: model, Language: language}, "", "  ")
+	if err = meetingWriteNew(filepath.Join(folder, "transcription.json"), append(meta, '\n')); err != nil {
+		return err
+	}
+	ok = true
+	return nil
+}
+
+func meetingEngine(engine, model string) (string, string, error) {
+	if engine == "auto" {
+		if runtime.GOOS == "darwin" {
+			if _, err := exec.LookPath("mlx_whisper"); err == nil {
+				engine = "mlx-whisper"
+			}
+		}
+		if engine == "auto" {
+			if _, err := exec.LookPath("whisper-cli"); err == nil {
+				engine = "whisper-cpp"
+			}
+		}
+		if engine == "auto" {
+			return "", "", errors.New("no local transcriber found: install mlx_whisper (Mac) or whisper-cli, or select --engine")
+		}
+	}
+	switch engine {
+	case "mlx-whisper":
+		if runtime.GOOS != "darwin" {
+			return "", "", errors.New("mlx-whisper requires macOS; use whisper-cpp on this platform")
+		}
+		if _, err := exec.LookPath("mlx_whisper"); err != nil {
+			return "", "", errors.New("mlx_whisper not found on PATH")
+		}
+		if model == "" {
+			model = "mlx-community/whisper-tiny"
+		}
+	case "whisper-cpp":
+		if _, err := exec.LookPath("whisper-cli"); err != nil {
+			return "", "", errors.New("whisper-cli not found on PATH")
+		}
+		if model == "" {
+			model = os.Getenv("SI_WHISPER_MODEL")
+		}
+		if model == "" {
+			return "", "", errors.New("whisper-cpp needs --model /path/to/local/ggml-model.bin (or SI_WHISPER_MODEL)")
+		}
+		st, err := os.Stat(model)
+		if err != nil || !st.Mode().IsRegular() {
+			return "", "", fmt.Errorf("whisper.cpp model is not a local file: %s", model)
+		}
+	default:
+		return "", "", fmt.Errorf("unknown transcription engine %q", engine)
+	}
+	return engine, model, nil
+}
+
+func meetingRunTranscriber(ctx context.Context, file, tmp, engine, model, language string) ([]byte, error) {
+	var argv []string
+	var output string
+	var env []string
+	switch engine {
+	case "mlx-whisper":
+		argv = []string{"mlx_whisper", file, "--model", model, "--output-format", "vtt", "--output-dir", tmp, "--output-name", "transcript", "--verbose", "False"}
+		if language != "" {
+			argv = append(argv, "--language", language)
+		}
+		output = filepath.Join(tmp, "transcript.vtt")
+		env = append(os.Environ(), "HF_HUB_OFFLINE=1")
+	case "whisper-cpp":
+		ff, err := exec.LookPath("ffmpeg")
+		if err != nil {
+			return nil, errors.New("whisper-cpp needs ffmpeg to convert audio to 16 kHz WAV")
+		}
+		wav := filepath.Join(tmp, "source.wav")
+		if err = meetingExec(ctx, nil, ff, "-nostdin", "-hide_banner", "-loglevel", "error", "-i", file, "-vn", "-ac", "1", "-ar", "16000", "-c:a", "pcm_s16le", wav); err != nil {
+			return nil, fmt.Errorf("audio conversion: %w", err)
+		}
+		prefix := filepath.Join(tmp, "transcript")
+		argv = []string{"whisper-cli", "-m", model, "-f", wav, "-ovtt", "-of", prefix, "-np"}
+		if language != "" {
+			argv = append(argv, "-l", language)
+		}
+		output = prefix + ".vtt"
+	default:
+		return nil, fmt.Errorf("unknown transcription engine %q", engine)
+	}
+	if err := meetingExec(ctx, env, argv[0], argv[1:]...); err != nil {
+		return nil, err
+	}
+	return os.ReadFile(output)
+}
+
+func meetingExec(ctx context.Context, env []string, name string, args ...string) error {
+	cmd := exec.CommandContext(ctx, name, args...)
+	if env != nil {
+		cmd.Env = env
+	}
+	var out strings.Builder
+	cmd.Stdout = &out
+	cmd.Stderr = &out
+	if err := cmd.Run(); err != nil {
+		msg := out.String()
+		if len(msg) > 2000 {
+			msg = msg[len(msg)-2000:]
+		}
+		return fmt.Errorf("%s: %w: %s", name, err, strings.TrimSpace(msg))
+	}
+	return nil
+}
+
+func meetingCopyNew(source, target string) error {
+	in, err := os.Open(source)
+	if err != nil {
+		return err
+	}
+	defer in.Close()
+	out, err := os.OpenFile(target, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0600)
+	if err != nil {
+		return err
+	}
+	if _, err = io.Copy(out, in); err != nil {
+		out.Close()
+		os.Remove(target)
+		return err
+	}
+	if err = out.Close(); err != nil {
+		os.Remove(target)
+		return err
+	}
+	return nil
+}
