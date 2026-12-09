@@ -3,6 +3,23 @@
 Read this, then `FEATURES.md`, `CLAUDE.md`, and `MEMORY.md`. This is a Go CLI (`si`) that turns
 Markdown/AsciiDoc into animated, self-contained HTML slide decks.
 
+**2026-12-09 meeting feature phases agreed:** The founder accepted the
+transcript-first recommendation and asked for steps. Before coding, write a
+spec under `docs/superpowers/specs/` and define the meeting document and
+privacy defaults. Recommended phases: (0) collect a few consented sample
+meetings and define a review rubric; (1) import timestamped TXT/SRT/VTT
+transcripts and draft evidence-linked notes with decisions, questions,
+uncertainties and action items; (2) review and approve edits, then generate
+existing `type: task`, mind map, and next-session agenda/deck Markdown without
+silently writing accepted tasks; (3) import audio/video and transcribe with
+timecodes and optional speaker labels through a replaceable provider; (4) add
+Studio recording with clear consent, pause/resume, recovery and local storage;
+(5) link sessions over time and optionally add external meeting sources.
+Default next-session output should be an agenda, with an optional deck draft;
+confirm this in the spec. First milestone succeeds when a real meeting yields
+reviewable decisions/actions with source timestamps and useful follow-up
+documents, with no invented commitments. No product code changed in this task.
+
 **2026-12-09 next priority — meeting to next session:** The founder asked to
 record meetings, use AI to produce notes, then generate the next session,
 mind maps, and task lists. This supersedes the previous suggestion to build
