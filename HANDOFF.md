@@ -3,6 +3,28 @@
 Read this, then `FEATURES.md`, `CLAUDE.md`, and `MEMORY.md`. This is a Go CLI (`si`) that turns
 Markdown/AsciiDoc into animated, self-contained HTML slide decks.
 
+**2026-12-09 CI green after canceled demo jobs:** Four recent main CI runs had
+test, Windows and Studio green but the demos job blocked for GitHub's six-hour
+limit and was canceled. Older test failures were real failures on older
+commits; current Go test jobs restore the setup-go cache and pass in about
+three minutes, so caching was not the cause. A bounded diagnostic run
+(`34a3687`) produced Go stacks: Chrome never replied to optional
+`Page.captureScreenshot` calls while `si demo test` waited indefinitely.
+The help demo also referred to `si [build]` after printing only 26 lines of
+help, although it had moved to line 27. Fixed the script and added per-demo
+CI timeouts and grouped logs. Commit `3e1512e` bounds CDP calls (12 seconds
+for screenshots), removes timed-out pending requests, and skips later optional
+filmstrip frames after a screenshot timeout. Local gofmt, actionlint,
+`go vet ./...`, `go test ./...` and the corrected help demo pass. The
+CI run for `3e1512e` succeeded in all four jobs; all nine docs demos passed.
+Its log shows two optional screenshot timeouts handled without failing a
+demo. Docs-site and container-image workflows on that commit succeeded too.
+The founder's Windows PC `lab` was unreachable over SSH during this follow-up
+(port 22 timeout); the prior 5.15.2 candidate passed its native suite there,
+and this fix passed the GitHub Windows job. Retry direct Windows validation
+when the PC is reachable. No release version bump was made for this CI fix.
+The unrelated `.serena/` and `si-docs-site/` directories remain untracked.
+
 **2026-12-08 v5.15.2 released:** Commit `ac397d5` was pushed to `main` and
 annotated tag `v5.15.2` was published. The release workflow succeeded and
 attached all 12 assets, including checksums and the Mac app. The main and tag
