@@ -3,9 +3,15 @@
 Read this, then `FEATURES.md`, `CLAUDE.md`, and `MEMORY.md`. This is a Go CLI (`si`) that turns
 Markdown/AsciiDoc into animated, self-contained HTML slide decks.
 
-**2026-12-08 v5.15.2 release candidate:** The founder asked for native Windows
-testing on PC `Baraka` (`ssh lab`, 192.168.72.129) and a 5.15.2 release once
-everything passes. The isolated Windows checkout is
+**2026-12-08 v5.15.2 released:** Commit `ac397d5` was pushed to `main` and
+annotated tag `v5.15.2` was published. The release workflow succeeded and
+attached all 12 assets, including checksums and the Mac app. The main and tag
+container workflows succeeded; `ghcr.io/felipeg48/si:v5.15.2` has verified
+`linux/amd64` and `linux/arm64` manifests. The docs-site workflow succeeded,
+and the live Install page shows v5.15.2. Main CI's test and Windows jobs pass;
+its Studio and demos jobs were still running at this handoff. The founder asked
+for native Windows testing on PC `Baraka` (`ssh lab`, 192.168.72.129) before
+releasing. The isolated Windows checkout is
 `C:\si-test\simple-ideas-lf` with the candidate changes applied; its final
 `go vet ./...` and `go test ./...` both pass. A live PowerShell writer changing
 `out.txt` every 0.5s while the demo switches terminal tabs passed there too.
@@ -16,8 +22,7 @@ starting WebGL unnecessarily, generated container binary mode, Studio folder
 deletion, terminal lab commands, and platform-sensitive test fixtures. Added
 `.gitattributes` to keep source and embedded assets LF on Windows. CLI version,
 CHANGELOG, What's new, RULES Docker examples, plugin metadata and generated
-references are 5.15.2. Next: commit/push main, tag/push v5.15.2, then verify
-the release, docs site, multiarchitecture image and CI. The unrelated
+references are 5.15.2. Next: check the remaining CI jobs. The unrelated
 untracked `.serena/` and `si-docs-site/` stay out of commits.
 
 **2026-12-08 GitHub issues #29, #31, #32:** Fixed the web demo race by
