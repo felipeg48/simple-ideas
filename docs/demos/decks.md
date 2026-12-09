@@ -32,6 +32,7 @@ Say: Everything starts from one command. Ask it for help.
 Say: Play serves a deck with live reload. Build writes one HTML file you can share.
 - note "Live reload" at line "si play <dir|file.md>"
 - wait 2s
+- run "si --help | grep -A1 'si \[build\]'" · wait
 - note "One file per deck" at line "si [build]"
 - wait 2s
 

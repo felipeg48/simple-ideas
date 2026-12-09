@@ -64,6 +64,7 @@ jobs:
     # docs/demos are si's own end-to-end test: every feature of every script
     # performed and checked in headless Chrome (no video, no voice)
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
@@ -78,7 +79,13 @@ jobs:
         run: |
           status=0
           for d in *.md; do
-            si demo test "$d" -o "../../dist/demo-test/${d%.md}" --junit "../../dist/demo-test/${d%.md}.xml" || status=1
+            echo "::group::${d}"
+            # A stalled terminal step otherwise consumes GitHub's six-hour job limit.
+            # SIGQUIT prints si's Go stack so the next failure identifies the cause.
+            timeout --foreground --signal=QUIT --kill-after=10s 4m \
+              si demo test "$d" -o "../../dist/demo-test/${d%.md}" \
+                --junit "../../dist/demo-test/${d%.md}.xml" || status=1
+            echo "::endgroup::"
           done
           exit $status
       - name: reports
