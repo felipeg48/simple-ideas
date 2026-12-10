@@ -3,6 +3,22 @@
 Read this, then `FEATURES.md`, `CLAUDE.md`, and `MEMORY.md`. This is a Go CLI (`si`) that turns
 Markdown/AsciiDoc into animated, self-contained HTML slide decks.
 
+**2026-12-10 Mock recording and Windows LAN check:** Transcribed the user's
+`/Users/felipeg/Downloads/Mock.m4a` (6m41s) locally with cached
+`mlx-community/whisper-large-v3-turbo`, auto language detection, into private
+`/Users/felipeg/Downloads/Mock-meeting/`. Created `notes-draft.md`,
+`review.md`, and evidence-linked `draft.json` there (0600); no OpenAI call and
+no approval or task publication. The notes cover a Web Tracker scheduling
+decision, email/training communication, email priority criteria, and voluntary
+office party help. Speakers and absolute dates remain unknown. The transcript
+was not verified by listening to the source audio, so replay consequential
+moments before approval. A second tiny-model transcript was made for comparison
+at `/Users/felipeg/Downloads/Mock-meeting-tiny/`. The Mac is 10.0.0.75/24.
+The configured Windows lab address 10.0.0.96 has no ARP response, and a
+10.0.0.1–254 TCP scan found no host answering on 3389 or 445. Four hosts
+answered SSH (10, 11, 28, 31); all advertised Dropbear, not Windows OpenSSH.
+Native Windows validation therefore remains open. No project code changed.
+
 **2026-12-10 meeting workflow follow-through:** Compared the cached tiny and
 large-v3-turbo MLX Whisper models on the existing overlapping, pink-noise
 synthetic WAV and on that WAV with another 0.08-amplitude pink-noise track.
