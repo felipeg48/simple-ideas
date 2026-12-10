@@ -3,6 +3,19 @@
 Read this, then `FEATURES.md`, `CLAUDE.md`, and `MEMORY.md`. This is a Go CLI (`si`) that turns
 Markdown/AsciiDoc into animated, self-contained HTML slide decks.
 
+**2026-12-10 native Windows meeting validation:** Created a clean, isolated
+checkout at `C:\si-test\meeting-native-20261210` on BARAKA, at commit 9580b0e;
+left the older dirty checkout untouched. Windows `go test ./internal/meeting
+./cmd/si -count=1` and `go vet ./internal/meeting ./cmd/si` passed. Built a
+native `si.exe` and exercised `meeting import`, `review`, `approve`, and
+`si check` for generated tasks and mind map using the repository's synthetic
+VTT and a cited draft; all passed. Windows has no `ffmpeg` or `whisper-cli` on
+PATH, so native audio transcription was not exercised. It has Chrome but no
+Playwright browser installation in the test user's cache; Studio recorder e2e
+was not run there. The real Mock audio stayed on the Mac. No product code
+changed in this task; next Windows coverage is to provision a local
+transcriber/model and test a synthetic audio take, then test Studio recording.
+
 **2026-12-10 Windows PC rediscovered:** Rescanned TCP 22, 445, 3389, and
 5985 across 10.0.0.0/24 and 192.168.72.0/24. The Mac is 10.0.0.75;
 10.0.0.96 did not respond. The Windows PC is reachable again at
