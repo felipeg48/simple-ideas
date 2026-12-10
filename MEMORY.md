@@ -22,5 +22,7 @@
 - Update `HANDOFF.md` at the end of every task so a new chat can continue from
   the latest state. Put the newest entry near the top and record what was done,
   what remains, and important decisions.
+- Commit completed changes to `main` after the required checks pass. Do not
+  create or push a release tag for an ordinary commit.
 - `CLAUDE.md` contains the project rules; `FEATURES.md` lists the product's
   capabilities; `HANDOFF.md` contains the current work and history.

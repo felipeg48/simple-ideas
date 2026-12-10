@@ -3,6 +3,24 @@
 Read this, then `FEATURES.md`, `CLAUDE.md`, and `MEMORY.md`. This is a Go CLI (`si`) that turns
 Markdown/AsciiDoc into animated, self-contained HTML slide decks.
 
+**2026-12-10 standing release preference:** The founder wants completed
+changes committed and merged. This checkout is on `main`, so commit directly
+after the required checks. An ordinary `main` commit triggers CI; only a
+`v*` tag triggers the release workflow. No version bump or tag is planned for
+this Windows CI coverage change. Recorded this in `AGENTS.md`, `CLAUDE.md`, and
+`MEMORY.md`.
+
+**2026-12-10 meeting workflow Windows CI coverage:** Added a Windows CI step
+that runs the `internal/meeting` parser/draft tests and `cmd/si` meeting CLI
+and transcription storage/argument tests. The targeted tests and `go vet ./...`
+pass locally; `git diff --check` passes. The founder's Windows PC still times
+out on SSH, so native manual validation remains open. A sandboxed full
+`go test ./...` was blocked by loopback port restrictions. The unsandboxed
+full rerun passed (the `cmd/si` package took 124 seconds, explaining its
+initial silence). Continue toward the complete meeting workflow, then
+validate on the founder's Windows PC when reachable. This does not constitute
+a v6.0.0 release.
+
 **2026-12-09 local meeting transcription implemented:** In response to the
 founder's request to continue after the synthetic voice validation, added
 `si meeting transcribe <audio|video> [-o folder] [--engine auto|mlx-whisper|whisper-cpp] [--model MODEL] [--language CODE]`.

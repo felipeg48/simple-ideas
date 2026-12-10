@@ -108,6 +108,8 @@ jobs:
         run: go build ./... && go vet ./...
       - name: terminal tests
         run: go test ./internal/termpty ./internal/serve ./internal/webdemo -run "Terminal|TestStripper|TestShellPrompt" -v
+      - name: meeting workflow tests
+        run: go test ./internal/meeting ./cmd/si -run "Test(Meeting|ParseFormatsAndEvidence|DraftValidationAndOutputs)" -v
       - uses: actions/setup-node@v4
         with:
           node-version: 22

@@ -13,6 +13,8 @@ At the end of every task, update `HANDOFF.md` with the current state, what was
 done, what remains, and any decisions the next agent needs. Keep the latest
 entry near the top. Use `MEMORY.md` for durable project preferences and keep it
 current when those preferences change.
+Commit completed changes to `main` after the required checks pass. Create and
+push a version tag only for an intended release.
 
 ## Non-negotiable rules
 
