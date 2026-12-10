@@ -3,6 +3,24 @@
 Read this, then `FEATURES.md`, `CLAUDE.md`, and `MEMORY.md`. This is a Go CLI (`si`) that turns
 Markdown/AsciiDoc into animated, self-contained HTML slide decks.
 
+**2026-12-10 meeting workflow follow-through:** Compared the cached tiny and
+large-v3-turbo MLX Whisper models on the existing overlapping, pink-noise
+synthetic WAV and on that WAV with another 0.08-amplitude pink-noise track.
+The larger model recovered all four scripted statements both times; tiny
+changed the checklist action and lost the open cost detail both times. Ran
+the larger-model transcript through speaker edits, a deterministic local draft
+command, review, approval, and `si check` on tasks and mind map. This verifies
+the local document path, not AI summary quality. Review now explicitly calls
+for replaying transcribed audio around decisions and actions. Studio recorder
+startup waits for recovery lookup and preserves an earlier take until
+microphone access and a new take are ready. Its headless e2e passed at all four
+required sizes; screenshots were inspected. Studio build and unit tests,
+`go vet ./...`, `go test ./...`, `make docs-site`, and `git diff --check` passed.
+The Windows PC still times out on
+SSH. Remaining for v6: consented real-meeting validation, a real microphone
+test, native Windows validation, and AI draft quality evaluation. No release
+tag. `.serena/` and `si-docs-site/` remain unrelated and untracked.
+
 **2026-12-10 meeting workflow continuation:** Implemented three of the four
 requested steps. A synthetic two-voice take with overlapping speech and pink
 noise was transcribed offline; the cached tiny model changed an action and

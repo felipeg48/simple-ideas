@@ -34,7 +34,7 @@ async function keep(take: Take | null): Promise<void> {
 
 export function MeetingRecorder(p: { onClose(): void }) {
   const [consent, setConsent] = useState(false);
-  const [state, setState] = useState<"idle" | "recording" | "paused" | "ready" | "saving">("idle");
+  const [state, setState] = useState<"loading" | "idle" | "recording" | "paused" | "ready" | "saving">("loading");
   const [take, setTake] = useState<Take | null>(null);
   const [message, setMessage] = useState("");
   const [saved, setSaved] = useState("");
@@ -46,7 +46,8 @@ export function MeetingRecorder(p: { onClose(): void }) {
   useEffect(() => {
     stored().then((t) => {
       if (t?.chunks.length) { current.current = t; setTake(t); setState("ready"); setMessage("A recording from an earlier session is ready to recover."); }
-    }).catch(() => setMessage("Browser storage is unavailable; recording cannot start safely."));
+      else setState("idle");
+    }).catch(() => { setState("idle"); setMessage("Browser storage is unavailable; recording cannot start safely."); });
     return () => { stream.current?.getTracks().forEach((track) => track.stop()); };
   }, []);
 
@@ -54,15 +55,14 @@ export function MeetingRecorder(p: { onClose(): void }) {
     if (!consent) return;
     try {
       if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") throw new Error("This browser cannot record a microphone here. Open Studio on localhost in a supported browser.");
-      await keep(null); // clear only after explicit consent and a new start
       const mic = await navigator.mediaDevices.getUserMedia({ audio: true });
       stream.current = mic;
       const mime = ["audio/webm;codecs=opus", "audio/mp4", "audio/ogg;codecs=opus"].find((m) => MediaRecorder.isTypeSupported(m));
       if (!mime) throw new Error("No supported audio recording format is available.");
       const r = new MediaRecorder(mic, { mimeType: mime });
       const fresh: Take = { mime: mime.split(";")[0], chunks: [] };
-      current.current = fresh;
       await keep(fresh);
+      current.current = fresh;
       r.ondataavailable = (event) => {
         if (!event.data.size || !current.current) return;
         current.current.chunks.push(event.data);
@@ -117,6 +117,7 @@ export function MeetingRecorder(p: { onClose(): void }) {
     <p>Microphone only. Ask everyone for consent before recording. Audio stays in this browser until you save it in this workspace. No AI or transcription runs automatically.</p>
     <label class="meeting-consent"><input type="checkbox" checked={consent} onChange={(e) => setConsent(e.currentTarget.checked)} /> Everyone has agreed to this recording.</label>
     <div class="meeting-controls">
+      {state === "loading" && <span role="status">Checking for an earlier recording…</span>}
       {state === "idle" && <button class="btn btn-pri" disabled={!consent} onClick={() => void start()}>Start recording</button>}
       {(state === "recording" || state === "paused") && <>
         <strong role="status">{state === "paused" ? "Paused" : "● Recording"}</strong>

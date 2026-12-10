@@ -1,8 +1,8 @@
 # Meetings: transcript to follow-up
 
-The meeting workflow starts from a local TXT, SRT, or VTT transcript, or from
-an audio/video file transcribed on this computer. Live meeting recording is a
-later phase. Imported files stay in a folder you choose; `si` makes no
+The meeting workflow starts from a local TXT, SRT, or VTT transcript, an
+audio/video file transcribed on this computer, or a Studio microphone recording.
+Imported files stay in a folder you choose; `si` makes no
 network call during import, transcription, review, or approval. An explicit
 `--ai` command receives the transcript prompt on stdin, so use a command
 whose handling of meeting data you trust.
@@ -13,8 +13,12 @@ On macOS with `mlx_whisper` and a **cached** model:
 si meeting transcribe meeting.m4a -o meeting-work
 ```
 
-The default model is `mlx-community/whisper-tiny`. Set `--model` to another
-cached MLX model and `--language en` (or another code) when useful. The command
+The default model is `mlx-community/whisper-tiny`. It missed an action and an
+open cost estimate in our noisy, overlapping synthetic test; a cached
+`mlx-community/whisper-large-v3-turbo` recovered the scripted words in that
+test. Set `--model` to a larger cached MLX model and `--language en` (or
+another code) when useful. Compare consequential statements with the audio
+before approving them. The command
 sets offline mode for MLX; it does not download a model. For Windows, Linux,
 or macOS with `whisper-cli` from whisper.cpp and a local model file:
 

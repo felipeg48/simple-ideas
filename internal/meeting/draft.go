@@ -110,7 +110,7 @@ func refs(t Transcript, ids []string, prefix string) string {
 
 func Review(t Transcript, d Draft) string {
 	var b strings.Builder
-	fmt.Fprintf(&b, "# Review: %s\n\nCheck every proposed statement against its source before approval. A valid citation does not prove the claim.\n\n", inline(d.Title))
+	fmt.Fprintf(&b, "# Review: %s\n\nCheck every proposed statement against its source before approval. A valid citation does not prove the claim. If audio was transcribed, replay the source around decisions and actions: the transcript itself may be wrong.\n\n", inline(d.Title))
 	section := func(name string, claims []Claim) {
 		fmt.Fprintf(&b, "## %s\n\n", name)
 		if len(claims) == 0 {

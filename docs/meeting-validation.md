@@ -19,6 +19,25 @@ diarization, a real microphone, or ordinary room noise.
 
 The synthetic WAV and VTT are local in
 `/private/tmp/si-meeting-validation-20261210/`; no private meeting was used.
-Repeat with more noise levels, simultaneous speakers, and a consented real
-meeting when one is available. Do not infer a speaker from the voice model;
-use `si meeting speaker` only after verifying the voice.
+
+On the same WAV, the cached `mlx-community/whisper-large-v3-turbo` model
+recovered all four scripted statements, including Maya's checklist action and
+the open cost estimate. We added a second pink-noise track (amplitude 0.08)
+to that WAV and ran both models again with `--language en`. The larger model
+again recovered all four statements. Tiny again changed the checklist action
+and lost the cost-estimate detail. These are two short synthetic samples, not
+an accuracy benchmark or validation of ordinary meetings.
+
+Using the larger-model transcript, we ran `si meeting speaker`, a deterministic
+local draft command, `review`, `approve`, and `si check` on the generated tasks
+and mind map. The review showed the cited source text and kept unstated due
+dates unknown. This exercised the full local document path; the draft command
+did not test an AI model's summary quality. The headless Studio recorder test
+passed at 1440×900, 400×800, 820×1180, and 3840×2160, including consent,
+pause/resume, reload recovery, and saving the recovered take. A real microphone
+was not used.
+
+Repeat with other noise and overlap patterns and a consented real meeting when
+one is available. Do not infer a speaker from the voice model; use
+`si meeting speaker` only after verifying the voice. The founder's Windows PC
+was still unreachable by SSH on 2026-12-10 (port 22 timeout).
