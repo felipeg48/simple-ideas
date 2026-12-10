@@ -3,6 +3,26 @@
 Read this, then `FEATURES.md`, `CLAUDE.md`, and `MEMORY.md`. This is a Go CLI (`si`) that turns
 Markdown/AsciiDoc into animated, self-contained HTML slide decks.
 
+**2026-12-10 meeting workflow continuation:** Implemented three of the four
+requested steps. A synthetic two-voice take with overlapping speech and pink
+noise was transcribed offline; the cached tiny model changed an action and
+lost a cost detail, so the result is documented in `docs/meeting-validation.md`
+as a failure case, not a quality claim. `si meeting speaker` now lets a person
+assign or clear a verified segment speaker. `si meeting draft --ai openai:MODEL`
+uses an explicit Responses API request with `store: false`, the existing
+OpenAI key source, and local draft/citation validation before writing.
+Studio now records a consented microphone take, supports pause/resume and
+review, persists chunks in IndexedDB for reload recovery, and saves private
+audio in the workspace only on request. Documentation, RULES, CLI help, and
+tests were updated. `gofmt`, `go vet ./...`, `go test ./...`, Studio build and
+unit tests, docs export and build, and meeting recorder e2e at 1440×900,
+400×800, 820×1180, and 3840×2160 passed. The generated plugin skill was
+refreshed after adding the meetings rule. The fourth step, validation on a
+consented real meeting, remains pending because the founder has no sample yet.
+Also test a real microphone and the founder's Windows PC when available.
+No v6 tag or release is planned for this commit. Keep unrelated `.serena/`
+and `si-docs-site/` untracked.
+
 **2026-12-10 standing release preference:** The founder wants completed
 changes committed and merged. This checkout is on `main`, so commit directly
 after the required checks. An ordinary `main` commit triggers CI; only a

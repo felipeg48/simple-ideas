@@ -19,13 +19,26 @@ import (
 
 func runMeeting(args []string, stdout, stderr io.Writer) int {
 	if len(args) == 0 || args[0] == "help" || args[0] == "--help" {
-		fmt.Fprintln(stdout, "Usage: si meeting import <file.txt|srt|vtt> [-o folder]\n       si meeting transcribe <audio|video> [-o folder] [--engine auto|mlx-whisper|whisper-cpp] [--model MODEL] [--language CODE]\n       si meeting draft <folder> [--ai 'command']\n       si meeting review <folder>\n       si meeting approve <folder>\n\nImport and transcription stay local. MLX uses a cached model; whisper.cpp needs a local --model file. --ai sends the transcript prompt to the named command on stdin; inspect that command's privacy policy. Review and edit draft.json before approve.")
+		fmt.Fprintln(stdout, "Usage: si meeting import <file.txt|srt|vtt> [-o folder]\n       si meeting transcribe <audio|video> [-o folder] [--engine auto|mlx-whisper|whisper-cpp] [--model MODEL] [--language CODE]\n       si meeting speaker <folder> <segment-id> <name|unknown>\n       si meeting draft <folder> [--ai 'command' | --ai openai:MODEL]\n       si meeting review <folder>\n       si meeting approve <folder>\n\nImport and transcription stay local. MLX uses a cached model; whisper.cpp needs a local --model file. Speaker attribution is manual. --ai sends the transcript prompt to a named command, or to OpenAI when set to openai:MODEL (key from si voice login openai or OPENAI_API_KEY). Review and edit draft.json before approve.")
 		return exitOK
 	}
 	var err error
 	switch args[0] {
 	case "transcribe":
 		err = meetingTranscribeCLI(args[1:], stdout, stderr)
+	case "speaker":
+		if len(args) < 4 {
+			err = errors.New("expected meeting folder, segment ID and speaker name")
+			break
+		}
+		name := strings.Join(args[3:], " ")
+		if name == "unknown" {
+			name = ""
+		}
+		err = meetingSetSpeaker(args[1], args[2], name)
+		if err == nil {
+			fmt.Fprintf(stdout, "Updated %s in %s\n", args[2], args[1])
+		}
 	case "import":
 		var folder string
 		fs := flag.NewFlagSet("meeting import", flag.ContinueOnError)
@@ -78,24 +91,17 @@ func runMeeting(args []string, stdout, stderr io.Writer) int {
 			fmt.Fprint(stdout, meeting.Prompt(t))
 			break
 		}
-		parts := strings.Fields(agent)
-		if len(parts) == 0 {
-			err = errors.New("--ai needs a command")
-			break
+		var output []byte
+		if model, ok := strings.CutPrefix(agent, "openai:"); ok {
+			output, err = meetingOpenAI(context.Background(), model, meeting.Prompt(t))
+		} else {
+			output, err = meetingAgent(agent, meeting.Prompt(t))
 		}
-		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
-		defer cancel()
-		cmd := exec.CommandContext(ctx, parts[0], parts[1:]...)
-		cmd.Stdin = strings.NewReader(meeting.Prompt(t))
-		var output, errorsOut bytes.Buffer
-		cmd.Stdout = &output
-		cmd.Stderr = &errorsOut
-		if e = cmd.Run(); e != nil {
-			err = fmt.Errorf("AI command: %w: %s", e, strings.TrimSpace(errorsOut.String()))
+		if err != nil {
 			break
 		}
 		var d meeting.Draft
-		dec := json.NewDecoder(&output)
+		dec := json.NewDecoder(bytes.NewReader(output))
 		dec.DisallowUnknownFields()
 		if e = dec.Decode(&d); e != nil {
 			err = fmt.Errorf("AI output is not draft JSON: %w", e)
@@ -155,6 +161,23 @@ func runMeeting(args []string, stdout, stderr io.Writer) int {
 		return exitProblems
 	}
 	return exitOK
+}
+
+func meetingAgent(agent, prompt string) ([]byte, error) {
+	parts := strings.Fields(agent)
+	if len(parts) == 0 {
+		return nil, errors.New("--ai needs a command")
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, parts[0], parts[1:]...)
+	cmd.Stdin = strings.NewReader(prompt)
+	var output, errorsOut bytes.Buffer
+	cmd.Stdout, cmd.Stderr = &output, &errorsOut
+	if err := cmd.Run(); err != nil {
+		return nil, fmt.Errorf("AI command: %w: %s", err, strings.TrimSpace(errorsOut.String()))
+	}
+	return output.Bytes(), nil
 }
 
 // Pull the one positional path out so flags work before or after it.

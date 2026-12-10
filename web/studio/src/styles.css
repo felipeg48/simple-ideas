@@ -109,6 +109,10 @@ body { background: var(--bg); color: var(--ink); font: 13px/1.45 var(--sans); -w
 body.dragging { cursor: col-resize; user-select: none; }
 body.dragging iframe { pointer-events: none; }
 button, input { font: inherit; color: inherit; }
+.meeting-recorder { inline-size: min(38rem, 92vw); max-block-size: 90vh; overflow: auto; padding: 1.5rem; }
+.meeting-recorder .meeting-consent { display: flex; align-items: start; gap: .6rem; margin-block: 1rem; }
+.meeting-recorder .meeting-controls { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem; margin-block: 1rem; }
+.meeting-recorder audio { display: block; inline-size: 100%; margin-block: 1rem; }
 button { background: none; border: 0; padding: 0; cursor: pointer; }
 :focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; border-radius: 6px; }
 code, kbd { font-family: var(--mono); font-size: .92em; }

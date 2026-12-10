@@ -142,7 +142,8 @@ Usage:
         exit 0 when the address answers (default http://127.0.0.1:7070/_si/health; the image's HEALTHCHECK)
   si meeting import <file.txt|srt|vtt> [-o folder]
   si meeting transcribe <audio|video> [-o folder] [--engine auto|mlx-whisper|whisper-cpp] [--model MODEL]
-  si meeting draft <folder> [--ai 'command']; si meeting review|approve <folder>
+  si meeting speaker <folder> <segment-id> <name|unknown>
+  si meeting draft <folder> [--ai 'command'|--ai openai:MODEL]; si meeting review|approve <folder>
         transcribe locally, draft source-linked notes, then review and approve follow-up documents
         si build and si dist are incremental: a second run keeps what did not change (an unchanged
         guide is not built again; a page's PDF, video, pictures and voice are kept) and shows a

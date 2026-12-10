@@ -62,3 +62,32 @@ func TestMeetingTranscriptionArguments(t *testing.T) {
 		t.Fatal("accepted unknown engine")
 	}
 }
+
+func TestMeetingSpeakerCorrection(t *testing.T) {
+	dir := t.TempDir()
+	source := filepath.Join(dir, "source.vtt")
+	if err := os.WriteFile(source, []byte("WEBVTT\n\n00:01.000 --> 00:02.000\nWe agreed.\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	folder := filepath.Join(dir, "meeting")
+	if err := meetingImport(source, folder); err != nil {
+		t.Fatal(err)
+	}
+	if err := meetingSetSpeaker(folder, "S001", "Maya"); err != nil {
+		t.Fatal(err)
+	}
+	tx, err := meetingLoadTranscript(folder)
+	if err != nil || tx.Segments[0].Speaker != "Maya" {
+		t.Fatalf("attribution: %+v %v", tx, err)
+	}
+	md, err := os.ReadFile(filepath.Join(folder, "transcript.md"))
+	if err != nil || !strings.Contains(string(md), "Maya") {
+		t.Fatalf("Markdown: %s %v", md, err)
+	}
+	if err := meetingSetSpeaker(folder, "S001", "unknown"); err != nil {
+		t.Fatal(err)
+	}
+	if err := meetingSetSpeaker(folder, "S999", "Maya"); err == nil {
+		t.Fatal("accepted unknown ID")
+	}
+}

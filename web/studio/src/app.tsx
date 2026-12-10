@@ -11,6 +11,7 @@ import { NewDialog } from "./new-dialog";
 import { NewThemeDialog } from "./theme-editor";
 import { History } from "./history";
 import { Review } from "./review";
+import { MeetingRecorder } from "./meeting-recorder";
 import { Gallery } from "./gallery";
 import { About, Mark, help } from "./about";
 import { Tour, tourDone } from "./tour";
@@ -450,6 +451,7 @@ export function App() {
           </button>
           <button class="btn history-btn" title="History: what changed, commit, earlier versions (git)" onClick={showHistory}>History</button>
           <button class="btn review-btn" title="Review: comments reviewers left through a review link" onClick={showReview}>Review</button>
+          <button class="btn" title="Record a consented meeting with the microphone" onClick={() => setDialog(<MeetingRecorder onClose={() => setDialog(null)} />)}>Record meeting</button>
           <a class={"btn btn-pri" + (deck ? "" : " disabled")} aria-disabled={!deck}
             href={deck ? pageURL(deck) + (slide ? "#" + slide : "") : undefined} target="_blank" rel="noopener"
             title={deck ? (isSlides(deck.kind) ? `Play ${deck.title} in a new tab` : `Open ${deck.title} in a new tab`) : "Nothing to play"}>

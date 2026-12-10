@@ -43,6 +43,7 @@ func (a *api) routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET "+apiPrefix+"gallery/{kind}", a.gallery)
 	mux.HandleFunc("GET "+apiPrefix+"checkall", a.checkAll)
 	mux.HandleFunc("POST "+apiPrefix+"build", a.build)
+	mux.HandleFunc("POST "+apiPrefix+"meeting/recording", a.meetingRecording)
 	mux.HandleFunc("GET "+apiPrefix+"decks", a.decks)
 	mux.HandleFunc("GET "+apiPrefix+"class", a.class)
 	mux.HandleFunc("POST "+apiPrefix+"class", a.classStart)

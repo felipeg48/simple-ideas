@@ -30,6 +30,26 @@ neither local engine currently assigns speakers. Review the transcript before
 drafting notes. If a transcriber fails, the output meeting folder is not
 created.
 
+Correct a speaker only when you recognize the voice or have other evidence:
+
+```sh
+si meeting speaker meeting-work S001 Maya
+si meeting speaker meeting-work S002 unknown
+```
+
+This updates both normalized transcript files without changing segment IDs.
+It does not infer speakers automatically.
+
+In Studio, **Record meeting** captures the microphone only. Confirm that
+everyone has consented, then Start, Pause/Resume, and Stop. The browser saves
+one-second chunks locally while recording; after a reload it offers the
+available chunks for recovery. Review the audio and choose **Save to
+workspace** to put it under `meetings/` with private file permissions.
+Closing Studio or losing power can lose up to the latest unsaved chunk. A
+recording stays in browser storage until saved or explicitly discarded.
+Recording does not transcribe or contact an AI service automatically. Run
+`si meeting transcribe <saved-path> -o <new-folder>` when ready.
+
 To start from a transcript instead:
 
 ```sh
@@ -42,6 +62,19 @@ Then draft, review, and approve:
 si meeting draft meeting-work --ai 'your-agent-command'
 si meeting review meeting-work
 ```
+
+Or deliberately send the transcript to OpenAI with the built-in provider:
+
+```sh
+si voice login openai
+si meeting draft meeting-work --ai openai:MODEL
+```
+
+Use a model available to your OpenAI API account. The provider call sends the
+full transcript to OpenAI and sets `store: false`; it does not make import,
+transcription, review, or approval networked. The key stays in the user's
+si configuration (or `OPENAI_API_KEY`), never in the meeting folder. The
+response must still pass local citation validation and human review.
 
 The agent command must print only a JSON object to stdout. See the expected
 schema by running `si meeting draft meeting-work` without `--ai`; this prints
