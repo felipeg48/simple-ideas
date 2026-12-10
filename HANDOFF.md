@@ -3,6 +3,15 @@
 Read this, then `FEATURES.md`, `CLAUDE.md`, and `MEMORY.md`. This is a Go CLI (`si`) that turns
 Markdown/AsciiDoc into animated, self-contained HTML slide decks.
 
+**2026-12-10 Windows PC rediscovered:** Rescanned TCP 22, 445, 3389, and
+5985 across 10.0.0.0/24 and 192.168.72.0/24. The Mac is 10.0.0.75;
+10.0.0.96 did not respond. The Windows PC is reachable again at
+192.168.72.129 (SSH identifies `OpenSSH_for_Windows_9.5`, RDP on 3389),
+and `ssh lab` authenticates to BARAKA. The existing Windows checkout at
+`C:\si-test\simple-ideas-lf` has many unrelated local changes at f5473b4;
+do not reset or pull over them. Use an isolated checkout for current meeting
+workflow native validation. No code or Windows files changed in this scan.
+
 **2026-12-10 Mock recording and Windows LAN check:** Transcribed the user's
 `/Users/felipeg/Downloads/Mock.m4a` (6m41s) locally with cached
 `mlx-community/whisper-large-v3-turbo`, auto language detection, into private
