@@ -159,6 +159,7 @@ try {
   check((await dlg.locator(".si-vp-count").textContent()) === "1 / 3", "› wraps to the first");
   await dlg.locator(".si-vp-prev").click();
   check((await dlg.locator(".si-vp-count").textContent()) === "3 / 3", "‹ goes back");
+  await dlg.locator(".si-vp-mark").nth(1).waitFor({ state: "attached" });
   check(await dlg.locator(".si-vp-mark").count() === 2, "the dialog player has the chapters too");
   if (shots) {
     await dv.evaluate((x) => { x.currentTime = 7; });

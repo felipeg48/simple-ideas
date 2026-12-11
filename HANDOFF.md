@@ -3,13 +3,17 @@
 Read this, then `FEATURES.md`, `CLAUDE.md`, and `MEMORY.md`. This is a Go CLI (`si`) that turns
 Markdown/AsciiDoc into animated, self-contained HTML slide decks.
 
-**2026-12-11 v5.15.5 release preparation:** The founder requested publication
-of the teleprompter sync fix below as v5.15.5. Bumped the version and added
-the changelog entry and regenerated plugin manifest. The fix is already
-committed on main and fully validated (local Go, docs and browser checks; CI
-Windows, Go, demos and Studio e2e). The release metadata passed `make test`
-and `make docs-site`. Next: commit metadata, tag/push v5.15.5, and verify the
-release assets. The founder's OSSeva HTML was already rebuilt with the fix.
+**2026-12-11 v5.15.5 published:** The teleprompter sync fix was released as
+v5.15.5. Version, changelog and plugin manifest were committed as `bc700f1`;
+the annotated tag is pushed. The release workflow succeeded and published 12
+assets, including binaries, Linux packages and the macOS Studio app. Windows,
+Go tests and demos passed on the release commit. Studio e2e passed the new
+presenter sync regression, but an existing video dialog test read chapter
+markers before its async fetch finished. Added an explicit wait in that test;
+the focused video test passed locally. No product code change was needed after
+the tag. The founder's OSSeva HTML was already rebuilt with the sync fix.
+The follow-up CI run on the test correction should be checked before closing
+this item.
 
 **2026-12-11 teleprompter sync fix:** The founder reported that
 the presenter window for `~/Downloads/osseva-for-sales/osseva-for-sales.html`
