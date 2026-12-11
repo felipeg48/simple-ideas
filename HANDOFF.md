@@ -3,6 +3,17 @@
 Read this, then `FEATURES.md`, `CLAUDE.md`, and `MEMORY.md`. This is a Go CLI (`si`) that turns
 Markdown/AsciiDoc into animated, self-contained HTML slide decks.
 
+**2026-12-11 v6.0.0 gate review:** The meeting workflow is implemented through
+import/transcription, evidence-linked drafting, review/approval, follow-up
+documents, and Studio recording. Native Windows validation and current main CI
+are green. The founder reviewed the Mock transcript favorably; its draft notes
+are still unapproved. Before v6.0.0, validate a consented real meeting against
+its source audio and the proposed decisions/actions, test a real microphone
+through a longer or interrupted recording and recovery, and evaluate a live AI
+draft for faithfulness and useful follow-up. Then complete the version,
+changelog, release checks and intended tag. The Mock recording may count as
+the real-meeting sample only if its consent and source context are confirmed.
+
 **2026-12-11 v5.15.5 published:** The teleprompter sync fix was released as
 v5.15.5. Version, changelog and plugin manifest were committed as `bc700f1`;
 the annotated tag is pushed. The release workflow succeeded and published 12
