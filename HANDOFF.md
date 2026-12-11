@@ -3,13 +3,23 @@
 Read this, then `FEATURES.md`, `CLAUDE.md`, and `MEMORY.md`. This is a Go CLI (`si`) that turns
 Markdown/AsciiDoc into animated, self-contained HTML slide decks.
 
+**2026-12-11 separate native Swift proposal:** At the founder's request, a
+parallel agent created `../simple-ideas-apple/AGENTS.md` and
+`../simple-ideas-apple/specs/native-studio.md`. This is a planning-only Mac-first
+SwiftUI/AppKit Studio proposal with a suggested $9.99 one-time price, optional
+menu-bar presenter controls, and later iPhone/iPad, Watch, and visionOS
+companions. The free CLI and open document format remain the shared core.
+No native app code or store listing exists; the spec's distribution and
+purchase decisions are still open.
+
 **2026-12-11 Apple Developer ID signing:** The founder obtained a valid
 Developer ID Application identity in the local keychain for team A9W7T2WUBT.
 Built si Studio locally with that identity and verified the app and bundled
 executables. `desktop/build-mac.sh` now prefers it, signs all code with
 hardened runtime and timestamp, verifies the result, and can notarize/staple
 when `SI_NOTARY_PROFILE` names stored credentials. The local build passed
-signature verification. No notary ticket is present yet, and GitHub Actions
+signature verification. `make test`, `make docs-site`, and desktop module tests
+passed. No notary ticket is present yet, and GitHub Actions
 has only the Homebrew token secret: it cannot use the local certificate or
 notarize the public release yet. Next: securely provide the certificate and
 notary credentials to the release workflow, test notarization and a downloaded
