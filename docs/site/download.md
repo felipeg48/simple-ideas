@@ -126,6 +126,11 @@ si selfupdate
 ```
 
 With Homebrew, a package, winget or Scoop, upgrade through it instead.
+In an interactive terminal, si caches its newer-release check for a day and
+prints the appropriate update command when one is available. The check has a
+short timeout, stays silent if the network is unavailable, and does not run
+with `--offline` or when output is piped. Set `SI_NO_UPDATE_CHECK=1` to turn
+it off.
 
 With Go 1.26 or newer:
 

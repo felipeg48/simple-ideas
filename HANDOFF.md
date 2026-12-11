@@ -3,6 +3,18 @@
 Read this, then `FEATURES.md`, `CLAUDE.md`, and `MEMORY.md`. This is a Go CLI (`si`) that turns
 Markdown/AsciiDoc into animated, self-contained HTML slide decks.
 
+**2026-12-11 v5.15.4 preparation:** Native Windows CI at commit `0e80af1`
+passed the `pwsh` terminal split test, meeting tests, and recorder e2e after
+the terminal readiness fix below. Added an interactive CLI notice for newer
+releases: GitHub's latest-release redirect, an 800 ms timeout, a one-day
+cache (one-hour retry on errors), no notice for piped output, `--offline`,
+`selfupdate`, or `SI_NO_UPDATE_CHECK=1`, and the right update instruction for
+standalone and package-managed installs. Unit tests cover cache refresh and
+network failure. Bumped version and changelog to 5.15.4, updated
+FEATURES/download docs and the generated plugin manifest. `make test` and
+`make docs-site` passed. Next: commit main, tag/push v5.15.4, and verify the
+release workflow.
+
 **2026-12-11 Windows terminal page load follow-up:** The v5.15.3 main CI Windows
 job failed twice in `TestTerminalSplitWindows/pwsh` before any demo step,
 reporting `document.readyState` as “loading”. The terminal page keeps a live

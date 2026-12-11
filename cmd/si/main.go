@@ -58,7 +58,7 @@ import (
 	"github.com/felipeg48/simple-ideas/internal/ui"
 )
 
-const version = "5.15.3"
+const version = "5.15.4"
 
 // Exit codes.
 const (
@@ -754,6 +754,7 @@ func parseArgs(argv []string, stderr io.Writer) (*options, error) {
 }
 
 func main() {
+	quickUpdateNotice(os.Args[1:], os.Stdout, os.Stderr)
 	os.Exit(run(os.Args[1:], os.Stdout, os.Stderr))
 }
 

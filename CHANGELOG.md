@@ -3,6 +3,10 @@
 What changed in each release of si, newest first. Every release, with its
 binaries and the Mac app: https://github.com/felipeg48/simple-ideas/releases
 
+- **v5.15.4:** Windows web-demo terminals wait for their own ready signal,
+  avoiding a stalled page-load check when a live PowerShell output stream is
+  open. Interactive CLI runs now cache a newer-release check for a day and
+  show a short update command; the check is silent when offline or piped.
 - **v5.15.3:** Deck card grids can reveal one card per click, or show the
   first N together. Entry styles, per-card overrides, and focus dimming keep
   builds expressive without moving the grid. Back navigation restores earlier

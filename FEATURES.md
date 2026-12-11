@@ -449,4 +449,5 @@ an example for every rule: [RULES.md](docs/RULES.md).
 - `si doctor`: the optional programs (Chrome, ffmpeg, git, tmux, cloudflared,
   Tailscale, gh), found or not, with the install command for macOS, Linux or
   Windows; a feature that needs a missing one says how to install it.
-- `si selfupdate` (checksum-verified), `si report` for issues, `si manual`.
+- `si selfupdate` (checksum-verified), a cached interactive notice when a
+  newer release is available, `si report` for issues, `si manual`.
