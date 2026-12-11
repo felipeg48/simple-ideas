@@ -2,6 +2,9 @@
      and with si play --remote also over the relay (other devices) ---------- */
   var chans = [];
   try { if ('BroadcastChannel' in window && role !== 'tp' && role !== 'tp-local' && role !== 'thumb') chans.push(new BroadcastChannel('si:' + data.name)); } catch (e) {}
+  /* A popup belongs to this deck tab, even when another tab has the same deck. */
+  var presenterChannel = 'si:' + data.name + ':presenter:' + Math.random().toString(36).slice(2);
+  var presenterChan = null;
   /* window.SI_RELAY is injected by si play --remote only (never in a built deck) */
   if (remoteOn && role !== 'tp' && window.SI_RELAY) chans.push(window.SI_RELAY());
   /* a page on the same origin hears a message twice (BroadcastChannel and relay): mid dedupes */
@@ -75,7 +78,7 @@
     else if (m.cmd === 'go' && typeof m.i === 'number') go(m.i, 0);
   }
   chans.forEach(function (c) { c.onmessage = onMsg; });
-  function presenterDoc(relay) {
+  function presenterDoc(relay, channel) {
     var css = Array.prototype.map.call(document.querySelectorAll('style'), function (s) { return s.textContent; }).join('\n');
     var rl = relay && document.getElementById('si-relay');
     /* the buttons' language: the same phrasebook, run in the teleprompter (never on the script, the previews or questions) */
@@ -85,12 +88,17 @@
       .split('</head>').join((rl ? rl.outerHTML : '') + '</head>')
       .split('__CSS__').join(css)
       .split('__TITLE__').join(data.title.replace(/[<&]/g, ''))
-      .split('__DATA__').join(JSON.stringify({ name: data.name, title: data.title, aspect: data.aspect, relay: relay, speakers: data.speakers || [], speakerMinutes: data.speakerMinutes || {}, turn: !!cfg.turn, path: location.protocol === 'file:' ? '' : location.pathname }).replace(/</g, '\\u003c'));
+      .split('__DATA__').join(JSON.stringify({ name: data.name, channel: channel, title: data.title, aspect: data.aspect, relay: relay, speakers: data.speakers || [], speakerMinutes: data.speakerMinutes || {}, turn: !!cfg.turn, path: location.protocol === 'file:' ? '' : location.pathname }).replace(/</g, '\\u003c'));
   }
   function openPresenter() {
     var w = window.open('', 'si-presenter-' + data.name, 'width=1200,height=760');
     if (!w) return;
-    w.document.open(); w.document.write(presenterDoc(false)); w.document.close();
+    if (!presenterChan) {
+      presenterChan = new BroadcastChannel(presenterChannel);
+      presenterChan.onmessage = onMsg;
+      chans.push(presenterChan);
+    }
+    w.document.open(); w.document.write(presenterDoc(false, presenterChannel)); w.document.close();
     setTimeout(announce, 150);
   }
   /* remote teleprompter: this page becomes the presenter view, synced over the relay */

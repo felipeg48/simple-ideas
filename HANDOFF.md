@@ -3,6 +3,24 @@
 Read this, then `FEATURES.md`, `CLAUDE.md`, and `MEMORY.md`. This is a Go CLI (`si`) that turns
 Markdown/AsciiDoc into animated, self-contained HTML slide decks.
 
+**2026-12-11 teleprompter sync fix:** The founder reported that
+the presenter window for `~/Downloads/osseva-for-sales/osseva-for-sales.html`
+sometimes showed the wrong slide and only caught up after clicking it. A
+headless reproduction with two tabs of that same `file://` deck showed the
+cause: both tabs shared `si:<deck-name>`, so the second tab overwrote the
+presenter's state and presenter commands advanced both. The popup now uses a
+private BroadcastChannel tied to its opening deck tab; Studio `?si-view=tp`
+and remote relay retain their shared path. Rebuilt the OSSeva deck to a temp
+folder: rapid forward/backward moves and second-tab isolation passed.
+Added a file-based Playwright regression to Studio e2e. Existing speaker and
+focus e2e, joined deck JS syntax, `make test`, and `make docs-site` passed
+after refreshing the expected build listing. Backed up the founder's HTML and
+index as `*.bak-presenter-sync`, rebuilt them in Downloads, and reran the
+two-tab/rapid-navigation test on the actual rebuilt HTML successfully. Next:
+commit main and verify CI. No release tag requested. Separately, the founder
+reviewed the meeting transcript and said it was very good; notes approval is
+still separate.
+
 **2026-12-11 v5.15.4 released:** Native Windows CI at commit `0e80af1`
 passed the `pwsh` terminal split test, meeting tests, and recorder e2e after
 the terminal readiness fix below. Added an interactive CLI notice for newer

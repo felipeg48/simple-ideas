@@ -181,7 +181,7 @@ body{overflow:hidden;height:100%}
   var pv = $('pv'), notes = $('notes'), points = $('points'), prompt = $('prompt');
   document.documentElement.style.setProperty('--_aspect', D.aspect);
   /* same-browser window: BroadcastChannel; remote device (si play --remote): the relay */
-  var chan = D.relay && window.SI_RELAY ? window.SI_RELAY() : new BroadcastChannel('si:' + D.name);
+  var chan = D.relay && window.SI_RELAY ? window.SI_RELAY() : new BroadcastChannel(D.channel || 'si:' + D.name);
   function send(cmd) {
     if (cmd !== 'hello' && blocked()) return; /* speakers.control: turn */
     chan.postMessage({ type: 'cmd', cmd: cmd, name: D.name, mid: Math.random().toString(36).slice(2) }); }
