@@ -16,10 +16,11 @@ Added a file-based Playwright regression to Studio e2e. Existing speaker and
 focus e2e, joined deck JS syntax, `make test`, and `make docs-site` passed
 after refreshing the expected build listing. Backed up the founder's HTML and
 index as `*.bak-presenter-sync`, rebuilt them in Downloads, and reran the
-two-tab/rapid-navigation test on the actual rebuilt HTML successfully. Next:
-commit main and verify CI. No release tag requested. Separately, the founder
-reviewed the meeting transcript and said it was very good; notes approval is
-still separate.
+two-tab/rapid-navigation test on the actual rebuilt HTML successfully. Commit
+`56aa8cd` is on main. CI passed all four jobs (Go, Windows, demos, Studio e2e),
+and docs-site/container workflows passed. No release tag was requested.
+Separately, the founder reviewed the meeting transcript and said it was very
+good; notes approval is still separate.
 
 **2026-12-11 v5.15.4 released:** Native Windows CI at commit `0e80af1`
 passed the `pwsh` terminal split test, meeting tests, and recorder e2e after
