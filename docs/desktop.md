@@ -10,22 +10,30 @@ Download `si-Studio-<version>-macos.zip` from the release, unzip it and move
 `si Studio.app` to Applications. It runs on Apple silicon and Intel, macOS 13
 or later.
 
-The app is not signed with a Developer ID or notarised (decided: no code
-signing on any platform), so macOS blocks the first launch. Either right-click
+The current published app is not signed with a Developer ID or notarised, so
+macOS blocks the first launch. Either right-click
 the app in Finder, choose **Open**, then **Open** again, or run:
 
 ```bash
 xattr -dr com.apple.quarantine "/Applications/si Studio.app"
 ```
 
-Builds are signed with a self-signed identity, "simple-ideas Self-Signed",
-when the machine that builds has it: `make desktop-cert` creates it once in
-your login keychain (the key stays there; nothing is committed), and `make
-desktop-mac` then signs with it, falling back to ad-hoc signing when it is
-missing. A stable identity lets macOS keep the permissions it granted the app
-across updates; it does not make the app "from an identified developer", so a
-downloaded copy still needs the first-open step above. Set
-`SI_SIGN_IDENTITY` to sign with another identity, e.g. a Developer ID.
+Local builds use the project's Developer ID Application identity when its
+private key is available in the keychain. The build signs both bundled
+executables and the app with hardened runtime and verifies the result. It
+falls back to the self-signed identity (`make desktop-cert` creates it) or
+ad-hoc signing on machines without the Developer ID. Set `SI_SIGN_IDENTITY`
+to choose an identity explicitly; an unavailable explicit identity fails the
+build. No private key is committed.
+
+To notarise a local build, first store Apple notary credentials with
+`xcrun notarytool store-credentials si-studio --apple-id <Apple ID> --team-id
+A9W7T2WUBT` (it prompts for an app-specific password). Then build with
+`SI_NOTARY_PROFILE=si-studio make desktop-mac`. The build submits the ZIP,
+waits for Apple, staples the ticket to the app, and recreates the ZIP.
+The GitHub macOS release runner does not have this Mac's keychain identity or
+notary credentials yet, so release artifacts remain unsigned until those are
+configured securely in the release workflow.
 
 The Help menu opens the docs site (Documentation, Rules, Manual, Release
 Notes), Report a Problem… and Request a Feature… (GitHub issue forms with the
@@ -71,7 +79,7 @@ si's `internal/brand`.
 |---|---|---|
 | Shell, UI | `desktop/app_darwin.m` | Cocoa windows and menus, one WKWebView per window; new windows for `window.open` / `target=_blank`; alerts and confirms; external links to the browser |
 | Shell, processes | `desktop/main.go` | per folder, starts the bundled `si --web <folder> --no-open --addr 127.0.0.1:0` (in its own process group, with the login shell's PATH: an app started from Finder gets a bare PATH), reads the Studio URL it prints, stops it when the window closes or the app quits |
-| Bundle | `desktop/build-mac.sh`, `Info.plist`, `AppIcon.icns` | builds `si` and the shell for arm64 and amd64, `lipo`s them, writes the bundle, ad-hoc signs it (Apple silicon runs no unsigned code), zips it |
+| Bundle | `desktop/build-mac.sh`, `Info.plist`, `AppIcon.icns` | builds `si` and the shell for arm64 and amd64, `lipo`s them, writes the bundle, signs and verifies it, zips it; optional notarization and stapling |
 | Icon | `desktop/icon/gen.go` | draws the Stack mark on a dark squircle; `make desktop-icon` writes `AppIcon.icns` |
 
 The desktop shell is its own Go module (`desktop/go.mod`): the si module keeps

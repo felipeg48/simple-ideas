@@ -3,6 +3,19 @@
 Read this, then `FEATURES.md`, `CLAUDE.md`, and `MEMORY.md`. This is a Go CLI (`si`) that turns
 Markdown/AsciiDoc into animated, self-contained HTML slide decks.
 
+**2026-12-11 Apple Developer ID signing:** The founder obtained a valid
+Developer ID Application identity in the local keychain for team A9W7T2WUBT.
+Built si Studio locally with that identity and verified the app and bundled
+executables. `desktop/build-mac.sh` now prefers it, signs all code with
+hardened runtime and timestamp, verifies the result, and can notarize/staple
+when `SI_NOTARY_PROFILE` names stored credentials. The local build passed
+signature verification. No notary ticket is present yet, and GitHub Actions
+has only the Homebrew token secret: it cannot use the local certificate or
+notarize the public release yet. Next: securely provide the certificate and
+notary credentials to the release workflow, test notarization and a downloaded
+app, then change the public install instructions. Do not upload private key
+material to the repository.
+
 **2026-12-11 v6.0.0 gate review:** The meeting workflow is implemented through
 import/transcription, evidence-linked drafting, review/approval, follow-up
 documents, and Studio recording. Native Windows validation and current main CI

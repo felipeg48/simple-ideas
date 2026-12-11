@@ -2,6 +2,10 @@
 
 - The founder wants agents to work autonomously, choose sensible defaults, and
   report their choices. Do not ask for confirmation on routine project work.
+- The founder obtained a Developer ID Application identity for Apple team
+  A9W7T2WUBT and wants si Studio signed for Mac distribution. Prefer Developer
+  ID signing and notarization when credentials are available; keep the private
+  key and notary credentials out of the repository.
 - The founder's next product priority is meeting recording with AI-assisted
   notes that can become a reviewed next-session draft, mind map, and task list.
   This takes priority over the previously discussed TikTok/Instagram publishing,
