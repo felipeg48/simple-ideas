@@ -12,8 +12,8 @@ presenter sync regression, but an existing video dialog test read chapter
 markers before its async fetch finished. Added an explicit wait in that test;
 the focused video test passed locally. No product code change was needed after
 the tag. The founder's OSSeva HTML was already rebuilt with the sync fix.
-The follow-up CI run on the test correction should be checked before closing
-this item.
+The test correction is `40e7ad8` on main; follow-up CI passed all four jobs
+(Studio, Windows, Go and demos). No remaining work for v5.15.5.
 
 **2026-12-11 teleprompter sync fix:** The founder reported that
 the presenter window for `~/Downloads/osseva-for-sales/osseva-for-sales.html`
