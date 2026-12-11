@@ -3,6 +3,10 @@
 What changed in each release of si, newest first. Every release, with its
 binaries and the Mac app: https://github.com/felipeg48/simple-ideas/releases
 
+- **v5.15.5:** The teleprompter popup now follows only the deck tab that
+  opened it. A second tab of the same built HTML can no longer replace its
+  slide state or respond to its navigation buttons. Backward build steps stay
+  in sync; Studio and remote presenter paths keep their existing behavior.
 - **v5.15.4:** Windows web-demo terminals wait for their own ready signal,
   avoiding a stalled page-load check when a live PowerShell output stream is
   open. Interactive CLI runs now cache a newer-release check for a day and
