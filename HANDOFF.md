@@ -3,6 +3,18 @@
 Read this, then `FEATURES.md`, `CLAUDE.md`, and `MEMORY.md`. This is a Go CLI (`si`) that turns
 Markdown/AsciiDoc into animated, self-contained HTML slide decks.
 
+**2026-12-11 Windows terminal page load follow-up:** The v5.15.3 main CI Windows
+job failed twice in `TestTerminalSplitWindows/pwsh` before any demo step,
+reporting `document.readyState` as “loading”. The terminal page keeps a live
+output fetch open for the life of the shell, so `loadTerm` now navigates and
+waits for its own `__siTermReady` signal instead of the general document load
+state, with the same navigation error check and a 30 s cold-start limit.
+Focused terminal tests, the full `make test`, and Windows amd64 cross-compile
+passed locally. The Windows PC is reachable but has no `pwsh`, so the pushed
+GitHub Windows terminal job is the exact native validation still needed.
+Commit and push this fix to main, then confirm the Windows job; no new release
+tag was requested.
+
 **2026-12-11 v5.15.3 released (issue #33):** Implemented deck-only
 `<!-- cards: 3 · steps -->` and `steps=N` with stable grid cells, six entry
 styles, per-card `enter=` override, and `focus` dimming. Cards use ordinary

@@ -360,10 +360,18 @@ func (r *runner) loadTerm(t *term) error {
 			return err
 		}
 	}
-	if err := r.navigate(r.srv.url(t)); err != nil {
+	// The terminal page opens a stream that stays alive for the shell's
+	// lifetime. Its own ready signal below is the reliable completion point;
+	// waiting for document.readyState can leave a cold Windows Chrome at
+	// "loading" even though the terminal has connected.
+	var nav struct{ ErrorText string }
+	if err := r.c.Call("Page.navigate", map[string]any{"url": r.srv.url(t)}, &nav); err != nil {
 		return err
 	}
-	end := time.Now().Add(10 * time.Second)
+	if nav.ErrorText != "" {
+		return &failure{expected: "terminal " + strconv.Quote(t.name) + " loads", found: nav.ErrorText}
+	}
+	end := time.Now().Add(30 * time.Second)
 	for {
 		if v, err := r.c.Eval(`!!window.__siTermReady`); err == nil && string(v) == "true" {
 			return nil
