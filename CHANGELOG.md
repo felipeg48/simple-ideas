@@ -3,6 +3,11 @@
 What changed in each release of si, newest first. Every release, with its
 binaries and the Mac app: https://github.com/felipeg48/simple-ideas/releases
 
+- **v5.15.3:** Deck card grids can reveal one card per click, or show the
+  first N together. Entry styles, per-card overrides, and focus dimming keep
+  builds expressive without moving the grid. Back navigation restores earlier
+  states; overview and printed output show every card. `si check` counts card
+  steps against `[CLICK]` cues. Documents and sites keep static cards.
 - **v5.15.2:** Web demos that start a deck keep its page stable while a
   terminal writes files beside it; the deck player also starts correctly on
   Windows. `si check` warns about an early `[CLICK]` on a visible first step

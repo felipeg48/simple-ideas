@@ -168,6 +168,16 @@ img,svg,video{max-width:100%}
 /* build steps */
 .si-step{opacity:0;transform:translateY(.35em);transition:opacity var(--si-step-duration) ease,transform var(--si-step-duration) ease}
 .si-step.is-visible{opacity:1;transform:none}
+/* card builds keep every grid cell in flow, including unrevealed cells */
+.si-cards-steps>.si-card-step{opacity:0;transform:translateY(.35em);transition:opacity var(--si-step-duration) ease,transform var(--si-step-duration) ease,filter var(--si-step-duration) ease}
+.si-cards-steps>.si-card-step.is-visible{opacity:1;transform:none}
+.si-cards-steps>.si-card-enter-fade{transform:none}
+.si-cards-steps>.si-card-enter-pop{transform:scale(.86)}
+.si-cards-steps>.si-card-enter-slide-left{transform:translateX(-1.5em)}
+.si-cards-steps>.si-card-enter-slide-right{transform:translateX(1.5em)}
+.si-cards-steps>.si-card-enter-flip{transform:rotateY(-80deg);backface-visibility:hidden}
+.si-cards-steps:has(>.si-card-enter-flip){perspective:40em}
+.si-cards-focus:has(>.is-latest)>.si-card-step.is-visible:not(.is-latest){opacity:.35;filter:blur(.1em)}
 
 /* SVG canvas helpers: data-show, data-hide, data-alert, data-ok, data-flow,
  * data-packets, data-grow, data-move, data-count (word rules generated per deck) */
@@ -192,6 +202,7 @@ img,svg,video{max-width:100%}
 .si-overview .si-slide.si-sel{outline:3px solid var(--si-accent);outline-offset:2px}
 .si-overview .si-inner{font-size:calc(var(--_u) * 1.7 * var(--si-scale));overflow:hidden;pointer-events:none}
 .si-overview .si-step,.si-overview :is(.si-steps-focus,.si-steps-deal)>.si-step{opacity:1;transform:none;filter:none}
+.si-overview .si-cards-steps>.si-card-step,.si-overview .si-cards-focus:has(>.is-latest)>.si-card-step.is-visible:not(.is-latest){opacity:1;transform:none;filter:none}
 
 /* chrome */
 .si-bar{position:fixed;left:0;right:0;bottom:0;z-index:10;display:flex;justify-content:flex-end;align-items:center;gap:.5rem;
@@ -329,6 +340,7 @@ body.si-ui .si-autoplay .si-autoplay-bar,.si-autoplay-bar:hover,.si-autoplay-bar
   .si-slide:last-child{break-after:auto}
   .si-inner{overflow:hidden;font-size:calc(var(--_u) * 1.7 * var(--si-scale))}
   .si-step,:is(.si-steps-focus,.si-steps-deal)>.si-step{opacity:1;transform:none;filter:none}
+  .si-cards-steps>.si-card-step,.si-cards-focus:has(>.is-latest)>.si-card-step.is-visible:not(.is-latest){opacity:1;transform:none;filter:none}
   .si-caret,.si-fx,.si-tx-tile,.si-tx-bar{display:none!important}
   .si-steps-carousel>li.si-step{opacity:1}
   .si-bar,.si-progress,.si-help,.si-hud,.si-find,.si-anim,.si-draw,.si-board,.si-draw-bar,.si-autoplay,.si-problems{display:none!important}

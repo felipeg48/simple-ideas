@@ -195,6 +195,74 @@ func TestCardsOnSlidesAndInDocuments(t *testing.T) {
 	}
 }
 
+func TestCardBuildsCountAndKeepSourceOrder(t *testing.T) {
+	p := filepath.Join(t.TempDir(), "cards.md")
+	src := `# Cards
+
+---
+
+## Sequence
+
+<!-- step -->
+Before.
+
+<!-- cards: 3 · steps=2 · focus · enter=pop -->
+
+### A · teal
+Alpha.
+
+### B · enter=fade
+Bravo.
+
+### C
+Charlie.
+
+### D
+Delta.
+
+<!-- step -->
+After.
+
+Notes:
+Before. [CLICK] Alpha and Bravo. [CLICK] Charlie. [CLICK] Delta. [CLICK] After. [CLICK]
+`
+	if err := os.WriteFile(p, []byte(src), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	d, err := deck.Parse(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	r := Deck(d, Options{})
+	if len(r.Problems) != 0 || len(r.Warnings) != 0 || r.Steps != 5 {
+		t.Fatalf("steps=%d problems=%v warnings=%v", r.Steps, r.Problems, r.Warnings)
+	}
+	h := string(r.HTML)
+	for _, want := range []string{
+		`class="si-cards cards c3 si-cards-focus si-cards-steps"`,
+		`class="si-cell card teal si-card-enter-pop si-card-step" data-step="2"`,
+		`class="si-cell card si-card-enter-fade si-card-step" data-step="2"`,
+		`class="si-cell card si-card-enter-pop si-card-step" data-step="3"`,
+		`class="si-cell card si-card-enter-pop si-card-step" data-step="4"`,
+	} {
+		if !strings.Contains(h, want) {
+			t.Errorf("missing %q", want)
+		}
+	}
+	if got := strings.Count(h, `data-step="5"`); got == 0 {
+		t.Error("following block did not receive the next step")
+	}
+	doc := string(renderDoc(t, `<!-- cards: 2 · steps · focus · enter=flip -->
+
+### A · enter=pop
+
+Text.
+`).HTML)
+	if strings.Contains(doc, `class="si-cards cards c2 si-cards-steps`) || strings.Contains(doc, `class="si-cell card si-card-enter`) || strings.Contains(doc, `class="si-cell card si-card-step`) || strings.Contains(doc, `enter=pop</`) {
+		t.Errorf("card builds leaked into a document: %s", doc[strings.Index(doc, `class="si-cards`):strings.Index(doc, `class="si-cards`)+250])
+	}
+}
+
 // An embedded document's mind maps and code windows keep working: the page
 // that embeds it loads their runtimes.
 func TestEmbedFullLoadsRuntimes(t *testing.T) {

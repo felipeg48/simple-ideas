@@ -41,7 +41,8 @@ an example for every rule: [RULES.md](docs/RULES.md).
 - **Layouts:** `center`, `two-col`, `split`, `quote`, `big-number`, `image`;
   columns, cards, eyebrows, highlighter (`==text==`), badges and logos.
 - **Build steps:** `<!-- step -->`, `<!-- steps -->`, reveal list items one
-  by one.
+  by one; `<!-- cards: 3 · steps -->` reveals a card grid one card per click,
+  with grouped first reveals, entry animations, and focus dimming.
 - **Animated SVG canvas:** one picture whose parts appear, fail, recover and
   move slide after slide (`<!-- svg: journey.svg +declined -->`); helpers
   for show/hide, alerts, flows, packets, growing bars, ticking counters.

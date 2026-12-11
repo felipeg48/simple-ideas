@@ -31,7 +31,7 @@
   function morphList(s) {
     var out = [];
     each(s.querySelectorAll(morphSel), function (e) {
-      if (e.closest('.si-step:not(.is-visible)')) return;
+      if (e.closest('.si-step:not(.is-visible),.si-card-step:not(.is-visible)')) return;
       var r = e.getBoundingClientRect(), k = morphKey(e);
       if (k && r.width && r.height) { var m = morphBox(e); m.k = k; out.push(m); }
     });

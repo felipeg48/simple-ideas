@@ -25,10 +25,11 @@ import (
 // divNode wraps blocks: a build step or a column.
 type divNode struct {
 	ast.BaseBlock
-	class string
-	attrs [][2]string
-	tag   string // "" is div; plugins use details, dialog, section
-	open  string // raw HTML written right after the opening tag (a summary, a close button)
+	class     string
+	attrs     [][2]string
+	tag       string // "" is div; plugins use details, dialog, section
+	open      string // raw HTML written right after the opening tag (a summary, a close button)
+	cardSteps int    // -1: ordinary grid; 0: one card per click; positive: first N together
 }
 
 // rawNode is pre-rendered HTML: an inlined SVG canvas or a state-only step.
@@ -423,6 +424,24 @@ func (dr *deckRenderer) transform(doc ast.Node, src []byte, sc *slideCtx) {
 			}
 			c = markBlock(c, "data-si-anim", anim, "si-animate")
 			anim = ""
+		}
+		if grid, ok := c.(*divNode); ok && grid.cardSteps >= 0 && strings.Contains(grid.class, "si-cards") {
+			if pending != nil {
+				dr.problem(sc, "cards: steps cannot follow a separate step or steps directive")
+				pending = nil
+			}
+			first := grid.cardSteps
+			if first < 1 {
+				first = 1
+			}
+			for card, i := grid.FirstChild(), 0; card != nil; card, i = card.NextSibling(), i+1 {
+				if i == 0 || i >= first {
+					sc.steps++
+				}
+				cell := card.(*divNode)
+				cell.class += " si-card-step"
+				cell.attrs = append(cell.attrs, [2]string{"data-step", strconv.Itoa(sc.steps)})
+			}
 		}
 		if pending != nil {
 			c = dr.applyStep(c, pending.name, pending.val, src, sc)

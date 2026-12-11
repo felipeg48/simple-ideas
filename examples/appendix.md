@@ -85,7 +85,7 @@ Of two thousand four hundred baskets in a week, thirteen hundred reach checkout 
 
 ## Three changes that ==held==
 
-<!-- cards: 3 -->
+<!-- cards: 3 · steps · enter=pop · focus -->
 
 ### Retry once, after 30 s · Payments · teal
 
@@ -95,12 +95,15 @@ A declined card waits half a minute and tries again, once.
 
 Orders paid before 18:00 are picked the same night.
 
-### One dusk departure · Courier · hi
+### One dusk departure · Courier · hi · enter=slide-right
 
 Vans leave at 21:40 with every parcel picked that day.
 
 Notes:
-Three changes, one per team, and each one is still in place a year later. The highlighted one, the single dusk departure, is the change that moved Thursday from a hope to a promise.
+Three changes, one per team, and each one is still in place a year later. [CLICK]
+Payments retry a declined card once after half a minute. [CLICK]
+Warehouse picks orders paid before six that evening. [CLICK]
+The single dusk departure moved Thursday from a hope to a promise.
 
 ---
 

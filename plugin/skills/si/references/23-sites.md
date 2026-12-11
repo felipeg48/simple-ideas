@@ -82,7 +82,7 @@ Options follow the text after a `·`: `key=value`, or a kind word (`info`,
 |---|---|
 | `alert: text · kind · until=YYYY-MM-DD` | a dismissible band; the reader's dismissal is remembered in that browser; hidden after `until`. Kinds: `info` (default), `ok`, `warn`, `crit`. |
 | `badge: text · kind` | a status pill, same kinds; on a slide, the pill paragraph a cover or closing slide carries |
-| `cards: 2` | the `###` headings that follow become a grid of cards (2, 3 or 4 columns, or as many as fit): `### Title · tag · colour` (the title may be a link, `### [Dock board](work/dock.md) · Client`), colour one of `teal`, `orange`, `ok`, `crit`, `hi` (the highlighted card); the grid ends at the next `##`, `---` or directive; a `<!-- step -->` before it reveals the whole grid |
+| `cards: 2` | the `###` headings that follow become a grid of cards (2, 3 or 4 columns, or as many as fit): `### Title · tag · colour` (the title may be a link, `### [Dock board](work/dock.md) · Client`), colour one of `teal`, `orange`, `ok`, `crit`, `hi` (the highlighted card); the grid ends at the next `##`, `---` or directive; a `<!-- step -->` before it reveals the whole grid. On decks, add `· steps` to reveal one card per click, or `· steps=N` to reveal the first N together, then one per click. Add `· focus` to dim earlier cards, `· enter=fade|rise|pop|slide-left|slide-right|flip` for the grid, or `· enter=…` on a card heading to override it. These options are ignored in documents and sites. |
 | `logo: [image] × Partner · alt=Brand` | a logo lockup: the image (or, with none, the theme's own logo: `--si-brand-logo`), a bar, and the partner's name; on slides and pages |
 | `cloud: id · hidden` | a word cloud of the room's short answers under `si play --audience` (`hidden`: on the next click) |
 | `poll: id · option · option … · multiple · hidden` | a live poll the room answers on their phones under `si play --audience` (`hidden`: results on the next click); elsewhere the list of options (above) |
@@ -136,6 +136,34 @@ One cluster, one site. **Recovers by itself.**
 ### Disaster recovery · By decision · orange
 
 Two clusters, two sites. **Recovers by decision.**
+```
+
+On a slide, card builds keep all cells in place while hidden. They count as
+build steps for `si check`, the teleprompter's `[CLICK]` cues and autoplay.
+Back navigation hides cards again. Overview, print, PDF and handouts show all
+cards; reduced motion removes their animation.
+
+```markdown
+## Three changes that held
+
+<!-- cards: 3 · steps=2 · enter=pop · focus -->
+
+### Retry once · Payments · teal
+
+A declined card waits 30 seconds and tries again, once.
+
+### Pick by evening wave · Warehouse · enter=fade
+
+Orders paid before 18:00 are picked the same night.
+
+### One dusk departure · Courier · hi
+
+Vans leave at 21:40 with every parcel picked that day.
+
+Notes:
+Three changes still hold. [CLICK]
+Payments retry once, and warehouse picks the evening wave. [CLICK]
+The courier takes every picked parcel at 21:40.
 ```
 
 On a cover slide:

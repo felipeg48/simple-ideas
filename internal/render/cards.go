@@ -2,6 +2,7 @@ package render
 
 import (
 	"fmt"
+	"strconv"
 	"strings"
 
 	"github.com/felipeg48/simple-ideas/internal/deck"
@@ -22,6 +23,7 @@ import (
 // The grid ends at the next ## heading, --- or directive.
 
 var cardColours = map[string]bool{"teal": true, "orange": true, "ok": true, "crit": true, "hi": true}
+var cardEnters = map[string]bool{"fade": true, "rise": true, "pop": true, "slide-left": true, "slide-right": true, "flip": true}
 
 // cardsPass replaces every cards directive and the cards it owns with one
 // grid node, so a <!-- step --> before it reveals the whole grid.
@@ -39,14 +41,47 @@ func (dr *deckRenderer) cardsPass(doc ast.Node, src []byte, sc *slideCtx) {
 			continue
 		}
 		class := "si-cards cards"
-		switch v := strings.TrimSpace(val); v {
+		parts := strings.Split(val, "·")
+		switch v := strings.TrimSpace(parts[0]); v {
 		case "":
 		case "2", "3", "4":
 			class += " c" + v
 		default:
 			dr.problem(sc, "cards: %q is not a column count (2, 3 or 4)", v)
 		}
-		grid := &divNode{class: class}
+		grid := &divNode{class: class, cardSteps: -1}
+		enter := "rise"
+		if sc != nil && !dr.doc { // reveal options apply only to a deck
+			for _, option := range parts[1:] {
+				option = strings.TrimSpace(option)
+				switch {
+				case option == "steps":
+					grid.cardSteps = 0
+				case strings.HasPrefix(option, "steps="):
+					n, err := strconv.Atoi(strings.TrimPrefix(option, "steps="))
+					if err != nil || n < 1 {
+						dr.problem(sc, "cards: steps needs a positive number")
+					} else {
+						grid.cardSteps = n
+					}
+				case option == "focus":
+					grid.class += " si-cards-focus"
+				case strings.HasPrefix(option, "enter="):
+					enter = strings.TrimPrefix(option, "enter=")
+					if !cardEnters[enter] {
+						dr.problem(sc, "cards: enter needs fade, rise, pop, slide-left, slide-right or flip")
+						enter = "rise"
+					}
+				default:
+					dr.problem(sc, "cards: unknown option %q", option)
+				}
+			}
+			if grid.cardSteps >= 0 {
+				grid.class += " si-cards-steps"
+			} else if strings.Contains(grid.class, "si-cards-focus") || enter != "rise" {
+				dr.problem(sc, "cards: focus and enter need steps")
+			}
+		}
 		var card *divNode
 		k := next
 		for k != nil {
@@ -63,7 +98,7 @@ func (dr *deckRenderer) cardsPass(doc ast.Node, src []byte, sc *slideCtx) {
 				}
 			}
 			if h, ok := k.(*ast.Heading); ok && h.Level == 3 {
-				card = dr.cardOf(strings.TrimSpace(blockText(h, src))) // the source, so a title can be a link
+				card = dr.cardOf(strings.TrimSpace(blockText(h, src)), enter, grid.cardSteps >= 0, sc) // the source, so a title can be a link
 				grid.AppendChild(grid, card)
 				doc.RemoveChild(doc, k)
 			} else if card != nil {
@@ -85,12 +120,21 @@ func (dr *deckRenderer) cardsPass(doc ast.Node, src []byte, sc *slideCtx) {
 }
 
 // cardOf makes one card from its heading: "Title · tag · colour".
-func (dr *deckRenderer) cardOf(heading string) *divNode {
+func (dr *deckRenderer) cardOf(heading, enter string, stepped bool, sc *slideCtx) *divNode {
 	parts := strings.Split(heading, "·")
 	title, tag, colour := strings.TrimSpace(parts[0]), "", ""
 	for _, p := range parts[1:] {
 		p = strings.TrimSpace(p)
-		if cardColours[strings.ToLower(p)] && colour == "" {
+		if strings.HasPrefix(p, "enter=") && !stepped {
+			continue
+		} else if strings.HasPrefix(p, "enter=") {
+			v := strings.TrimPrefix(p, "enter=")
+			if cardEnters[v] {
+				enter = v
+			} else {
+				dr.problem(sc, "cards: enter needs fade, rise, pop, slide-left, slide-right or flip")
+			}
+		} else if cardColours[strings.ToLower(p)] && colour == "" {
 			colour = strings.ToLower(p)
 		} else if p != "" {
 			tag = strings.TrimSpace(strings.TrimPrefix(tag+" · "+p, " · "))
@@ -99,6 +143,9 @@ func (dr *deckRenderer) cardOf(heading string) *divNode {
 	class := "si-cell card"
 	if colour != "" {
 		class += " " + colour
+	}
+	if stepped {
+		class += " si-card-enter-" + enter
 	}
 	open := ""
 	if tag != "" {

@@ -3,6 +3,19 @@
 Read this, then `FEATURES.md`, `CLAUDE.md`, and `MEMORY.md`. This is a Go CLI (`si`) that turns
 Markdown/AsciiDoc into animated, self-contained HTML slide decks.
 
+**2026-12-11 v5.15.3 card builds (issue #33):** Implemented deck-only
+`<!-- cards: 3 · steps -->` and `steps=N` with stable grid cells, six entry
+styles, per-card `enter=` override, and `focus` dimming. Cards use ordinary
+numbered build steps, so backward navigation, autoplay, cue linting, and the
+teleprompter share their state; morph skips hidden card content. Overview and
+print reveal all cards. Updated RULES, FEATURES, the appendix example and
+generated skill reference, version/changelog, and the intended build listing
+snapshot. Headless Chrome passed six reveals, unchanged grid layout, backward
+navigation, overview and print at 1440×900, 400×800, 820×1180, and 3840×2160;
+the handout PDF built. `make test`, focused Go tests, and `make docs-site`
+passed. Next: commit to main, tag/push v5.15.3, verify release workflow, and
+close issue #33. v6.0.0 meeting validation remains as recorded below.
+
 **2026-12-11 Windows recorder and transcription validation:** In the isolated
 BARAKA checkout, installed the repo's Playwright package (`npm ci`), used its
 headless runner with installed Chrome, and passed the Studio meeting recorder
