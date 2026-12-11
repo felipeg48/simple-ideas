@@ -3,6 +3,30 @@
 Read this, then `FEATURES.md`, `CLAUDE.md`, and `MEMORY.md`. This is a Go CLI (`si`) that turns
 Markdown/AsciiDoc into animated, self-contained HTML slide decks.
 
+**2026-12-11 Windows recorder and transcription validation:** In the isolated
+BARAKA checkout, installed the repo's Playwright package (`npm ci`), used its
+headless runner with installed Chrome, and passed the Studio meeting recorder
+e2e at 1440×900, 400×800, 820×1180, and 3840×2160 (consent, pause/resume,
+reload recovery, private save). Installed FFmpeg 9.0.2 through WinGet and an
+official whisper.cpp x64 CPU binary with a SHA-verified local tiny.en model
+under `C:\si-test\meeting-tools`; `si meeting transcribe` on the public noisy
+synthetic WAV succeeded and preserved audio/VTT/normalized transcript. Tiny
+still lost the open cost estimate and heard “vendor prize,” so source review
+is essential. No private Mock audio moved to Windows. The separate Chromium
+browser download was stopped while unpacking; tests use installed Chrome.
+The Windows e2e runner now handles `.exe` paths and uses Chrome if Playwright's
+own Chromium is absent; Windows CI runs the meeting recorder test. Found an
+existing red Studio CI class test: the right side of the top bar covered Class.
+Changed its grid and narrow two-row layout, added icons to compact actions,
+and verified the Class and meeting e2e on Mac at all four sizes; inspected
+screenshots. The remote Windows recorder e2e also passed with the new bundle.
+Docs and validation report were updated. Remaining before v6.0.0: a consented
+real meeting with source-audio and draft accuracy review (the Mock notes remain
+unapproved), a real microphone and longer/interrupted recording, live AI draft
+quality evaluation, green CI on this fix, then version/changelog/release tag.
+Local `make test`, Studio build/unit/Class/meeting e2e, `make docs-site`,
+`actionlint`, and `git diff --check` passed after the final edits.
+
 **2026-12-10 native Windows meeting validation:** Created a clean, isolated
 checkout at `C:\si-test\meeting-native-20261210` on BARAKA, at commit 9580b0e;
 left the older dirty checkout untouched. Windows `go test ./internal/meeting

@@ -449,9 +449,9 @@ export function App() {
           <button class="btn build-btn" title="Build the folder to self-contained HTML" onClick={() => setDialog(<BuildDialog onClose={() => setDialog(null)} />)}>
             <Icon name="braces" />Build
           </button>
-          <button class="btn history-btn" title="History: what changed, commit, earlier versions (git)" onClick={showHistory}>History</button>
-          <button class="btn review-btn" title="Review: comments reviewers left through a review link" onClick={showReview}>Review</button>
-          <button class="btn" title="Record a consented meeting with the microphone" onClick={() => setDialog(<MeetingRecorder onClose={() => setDialog(null)} />)}>Record meeting</button>
+          <button class="btn history-btn" title="History: what changed, commit, earlier versions (git)" onClick={showHistory}><Icon name="timeline" />History</button>
+          <button class="btn review-btn" title="Review: comments reviewers left through a review link" onClick={showReview}><Icon name="article" />Review</button>
+          <button class="btn" title="Record a consented meeting with the microphone" onClick={() => setDialog(<MeetingRecorder onClose={() => setDialog(null)} />)}><Icon name="mic" />Record meeting</button>
           <a class={"btn btn-pri" + (deck ? "" : " disabled")} aria-disabled={!deck}
             href={deck ? pageURL(deck) + (slide ? "#" + slide : "") : undefined} target="_blank" rel="noopener"
             title={deck ? (isSlides(deck.kind) ? `Play ${deck.title} in a new tab` : `Open ${deck.title} in a new tab`) : "Nothing to play"}>

@@ -115,9 +115,10 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: web/studio/package-lock.json
-      - name: the play drawer's terminal and split view (workbench e2e, headless Chromium, PowerShell under ConPTY)
+      - name: play drawer and meeting recorder (headless Chromium, PowerShell under ConPTY)
         shell: bash
         run: |
           go build -o bin/si.exe ./cmd/si
           cd web/studio && npm ci && npx playwright install chromium
           SI_BIN="$GITHUB_WORKSPACE/bin/si.exe" node e2e/workbench.e2e.mjs
+          node e2e/meeting.e2e.mjs

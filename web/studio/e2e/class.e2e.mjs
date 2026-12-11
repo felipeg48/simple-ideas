@@ -60,13 +60,17 @@ try {
   await page.setViewportSize({ width: 400, height: 800 });
   await sleep(300);
   await page.screenshot({ path: join(out, "class-phone.png") });
-  await page.setViewportSize({ width: 1440, height: 900 });
-
-  // leaving and coming back attaches to the running class
+  // Leaving and coming back also works when the top bar has its phone layout.
   await page.locator(".modes button", { hasText: "Write" }).click();
   await page.locator(".modes button", { hasText: "Class" }).click();
   await frame.waitFor();
   check(await frame.getAttribute("src") === dash, "back in Class: the same class");
+  for (const size of [{ width: 820, height: 1180 }, { width: 3840, height: 2160 }]) {
+    await page.setViewportSize(size);
+    await sleep(300);
+    await page.screenshot({ path: join(out, `class-${size.width}x${size.height}.png`) });
+  }
+  await page.setViewportSize({ width: 1440, height: 900 });
 
   await page.getByRole("button", { name: "Stop the class" }).click();
   await page.getByRole("button", { name: "Start the class" }).waitFor();

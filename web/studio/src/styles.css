@@ -216,7 +216,7 @@ code, kbd { font-family: var(--mono); font-size: .92em; }
 .icon-btn:hover { background: var(--hover); color: var(--ink); }
 
 /* ---------- top bar ---------- */
-.top { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 14px; padding: 0 12px;
+.top { display: grid; grid-template-columns: minmax(0, 1fr) auto max-content; align-items: center; gap: 14px; padding: 0 12px;
   background: var(--top); border-bottom: 1px solid var(--line); backdrop-filter: blur(20px); position: relative; z-index: 5; }
 .top-left { display: flex; align-items: center; gap: 14px; min-width: 0; }
 .brand { display: flex; align-items: center; gap: 8px; font-weight: 700; letter-spacing: -.01em; font-size: 13px; }
@@ -646,6 +646,11 @@ button.link { color: var(--blue); text-decoration: underline; text-underline-off
 /* narrow screens (tablet portrait, phone): the navigator becomes a drawer over the
    editor, the preview stacks under the editor, the top bar keeps icons only */
 @media (max-width: 900px) {
+  .app { grid-template-rows: 78px minmax(0, 1fr) 26px; }
+  .top { grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: 36px 36px; gap: 2px 8px; }
+  .top-left { grid-column: 1; grid-row: 1; }
+  .top-right { grid-column: 2; grid-row: 1; }
+  .modes { grid-column: 1 / -1; grid-row: 2; justify-self: center; }
   .nav-toggle { display: grid; }
   .brand span:last-child, .modes button { font-size: 0; gap: 0; }
   .modes button .ico, .top-right .btn .ico { width: 15px; height: 15px; }
@@ -653,7 +658,7 @@ button.link { color: var(--blue); text-decoration: underline; text-underline-off
   .views { display: none; }
   .body { grid-template-columns: minmax(0, 1fr); }
   .body > .split { display: none; }
-  .body > .nav { position: fixed; top: 46px; bottom: 26px; left: 0; width: min(300px, 86vw); z-index: 40; background: var(--bg);
+  .body > .nav { position: fixed; top: 78px; bottom: 26px; left: 0; width: min(300px, 86vw); z-index: 40; background: var(--bg);
     border-right: 1px solid var(--line-2); box-shadow: var(--shadow-pop); transform: translateX(-105%); transition: transform .2s ease; }
   .body.nav-open > .nav { transform: none; }
   .panes { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) minmax(0, 42%); }

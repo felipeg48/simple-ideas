@@ -37,7 +37,17 @@ passed at 1440×900, 400×800, 820×1180, and 3840×2160, including consent,
 pause/resume, reload recovery, and saving the recovered take. A real microphone
 was not used.
 
+On 2026-12-11, the same recorder test passed on the founder's Windows PC at
+all four sizes, using headless Chrome and a fake microphone. In a clean Windows
+checkout, the meeting parser/CLI tests, vet, import-to-approval workflow, and
+`si check` for generated tasks and mind map passed. FFmpeg 9.0.2 and the
+official whisper.cpp x64 CPU binary transcribed the noisy synthetic WAV with
+the locally verified `ggml-tiny.en.bin` model. It preserved the source and
+produced a normalized timestamped transcript, but changed “The cost estimate
+remains open” to “It means open” and “vendor price” to “vendor prize.” The
+Windows path works; tiny-model accuracy still needs source review. This test
+did not use a real microphone or meeting.
+
 Repeat with other noise and overlap patterns and a consented real meeting when
 one is available. Do not infer a speaker from the voice model; use
-`si meeting speaker` only after verifying the voice. The founder's Windows PC
-was still unreachable by SSH on 2026-12-10 (port 22 timeout).
+`si meeting speaker` only after verifying the voice.

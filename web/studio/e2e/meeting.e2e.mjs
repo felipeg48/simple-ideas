@@ -1,13 +1,14 @@
 // Headless consent, microphone recording, reload recovery, and responsive QA.
 import { chromium } from "playwright";
 import { spawn } from "node:child_process";
-import { mkdtempSync, writeFileSync, readdirSync, statSync } from "node:fs";
+import { existsSync, mkdtempSync, writeFileSync, readdirSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 
 const root = mkdtempSync(join(tmpdir(), "si-meeting-studio-"));
 writeFileSync(join(root, "talk.md"), "# A test talk\n\nOne thought.\n");
-const si = new URL("../../../bin/si", import.meta.url).pathname;
+const si = fileURLToPath(new URL(process.platform === "win32" ? "../../../bin/si.exe" : "../../../bin/si", import.meta.url));
 const srv = spawn(si, ["--web", root, "--addr", "127.0.0.1:0", "--no-open"], { stdio: ["ignore", "pipe", "pipe"] });
 process.on("exit", () => srv.kill());
 const url = await new Promise((resolve, reject) => {
@@ -20,7 +21,7 @@ const url = await new Promise((resolve, reject) => {
   };
   srv.stdout.on("data", receive); srv.stderr.on("data", receive);
 });
-const browser = await chromium.launch({ headless: true, args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"] });
+const browser = await chromium.launch({ headless: true, channel: process.platform === "win32" && !existsSync(chromium.executablePath()) ? "chrome" : undefined, args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"] });
 try {
   const sizes = [{ width: 1440, height: 900 }, { width: 400, height: 800 }, { width: 820, height: 1180 }, { width: 3840, height: 2160 }];
   for (const size of sizes) {
