@@ -437,8 +437,9 @@ an example for every rule: [RULES.md](docs/RULES.md).
 
 - **The si skill and plugin** (`/plugin install si@simple-ideas`),
   `si --export skill`, `si --export agent-rules` (AGENTS.md, CLAUDE.md).
-- **`si mcp`:** check, rules, new, build, QR, a screenshot of a slide, and
-  theme tools, confined to the folder it serves.
+- **`si mcp`:** check, rules, new, build, QR, a screenshot of a slide, theme
+  tools, and a versioned native preview with structured diagnostics and no
+  generated project files ([protocol](docs/native-preview.md)).
 
 ## Built to last
 

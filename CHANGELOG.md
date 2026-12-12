@@ -3,6 +3,11 @@
 What changed in each release of si, newest first. Every release, with its
 binaries and the Mac app: https://github.com/felipeg48/simple-ideas/releases
 
+- **v5.15.6:** `si mcp` adds a versioned, listener-free native preview for one
+  Markdown or AsciiDoc document. It returns self-contained HTML and structured
+  file/line diagnostics without writing generated files into the project.
+  Request IDs, cancellation, and supersession keep stale previews from
+  replacing newer edits; workspace path checks refuse escapes.
 - **v5.15.5:** The teleprompter popup now follows only the deck tab that
   opened it. A second tab of the same built HTML can no longer replace its
   slide state or respond to its navigation buttons. Backward build steps stay

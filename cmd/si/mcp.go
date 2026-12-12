@@ -324,7 +324,7 @@ func mcpTools(root string) []mcp.Tool {
 				return mcp.Result{Text: fmt.Sprintf("%s%s at %dx%d", relTo(p), map[bool]string{true: " #" + a.Slide, false: ""}[a.Slide != ""], w, h),
 					Images: []mcp.Image{{MIME: "image/png", Data: base64.StdEncoding.EncodeToString(img)}}}, nil
 			}},
-	}, mcpThemeTools(in, si, relTo)...)
+	}, append(mcpThemeTools(in, si, relTo), nativePreviewTool(root))...)
 }
 
 // chromeShot is a PNG of a built page (a slide by number for a deck) in

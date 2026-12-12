@@ -2,11 +2,37 @@ package mcp
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
+	"io"
 	"strings"
 	"testing"
 )
+
+func TestCancellationNotification(t *testing.T) {
+	started := make(chan struct{})
+	s := &Server{Name: "si", Version: "1", Tools: []Tool{{Name: "wait", CallContext: func(ctx context.Context, _ json.RawMessage) (Result, error) {
+		close(started)
+		<-ctx.Done()
+		return Result{Text: "cancelled", Structured: map[string]any{"ok": false, "error": "cancelled"}}, nil
+	}}}}
+	r, w := io.Pipe()
+	var out bytes.Buffer
+	done := make(chan error, 1)
+	go func() { done <- s.Serve(r, &out) }()
+	fmt.Fprintln(w, `{"jsonrpc":"2.0","id":7,"method":"tools/call","params":{"name":"wait","arguments":{}}}`)
+	<-started
+	fmt.Fprintln(w, `{"jsonrpc":"2.0","method":"notifications/cancelled","params":{"requestId":7,"reason":"superseded"}}`)
+	w.Close()
+	if err := <-done; err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(out.String(), `"cancelled"`) {
+		t.Fatalf("cancellation was not delivered: %s", out.String())
+	}
+}
 
 func exchange(t *testing.T, s *Server, lines ...string) map[string]map[string]any {
 	t.Helper()

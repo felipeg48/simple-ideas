@@ -3,6 +3,22 @@
 Read this, then `FEATURES.md`, `CLAUDE.md`, and `MEMORY.md`. This is a Go CLI (`si`) that turns
 Markdown/AsciiDoc into animated, self-contained HTML slide decks.
 
+**2026-12-12 v5.15.6 release preparation for issue #34:** Isolated the
+native client preview protocol from the screenplay/stage-play work. The patch
+adds `si_native_preview` to `si mcp <workspace>`: protocol/engine versions,
+self-contained HTML via the normal build path, structured source diagnostics,
+workspace-relative path checks, temporary workspace snapshot, cancellation
+notifications, and stale-request rejection. It uses a private personal config
+profile and offline pinned references during preview. See
+`docs/native-preview.md`; repeated edits, AsciiDoc, media, includes, version
+mismatch, invalid input, escape attempts, cancellation, and HTML parity have
+focused tests. Version and changelog are set to 5.15.6, and the plugin metadata
+was regenerated. Formatting, `go vet ./...`, example budgets, docs-site build,
+and the full `go test ./...` passed in a Linux Chromium container. Local Mac
+Chrome still aborts in this tool environment. Next: push main and v5.15.6,
+verify the release workflow, and close #34. The new script types remain in the
+original working tree for a proposed v5.16.0, outside this patch release.
+
 **2026-12-11 separate native Swift proposal:** At the founder's request, a
 parallel agent created `../simple-ideas-apple/AGENTS.md` and
 `../simple-ideas-apple/specs/native-studio.md`. This is a planning-only Mac-first

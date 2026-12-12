@@ -7,6 +7,7 @@ package mcp
 
 import (
 	"bufio"
+	"context"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -25,6 +26,7 @@ type Tool struct {
 	Input                    map[string]any // JSON Schema of the arguments
 	ReadOnly                 bool
 	Call                     func(args json.RawMessage) (Result, error)
+	CallContext              func(context.Context, json.RawMessage) (Result, error)
 }
 
 // Result is a tool's answer.
@@ -62,6 +64,8 @@ type rpcError struct {
 func (s *Server) Serve(r io.Reader, w io.Writer) error {
 	var mu sync.Mutex
 	var wg sync.WaitGroup
+	var pendingMu sync.Mutex
+	pending := map[string]context.CancelFunc{}
 	send := func(v any) {
 		b, _ := json.Marshal(v) // json.Marshal never writes a raw newline
 		mu.Lock()
@@ -80,13 +84,33 @@ func (s *Server) Serve(r io.Reader, w io.Writer) error {
 			send(map[string]any{"jsonrpc": "2.0", "id": nil, "error": rpcError{Code: -32700, Message: "parse error"}})
 			continue
 		}
-		if len(req.ID) == 0 { // a notification (initialized, cancelled): nothing to answer
+		if len(req.ID) == 0 {
+			if req.Method == "notifications/cancelled" {
+				var p struct {
+					RequestID json.RawMessage `json:"requestId"`
+				}
+				if json.Unmarshal(req.Params, &p) == nil {
+					pendingMu.Lock()
+					if cancel := pending[string(p.RequestID)]; cancel != nil {
+						cancel()
+					}
+					pendingMu.Unlock()
+				}
+			}
 			continue
 		}
+		ctx, cancel := context.WithCancel(context.Background())
+		pendingMu.Lock()
+		pending[string(req.ID)] = cancel
+		pendingMu.Unlock()
 		wg.Add(1)
-		go func(req request) {
+		go func(req request, ctx context.Context, cancel context.CancelFunc) {
 			defer wg.Done()
-			res, rerr := s.handle(req)
+			defer cancel()
+			res, rerr := s.handleContext(ctx, req)
+			pendingMu.Lock()
+			delete(pending, string(req.ID))
+			pendingMu.Unlock()
 			msg := map[string]any{"jsonrpc": "2.0", "id": req.ID}
 			if rerr != nil {
 				msg["error"] = rerr
@@ -94,7 +118,7 @@ func (s *Server) Serve(r io.Reader, w io.Writer) error {
 				msg["result"] = res
 			}
 			send(msg)
-		}(req)
+		}(req, ctx, cancel)
 	}
 	wg.Wait()
 	return sc.Err()
@@ -105,6 +129,10 @@ func (s *Server) serverInfo() map[string]any {
 }
 
 func (s *Server) handle(req request) (any, *rpcError) {
+	return s.handleContext(context.Background(), req)
+}
+
+func (s *Server) handleContext(ctx context.Context, req request) (any, *rpcError) {
 	var p struct {
 		Meta            map[string]any  `json:"_meta"`
 		ProtocolVersion string          `json:"protocolVersion"` // initialize, before 2026-07-28
@@ -145,7 +173,13 @@ func (s *Server) handle(req request) (any, *rpcError) {
 			if t.Name != p.Name {
 				continue
 			}
-			res, err := t.Call(p.Arguments)
+			var res Result
+			var err error
+			if t.CallContext != nil {
+				res, err = t.CallContext(ctx, p.Arguments)
+			} else {
+				res, err = t.Call(p.Arguments)
+			}
 			if err != nil {
 				return map[string]any{"resultType": "complete", "isError": true, "content": []any{map[string]any{"type": "text", "text": err.Error()}}, "_meta": meta}, nil
 			}

@@ -58,7 +58,7 @@ import (
 	"github.com/felipeg48/simple-ideas/internal/ui"
 )
 
-const version = "5.15.5"
+const version = "5.15.6"
 
 // Exit codes.
 const (
@@ -201,7 +201,8 @@ Usage:
   si mcp [dir]
         an MCP server on stdio for AI agents, working in dir (default: here): tools si_check (problems
         with file and line), si_rules (one section of the format), si_new, si_build, si_qr and
-        si_screenshot (a slide as a picture). Claude Code: claude mcp add si -- si mcp
+        si_screenshot (a slide as a picture), and si_native_preview (versioned, read-only HTML
+        for a native client). Claude Code: claude mcp add si -- si mcp
   si ca [trust|untrust]
         si's certificate authority for si play --remote --https: where it is and its fingerprint;
         trust adds it to this computer's trusted certificates (macOS asks for your password),
