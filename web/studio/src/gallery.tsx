@@ -11,6 +11,8 @@ export const galleryKinds: { kind: string; icon: IconName; label: string; what: 
   { kind: "guide", icon: "guide", label: "A tutorial", what: "Pages in order, with a sidebar", folder: true, name: "Tutorial" },
   { kind: "course", icon: "guide", label: "A course", what: "Modules: readings, slides, video, labs, quizzes", folder: true, name: "Course" },
   { kind: "article", icon: "article", label: "An article", what: "One long read with contents", name: "My article" },
+  { kind: "screenplay", icon: "article", label: "A screenplay", what: "Film or television scenes and dialogue", name: "The last bus" },
+  { kind: "playscript", icon: "article", label: "A stage play", what: "Acts, scenes and stage directions", name: "The last bus" },
   { kind: "site", icon: "site", label: "A site", what: "Pages with a menu and a home", folder: true, name: "Site" },
   { kind: "resume", icon: "site", label: "A résumé site", what: "One page that prints, projects, about", folder: true, name: "Resume" },
   { kind: "portfolio", icon: "site", label: "A portfolio", what: "Project cards and a case study each", folder: true, name: "Portfolio" },

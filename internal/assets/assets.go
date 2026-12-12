@@ -200,6 +200,16 @@ var ThreeLicense string
 //go:embed web/doc.css
 var DocCSS string
 
+// ScriptCSS gives screenplays and stage plays their own reading and print
+// geometry. ScriptFonts contains Courier Prime (SIL OFL 1.1; license beside
+// the four faces), inlined only into these document types.
+//
+//go:embed web/script.css
+var ScriptCSS string
+
+//go:embed web/fonts/script
+var ScriptFonts embed.FS
+
 // CourseCSS and CourseJS are a course's shell (navigator layouts, home,
 // completion page) and its runtime (menus, progress in localStorage).
 //

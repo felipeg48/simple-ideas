@@ -266,7 +266,7 @@ Usage:
         --budget (or budget.page / budget.3d in si.conf) also fails pages over 1 MB (3D: 1.5 MB)
         a project with a structure: also checks every folder of sources and warns about the
         map: a bundle that would be empty, a kind with no folder, a source in another kind's folder
-  si new <name> [--type deck|article|guide|book|course|site|website|page|lab|demo|mindmap|mindmap3d|codeshow|timeline|infographic|architecture|design|status|flashcard|greeting]
+  si new <name> [--type deck|article|guide|book|course|site|website|page|lab|demo|mindmap|mindmap3d|codeshow|timeline|infographic|architecture|design|status|flashcard|greeting|screenplay|playscript]
         [--kind resume|portfolio|landing]
         scaffold <name>/ with a deck that uses every rule; with --type, a small
         starter of that type (<name>.md, or a <name>/ folder for guide, book,
@@ -1460,7 +1460,7 @@ func build(src string, o *options, stdout, stderr io.Writer) int {
 					entry.PDF = rel
 				}
 			}
-			if chrome != "" && o.pdf && (!d.IsDoc() || d.IsArchitecture() || d.IsStatus() || d.Meta.Type == "flashcard" || d.IsGreeting()) && !d.IsInfographic() && !d.IsTimeline() { // the slides PDF; of documents only an architecture page, a status board or a flash card page (its cut-out sheets) prints this way (print CSS)
+			if chrome != "" && o.pdf && printsAsSlides(d) { // decks and document kinds with their own print CSS
 				rel := filepath.Join("pdfs", d.Name+".pdf") // a pdfs/ folder beside the decks; linked from the index tiles
 				pdf := filepath.Join(out, rel)
 				if err := os.MkdirAll(filepath.Dir(pdf), 0o755); err != nil {
@@ -2762,7 +2762,7 @@ func scaffold(name string, stdout, stderr io.Writer) int {
 // writeExamples copies the embedded examples into dir; mainName renames the
 // showcase deck. dir must not exist or be empty.
 // exampleKinds maps --type (and its aliases) to an example set.
-var exampleKinds = map[string]string{"": "deck", "deck": "deck", "slides": "deck", "article": "article",
+var exampleKinds = map[string]string{"": "deck", "deck": "deck", "slides": "deck", "article": "article", "screenplay": "screenplay", "playscript": "playscript", "play": "playscript",
 	"guide": "guide", "guides": "guide", "tutorial": "guide", "tutorials": "guide", "lab": "lab",
 	"book": "book", "reference": "book", "demo": "demo", "site": "site", "website": "site", "all": "all", "mindmap": "deck", "mindmaps": "deck", "course": "course", "courses": "course", "timeline": "timeline", "timelines": "timeline", "infographic": "infographic", "infographics": "infographic", "video": "video", "videos": "video", "architecture": "architecture", "status": "status", "status-board": "status", "sandbox": "sandbox", "sandbox-lab": "sandbox", "diagram": "diagram", "diagrams": "diagram", "kanban": "diagram", "gantt": "diagram", "sequence": "diagram", "task": "task", "tasks": "task", "flashcard": "flashcard", "flashcards": "flashcard", "cards": "flashcard", "design": "design", "designs": "design", "spec": "design", "greeting": "greeting", "greetings": "greeting", "greeting-card": "greeting"}
 
@@ -2778,7 +2778,7 @@ func writeExampleKind(dir, kind string) error {
 		top, _, _ := strings.Cut(p, "/")
 		switch kind {
 		case "deck":
-			return p, top != "article" && top != "guide" && top != "book" && top != "site" && top != "course" && top != "timeline" && top != "infographic" && top != "video" && top != "architecture" && top != "status" && top != "sandbox" && top != "diagram" && top != "task" && top != "flashcard" && top != "design" && top != "greeting"
+			return p, top != "article" && top != "guide" && top != "book" && top != "site" && top != "course" && top != "timeline" && top != "infographic" && top != "video" && top != "architecture" && top != "status" && top != "sandbox" && top != "diagram" && top != "task" && top != "flashcard" && top != "design" && top != "greeting" && top != "screenplay" && top != "playscript"
 		case "book":
 			r, ok := strings.CutPrefix(p, "book/")
 			return r, ok
@@ -2806,7 +2806,7 @@ func writeExampleKind(dir, kind string) error {
 		case "video":
 			r, ok := strings.CutPrefix(p, "video/")
 			return r, ok
-		case "architecture", "status", "sandbox", "diagram", "task", "flashcard", "design", "greeting":
+		case "architecture", "status", "sandbox", "diagram", "task", "flashcard", "design", "greeting", "screenplay", "playscript":
 			r, ok := strings.CutPrefix(p, kind+"/")
 			return r, ok
 		case "lab":
@@ -2849,7 +2849,7 @@ func writeExamples(dir, mainName string) error {
 		if strings.HasSuffix(p, ".go") {
 			return nil
 		}
-		if top, _, _ := strings.Cut(p, "/"); top == "article" || top == "guide" || top == "book" || top == "course" || top == "timeline" || top == "infographic" || top == "video" || top == "architecture" || top == "status" || top == "task" || top == "flashcard" || top == "design" || top == "greeting" {
+		if top, _, _ := strings.Cut(p, "/"); top == "article" || top == "guide" || top == "book" || top == "course" || top == "timeline" || top == "infographic" || top == "video" || top == "architecture" || top == "status" || top == "task" || top == "flashcard" || top == "design" || top == "greeting" || top == "screenplay" || top == "playscript" {
 			if e.IsDir() {
 				return fs.SkipDir // si new scaffolds a deck; the document examples are --export example --type
 			}
@@ -3026,7 +3026,7 @@ func newStarter(name, kind string, stdout, stderr io.Writer) int {
 		fmt.Fprintf(stdout, "si: created %s/ (lab.md with sandbox:, env/ copied into the box, a Dockerfile for your own image)\n  si sandbox host init   (once: the Colima VM the boxes run in)\n  si play %s/lab.md --open\n", dir, dir)
 		return exitOK
 	}
-	if alias, ok := map[string]string{"slides": "deck", "tutorial": "guide", "reference": "book", "mindmap-3d": "mindmap3d", "code": "codeshow", "website": "site", "status-board": "status", "flashcards": "flashcard", "cards": "flashcard", "greetings": "greeting", "greeting-card": "greeting"}[kind]; ok {
+	if alias, ok := map[string]string{"slides": "deck", "tutorial": "guide", "reference": "book", "mindmap-3d": "mindmap3d", "code": "codeshow", "website": "site", "status-board": "status", "flashcards": "flashcard", "cards": "flashcard", "greetings": "greeting", "greeting-card": "greeting", "play": "playscript"}[kind]; ok {
 		kind = alias
 	}
 	folder := studio.StarterFolder(kind)

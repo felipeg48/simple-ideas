@@ -16,6 +16,12 @@
   local by default, AI runs only through an explicit command, and proposed
   tasks require human review. v6.0.0 is for the first complete, validated
   meeting workflow, not the initial prototype.
+- The founder accepted publishing the focused existing YouTube demos before
+  v6.0.0, with a refreshed general introduction later. The founder then asked
+  to start screenplay and stage-play document types now; keep their release
+  separate from the v6.0.0 meeting gates. After the 5.15.6 native-preview
+  release, recommend v5.16.0 for these new types. Their font and print layout
+  should follow script conventions; bundle Courier Prime in their HTML and PDF.
 - Use si's own Kokoro voices and narrated presentation pipeline to create
   synthetic, reproducible meeting audio and test transcription before asking
   the founder for a private recording. Existing `af_heart` and `am_michael`

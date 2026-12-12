@@ -33,10 +33,13 @@ func adocToMarkdown(src string) string {
 	var tableCells []string
 	tableCols := 0
 	wrote := len(out) > 0
-	doc := false // a document (type: article, lab, …) has no slides to break
+	doc := false    // a document (type: article, lab, …) has no slides to break
+	script := false // [stage directions] are content, not AsciiDoc block attributes
 	for _, l := range out {
 		if t, ok := strings.CutPrefix(l, "type:"); ok && strings.TrimSpace(t) != "deck" {
 			doc = true
+			v := strings.TrimSpace(t)
+			script = v == "screenplay" || v == "playscript" || v == "play"
 		}
 	}
 
@@ -148,6 +151,10 @@ func adocToMarkdown(src string) string {
 		}
 		// a stray block attribute like [quote] or [.role] we don't handle: drop it
 		if adocAttrRE.MatchString(line) {
+			if script {
+				out = append(out, line)
+				wrote = true
+			}
 			continue
 		}
 		// line comment //

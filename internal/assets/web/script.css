@@ -1,0 +1,52 @@
+/* Script documents reflow on screen. Print uses 12 pt bundled Courier Prime
+ * on US Letter; the font is inlined in every script page. */
+.si-doc:is([data-si-doc="screenplay"],[data-si-doc="playscript"]) :is(.si-doc-head-in,.si-doc-layout,.si-doc-foot){width:min(100% - 2 * var(--_gut),58rem)}
+.si-doc:is([data-si-doc="screenplay"],[data-si-doc="playscript"]) .si-doc-layout{display:block}
+.si-doc:is([data-si-doc="screenplay"],[data-si-doc="playscript"]) .si-doc-toc{display:none}
+.si-doc:is([data-si-doc="screenplay"],[data-si-doc="playscript"]) .si-doc-body{font-family:"Courier Prime","Courier New",Courier,var(--si-font-mono),monospace;font-size:clamp(1rem,.92rem + .25vw,1.2rem);line-height:1.5;max-width:66ch;margin-inline:auto}
+.si-doc .si-script{max-width:100%}
+.si-doc .si-script p{margin:0 0 1.35em}
+.si-doc .si-script h2,.si-doc .si-script h3{font:700 1em/1.5 "Courier Prime","Courier New",Courier,var(--si-font-mono),monospace;letter-spacing:0;text-transform:uppercase;border:0;padding:0;margin:2em 0 1em;color:inherit}
+.si-doc .si-script h2:first-child{margin-top:0}
+.si-doc .si-script .si-script-turn{margin:1.2em 0;break-inside:avoid}
+.si-doc .si-script .si-script-character{font-weight:700;text-transform:uppercase;margin:0}
+.si-doc .si-script .si-script-parenthetical{margin:0 0 0 .8em}
+.si-doc .si-script .si-script-dialogue{margin:0}
+.si-doc .si-script .si-script-direction{font-style:italic}
+.si-doc[data-si-doc="screenplay"] .si-script .si-script-turn{max-width:37ch;margin-left:22ch}
+.si-doc[data-si-doc="screenplay"] .si-script .si-script-character{margin-left:10ch}
+.si-doc[data-si-doc="screenplay"] .si-script .si-script-action{max-width:60ch}
+.si-doc[data-si-doc="screenplay"] .si-script .si-script-transition{text-align:right;text-transform:uppercase;margin:1.5em 0}
+.si-doc[data-si-doc="playscript"] .si-script .si-script-turn{margin-left:8ch;max-width:55ch}
+.si-doc[data-si-doc="playscript"] .si-script .si-script-character{margin-left:0}
+.si-doc[data-si-doc="playscript"] .si-script .si-script-direction{margin-left:8ch}
+.si-doc[data-si-doc="playscript"][data-si-script-format="traditional"] .si-script .si-script-turn{margin-inline:auto;max-width:46ch}
+.si-doc[data-si-doc="playscript"][data-si-script-format="traditional"] .si-script .si-script-character{text-align:center}
+.si-doc[data-si-doc="playscript"][data-si-script-format="traditional"] .si-script .si-script-direction{margin-left:18ch}
+@media (width < 42rem){
+  .si-doc[data-si-doc="screenplay"] .si-script .si-script-turn{max-width:100%;margin-left:min(12vw,6ch)}
+  .si-doc[data-si-doc="screenplay"] .si-script .si-script-character{margin-left:min(12vw,5ch)}
+  .si-doc[data-si-doc="playscript"] .si-script :is(.si-script-turn,.si-script-direction){margin-left:min(8vw,4ch)}
+}
+@media print{
+  @page{size:letter;margin:1in 1in 1in 1.5in;@top-right{content:counter(page) ".";font:12pt "Courier Prime","Courier New",Courier,monospace}}
+  @page :first{@top-right{content:none}}
+  html{font-size:12pt}
+  .si-doc:is([data-si-doc="screenplay"],[data-si-doc="playscript"]){background:#fff;color:#000}
+  .si-doc:is([data-si-doc="screenplay"],[data-si-doc="playscript"]) :is(.si-doc-head-in,.si-doc-layout,.si-doc-foot){width:auto;margin:0}
+  .si-doc:is([data-si-doc="screenplay"],[data-si-doc="playscript"]) .si-doc-body{font-family:"Courier Prime","Courier New",Courier,monospace;font-size:12pt;line-height:1;max-width:none;margin:0}
+  .si-doc:is([data-si-doc="screenplay"],[data-si-doc="playscript"]) .si-doc-head{min-height:8.5in;break-after:page}
+  .si-doc:is([data-si-doc="screenplay"],[data-si-doc="playscript"]) .si-doc-head{margin:0;border:0;background:#fff}
+  .si-doc:is([data-si-doc="screenplay"],[data-si-doc="playscript"]) .si-doc-head-in{padding:3.25in 0 0;text-align:center}
+  .si-doc:is([data-si-doc="screenplay"],[data-si-doc="playscript"]) .si-doc-title{font:700 12pt/1 "Courier Prime","Courier New",Courier,monospace;letter-spacing:0;text-transform:uppercase}
+  .si-doc:is([data-si-doc="screenplay"],[data-si-doc="playscript"]) :is(.si-doc-meta,.si-lede){font:12pt/1.4 "Courier Prime","Courier New",Courier,monospace}
+  .si-doc:is([data-si-doc="screenplay"],[data-si-doc="playscript"]) :is(.si-lede,.si-doc-foot){display:none}
+  .si-doc:is([data-si-doc="screenplay"],[data-si-doc="playscript"]) .si-script{font:12pt/1 "Courier Prime","Courier New",Courier,monospace}
+  .si-doc .si-script p{margin-bottom:1em}
+  .si-doc .si-script h2,.si-doc .si-script h3{font:700 12pt/1 "Courier Prime","Courier New",Courier,monospace;margin:2em 0 1em;break-after:avoid}
+  .si-doc .si-script .si-script-turn{break-inside:avoid}
+  .si-doc[data-si-doc="screenplay"] .si-script .si-script-turn{margin-left:20ch;max-width:35ch}
+  .si-doc[data-si-doc="screenplay"] .si-script .si-script-character{margin-left:12ch}
+  .si-doc[data-si-doc="playscript"] .si-script .si-script-turn{margin-left:8ch;max-width:52ch}
+  .si-doc[data-si-doc="playscript"][data-si-script-format="traditional"] .si-script .si-script-turn{margin-inline:auto;max-width:46ch}
+}

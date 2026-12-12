@@ -8,6 +8,8 @@ import { Icon, type IconName } from "./navigator";
 export const starterKinds: { kind: string; icon?: IconName; label: string; what: string; folder?: boolean }[] = [
   { kind: "deck", label: "Slides", what: "A talk: slides, notes for the teleprompter" },
   { kind: "article", label: "Article", what: "One long read with a lede and contents" },
+  { kind: "screenplay", icon: "article", label: "Screenplay", what: "Film and television scenes, action and dialogue" },
+  { kind: "playscript", icon: "article", label: "Stage play", what: "Acts, scenes, stage directions and dialogue" },
   { kind: "guide", label: "Guide", what: "A folder of pages in order, with a sidebar", folder: true },
   { kind: "book", label: "Book", what: "Chapters, numbered sections, an index", folder: true },
   { kind: "course", icon: "guide", label: "Course", what: "Modules of readings, slides, videos, labs and quizzes", folder: true },

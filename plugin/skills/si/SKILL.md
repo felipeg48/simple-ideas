@@ -713,3 +713,4 @@ Not everything is a slide deck. Pick the type by what the reader does:
 - [43. Flowcharts and UML](references/43-flowcharts-and-uml.md)
 - [44. Greeting cards](references/44-greeting-cards.md)
 - [45. Meetings: evidence before follow-up](references/45-meetings-evidence-before-follow-up.md)
+- [46. Screenplays and stage plays](references/46-screenplays-and-stage-plays.md)

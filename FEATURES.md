@@ -9,7 +9,7 @@ explicit AI command or OpenAI model drafts evidence-linked notes for review;
 approval creates tasks, a mind map, and a next-session agenda.
 
 `si` turns Markdown (or AsciiDoc) into talks, articles, guides, books, mind
-maps, code shows and whole websites: fluid on every screen, one
+maps, code shows, screenplays, stage plays and whole websites: fluid on every screen, one
 self-contained HTML file each. This is the complete list; the site shows each
 one with pictures and live examples: **[simple-ideas.org](https://simple-ideas.org/)**.
 What changed in each release: [CHANGELOG.md](CHANGELOG.md). The format, with
@@ -22,8 +22,10 @@ an example for every rule: [RULES.md](docs/RULES.md).
   admonitions, includes, links) and every feature works the same.
 - **One format, many documents:** `type: deck` (default), `article`, `page`,
   `lab`, `demo`, `mindmap`; folders with `_nav.md` (guide, or `type: book`) or
-  `_site.md` (website).
-- **Starters:** `si new <name> --type deck|article|guide|book|website|page|lab|demo|mindmap|mindmap3d|codeshow`
+  `_site.md` (website). `screenplay` and `playscript` (`play` alias) add script
+  cues, dialogue, directions and printable manuscript pages; stage plays have
+  modern and traditional layouts. Both carry Courier Prime for reading and print.
+- **Starters:** `si new <name> --type deck|article|guide|book|website|page|lab|demo|mindmap|mindmap3d|codeshow|screenplay|playscript`
   (a website `--kind resume|portfolio|landing`),
   joined to the menu of the guide or site they land in; `si new-canvas` for an
   animated SVG.

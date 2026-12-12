@@ -3,21 +3,156 @@
 Read this, then `FEATURES.md`, `CLAUDE.md`, and `MEMORY.md`. This is a Go CLI (`si`) that turns
 Markdown/AsciiDoc into animated, self-contained HTML slide decks.
 
-**2026-12-12 v5.15.6 release preparation for issue #34:** Isolated the
-native client preview protocol from the screenplay/stage-play work. The patch
-adds `si_native_preview` to `si mcp <workspace>`: protocol/engine versions,
-self-contained HTML via the normal build path, structured source diagnostics,
-workspace-relative path checks, temporary workspace snapshot, cancellation
-notifications, and stale-request rejection. It uses a private personal config
-profile and offline pinned references during preview. See
-`docs/native-preview.md`; repeated edits, AsciiDoc, media, includes, version
-mismatch, invalid input, escape attempts, cancellation, and HTML parity have
-focused tests. Version and changelog are set to 5.15.6, and the plugin metadata
-was regenerated. Formatting, `go vet ./...`, example budgets, docs-site build,
-and the full `go test ./...` passed in a Linux Chromium container. Local Mac
-Chrome still aborts in this tool environment. Next: push main and v5.15.6,
-verify the release workflow, and close #34. The new script types remain in the
-original working tree for a proposed v5.16.0, outside this patch release.
+**2026-12-12 v5.15.6 released; script types prepared for v5.16.0:** Issue #34
+shipped alone as commit `bcdcbee` and annotated tag `v5.15.6`, with the native
+preview protocol described in the earlier entry and `docs/native-preview.md`.
+The release workflow completed successfully, including desktop and Homebrew,
+and GitHub issue #34 is closed. The native-preview test suite passed in a
+Linux Chromium container because the local macOS Chrome process aborts.
+
+The previously started `screenplay` and `playscript` (`play` alias) work now
+bundles Courier Prime Regular, Bold, Italic and Bold Italic under the SIL OFL.
+Both HTML and PDF embed the font. Added the two types to the generated docs
+site feature pages and menu, each with a live example and link to RULES §46.
+Reviewed both example types in headless Chromium at 1440×900, 400×800,
+820×1180 and 3840×2160. Printed each to two-page US Letter PDFs and verified
+embedded Courier Prime with `pdffonts`. `go vet ./...`, `gofmt -l .`, the example
+budget checks, docs-site export/build and full `go test ./... -count=1` passed,
+with the final full suite running in the Chromium container after the docs-site
+change.
+Recommend `v5.16.0` as the next minor release for the new document types;
+no 5.16.0 tag or release has been requested. v6.0.0 remains tied to meeting
+workflow validation.
+
+Updated `~/Downloads/discussion-screenplay.md`/`.html` so the two roles are
+Nayely/Ximena (either woman) and Felipe, and
+`~/Downloads/3person-playscript.md`/`.html` so the three roles are Nayely,
+Ximena and Felipe. All turns are assigned, both files pass `si check`, and
+the HTML was rebuilt with the bundled font. Unrelated `.serena/` and
+`si-docs-site/` remain untracked. Next session: decide when to tag/release
+5.16.0; validate Spanish transcription with real, consented audio; continue
+v6 meeting gates. The earlier entries below record the state before these
+checks and releases.
+
+**2026-12-12 issue #34 and script rehearsal conversions:** Added
+`si_native_preview` to `si mcp <workspace>` as native protocol 1. It returns
+canonical self-contained HTML from the ordinary build path, engine/protocol
+versions, request ID, workspace-relative file/line/severity diagnostics, and
+structured error codes. It snapshots regular workspace files into a private
+temporary directory, skips symlinks and `.git`, builds with offline pinned
+references, then removes the snapshot; no generated HTML enters the source
+project and no listener starts. Selected source and included Markdown/AsciiDoc
+files are checked for common file references that escape the workspace.
+The MCP server now delivers `notifications/cancelled` to context-aware tools;
+a later preview supersedes an earlier one. The client must gate results on
+the echoed request ID because a response can precede cancellation. Documented
+the request and cancellation contract in `docs/native-preview.md`; updated
+README, FEATURES and CLI help. Focused tests cover HTML parity with a normal
+build, relative includes and media, diagnostics, incompatible version,
+outside paths/symlinks/includes, cancellation, and no project output.
+`go vet ./...` and focused tests pass. Full `go test ./...` remains red only
+in Chrome-dependent tests because Chrome aborts/returns EOF in this environment;
+therefore these changes, plus the prior script type work, remain uncommitted
+under CLAUDE.md's required green-suite rule. Native snapshot performance for
+very large workspaces and less common local reference syntax deserve further
+hardening before closing #34. Do not tag or release.
+
+Also adapted all 28 spoken turns of `~/Downloads/discussion.md` to
+`discussion-screenplay.md`/`.html`, and all 30 turns of `3person.md` to the
+Spanish `3person-playscript.md`/`.html`. Used the new script types, kept the
+original articles, and passed `si check` and HTML build on both. The script
+type visual/PDF review from the prior entry is still open.
+
+**2026-12-12 meeting guide and script types in progress:** Wrote
+`~/Downloads/meeting.md` for the two- and three-person rehearsals: consent,
+Studio microphone recording, pause/recovery, separate English/Spanish MLX
+transcription, voice-verified speaker labels, audio-backed draft review and
+approval. Built `~/Downloads/meeting.html` with si as a self-contained article;
+`si check` passed. The founder asked to start script types now, while keeping
+their release separate from the v6 meeting gates (MEMORY updated).
+
+Implemented `type: screenplay` and `type: playscript` (`play` alias): script
+parser with `#` title, `##` film scene / stage act, `###` stage scene, `@NAME`
+character cue, parenthetical, dialogue, bracketed direction, and `>` film
+transition; a cue without dialogue is a check problem. The document renderer
+groups speaker turns and applies responsive Courier-style script CSS. Print
+CSS specifies US Letter, 12-point Courier/Courier New, a title page and page
+numbers. Stage plays support `script-format: modern|traditional`. Added CLI
+and Studio starters, Studio New/gallery entries and rebuilt bundle, two
+examples, RULES §46, FEATURES, generated skill reference, example export,
+PDF build eligibility, and focused tests. Fixed AsciiDoc conversion so
+bracketed script directions survive. The new examples pass `si check`, HTML
+build, and export; `go test` for deck/render/assets/studio/docsite/skill,
+focused CLI tests, `go vet ./...`, `make studio-ui`, and `make docs-site` pass.
+The full `make test` still fails across unrelated browser tests because Chrome
+aborts at startup here; computer-use browser access is also unavailable.
+Therefore the four-size visual review and PDF print inspection remain open,
+and the changes are uncommitted under CLAUDE.md's pre-commit rule. Do not tag
+or release from this state. Re-run full checks and inspect print/phone/tablet/
+desktop/4K when a browser works, then commit to main. Unrelated `.serena/`
+and `si-docs-site/` stay untracked.
+
+**2026-12-12 three-person Spanish rehearsal:** The founder accepted publishing
+the focused existing videos before v6 and considering screenplay/playscript
+afterward (recorded in MEMORY.md). Created `~/Downloads/3person.md` and
+`3person.html`, a Spanish three-person fictional discussion of the video plan
+with decisions, corrections, separate owners and unresolved dates. The article
+renders with `lang="es"`; installed si 5.15.5 `check` and `build` passed.
+Current `si meeting transcribe` passes `--language es` to MLX Whisper or
+whisper.cpp, but Spanish output quality and same-language AI notes remain
+unvalidated. A synthetic Spanish `say` sample could not complete locally:
+MLX Whisper's Metal kernel failed because MTLCompilerService was unavailable
+in this tool environment; its CLI exited 0 after skipping the file, so si
+reported a missing VTT. This is an error-reporting gap for follow-up, not
+evidence of a Spanish model failure. Windows currently has only an English
+`tiny.en` model; use a multilingual model for Spanish there. The scripted
+conversation helps test voices and recording but does not replace a real
+meeting. No product code, video, or release tag changed. HANDOFF and MEMORY
+remain uncommitted because local Chrome prevents the required full Go tests.
+
+**2026-12-12 YouTube review and discussion rehearsal:** Reviewed the four local
+clips in `~/Downloads/si-youtube/videos/` with sampled video frames, metadata,
+captions, chapters, and upload copy. The focused getting-started and flash-card
+videos demonstrate shipped features and can precede v6.0.0 after a final
+caption/copy review. In a clean temporary folder, current si 5.15.5 passed
+`si new talk`, `si check talk`, and `si build talk/talk.md`; the PDF part could
+not be rerun because Chrome aborts in this environment. The general
+introduction shows site version
+v4.12.1 and older installation material; redo it as a current trailer rather
+than make it the first upload. The full flash-card cut has a brief empty
+terminal around 73-80 seconds; the short ends on a card without a closing
+frame. Both are optional editing polish. Upload copy contains past Dec 6/9
+schedules and must be refreshed. No videos were changed or published.
+Created `~/Downloads/discussion.md` and `discussion.html`: a fictional two-person
+conversation on whether to publish before v6, with a decision, owners, a
+correction, and unresolved dates. `si check` and `si build` passed. It can test
+real microphones and transcription after both participants consent, but as a
+staged conversation it does not replace validation on an actual meeting.
+Recommendation: scope `type: screenplay` and `type: playscript` (with optional
+`play` alias) for v6.1.0 after the v6 meeting gates. Use embedded Courier-style
+12-point type and proper printable pages for screenplays; stage-play formatting
+should offer modern and traditional layouts with a 12-point readable default.
+No product code or release tag changed. The earlier HANDOFF edit remains
+uncommitted because local Chrome aborts and the required full Go tests cannot
+pass in this environment; unrelated untracked folders remain untouched.
+
+**2026-12-12 v6.0.0 status check:** The latest public release is v5.15.5;
+`main` is at `4b2148f`, and its CI, docs-site, and container workflows passed.
+The v6 meeting workflow is implemented and has synthetic plus native Windows
+validation, but the release gates in the 2026-12-11 review remain: verify a
+consented real meeting against source audio and its proposed decisions/actions
+(the Mock notes are still unapproved), exercise a real microphone with a longer
+or interrupted recording and recovery, and evaluate a live AI draft for
+faithfulness and useful follow-up. Then update version/changelog, run release
+checks, and create the intended tag. No v6 tag exists. Developer ID signing
+works locally; notarization and release-runner credentials remain pending for
+signed Mac distribution. This status review changed no product code. Local
+`make test` passed gofmt and vet but browser-dependent Go tests failed because
+Chrome exits immediately with signal 134 in this tool environment (confirmed
+with a direct headless Chrome invocation). The approval policy blocks an
+unsandboxed retry; leave this HANDOFF edit uncommitted until required checks
+can pass. `git diff --check` passed. Unrelated `.serena/` and `si-docs-site/`
+remain untracked.
 
 **2026-12-11 separate native Swift proposal:** At the founder's request, a
 parallel agent created `../simple-ideas-apple/AGENTS.md` and

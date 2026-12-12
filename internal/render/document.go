@@ -42,11 +42,16 @@ func Document(d *deck.Deck, opt Options) Result {
 	var body strings.Builder
 	var toc []tocEntry
 	sl, title := newSlugger(), html.UnescapeString(plain(dr.inline(d.Title())))
+	if d.Meta.Type == "screenplay" || d.Meta.Type == "playscript" {
+		h, entries := dr.scriptBody()
+		body.WriteString(h)
+		toc = append(toc, entries...)
+	}
 	if d.IsStatus() {
 		body.WriteString(dr.statusBody(sl))
 	}
 	for _, s := range d.Slides { // one part per run of lines of one file
-		if d.IsStatus() {
+		if d.IsStatus() || d.Meta.Type == "screenplay" || d.Meta.Type == "playscript" {
 			break // statusBody drew the board from d.Status
 		}
 		if d.Meta.Type == "quiz" {
@@ -430,6 +435,9 @@ func (dr *deckRenderer) docPage(body string, toc []tocEntry, problems []deck.Pro
 	if dr.flashcard {
 		mmCSS += assets.FlashcardCSS + dr.helperCSS() // a card's canvas: its state rules
 	}
+	if kind == "screenplay" || kind == "playscript" {
+		mmCSS += scriptFontsCSS() + assets.ScriptCSS
+	}
 	mmCSS += dr.greetingCSS()
 	designFonts := ""
 	if dr.designEmbed && !dr.d.IsDesign() { // an embedded design page: its look, the host's fonts
@@ -447,6 +455,13 @@ func (dr *deckRenderer) docPage(body string, toc []tocEntry, problems []deck.Pro
 	dr.timelineCSS(&b)
 	dr.userAndMode(&b, modeAttr)
 	bodyAttrs := fmt.Sprintf(` data-si-doc="%s"`, html.EscapeString(kind))
+	if kind == "playscript" {
+		format := m.ScriptFormat
+		if format == "" {
+			format = "modern"
+		}
+		bodyAttrs += fmt.Sprintf(` data-si-script-format="%s"`, html.EscapeString(format))
+	}
 	if g != nil && g.IsBook() {
 		bp := dr.opt.bookPage
 		if bp == "" {
@@ -518,7 +533,7 @@ func (dr *deckRenderer) docPage(body string, toc []tocEntry, problems []deck.Pro
 			h2s++
 		}
 	}
-	if len(toc) > 0 && kind != "status" && kind != "architecture" && kind != "design" && kind != "task" && kind != "flashcard" && (kind != "article" || h2s >= 3) {
+	if len(toc) > 0 && kind != "status" && kind != "architecture" && kind != "design" && kind != "task" && kind != "flashcard" && kind != "screenplay" && kind != "playscript" && (kind != "article" || h2s >= 3) {
 		var t strings.Builder
 		t.WriteString("<nav class=\"si-doc-toc\" aria-label=\"On this page\"><details open><summary>On this page</summary>\n<ol>\n")
 		for _, e := range toc {

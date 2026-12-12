@@ -28,6 +28,33 @@ type feature struct {
 // Features are the main kinds of document, in the order the site lists them.
 var Features = []feature{
 	// decks: hand-written, docs/site/features/decks.md (a visual page)
+	{Slug: "screenplays", Title: "Screenplays",
+		Lede: "Film and television scenes with character cues, dialogue, action and transitions in a printable manuscript.",
+		What: "A screenplay is a Markdown file with `type: screenplay`. Write scene headings with `##`, a character cue with `@NAME`, dialogue on the lines below, and transitions with `>`. The page carries Courier Prime in its self-contained HTML and prints on US Letter paper.",
+		Live: func() string { return "<!-- embed: ../live/screenplay/last-bus.md full -->" }, Open: "../live/screenplay/last-bus.md",
+		Source: "screenplay/last-bus.md",
+		Options: [][2]string{
+			{"`type: screenplay`", "film or television script layout"},
+			{"`## INT. KITCHEN - DAWN`", "scene heading"},
+			{"`@NORA`", "character cue followed by dialogue"},
+			{"`(quietly)`", "parenthetical within a speaker turn"},
+			{"`> CUT TO:`", "transition"},
+		},
+		Commands: "si new film --type screenplay\nsi check film.md\nsi build film.md --pdf",
+		Rules:    []string{"46"}},
+	{Slug: "playscripts", Title: "Stage plays",
+		Lede: "Acts, scenes, dialogue and stage directions in a modern or traditional printable layout.",
+		What: "A stage play is a Markdown file with `type: playscript` (or `type: play`). Use `##` for acts, `###` for scenes, `@NAME` for character cues and brackets for stage directions. Choose `script-format: traditional` for centered cues or `modern` for left-aligned cues. Courier Prime is included in the HTML and PDF.",
+		Live: func() string { return "<!-- embed: ../live/playscript/last-bus.md full -->" }, Open: "../live/playscript/last-bus.md",
+		Source: "playscript/last-bus.md",
+		Options: [][2]string{
+			{"`type: playscript`", "stage-play layout (`play` is an alias)"},
+			{"`script-format: traditional`", "centered character cues; `modern` is left-aligned"},
+			{"`## Act One` `### Scene One`", "act and scene headings"},
+			{"`[The bus approaches.]`", "stage direction"},
+		},
+		Commands: "si new stage --type playscript\nsi check stage.md\nsi build stage.md --pdf",
+		Rules:    []string{"46"}},
 	{Slug: "articles", Title: "Articles",
 		Lede: "One readable page: a header, a table of contents, code with copy buttons, callouts, mind maps and code windows in the text.",
 		What: "An article is a Markdown file with `type: article`. It reads like a blog post, prints well, publishes to LinkedIn, dev.to or Hashnode with `si publish`, and can hold anything a slide can: canvases, mind maps, code shows.",

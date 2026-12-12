@@ -223,6 +223,7 @@ type Meta struct {
 	To              string // greeting: who the card is for ("To Ada" over the front)
 	From            string // greeting: who sends it (the signature inside)
 	Print           string // greeting: flat (default) or fold: what si build --pdf prints
+	ScriptFormat    string // playscript: modern (default) or traditional manuscript layout
 	Minutes         string // lesson: its length in minutes (else estimated)
 	Prerequisites   string // course or lesson: what to know first (shown, not enforced)
 	Instructor      string // lesson: a note only the instructor build shows, in a box above the lesson
@@ -259,7 +260,7 @@ var DemoKeys = []string{"region", "header-offset", "intro", "outro", "music", "u
 func init() { MetaKeys = append(MetaKeys, DemoKeys...) }
 
 // MetaKeys are the accepted front matter keys.
-var MetaKeys = []string{"title", "author", "date", "theme", "mode", "accent", "transition", "aspect", "mermaid", "lang", "background", "status", "version", "year", "copyright", "footer", "footer-position", "watermark", "watermark-opacity", "labs-label", "runbook", "demos", "browser", "type", "description", "edit-url", "header", "footer-page", "repo", "subtitle", "edition", "session", "slides", "duration", "navigator", "logo", "cta", "fonts", "fonts-subset", "layout", "lines", "nodes", "map-theme", "watermark-position", "favicon", "touch-icon", "og-image", "view", "camera", "floors", "kind", "flow", "linkedin", "tags", "canonical", "cover", "handout", "handout-url", "speakers", "app", "viewport", "timeout", "setup", "voice", "voices", "voice-style", "pronounce", "start", "stop", "shell", "with", "prepare", "step", "cleanup", "nav", "level", "instructor-demos", "certificate", "pass", "minutes", "prerequisites", "instructor", "webhook", "webhook-format", "webhook-events", "webhook-token", "webhook-auth", "webhook-learner", "webhook-consent", "webhook-notice", "webhook-base", "orientation", "sources", "steps", "animate", "files", "number", "updated", "meta", "tiles", "sandbox", "sandbox-files", "sandbox-setup", "sandbox-cleanup", "sandbox-ports", "sandbox-limits", "sandbox-start", "lab-base", "lab-layout", "lab-tabs", "feature", "features", "t2s-highlight", "t2s-rate", "t2s-voice", "look", "shuffle", "pomodoro", "occasion", "to", "from", "print"}
+var MetaKeys = []string{"title", "author", "date", "theme", "mode", "accent", "transition", "aspect", "mermaid", "lang", "background", "status", "version", "year", "copyright", "footer", "footer-position", "watermark", "watermark-opacity", "labs-label", "runbook", "demos", "browser", "type", "description", "edit-url", "header", "footer-page", "repo", "subtitle", "edition", "session", "slides", "duration", "navigator", "logo", "cta", "fonts", "fonts-subset", "layout", "lines", "nodes", "map-theme", "watermark-position", "favicon", "touch-icon", "og-image", "view", "camera", "floors", "kind", "flow", "linkedin", "tags", "canonical", "cover", "handout", "handout-url", "speakers", "app", "viewport", "timeout", "setup", "voice", "voices", "voice-style", "pronounce", "start", "stop", "shell", "with", "prepare", "step", "cleanup", "nav", "level", "instructor-demos", "certificate", "pass", "minutes", "prerequisites", "instructor", "webhook", "webhook-format", "webhook-events", "webhook-token", "webhook-auth", "webhook-learner", "webhook-consent", "webhook-notice", "webhook-base", "orientation", "sources", "steps", "animate", "files", "number", "updated", "meta", "tiles", "sandbox", "sandbox-files", "sandbox-setup", "sandbox-cleanup", "sandbox-ports", "sandbox-limits", "sandbox-start", "lab-base", "lab-layout", "lab-tabs", "feature", "features", "t2s-highlight", "t2s-rate", "t2s-voice", "look", "shuffle", "pomodoro", "occasion", "to", "from", "print", "script-format"}
 
 // MetaLine is one front matter line kept as written: its key, its value and
 // its line in the file.
@@ -346,17 +347,18 @@ type Deck struct {
 	Meta     Meta
 	Slides   []*Slide
 	Problems []Problem
-	Warnings []Problem // non-fatal (e.g. a slide directive in a lab)
-	Timeline *Timeline // a timeline page (type: timeline), parsed
-	Status   *Status   // a status board (type: status), parsed
-	Includes []string  // the files <!-- include: --> spliced in (Markdown and code), in order
+	Warnings []Problem     // non-fatal (e.g. a slide directive in a lab)
+	Timeline *Timeline     // a timeline page (type: timeline), parsed
+	Status   *Status       // a status board (type: status), parsed
+	Script   []ScriptBlock // screenplay and playscript: semantic blocks for reading and print
+	Includes []string      // the files <!-- include: --> spliced in (Markdown and code), in order
 }
 
 // Types are the accepted values of the `type` front matter key.
-var Types = []string{"deck", "lab", "article", "guide", "book", "demo", "site", "page", "mindmap", "quiz", "course", "timeline", "infographic", "video", "architecture", "status", "diagram", "task", "flashcard", "design", "greeting"}
+var Types = []string{"deck", "lab", "article", "guide", "book", "demo", "site", "page", "mindmap", "quiz", "course", "timeline", "infographic", "video", "architecture", "status", "diagram", "task", "flashcard", "design", "greeting", "screenplay", "playscript"}
 
 // TypeAliases are other names a `type:` may be written with.
-var TypeAliases = map[string]string{"status-board": "status", "tasks": "task", "flashcards": "flashcard", "cards": "flashcard", "greeting-card": "greeting", "greetings": "greeting"}
+var TypeAliases = map[string]string{"status-board": "status", "tasks": "task", "flashcards": "flashcard", "cards": "flashcard", "greeting-card": "greeting", "greetings": "greeting", "play": "playscript"}
 
 // IsLab reports whether the file is a lab document (`type: lab`).
 func (d *Deck) IsLab() bool { return d.Meta.Type == "lab" }
@@ -364,7 +366,7 @@ func (d *Deck) IsLab() bool { return d.Meta.Type == "lab" }
 // IsDoc reports whether the file is a document (lab, article or guide page):
 // one readable page, not slides.
 func (d *Deck) IsDoc() bool {
-	return d.Meta.Type == "lab" || d.Meta.Type == "article" || d.Meta.Type == "guide" || d.Meta.Type == "demo" || d.Meta.Type == "page" || d.Meta.Type == "mindmap" || d.Meta.Type == "quiz" || d.Meta.Type == "architecture" || d.Meta.Type == "status" || d.Meta.Type == "diagram" || d.Meta.Type == "task" || d.Meta.Type == "flashcard" || d.Meta.Type == "design" || d.Meta.Type == "greeting" || d.isPoster() ||
+	return d.Meta.Type == "lab" || d.Meta.Type == "article" || d.Meta.Type == "guide" || d.Meta.Type == "demo" || d.Meta.Type == "page" || d.Meta.Type == "mindmap" || d.Meta.Type == "quiz" || d.Meta.Type == "architecture" || d.Meta.Type == "status" || d.Meta.Type == "diagram" || d.Meta.Type == "task" || d.Meta.Type == "flashcard" || d.Meta.Type == "design" || d.Meta.Type == "greeting" || d.Meta.Type == "screenplay" || d.Meta.Type == "playscript" || d.isPoster() ||
 		(d.Meta.Type == "infographic" && d.Meta.IGPortrait()) // a landscape infographic is a slide
 }
 
@@ -563,6 +565,9 @@ func ParseSource(path, text string, def Meta) (*Deck, error) {
 		d.buildInfographic(out)
 	} else if d.IsDoc() {
 		d.buildLab(out)
+		if d.Meta.Type == "screenplay" || d.Meta.Type == "playscript" {
+			d.buildScript(out)
+		}
 		if d.IsStatus() {
 			d.buildStatus(out)
 		}
@@ -724,7 +729,7 @@ func (d *Deck) setMeta(key, val string) bool {
 		"navigator": &m.Navigator, "logo": &m.Logo, "cta": &m.CTA,
 		"linkedin": &m.LinkedIn, "tags": &m.Tags, "canonical": &m.Canonical, "cover": &m.Cover, "poster": &m.Poster, "handout": &m.Handout, "handout-url": &m.HandoutURL, "speakers": &m.Speakers, "app": &m.App, "viewport": &m.Viewport, "timeout": &m.Timeout, "setup": &m.Setup, "voice": &m.Voice, "voices": &m.Voices, "voice-style": &m.VoiceStyle, "pronounce": &m.Pronounce, "start": &m.Start, "stop": &m.Stop, "shell": &m.Shell, "with": &m.With, "prepare": &m.Prepare, "step": &m.Prepare, "cleanup": &m.Cleanup,
 		"layout": &m.MapLayout, "lines": &m.MapLines, "nodes": &m.MapNodes, "map-theme": &m.MapTheme, "watermark-position": &m.WatermarkPos, "favicon": &m.Favicon, "touch-icon": &m.TouchIcon, "og-image": &m.OGImage,
-		"nav": &m.Nav, "level": &m.Level, "instructor-demos": &m.InstructorDemos, "certificate": &m.Certificate, "pass": &m.Pass, "look": &m.Look, "shuffle": &m.Shuffle, "pomodoro": &m.Pomodoro, "occasion": &m.Occasion, "to": &m.To, "from": &m.From, "print": &m.Print, "minutes": &m.Minutes, "prerequisites": &m.Prerequisites, "instructor": &m.Instructor,
+		"nav": &m.Nav, "level": &m.Level, "instructor-demos": &m.InstructorDemos, "certificate": &m.Certificate, "pass": &m.Pass, "look": &m.Look, "shuffle": &m.Shuffle, "pomodoro": &m.Pomodoro, "occasion": &m.Occasion, "to": &m.To, "from": &m.From, "print": &m.Print, "script-format": &m.ScriptFormat, "minutes": &m.Minutes, "prerequisites": &m.Prerequisites, "instructor": &m.Instructor,
 		"webhook": &m.Webhook, "webhook-format": &m.WebhookFormat, "webhook-events": &m.WebhookEvents, "webhook-token": &m.WebhookToken, "webhook-auth": &m.WebhookAuth, "webhook-learner": &m.WebhookLearner, "webhook-consent": &m.WebhookConsent, "webhook-notice": &m.WebhookNotice, "webhook-base": &m.WebhookBase,
 		"view": &m.MapView, "camera": &m.MapCamera, "floors": &m.MapFloors, "kind": &m.MapKind, "flow": &m.MapFlow,
 		"orientation": &m.Orientation, "sources": &m.Sources, "steps": &m.Steps, "animate": &m.Animate,
@@ -783,6 +788,8 @@ func validateMeta(key, val string) string {
 		return oneOf("occasion", val, Occasions)
 	case "print":
 		return oneOf("print", val, []string{"flat", "fold"})
+	case "script-format":
+		return oneOf("script-format", val, []string{"modern", "traditional"})
 	case "pomodoro":
 		if val != "off" && !pomodoroRE.MatchString(val) {
 			return fmt.Sprintf("pomodoro: want focus/break minutes, like 25/5, or off, not %q", val)
