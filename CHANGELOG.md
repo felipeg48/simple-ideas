@@ -3,6 +3,16 @@
 What changed in each release of si, newest first. Every release, with its
 binaries and the Mac app: https://github.com/felipeg48/simple-ideas/releases
 
+- **v5.16.0:** New document types `type: screenplay` and `type: playscript`
+  (alias `play`), with bundled Courier Prime and print-ready PDFs. `si mcp`
+  adds versioned, in-memory tools for native clients: `si_native_motion`,
+  `si_native_mindmap`, `si_native_theme_preview`, `si_native_outline` (the
+  presenter outline: every slide and build step with its script) and
+  `si_native_slide` (the slide inspector's facts and edits), plus
+  `si_native_review`, a keyed review link over files a sandboxed app sends.
+  `si_native_preview` protocol 2 also returns the page's copied media as a
+  bundle. AsciiDoc slides and problems now name their source lines. Pixelated
+  video pieces now average colour per block, not only brightness.
 - **v5.15.6:** `si mcp` adds a versioned, listener-free native preview for one
   Markdown or AsciiDoc document. It returns self-contained HTML and structured
   file/line diagnostics without writing generated files into the project.
