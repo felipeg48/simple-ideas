@@ -3,34 +3,54 @@ import { useEffect, useRef, useState } from "preact/hooks";
 type Take = { mime: string; chunks: Blob[] };
 const dbName = "si-meeting-recorder";
 
+// Version 2 keeps each chunk as its own row ("chunks", appended once) and the
+// take's type in "meta": a chunk costs one small write however long the
+// meeting runs. Version 1 rewrote the whole take every second, so a long
+// meeting queued ever larger writes and Stop waited on all of them.
 function db(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
-    const request = indexedDB.open(dbName, 1);
-    request.onupgradeneeded = () => request.result.createObjectStore("take");
+    const request = indexedDB.open(dbName, 2);
+    request.onupgradeneeded = (event) => {
+      const database = request.result;
+      const tx = request.transaction!;
+      database.createObjectStore("meta");
+      const chunks = database.createObjectStore("chunks", { autoIncrement: true });
+      if (event.oldVersion < 1) return;
+      const old = tx.objectStore("take").get("current");
+      old.onsuccess = () => {
+        const t = old.result as Take | undefined;
+        if (t?.chunks.length) {
+          tx.objectStore("meta").put({ mime: t.mime }, "current");
+          t.chunks.forEach((c) => chunks.add(c));
+        }
+        database.deleteObjectStore("take");
+      };
+    };
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => reject(request.error);
   });
 }
+function run<T>(stores: string[], mode: IDBTransactionMode, work: (tx: IDBTransaction) => IDBRequest<T> | void): Promise<T | undefined> {
+  return db().then((database) => new Promise((resolve, reject) => {
+    const tx = database.transaction(stores, mode);
+    const request = work(tx);
+    tx.oncomplete = () => { database.close(); resolve(request ? request.result : undefined); };
+    tx.onerror = tx.onabort = () => { database.close(); reject(tx.error); };
+  }));
+}
 async function stored(): Promise<Take | null> {
-  const database = await db();
-  return new Promise((resolve, reject) => {
-    const tx = database.transaction("take", "readonly");
-    const request = tx.objectStore("take").get("current");
-    request.onsuccess = () => resolve(request.result ?? null);
-    request.onerror = () => reject(request.error);
-    tx.oncomplete = () => database.close();
+  let mime = "";
+  const chunks = await run<Blob[]>(["meta", "chunks"], "readonly", (tx) => {
+    const m = tx.objectStore("meta").get("current");
+    m.onsuccess = () => { mime = m.result?.mime ?? ""; };
+    return tx.objectStore("chunks").getAll();
   });
+  return mime && chunks?.length ? { mime, chunks } : null;
 }
-async function keep(take: Take | null): Promise<void> {
-  const database = await db();
-  return new Promise((resolve, reject) => {
-    const tx = database.transaction("take", "readwrite");
-    if (take) tx.objectStore("take").put(take, "current");
-    else tx.objectStore("take").delete("current");
-    tx.oncomplete = () => { database.close(); resolve(); };
-    tx.onerror = () => { database.close(); reject(tx.error); };
-  });
-}
+const begin = (mime: string) => run(["meta", "chunks"], "readwrite", (tx) => { tx.objectStore("chunks").clear(); tx.objectStore("meta").put({ mime }, "current"); });
+const append = (chunk: Blob) => run(["chunks"], "readwrite", (tx) => { tx.objectStore("chunks").add(chunk); });
+const forget = () => run(["meta", "chunks"], "readwrite", (tx) => { tx.objectStore("chunks").clear(); tx.objectStore("meta").delete("current"); });
+const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 
 export function MeetingRecorder(p: { onClose(): void }) {
   const [consent, setConsent] = useState(false);
@@ -42,6 +62,17 @@ export function MeetingRecorder(p: { onClose(): void }) {
   const stream = useRef<MediaStream | null>(null);
   const pending = useRef<Promise<void>>(Promise.resolve());
   const current = useRef<Take | null>(null);
+  const stopped = useRef<(() => void) | null>(null);
+  const began = useRef(0);
+  const pausedAt = useRef(0);
+  const pausedFor = useRef(0);
+  const [elapsed, setElapsed] = useState(0);
+
+  useEffect(() => {
+    if (state !== "recording") return;
+    const id = setInterval(() => setElapsed(Math.floor((Date.now() - began.current - pausedFor.current) / 1000)), 500);
+    return () => clearInterval(id);
+  }, [state]);
 
   useEffect(() => {
     stored().then((t) => {
@@ -61,16 +92,20 @@ export function MeetingRecorder(p: { onClose(): void }) {
       if (!mime) throw new Error("No supported audio recording format is available.");
       const r = new MediaRecorder(mic, { mimeType: mime });
       const fresh: Take = { mime: mime.split(";")[0], chunks: [] };
-      await keep(fresh);
+      await begin(fresh.mime);
       current.current = fresh;
       r.ondataavailable = (event) => {
         if (!event.data.size || !current.current) return;
         current.current.chunks.push(event.data);
-        const snapshot = { ...current.current, chunks: [...current.current.chunks] };
-        pending.current = pending.current.then(() => keep(snapshot));
-        pending.current.catch(() => setMessage("Could not preserve the latest recording chunk. Stop and save the recording now."));
+        const chunk = event.data;
+        pending.current = pending.current.then(() => append(chunk)).then(() => {}, () => setMessage("Could not preserve the latest recording chunk. Stop and save the recording now."));
       };
+      // The microphone can end on its own (unplugged, taken by another app):
+      // the recorder is then already inactive and Stop must still finish.
+      r.onstop = () => { stopped.current?.(); };
+      mic.getAudioTracks().forEach((track) => { track.onended = () => { if (recorder.current === r) void stop("The microphone stopped (unplugged or taken by another app). "); }; });
       r.start(1000);
+      began.current = Date.now(); pausedFor.current = 0; setElapsed(0);
       recorder.current = r;
       setTake(null); setSaved(""); setMessage("Recording microphone audio locally."); setState("recording");
     } catch (e) {
@@ -79,16 +114,21 @@ export function MeetingRecorder(p: { onClose(): void }) {
     }
   };
   const micStop = () => { stream.current?.getTracks().forEach((track) => track.stop()); stream.current = null; };
-  const stop = async () => {
+  const stop = async (why = "") => {
     const r = recorder.current;
     if (!r) return;
-    await new Promise<void>((resolve) => { r.onstop = () => resolve(); r.stop(); });
-    micStop(); recorder.current = null;
+    recorder.current = null;
+    if (r.state !== "inactive") {
+      // onstop follows the last ondataavailable; never wait on it forever.
+      await new Promise<void>((resolve) => { stopped.current = resolve; setTimeout(resolve, 3000); r.stop(); });
+    }
+    stopped.current = null;
+    micStop();
     try {
       await pending.current;
       const t = current.current;
       if (!t?.chunks.length) throw new Error("No audio was recorded.");
-      setTake(t); setState("ready"); setMessage("Review or save this recording. It stays in this browser until saved.");
+      setTake(t); setState("ready"); setMessage(why + "Review or save this recording. It stays in this browser until saved.");
     } catch (e) { setMessage((e as Error).message); setState("ready"); }
   };
   const save = async () => {
@@ -101,13 +141,13 @@ export function MeetingRecorder(p: { onClose(): void }) {
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || `Save failed: HTTP ${response.status}`);
-      await keep(null);
+      await forget();
       current.current = null; setTake(null); setSaved(result.path); setState("idle");
       setMessage(`Saved privately in ${result.path}. Run si meeting transcribe on that file to make a transcript.`);
     } catch (e) { setMessage((e as Error).message); setState("ready"); }
   };
   const discard = async () => {
-    await keep(null); current.current = null; setTake(null); setState("idle"); setMessage("Recording discarded from this browser.");
+    await forget(); current.current = null; setTake(null); setState("idle"); setMessage("Recording discarded from this browser.");
   };
   const preview = take ? URL.createObjectURL(new Blob(take.chunks, { type: take.mime })) : "";
   useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
@@ -120,8 +160,8 @@ export function MeetingRecorder(p: { onClose(): void }) {
       {state === "loading" && <span role="status">Checking for an earlier recording…</span>}
       {state === "idle" && <button class="btn btn-pri" disabled={!consent} onClick={() => void start()}>Start recording</button>}
       {(state === "recording" || state === "paused") && <>
-        <strong role="status">{state === "paused" ? "Paused" : "● Recording"}</strong>
-        <button class="btn" onClick={() => { if (recorder.current?.state === "recording") { recorder.current.pause(); setState("paused"); } else { recorder.current?.resume(); setState("recording"); } }}>{state === "paused" ? "Resume" : "Pause"}</button>
+        <strong role="status">{state === "paused" ? "Paused" : "● Recording"} <span class="meeting-time">{clock(elapsed)}</span></strong>
+        <button class="btn" onClick={() => { const r = recorder.current; if (r?.state === "recording") { r.pause(); pausedAt.current = Date.now(); setState("paused"); } else if (r?.state === "paused") { r.resume(); pausedFor.current += Date.now() - pausedAt.current; setState("recording"); } }}>{state === "paused" ? "Resume" : "Pause"}</button>
         <button class="btn btn-pri" onClick={() => void stop()}>Stop</button>
       </>}
       {state === "ready" && <><button class="btn btn-pri" disabled={!consent || !take} onClick={() => void save()}>Save to workspace</button><button class="btn" onClick={() => void discard()}>Discard</button></>}

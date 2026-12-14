@@ -56,6 +56,45 @@ try {
       const folder = join(root, "meetings", readdirSync(join(root, "meetings"))[0]);
       const recording = readdirSync(folder).find((name) => name.startsWith("recording.") && name !== "recording.json");
       if (!recording || statSync(join(folder, recording)).size === 0) throw new Error("recovered recording not saved");
+
+      // Stop finishes and offers Save, and the timer counts.
+      await start.click();
+      await page.getByText(/● Recording 0:0[2-9]/).waitFor({ timeout: 6000 });
+      await page.getByRole("button", { name: "Stop" }).click();
+      await page.getByRole("button", { name: "Save to workspace" }).waitFor({ timeout: 5000 });
+      await page.getByRole("button", { name: "Discard" }).click();
+
+      // A microphone that ends on its own (taken by another app) stops the
+      // take; the recorder is already inactive, so Stop must not wait on it.
+      await page.evaluate(() => {
+        const get = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+        navigator.mediaDevices.getUserMedia = async (c) => (window.siMic = await get(c));
+      });
+      await start.click();
+      await page.waitForTimeout(1500);
+      await page.evaluate(() => window.siMic.getAudioTracks().forEach((t) => { t.stop(); t.dispatchEvent(new Event("ended")); }));
+      await page.getByText(/The microphone stopped/).waitFor({ timeout: 5000 });
+      await page.getByRole("button", { name: "Discard" }).click();
+      await page.reload();
+
+      // A take kept by the version 1 store is migrated and recovered.
+      await page.evaluate(() => new Promise((resolve, reject) => {
+        const del = indexedDB.deleteDatabase("si-meeting-recorder");
+        del.onsuccess = () => {
+          const open = indexedDB.open("si-meeting-recorder", 1);
+          open.onupgradeneeded = () => open.result.createObjectStore("take");
+          open.onsuccess = () => {
+            const tx = open.result.transaction("take", "readwrite");
+            tx.objectStore("take").put({ mime: "audio/webm", chunks: [new Blob(["old take"], { type: "audio/webm" })] }, "current");
+            tx.oncomplete = () => { open.result.close(); resolve(); };
+            tx.onerror = () => reject(tx.error);
+          };
+        };
+        del.onerror = () => reject(del.error);
+      }));
+      await page.getByRole("button", { name: "Record meeting" }).click();
+      await page.getByText("A recording from an earlier session is ready to recover.").waitFor();
+      await page.getByRole("button", { name: "Discard" }).click();
     }
     if (errors.length) throw new Error(`page errors at ${size.width}: ${errors.join(" | ")}`);
     await context.close();

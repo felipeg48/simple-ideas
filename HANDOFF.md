@@ -3,6 +3,20 @@
 Read this, then `FEATURES.md`, `CLAUDE.md`, and `MEMORY.md`. This is a Go CLI (`si`) that turns
 Markdown/AsciiDoc into animated, self-contained HTML slide decks.
 
+**2026-12-14 meeting recorder Stop fixed (v6 work, unreleased):**
+The founder's first real meeting test: Stop never finished, so they had to
+Ctrl+C si. Two causes in `web/studio/src/meeting-recorder.tsx`: every 1 s
+chunk rewrote the whole take into IndexedDB in one serial queue (a long
+meeting queued thousands of ever larger writes and Stop awaited them all),
+and a microphone that ended on its own left the recorder inactive, so
+`r.stop()` never fired `onstop`. Now: IndexedDB v2 (`meta` + append-only
+`chunks`; the v1 `take` store is migrated on open, so a take left by the old
+build is still offered for recovery on the same port), Stop skips an
+inactive recorder and waits at most 3 s for `onstop`, a track `ended` stops
+the take with a message, and an elapsed timer shows beside ● Recording.
+`e2e/meeting.e2e.mjs` now presses Stop, ends the mic, and migrates a v1
+take. Waiting on the founder's next meeting test.
+
 **2026-12-14 v5.16.0 released: all open GitHub issues (#35–#42) fixed and closed:**
 The founder asked to put the v6 work aside and fix every open issue. Three
 commits on main, after `21406d4` (screenplay/stage play, also unreleased):
