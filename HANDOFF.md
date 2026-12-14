@@ -32,9 +32,10 @@ commits on main, after `21406d4` (screenplay/stage play, also unreleased):
   `LICENSE` exception. No logo files (not provided). Never name it in public
   docs or release notes.
 
-Checks: gofmt, vet, `si check examples` and `go test ./...` green except
-`internal/videdit` `TestBuildZoomBlurAndJoin` ("not pixelated: 35,26,255"),
-which fails identically on `21406d4`: local ffmpeg, not these changes.
+Checks: gofmt, vet, `si check examples` and `go test ./...` green.
+`95e0cd5` follow-up: pixelate now runs in RGB (`format=gbrp`); with
+yuv420p, ffmpeg 9.1 averaged luma but kept chroma edges, so pixelated
+pieces showed sharp colour borders and `TestBuildZoomBlurAndJoin` failed.
 
 None is tagged. Every issue asks for a tagged release so the native app can
 pin it: next is v5.16.0 (script types + these), version bump + plugin.json
