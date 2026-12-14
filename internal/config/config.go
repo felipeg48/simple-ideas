@@ -16,6 +16,7 @@ package config
 import (
 	"bufio"
 	"fmt"
+	"github.com/felipeg48/simple-ideas/internal/assets"
 	"github.com/felipeg48/simple-ideas/internal/home"
 	"io"
 	"os"
@@ -146,6 +147,7 @@ feature.autoplay:  on   # the Auto-play button and key
 // Config is a parsed si.conf. Zero value is a usable empty config.
 type Config struct {
 	Theme                    string            // default theme, or ""
+	PrivateThemes            string            // private-themes: the private built-in themes switched on
 	Fonts                    string            // default fonts: (a deck's own fonts: wins)
 	Nav                      string            // nav: the default layout of a guide, book, site or course navigator (a _nav.md, _site.md or _course.md nav: wins)
 	FontsSubset              string            // default fonts-subset:
@@ -334,6 +336,9 @@ func (c *Config) parse(r io.Reader) {
 			}
 		case k == "theme":
 			c.Theme = v
+		case k == "private-themes": // company themes behind a switch (assets.privateThemes)
+			c.PrivateThemes = v
+			assets.EnablePrivateThemes(v)
 		case k == "fonts":
 			c.Fonts = v
 		case k == "nav":

@@ -1,0 +1,39 @@
+/* osseva: the OSSeva company look (built-in theme extras).
+ *
+ * OSSeva and the OSSeva logo are trademarks of OSSeva. They are used in the
+ * `osseva` theme with permission, only for OSSeva's own documents. The theme
+ * grants no right to use the OSSeva name or logo; any other use requires
+ * OSSeva's written permission. Inter Tight and JetBrains Mono are licensed
+ * under the SIL Open Font License 1.1.
+ *
+ * This file (and any file under themes/osseva/) is proprietary and not
+ * covered by si's open-source licence (see TRADEMARKS.md).
+ *
+ * A private theme: it resolves only with SI_PRIVATE_THEMES=osseva or
+ * `private-themes: osseva` in si.conf. ThemeCSS emits this inside
+ * @layer si.theme, after the osseva token values. The fonts are the osstend
+ * files, inlined as data URIs at emit time.
+ *
+ * The brand gradient is decorative only (heading rule, eyebrow dash, badge
+ * mark, the section edge); never behind body text. Private variables are
+ * --osv-*.
+ */
+:root {
+  --osv-gradient: linear-gradient(135deg, #14f0cc, #2e7bff 30%, #7a3dff 65%, #e04cff);
+  --osv-gradient-h: linear-gradient(90deg, #14f0cc, #2e7bff 30%, #7a3dff 65%, #e04cff);
+}
+
+html :is(.si-content h2.si-heading, .si-title h1.si-heading)::after { background: var(--osv-gradient-h); }
+html .si-kicker { display: flex; align-items: center; gap: .7em; }
+html .si-kicker::before { content: ""; flex: none; width: 1.8em; height: .14em; border-radius: .14em; background: var(--osv-gradient-h); }
+html .si-pill-mark { background: var(--osv-gradient); }
+html .si-pill[data-kind="ok"] .si-pill-mark { background: var(--si-ok); }
+.si-slide.si-section { --si-slide-bg: var(--osv-gradient) left top / max(.35rem, .9cqi) 100% no-repeat, var(--si-bg); }
+
+/* ---------- fonts (latin subsets, OFL): the osstend files ---------- */
+@font-face { font-family: "Inter Tight"; font-style: normal; font-weight: 400 800; font-display: swap;
+  src: url("osstend/inter-tight-latin-400-800.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "JetBrains Mono"; font-style: normal; font-weight: 400 600; font-display: swap;
+  src: url("osstend/jetbrains-mono-latin-500.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }

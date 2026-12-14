@@ -671,6 +671,9 @@ func (d *Deck) frontMatter(file string, lines []string) int {
 		if key == "transition" || key == "layout" || key == "aspect" { // checked below, once the type is known (web demos, infographics)
 			continue
 		}
+		if key == "theme" && assets.PrivateThemeLocked(val) {
+			d.Warnings = append(d.Warnings, Problem{File: rel(file), Line: i + 1, Msg: fmt.Sprintf("theme %q is private and not switched on (SI_PRIVATE_THEMES or private-themes: in si.conf); using studio", val)})
+		}
 		if msg := validateMeta(key, val); msg != "" {
 			d.problem(file, i+1, "%s", msg)
 			if key == "type" {

@@ -3,7 +3,17 @@ package config
 import (
 	"strings"
 	"testing"
+
+	"github.com/felipeg48/simple-ideas/internal/assets"
 )
+
+func TestPrivateThemesKey(t *testing.T) {
+	t.Setenv("SI_PRIVATE_THEMES", "")
+	c := Parse(strings.NewReader("private-themes: osseva\n"))
+	if len(c.Warnings) != 0 || c.PrivateThemes != "osseva" || !assets.PrivateThemeOn("osseva") {
+		t.Errorf("private-themes: osseva switches it on: %+v", c.Warnings)
+	}
+}
 
 func TestDefaultParsesClean(t *testing.T) {
 	c := Parse(strings.NewReader(Default))

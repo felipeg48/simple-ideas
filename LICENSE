@@ -200,3 +200,10 @@
    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
    See the License for the specific language governing permissions and
    limitations under the License.
+
+   ----------------------------------------------------------------------
+
+   Exception: the files internal/assets/web/themes/osseva* (the osseva
+   theme and any file under internal/assets/web/themes/osseva/) are
+   proprietary to OSSeva and are not licensed under the Apache License.
+   See TRADEMARKS.md.

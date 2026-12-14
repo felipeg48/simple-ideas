@@ -784,6 +784,7 @@ func run(argv []string, stdout, stderr io.Writer) int {
 		fmt.Fprintf(stderr, "si: %v\n\n%s", err, usage)
 		return exitUsage
 	}
+	loadPrivateThemes(o)
 	if o.ver {
 		printVersion(stdout, o.verbose)
 		return exitOK
@@ -795,6 +796,9 @@ func run(argv []string, stdout, stderr io.Writer) int {
 			name := assets.CanonicalTheme(o.theme)
 			if _, ok := assets.Themes[name]; !ok {
 				return usageErr(stderr, fmt.Sprintf("unknown theme %q (see: si theme list)", o.theme))
+			}
+			if assets.PrivateThemeLocked(o.theme) {
+				fmt.Fprintf(stderr, "warning: --theme %q is private and not switched on (SI_PRIVATE_THEMES or private-themes: in si.conf); using studio\n", o.theme)
 			}
 			o.theme = name
 		}
@@ -2914,6 +2918,9 @@ func writeThemeGallery(dir string) error {
 		return err
 	}
 	for _, name := range assets.ThemeNames() {
+		if assets.PrivateThemeOn(name) { // a private company theme: never in the gallery
+			continue
+		}
 		md := assets.ThemeSample(name)
 		if md == "" {
 			md = strings.ReplaceAll(themeSample, "THEME", name)
@@ -3175,7 +3182,26 @@ func printVersion(w io.Writer, verbose bool) {
 	for _, c := range brand.Credits {
 		fmt.Fprintf(w, "  %-11s %-8s %s\n", c.Name, c.License, c.Note)
 	}
+	for _, n := range assets.PrivateThemes() { // only where a private theme is switched on
+		if notice := brand.ThemeNotices[n]; notice != "" {
+			fmt.Fprintf(w, "\ntheme %s: %s\n", n, notice)
+		}
+	}
 	fmt.Fprintf(w, "\n%s · %s\n", brand.Copyright, brand.License)
+}
+
+// loadPrivateThemes reads si.conf (the user's, then the project's beside the
+// last argument) before any theme name resolves, so its private-themes: key
+// switches those themes on for this run. SI_PRIVATE_THEMES needs nothing here.
+func loadPrivateThemes(o *options) {
+	dir := "."
+	if len(o.args) > 0 {
+		dir = o.args[len(o.args)-1]
+		if st, err := os.Stat(dir); err == nil && !st.IsDir() {
+			dir = filepath.Dir(dir)
+		}
+	}
+	config.Load(o.conf, filepath.Join(dir, "si.conf"))
 }
 
 func absPath(p string) string {

@@ -1,6 +1,11 @@
 package assets
 
-import "strings"
+import (
+	"os"
+	"sort"
+	"strings"
+	"sync"
+)
 
 // Token kinds: what a value of a token is, for the Theme editor's controls,
 // the theme checker and the Design Tokens mapping.
@@ -55,7 +60,62 @@ var elementTokens = map[string]bool{"--si-slide-bg": true, "--si-bg-fit": true, 
 
 // UnlistedThemes are built-ins kept out of the docs and the Studio's start
 // list (client themes); they still work by name.
-var UnlistedThemes = map[string]bool{"crdb": true, "acemq": true, "acemq-pro": true, "osstend": true}
+var UnlistedThemes = map[string]bool{"crdb": true, "acemq": true, "acemq-pro": true, "osstend": true, "osseva": true}
+
+// privateThemes are company themes that resolve only behind a private
+// switch: SI_PRIVATE_THEMES=name[,name] in the environment, or
+// `private-themes: name` in a si.conf. Switched off, the name resolves to
+// studio (CanonicalTheme) and a deck that asks for it gets a warning.
+var privateThemes = map[string]bool{"osseva": true}
+
+var (
+	privateMu sync.RWMutex
+	privateOn = map[string]bool{}
+)
+
+// EnablePrivateThemes switches on the private themes named in list (comma
+// or space separated), for the rest of the process.
+func EnablePrivateThemes(list string) {
+	privateMu.Lock()
+	defer privateMu.Unlock()
+	for _, n := range strings.FieldsFunc(strings.ToLower(list), func(r rune) bool { return r == ',' || r == ' ' || r == '\t' }) {
+		privateOn[n] = true
+	}
+}
+
+// PrivateThemeOn reports whether name is a private theme switched on.
+func PrivateThemeOn(name string) bool {
+	if !privateThemes[name] {
+		return false
+	}
+	for _, n := range strings.Split(strings.ToLower(os.Getenv("SI_PRIVATE_THEMES")), ",") {
+		if strings.TrimSpace(n) == name {
+			return true
+		}
+	}
+	privateMu.RLock()
+	defer privateMu.RUnlock()
+	return privateOn[name]
+}
+
+// PrivateThemeLocked reports whether name (as typed) is a private theme whose
+// switch is off: it then resolves to studio.
+func PrivateThemeLocked(name string) bool {
+	n := canonicalName(name)
+	return privateThemes[n] && !PrivateThemeOn(n)
+}
+
+// PrivateThemes returns the private themes switched on, sorted.
+func PrivateThemes() []string {
+	var out []string
+	for n := range privateThemes {
+		if PrivateThemeOn(n) {
+			out = append(out, n)
+		}
+	}
+	sort.Strings(out)
+	return out
+}
 
 // ThemeTokens returns a built-in theme's token values: light holds the
 // mode-independent defaults, the theme's base values and its light colours;

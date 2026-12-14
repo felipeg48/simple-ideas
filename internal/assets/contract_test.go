@@ -90,6 +90,7 @@ func unique(in []string) []string {
 }
 
 func TestThemeNames(t *testing.T) {
+	t.Setenv("SI_PRIVATE_THEMES", "osseva") // private themes count while switched on
 	names := ThemeNames()
 	if len(names) != len(Themes) {
 		t.Fatalf("ThemeNames=%d, Themes=%d", len(names), len(Themes))
@@ -127,6 +128,30 @@ func TestOsstendThemeEmbedsAssets(t *testing.T) {
 	}
 	if !UnlistedThemes["osstend"] {
 		t.Error("osstend is a brand theme: unlisted")
+	}
+}
+
+func TestOssevaIsPrivate(t *testing.T) {
+	t.Setenv("SI_PRIVATE_THEMES", "")
+	if !UnlistedThemes["osseva"] {
+		t.Error("osseva is a company theme: unlisted")
+	}
+	if !PrivateThemeLocked("OSSeva") || CanonicalTheme("osseva") != "studio" || strings.Contains(ThemeCSS("osseva"), "#6427e8") {
+		t.Error("switched off, osseva resolves to studio")
+	}
+	for _, n := range ThemeNames() {
+		if n == "osseva" {
+			t.Error("switched off, osseva is not a theme name")
+		}
+	}
+	t.Setenv("SI_PRIVATE_THEMES", "acme, osseva")
+	if PrivateThemeLocked("osseva") || CanonicalTheme("OSSeva") != "osseva" {
+		t.Fatal("SI_PRIVATE_THEMES=osseva switches it on")
+	}
+	css := ThemeCSS("osseva")
+	if !strings.Contains(css, "#6427e8") || !strings.Contains(css, "trademarks of OSSeva") ||
+		strings.Count(css, `url("data:font/woff2;base64,`) != 2 || regexp.MustCompile(`https?://`).MatchString(css) {
+		t.Error("osseva: palette, notice and both fonts inlined, nothing outside the deck")
 	}
 }
 
@@ -176,7 +201,7 @@ func TestNewThemesContrast(t *testing.T) {
 		la, lb := lum(a), lum(b)
 		return (math.Max(la, lb) + 0.05) / (math.Min(la, lb) + 0.05)
 	}
-	for _, name := range []string{"twilight", "forest", "sunrise", "slate", "neon", "newsprint", "osstend"} {
+	for _, name := range []string{"twilight", "forest", "sunrise", "slate", "neon", "newsprint", "osstend", "osseva"} {
 		th, ok := Themes[name]
 		if !ok {
 			t.Fatalf("theme %s missing", name)

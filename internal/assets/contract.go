@@ -750,6 +750,10 @@ const (
 	// OSStend brand fonts: embedded by web/themes/osstend.css (latin subsets).
 	osstSans = `"Inter Tight", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`
 	osstMono = `"JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace`
+	// OSSeva brand fonts: the same Inter Tight and JetBrains Mono files, embedded
+	// by web/themes/osseva.css.
+	ossevaSans = osstSans
+	ossevaMono = osstMono
 )
 
 // layoutDefaults are mode-independent defaults shared by every theme.
@@ -995,6 +999,26 @@ var Themes = map[string]Theme{
 			"--si-code-hl": "rgb(143 176 255 / .12)",
 		},
 	},
+	// OSSeva company theme (violet / teal on white or ink, Inter Tight +
+	// JetBrains Mono). Private: resolves only behind SI_PRIVATE_THEMES or
+	// `private-themes:` in si.conf (privateThemes). The brand gradient and
+	// fonts live in web/themes/osseva.css. OSSeva is a trademark of OSSeva
+	// (TRADEMARKS.md).
+	"osseva": {
+		Label: "OSSeva", About: "violet and teal on white or ink, Inter Tight + JetBrains Mono, the brand gradient",
+		Base: map[string]string{"--si-font-body": ossevaSans, "--si-font-heading": ossevaSans, "--si-font-mono": ossevaMono,
+			"--si-heading-weight": "700", "--si-heading-tracking": "-0.02em", "--si-radius": "1.25em"},
+		Light: map[string]string{
+			"--si-bg": "#ffffff", "--si-fg": "#0a0b10", "--si-muted": "#5b6478", "--si-surface": "#f6f7f9",
+			"--si-surface-2": "#ecedf2", "--si-line": "#dfe0e8", "--si-accent": "#6427e8", "--si-accent-2": "#037a67",
+			"--si-on-accent": "#ffffff", "--si-ok": "#08703f", "--si-warn": "#855700", "--si-crit": "#c2302a",
+		},
+		Dark: map[string]string{
+			"--si-bg": "#0a0b10", "--si-fg": "#f4f5f8", "--si-muted": "#9aa1b0", "--si-surface": "#12141b",
+			"--si-surface-2": "#1a1d27", "--si-line": "#2e3342", "--si-accent": "#a07bff", "--si-accent-2": "#14f0cc",
+			"--si-on-accent": "#0a0b10", "--si-ok": "#4fcb8a", "--si-warn": "#e5b14a", "--si-crit": "#f2726a",
+		},
+	},
 }
 
 func decls(maps ...map[string]string) string {
@@ -1037,15 +1061,27 @@ var themeSepRE = regexp.MustCompile(`[\s_]+`)
 // "acemq_pro", "cockroachlabs") to its built-in name: lower case, spaces and
 // underscores become "-", then aliases apply. Names that are no built-in theme
 // pass through unchanged.
+//
+// A private theme whose switch is off (PrivateThemeLocked) resolves to studio:
+// every caller that looks a theme up by name gets the fallback.
 func CanonicalTheme(name string) string {
-	n := themeSepRE.ReplaceAllString(strings.ToLower(strings.TrimSpace(name)), "-")
-	if a, ok := themeAliases[n]; ok {
-		return a
+	n := canonicalName(name)
+	if privateThemes[n] && !PrivateThemeOn(n) {
+		return "studio"
 	}
 	if _, ok := Themes[n]; ok {
 		return n
 	}
 	return name
+}
+
+// canonicalName is name lower-cased, separators as "-", aliases applied.
+func canonicalName(name string) string {
+	n := themeSepRE.ReplaceAllString(strings.ToLower(strings.TrimSpace(name)), "-")
+	if a, ok := themeAliases[n]; ok {
+		return a
+	}
+	return n
 }
 
 // ThemeAliases returns the aliases of a built-in theme, sorted.
@@ -1061,11 +1097,12 @@ func ThemeAliases(name string) []string {
 }
 
 // ThemeNames returns the built-in theme names in a stable gallery order
-// (studio first as the default, then the rest alphabetically).
+// (studio first as the default, then the rest alphabetically). Private themes
+// count only while switched on.
 func ThemeNames() []string {
 	rest := make([]string, 0, len(Themes))
 	for n := range Themes {
-		if n != "studio" {
+		if n != "studio" && !(privateThemes[n] && !PrivateThemeOn(n)) {
 			rest = append(rest, n)
 		}
 	}

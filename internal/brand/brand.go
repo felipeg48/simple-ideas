@@ -69,6 +69,16 @@ var Credits = []Credit{
 	{"axe-core", "MPL-2.0", "https://github.com/dequelabs/axe-core", "accessibility tests only, never shipped"},
 }
 
+// ThemeNotices are the trademark notices of private company themes, printed
+// by `si --version --verbose` only while that theme is switched on (never in
+// the Studio's About or the docs site: the theme is not public).
+var ThemeNotices = map[string]string{
+	"osseva": "OSSeva and the OSSeva logo are trademarks of OSSeva. They are used in the `osseva` theme " +
+		"with permission, only for OSSeva's own documents. The theme grants no right to use the OSSeva name " +
+		"or logo; any other use requires OSSeva's written permission. Inter Tight and JetBrains Mono are " +
+		"licensed under the SIL Open Font License 1.1.",
+}
+
 // Build is the commit and date of this binary ("" when built without VCS info).
 func Build() (commit, date string) {
 	if bi, ok := debug.ReadBuildInfo(); ok {

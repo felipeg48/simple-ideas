@@ -194,7 +194,7 @@ func TestThemeList(t *testing.T) {
 		}
 	}
 	// client themes work by name but are never listed (TRADEMARKS.md)
-	for _, never := range []string{"acemq", "AceMQ", "crdb", "cockroach", "osstend", "OSStend"} {
+	for _, never := range []string{"acemq", "AceMQ", "crdb", "cockroach", "osstend", "OSStend", "osseva", "OSSeva"} {
 		if strings.Contains(stdout.String(), never) {
 			t.Errorf("theme list shows unlisted %q", never)
 		}
@@ -213,6 +213,65 @@ func TestThemeList(t *testing.T) {
 	}
 	if html, _ := os.ReadFile(filepath.Join(out, "d.html")); !strings.Contains(string(html), `data-si-theme="acemq-pro"`) {
 		t.Error("--theme \"AceMQ Pro\" does not render acemq-pro")
+	}
+}
+
+// A private company theme: off, it is invisible and falls back to studio with
+// a warning; switched on (SI_PRIVATE_THEMES), it renders its palette.
+func TestPrivateTheme(t *testing.T) {
+	t.Setenv("SI_PRIVATE_THEMES", "")
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "d.md"), []byte("---\ntheme: osseva\n---\n# D\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	var stdout, stderr bytes.Buffer
+	for _, args := range [][]string{{"theme", "list"}, {"--version", "--verbose"}} {
+		stdout.Reset()
+		run(args, &stdout, &stderr)
+		for _, never := range []string{"osseva", "OSSeva"} {
+			if strings.Contains(stdout.String(), never) {
+				t.Errorf("si %v shows %q with the switch off", args, never)
+			}
+		}
+	}
+	gallery := filepath.Join(t.TempDir(), "g")
+	if code := run([]string{"--export", "themes", "-o", gallery}, &stdout, &stderr); code != 0 {
+		t.Fatalf("export themes: %d %s", code, stderr.String())
+	}
+	if _, err := os.Stat(filepath.Join(gallery, "osseva.md")); err == nil {
+		t.Error("--export themes writes the private theme")
+	}
+	out := t.TempDir()
+	stderr.Reset()
+	if code := run([]string{"build", "-o", out, dir}, &stdout, &stderr); code != 0 {
+		t.Fatalf("build: %d %s", code, stderr.String())
+	}
+	html, _ := os.ReadFile(filepath.Join(out, "d.html"))
+	if !strings.Contains(string(html), `data-si-theme="studio"`) || strings.Contains(string(html), "#6427e8") {
+		t.Error("switched off, theme: osseva must render studio")
+	}
+	if !strings.Contains(stderr.String(), "private and not switched on") {
+		t.Errorf("no fallback warning: %s", stderr.String())
+	}
+
+	t.Setenv("SI_PRIVATE_THEMES", "osseva")
+	stderr.Reset()
+	if code := run([]string{"build", "-o", out, dir}, &stdout, &stderr); code != 0 {
+		t.Fatalf("build: %d %s", code, stderr.String())
+	}
+	html, _ = os.ReadFile(filepath.Join(out, "d.html"))
+	for _, want := range []string{`data-si-theme="osseva"`, "#6427e8", "#a07bff", "--si-radius:1.25em", `"Inter Tight"`} {
+		if !strings.Contains(string(html), want) {
+			t.Errorf("switched on, the page lacks %q", want)
+		}
+	}
+	if strings.Contains(stderr.String(), "private and not switched on") {
+		t.Error("switched on, no fallback warning")
+	}
+	stdout.Reset()
+	run([]string{"--version", "--verbose"}, &stdout, &stderr)
+	if !strings.Contains(stdout.String(), "trademarks of OSSeva") {
+		t.Error("switched on, the credits carry the trademark notice")
 	}
 }
 
