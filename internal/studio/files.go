@@ -30,6 +30,9 @@ type api struct {
 	theme string
 	title string
 	cls   *classes // classes started from the Class view (class.go)
+	// recordings is --recordings: where meeting recordings go (empty:
+	// meetings/ in the workspace).
+	recordings string
 }
 
 func (a *api) routes(mux *http.ServeMux) {
@@ -44,6 +47,9 @@ func (a *api) routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET "+apiPrefix+"checkall", a.checkAll)
 	mux.HandleFunc("POST "+apiPrefix+"build", a.build)
 	mux.HandleFunc("POST "+apiPrefix+"meeting/recording", a.meetingRecording)
+	mux.HandleFunc("DELETE "+apiPrefix+"meeting/recording", a.meetingDelete)
+	mux.HandleFunc("GET "+apiPrefix+"meeting/recordings", a.meetingList)
+	mux.HandleFunc("GET "+apiPrefix+"meeting/audio", a.meetingAudio)
 	mux.HandleFunc("GET "+apiPrefix+"decks", a.decks)
 	mux.HandleFunc("GET "+apiPrefix+"class", a.class)
 	mux.HandleFunc("POST "+apiPrefix+"class", a.classStart)

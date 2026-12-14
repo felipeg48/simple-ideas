@@ -140,8 +140,9 @@ Usage:
         read the log, give a learner a file, reset the lab or make a new key
   si health [url]
         exit 0 when the address answers (default http://127.0.0.1:7070/_si/health; the image's HEALTHCHECK)
+  si meeting list [folder]   Studio recordings (default ./meetings): parts, size, transcripts
   si meeting import <file.txt|srt|vtt> [-o folder]
-  si meeting transcribe <audio|video> [-o folder] [--engine auto|mlx-whisper|whisper-cpp] [--model MODEL]
+  si meeting transcribe <audio|video|recording folder> [-o folder] [--engine auto|mlx-whisper|whisper-cpp] [--model MODEL]
   si meeting speaker <folder> <segment-id> <name|unknown>
   si meeting draft <folder> [--ai 'command'|--ai openai:MODEL]; si meeting review|approve <folder>
         transcribe locally, draft source-linked notes, then review and approve follow-up documents
@@ -342,6 +343,7 @@ Flags (GNU style, before or after the path):
       --site-title <text> alias for --title: the site or landing page title (--site <text> still works, with a warning)
       --ai <command>    migrate: pipe the migration prompt to this agent command (e.g. "claude -p")
       --addr <host:port> play address (default 127.0.0.1:7070)
+      --recordings <dir> --web: where Record meeting saves and lists recordings (default <dir>/meetings)
       --remote[=tp,draw,clicker] play: a second, keyed listener for a tablet or phone on your network: tp = teleprompter, draw = draw pad, clicker = phone remote (default: all)
       --remote-addr <host:port> play: the --remote address (default 0.0.0.0, the play port + 1)
       --tunnel          play: --audience over a temporary public HTTPS address (Cloudflare quick tunnel; needs
@@ -524,6 +526,7 @@ type options struct {
 	kind                                                                   string // --type of --export example
 	siteKind                                                               string // si new --type website --kind resume|portfolio|landing
 	remoteAddr                                                             string
+	recordings                                                             string // si --web --recordings DIR
 	siteOld                                                                string // the old --site <text>, now --site-title
 	remote                                                                 remoteFlag
 	https                                                                  httpsFlag    // si play --remote --https[=tailscale]
@@ -604,6 +607,7 @@ func parseArgs(argv []string, stderr io.Writer) (*options, error) {
 	fl.StringVar(&o.output, "out", "", "")
 	fl.StringVar(&o.output, "o", "", "")
 	fl.StringVar(&o.addr, "addr", "127.0.0.1:7070", "")
+	fl.StringVar(&o.recordings, "recordings", "", "")
 	fl.Var(&o.remote, "remote", "")
 	fl.StringVar(&o.remoteAddr, "remote-addr", "", "")
 	fl.Var(&o.https, "https", "")
@@ -2320,7 +2324,14 @@ func web(dir string, o *options, stdout, stderr io.Writer) int {
 		}
 		tok = t
 	}
-	st, err := studio.New(dir, studio.Options{CSS: o.css, Theme: o.theme, Conf: o.conf, Title: o.title, Token: tok, Addr: ln.Addr().String(), Version: version, Container: containerStudio,
+	recordings := ""
+	if o.recordings != "" {
+		if recordings, err = filepath.Abs(o.recordings); err != nil {
+			fmt.Fprintf(stderr, "si: --recordings: %v\n", err)
+			return exitUsage
+		}
+	}
+	st, err := studio.New(dir, studio.Options{Recordings: recordings, CSS: o.css, Theme: o.theme, Conf: o.conf, Title: o.title, Token: tok, Addr: ln.Addr().String(), Version: version, Container: containerStudio,
 		Run: func(args []string, out io.Writer) int { return run(args, out, out) }})
 	if err != nil {
 		fmt.Fprintf(stderr, "si: %v\n", err)
@@ -2346,6 +2357,9 @@ func web(dir string, o *options, stdout, stderr io.Writer) int {
 	pr.Header("🖥️", "si --web "+version, "Studio for "+shown(dir))
 	pr.Item(ui.OK, "workspace", shown(dir), "files can be edited")
 	pr.Item(ui.OK, "live", "live reload on", "changes appear in the preview")
+	if recordings != "" {
+		pr.Item(ui.OK, "meetings", shown(recordings), "Record meeting saves here")
+	}
 	pr.Break()
 	pr.Item(ui.Info, "open", url, "")
 	pr.Hint("Ctrl+C stops")

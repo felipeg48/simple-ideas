@@ -19,11 +19,21 @@ import (
 
 func runMeeting(args []string, stdout, stderr io.Writer) int {
 	if len(args) == 0 || args[0] == "help" || args[0] == "--help" {
-		fmt.Fprintln(stdout, "Usage: si meeting import <file.txt|srt|vtt> [-o folder]\n       si meeting transcribe <audio|video> [-o folder] [--engine auto|mlx-whisper|whisper-cpp] [--model MODEL] [--language CODE]\n       si meeting speaker <folder> <segment-id> <name|unknown>\n       si meeting draft <folder> [--ai 'command' | --ai openai:MODEL]\n       si meeting review <folder>\n       si meeting approve <folder>\n\nImport and transcription stay local. MLX uses a cached model; whisper.cpp needs a local --model file. Speaker attribution is manual. --ai sends the transcript prompt to a named command, or to OpenAI when set to openai:MODEL (key from si voice login openai or OPENAI_API_KEY). Review and edit draft.json before approve.")
+		fmt.Fprintln(stdout, "Usage: si meeting list [folder]\n       si meeting import <file.txt|srt|vtt> [-o folder]\n       si meeting transcribe <audio|video|recording folder> [-o folder] [--engine auto|mlx-whisper|whisper-cpp] [--model MODEL] [--language CODE]\n       si meeting speaker <folder> <segment-id> <name|unknown>\n       si meeting draft <folder> [--ai 'command' | --ai openai:MODEL]\n       si meeting review <folder>\n       si meeting approve <folder>\n\nlist shows Studio recordings (default ./meetings, or the si --web --recordings folder); a recording folder is transcribed with its parts joined in order. Import and transcription stay local. MLX uses a cached model; whisper.cpp needs a local --model file. Speaker attribution is manual. --ai sends the transcript prompt to a named command, or to OpenAI when set to openai:MODEL (key from si voice login openai or OPENAI_API_KEY). Review and edit draft.json before approve.")
 		return exitOK
 	}
 	var err error
 	switch args[0] {
+	case "list":
+		if len(args) > 2 {
+			err = errors.New("expected at most one folder")
+			break
+		}
+		root := "meetings"
+		if len(args) == 2 {
+			root = args[1]
+		}
+		err = meetingList(root, stdout)
 	case "transcribe":
 		err = meetingTranscribeCLI(args[1:], stdout, stderr)
 	case "speaker":
@@ -319,4 +329,45 @@ func meetingUnfence(b []byte) []byte {
 		return b
 	}
 	return []byte(strings.TrimSuffix(body, "```"))
+}
+
+// meetingList prints the Studio recordings in root, newest first: folder,
+// parts, size and the transcript folders made inside each.
+func meetingList(root string, stdout io.Writer) error {
+	entries, err := os.ReadDir(root)
+	if err != nil {
+		return err
+	}
+	n := 0
+	for i := len(entries) - 1; i >= 0; i-- {
+		name := entries[i].Name()
+		if !entries[i].IsDir() || !meeting.IsRecordingFolder(name) {
+			continue
+		}
+		dir := filepath.Join(root, name)
+		parts := meeting.Parts(dir)
+		var size int64
+		for _, p := range parts {
+			if st, err := os.Stat(filepath.Join(dir, p)); err == nil {
+				size += st.Size()
+			}
+		}
+		var transcripts []string
+		subs, _ := os.ReadDir(dir)
+		for _, s := range subs {
+			if _, err := os.Stat(filepath.Join(dir, s.Name(), "transcript.json")); s.IsDir() && err == nil {
+				transcripts = append(transcripts, s.Name())
+			}
+		}
+		t := "not transcribed"
+		if len(transcripts) > 0 {
+			t = "transcripts: " + strings.Join(transcripts, ", ")
+		}
+		fmt.Fprintf(stdout, "%s  %d part(s), %.1f MB, %s\n", dir, len(parts), float64(size)/(1<<20), t)
+		n++
+	}
+	if n == 0 {
+		fmt.Fprintf(stdout, "No recordings in %s\n", root)
+	}
+	return nil
 }

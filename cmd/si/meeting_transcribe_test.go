@@ -17,7 +17,7 @@ func TestMeetingTranscriptionStorage(t *testing.T) {
 	}
 	folder := filepath.Join(dir, "meeting")
 	vtt := []byte("WEBVTT\n\n00:01.000 --> 00:02.000\nWe agreed to try it.\n")
-	if err := meetingSaveTranscription(source, folder, "mlx-whisper", "cached-model", "en", vtt); err != nil {
+	if err := meetingSaveTranscription(source, filepath.Base(source), folder, "mlx-whisper", "cached-model", "en", vtt); err != nil {
 		t.Fatal(err)
 	}
 	for name, want := range map[string]string{"recording.wav": string(media), "transcript.vtt": string(vtt)} {
@@ -38,11 +38,11 @@ func TestMeetingTranscriptionStorage(t *testing.T) {
 	if err = json.Unmarshal(meta, &m); err != nil || m.Engine != "mlx-whisper" || m.Model != "cached-model" {
 		t.Fatalf("metadata: %+v %v", m, err)
 	}
-	if err = meetingSaveTranscription(source, folder, "mlx-whisper", "cached-model", "en", vtt); err == nil {
+	if err = meetingSaveTranscription(source, filepath.Base(source), folder, "mlx-whisper", "cached-model", "en", vtt); err == nil {
 		t.Fatal("overwrote existing meeting")
 	}
 	bad := filepath.Join(dir, "invalid")
-	if err = meetingSaveTranscription(source, bad, "mlx-whisper", "cached-model", "en", []byte("not a transcript")); err == nil {
+	if err = meetingSaveTranscription(source, filepath.Base(source), bad, "mlx-whisper", "cached-model", "en", []byte("not a transcript")); err == nil {
 		t.Fatal("accepted bad VTT")
 	}
 	if _, err = os.Stat(bad); !os.IsNotExist(err) {

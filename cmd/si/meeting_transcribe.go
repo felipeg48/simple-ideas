@@ -11,6 +11,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"strconv"
 	"strings"
 	"time"
 
@@ -44,6 +45,9 @@ func meetingTranscribeCLI(args []string, stdout, stderr io.Writer) error {
 	}
 	if folder == "" {
 		folder = strings.TrimSuffix(file, filepath.Ext(file)) + "-meeting"
+		if st, err := os.Stat(file); err == nil && st.IsDir() {
+			folder = filepath.Join(file, "transcript")
+		}
 	}
 	if err = meetingTranscribe(file, folder, engine, model, language); err != nil {
 		return err
@@ -86,8 +90,16 @@ func meetingTranscribe(file, folder, engine, model, language string) error {
 	if err != nil {
 		return err
 	}
-	if !info.Mode().IsRegular() {
-		return errors.New("source must be a regular audio or video file")
+	var parts []string
+	if info.IsDir() {
+		for _, p := range meeting.Parts(file) {
+			parts = append(parts, filepath.Join(file, p))
+		}
+		if len(parts) == 0 {
+			return fmt.Errorf("%s has no recording parts", file)
+		}
+	} else if !info.Mode().IsRegular() {
+		return errors.New("source must be a regular audio or video file or a recording folder")
 	}
 	if _, err = os.Stat(folder); err == nil {
 		return fmt.Errorf("%s already exists", folder)
@@ -105,14 +117,27 @@ func meetingTranscribe(file, folder, engine, model, language string) error {
 	defer os.RemoveAll(tmp)
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Hour)
 	defer cancel()
-	vtt, err := meetingRunTranscriber(ctx, file, tmp, engine, model, language)
+	source, keep := file, file
+	if parts != nil {
+		// A recording folder: the parts stay where they are (no copy), joined
+		// in order into one file when there are several.
+		source, keep = parts[0], ""
+		if len(parts) > 1 {
+			if source, err = meetingJoin(ctx, parts, tmp); err != nil {
+				return err
+			}
+		}
+	}
+	vtt, err := meetingRunTranscriber(ctx, source, tmp, engine, model, language)
 	if err != nil {
 		return err
 	}
-	return meetingSaveTranscription(file, folder, engine, model, language, vtt)
+	return meetingSaveTranscription(keep, filepath.Base(file), folder, engine, model, language, vtt)
 }
 
-func meetingSaveTranscription(file, folder, engine, model, language string, vtt []byte) error {
+// meetingSaveTranscription writes the meeting folder; keep is the source file
+// to put in it ("" for a recording folder, whose parts stay put).
+func meetingSaveTranscription(keep, name, folder, engine, model, language string, vtt []byte) error {
 	t, err := meeting.Parse("transcript.vtt", vtt)
 	if err != nil {
 		return fmt.Errorf("transcriber output: %w", err)
@@ -126,8 +151,10 @@ func meetingSaveTranscription(file, folder, engine, model, language string, vtt 
 			os.RemoveAll(folder)
 		}
 	}()
-	if err = meetingCopyNew(file, filepath.Join(folder, filepath.Base(file))); err != nil {
-		return err
+	if keep != "" {
+		if err = meetingCopyNew(keep, filepath.Join(folder, filepath.Base(keep))); err != nil {
+			return err
+		}
 	}
 	if err = meetingWriteNew(filepath.Join(folder, "transcript.vtt"), vtt); err != nil {
 		return err
@@ -139,7 +166,7 @@ func meetingSaveTranscription(file, folder, engine, model, language string, vtt 
 	if err = meetingWriteNew(filepath.Join(folder, "transcript.md"), []byte(t.Markdown())); err != nil {
 		return err
 	}
-	meta, _ := json.MarshalIndent(meetingTranscription{Source: filepath.Base(file), Engine: engine, Model: model, Language: language}, "", "  ")
+	meta, _ := json.MarshalIndent(meetingTranscription{Source: name, Engine: engine, Model: model, Language: language}, "", "  ")
 	if err = meetingWriteNew(filepath.Join(folder, "transcription.json"), append(meta, '\n')); err != nil {
 		return err
 	}
@@ -250,6 +277,29 @@ func meetingExec(ctx context.Context, env []string, name string, args ...string)
 		return fmt.Errorf("%s: %w: %s", name, err, strings.TrimSpace(msg))
 	}
 	return nil
+}
+
+// meetingJoin joins a recording's parts, in order, into one 16 kHz mono WAV
+// (parts are separate WebM/MP4 files, which cannot simply be concatenated).
+func meetingJoin(ctx context.Context, parts []string, tmp string) (string, error) {
+	ff, err := exec.LookPath("ffmpeg")
+	if err != nil {
+		return "", errors.New("joining recording parts needs ffmpeg")
+	}
+	args := []string{"-nostdin", "-hide_banner", "-loglevel", "error"}
+	for _, p := range parts {
+		args = append(args, "-i", p)
+	}
+	var in strings.Builder
+	for i := range parts {
+		fmt.Fprintf(&in, "[%d:a]", i)
+	}
+	out := filepath.Join(tmp, "joined.wav")
+	args = append(args, "-filter_complex", in.String()+"concat=n="+strconv.Itoa(len(parts))+":v=0:a=1", "-ac", "1", "-ar", "16000", "-c:a", "pcm_s16le", out)
+	if err := meetingExec(ctx, nil, ff, args...); err != nil {
+		return "", fmt.Errorf("joining parts: %w", err)
+	}
+	return out, nil
 }
 
 // meetingDefaultMLXModel is large-v3-turbo when it is in the Hugging Face

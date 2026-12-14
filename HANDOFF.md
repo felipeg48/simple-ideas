@@ -3,6 +3,32 @@
 Read this, then `FEATURES.md`, `CLAUDE.md`, and `MEMORY.md`. This is a Go CLI (`si`) that turns
 Markdown/AsciiDoc into animated, self-contained HTML slide decks.
 
+**2026-12-14 meetings checked on a real 51-min meeting; recordings list (v6 work, unreleased):**
+The founder's real meeting was recovered from the old IndexedDB store and
+compared with the meeting app's own transcript (kept outside the repo; never
+name the client). Results: whisper-tiny 59% of reference words, ~60% WER;
+large-v3-turbo with default options fell into Whisper's repetition loop
+("uh uh uh" after ~1,000 words, 11%); large-v3-turbo with
+`--condition-on-previous-text False --word-timestamps True
+--hallucination-silence-threshold 2` 86%, ~15% WER, whole meeting, 78 s.
+That is now the default (`meetingDefaultMLXModel`: large-v3-turbo when in the
+HF cache, else tiny with a warning; whisper.cpp gets `-mc 0`). Draft with
+`--ai 'claude -p'` exposed three bugs, all fixed: a ```json fence around the
+answer (`meetingUnfence`), citations `S81` for `S081` and due "Friday 10 AM"
+(`Draft.Normalize`; the prompt now asks for YYYY-MM-DD). The resulting
+decisions and actions checked out against the reference. transcript.md no
+longer writes `&#39;`; transcribe hard-links a 0600 source instead of
+copying it.
+New: `si --web --recordings DIR` (default `<dir>/meetings`); the Record
+dialog lists recordings (player per part, size, transcribed), **Add a part**
+(`POST meeting/recording?folder=` → `recording-N.ext`; the folder is kept in
+IndexedDB meta so a recovered part goes to the right meeting), **Delete**
+with confirmation (`DELETE meeting/recording?folder=`), `GET
+meeting/recordings`, `GET meeting/audio`; helpers in
+`internal/meeting/recordings.go`. CLI: `si meeting list [folder]`, `si
+meeting transcribe <recording folder>` (parts joined by ffmpeg into one WAV,
+output `<folder>/transcript`). Docs: docs/meetings.md. Next: v6.0.0 release.
+
 **2026-12-14 meeting recorder Stop fixed (v6 work, unreleased):**
 The founder's first real meeting test: Stop never finished, so they had to
 Ctrl+C si. Two causes in `web/studio/src/meeting-recorder.tsx`: every 1 s

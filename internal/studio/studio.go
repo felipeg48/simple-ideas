@@ -21,6 +21,7 @@ type Options struct {
 	Theme, Conf, Title, Token, Addr string
 	Version                         string // si's version, for About and Report a Problem
 	Container                       bool   // loopback Host on a published container port
+	Recordings                      string // --recordings: meeting recordings folder (absolute; empty: meetings/)
 	// Run runs an si command line (the CLI's own entry point), for Build.
 	Run func(args []string, out io.Writer) int
 }
@@ -46,7 +47,7 @@ func New(dir string, opt Options) (*Studio, error) {
 
 	mux := http.NewServeMux()
 	cls := &classes{runs: map[string]*classRun{}}
-	(&api{ws: ws, run: opt.Run, css: opt.CSS, theme: opt.Theme, title: opt.Title, cls: cls}).routes(mux)
+	(&api{ws: ws, run: opt.Run, css: opt.CSS, theme: opt.Theme, title: opt.Title, cls: cls, recordings: opt.Recordings}).routes(mux)
 	mux.Handle(assetsPrefix, http.StripPrefix("/_si/studio/", http.FileServerFS(assets.StudioFS)))
 	index, err := fs.ReadFile(assets.StudioFS, "index.html")
 	if err != nil {

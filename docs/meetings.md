@@ -54,8 +54,30 @@ available chunks for recovery. Review the audio and choose **Save to
 workspace** to put it under `meetings/` with private file permissions.
 Closing Studio or losing power can lose up to the latest unsaved chunk. A
 recording stays in browser storage until saved or explicitly discarded.
-Recording does not transcribe or contact an AI service automatically. Run
-`si meeting transcribe <saved-path> -o <new-folder>` when ready.
+Recording does not transcribe or contact an AI service automatically. Stop
+always finishes, even if the microphone ended on its own (unplugged or taken
+by the meeting app); the recording then stops by itself and says so.
+
+`si --web <dir> --recordings <folder>` saves recordings in another folder
+(default `<dir>/meetings`), for example one folder for every session of a
+course. The dialog lists every recording there, newest first, with a player
+for each part, its size and whether it has a transcript. **Add a part**
+records the next part into the same meeting (`recording-2.webm`, ...), for a
+meeting that resumes after a break. **Delete** asks for confirmation, then
+removes the meeting folder with its parts and transcripts. The same list in
+the terminal:
+
+```sh
+si meeting list                # ./meetings
+si meeting list ~/course/meetings
+```
+
+Transcribe a whole meeting, its parts joined in order (needs ffmpeg for more
+than one part), into `<meeting folder>/transcript`:
+
+```sh
+si meeting transcribe meetings/2026-12-14-184402-11fe3635
+```
 
 To start from a transcript instead:
 

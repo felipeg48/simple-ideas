@@ -95,6 +95,28 @@ try {
       await page.getByRole("button", { name: "Record meeting" }).click();
       await page.getByText("A recording from an earlier session is ready to recover.").waitFor();
       await page.getByRole("button", { name: "Discard" }).click();
+
+      // The list: the saved meeting gets a second part, plays, and is deleted
+      // only after confirmation.
+      const item = page.locator(".meeting-item").first();
+      await item.waitFor();
+      if (await item.locator("audio").count() !== 1) throw new Error("listed recording has no player");
+      await page.getByLabel("Everyone has agreed to this recording.").check();
+      await item.getByRole("button", { name: "Add a part" }).click();
+      await page.getByRole("button", { name: "Start next part" }).click();
+      await page.waitForTimeout(1500);
+      await page.getByRole("button", { name: "Stop" }).click();
+      await page.getByRole("button", { name: "Save to workspace" }).click();
+      await page.getByText(/Saved privately in meetings\/.*recording-2\./).waitFor();
+      await item.getByText("2 parts").waitFor();
+      if (!readdirSync(folder).some((name) => /^recording-2\./.test(name))) throw new Error("second part not saved in the same meeting");
+      await item.getByRole("button", { name: "Delete" }).click();
+      await item.getByRole("button", { name: "Cancel" }).click();
+      if (!existsSync(folder)) throw new Error("deleted without confirmation");
+      await item.getByRole("button", { name: "Delete" }).click();
+      await item.getByRole("button", { name: "Delete permanently" }).click();
+      await page.getByText("Recording deleted.").waitFor();
+      if (existsSync(folder)) throw new Error("recording folder not deleted");
     }
     if (errors.length) throw new Error(`page errors at ${size.width}: ${errors.join(" | ")}`);
     await context.close();

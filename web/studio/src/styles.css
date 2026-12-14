@@ -113,6 +113,12 @@ button, input { font: inherit; color: inherit; }
 .meeting-recorder .meeting-consent { display: flex; align-items: start; gap: .6rem; margin-block: 1rem; }
 .meeting-recorder .meeting-controls { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem; margin-block: 1rem; }
 .meeting-recorder audio { display: block; inline-size: 100%; margin-block: 1rem; }
+.meeting-list { border-block-start: 1px solid var(--line, #8884); margin-block-start: 1rem; padding-block-start: .5rem; }
+.meeting-list h3 small { font-weight: normal; opacity: .7; overflow-wrap: anywhere; }
+.meeting-item { padding-block: .5rem; border-block-end: 1px solid var(--line, #8882); }
+.meeting-item-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .25rem .75rem; }
+.meeting-item audio { margin-block: .4rem; }
+.meeting-item .meeting-controls { margin-block: .4rem; }
 button { background: none; border: 0; padding: 0; cursor: pointer; }
 :focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; border-radius: 6px; }
 code, kbd { font-family: var(--mono); font-size: .92em; }
