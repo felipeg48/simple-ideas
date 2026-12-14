@@ -116,6 +116,11 @@ script as a test. [See web demos](features/webdemos.md)
 Callouts, blur, zooms, cuts and new narration, written as lines beside the
 recording. [See video edits](features/video.md)
 
+### Meetings · record and transcribe · teal
+
+Record a meeting, transcribe it on your own computer, and get notes and
+actions that cite the transcript. [See meetings](features/meetings.md)
+
 ### Animated charts · tables · ok
 
 A Markdown table becomes bars, a line or a donut that grow, re-sort and

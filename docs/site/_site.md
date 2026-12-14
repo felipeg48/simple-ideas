@@ -13,7 +13,7 @@ footer: simple-ideas
 ---
 
 - [Home](index.md)
-- [What's new in si 5](whats-new.md)
+- [What's new in si 6](whats-new.md)
 - Features
   - [Decks](features/decks.md)
     - [Draw and the board](features/draw.md)
@@ -34,6 +34,7 @@ footer: simple-ideas
   - [Status boards](features/status.md)
   - [Delivery diagrams](features/diagrams.md)
   - [Video edits](features/video.md)
+  - [Meetings](features/meetings.md)
   - [Books](features/books.md)
   - [Courses](features/courses.md)
   - [Flash cards](features/flashcards.md)

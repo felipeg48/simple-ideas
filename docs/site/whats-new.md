@@ -1,7 +1,19 @@
 ---
-title: What's new in si 5
-description: si 5 writes design specs in Markdown or AsciiDoc that look like a designer made them. si 4 taught classes from your own computer; si 3 finished web demos.
+title: What's new in si 6
+description: si 6 records meetings and turns them into cited notes and actions on your own computer. si 5 writes design specs in Markdown or AsciiDoc that look like a designer made them. si 4 taught classes from your own computer; si 3 finished web demos.
 ---
+
+# What's new in si 6
+
+## Meetings (6.0)
+
+Record a meeting in the Studio, keep a whole course of sessions in one
+`--recordings` folder, listen to them, add parts after a break, and delete
+them with a confirmation. `si meeting transcribe` makes a timestamped
+transcript on your own computer (about 15% word error on a real 51-minute
+meeting, in 78 seconds), and an AI command you name drafts notes, decisions,
+actions and open questions that cite the transcript lines they came from.
+[See meetings](features/meetings.md)
 
 # What's new in si 5
 
