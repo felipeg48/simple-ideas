@@ -221,7 +221,7 @@ func clampRect(r *Rect, W, H int) (x, y, w, h int) {
 func hideFilter(action string, w, h int) string {
 	if action == "pixelate" {
 		c := max(2, min(w, h)/8, 8)
-		return fmt.Sprintf("scale=%d:%d:flags=area,scale=%d:%d:flags=neighbor", max(1, w/c), max(1, h/c), w, h)
+		return fmt.Sprintf("format=gbrp,scale=%d:%d:flags=area,scale=%d:%d:flags=neighbor", max(1, w/c), max(1, h/c), w, h)
 	}
 	return fmt.Sprintf("gblur=sigma=%g", math.Max(8, math.Round(float64(min(w, h))/5)))
 }
