@@ -3,6 +3,43 @@
 Read this, then `FEATURES.md`, `CLAUDE.md`, and `MEMORY.md`. This is a Go CLI (`si`) that turns
 Markdown/AsciiDoc into animated, self-contained HTML slide decks.
 
+**2026-12-14 all open GitHub issues (#35–#42) implemented, unreleased:**
+The founder asked to put the v6 work aside and fix every open issue. Three
+commits on main, after `21406d4` (screenplay/stage play, also unreleased):
+
+- `cf17c95` native tools in `si mcp` (`cmd/si/mcp_native_tools.go`, shared
+  envelope `nativeTool`): `si_native_motion` #35, `si_native_outline` #36,
+  `si_native_slide` #37, `si_native_mindmap` #38, `si_native_theme_preview`
+  #40. They call the web Studio's own code through `internal/studio/native.go`
+  (the Motion, Map and Theme handlers' bodies became `motionEdit`,
+  `mindmapEdit`, `themeEditOut`; `SetDirective` is a Go port of
+  `web/studio/src/inspector-edit.ts`). `render.Result.SlideSteps` gives each
+  slide's build steps. `si_native_preview` protocol 2 (#39) keeps the build
+  output as a bundle with a manifest (`publishNativeBundle`: newest 4 kept,
+  `release` param, removed on stdin close / SIGINT / SIGTERM); protocol 1 is
+  unchanged. AsciiDoc slides and problems now carry their source line
+  (`adocToMarkdownLines`, `sourceLine`; `buildLab` accepts forward jumps in
+  `.adoc` runs). Contract: `docs/native-preview.md`.
+- `9707577` `si_native_review` #41 (`cmd/si/mcp_review.go`,
+  `docs/native-review.md`): start/update/events/stop over a snapshot built
+  only from files the app sends; comments keep unknown JSON fields and carry
+  `rev`; review posts now accept https origins. Not done: long-poll events,
+  an event cap.
+- `66dfb62` private `osseva` theme #42: unlisted, resolves only with
+  `SI_PRIVATE_THEMES=osseva` or `private-themes: osseva` in si.conf, else
+  studio with a warning (`assets.PrivateThemeOn`, `CanonicalTheme`); notice in
+  `TRADEMARKS.md`, the CSS header, `si --version --verbose` (only when on);
+  `LICENSE` exception. No logo files (not provided). Never name it in public
+  docs or release notes.
+
+Checks: gofmt, vet, `si check examples` and `go test ./...` green except
+`internal/videdit` `TestBuildZoomBlurAndJoin` ("not pixelated: 35,26,255"),
+which fails identically on `21406d4`: local ffmpeg, not these changes.
+
+None is tagged. Every issue asks for a tagged release so the native app can
+pin it: next is v5.16.0 (script types + these), version bump + plugin.json
+(MEMORY: release version bump), then close #35–#42 with the version.
+
 **2026-12-12 v5.15.6 released; script types prepared for v5.16.0:** Issue #34
 shipped alone as commit `bcdcbee` and annotated tag `v5.15.6`, with the native
 preview protocol described in the earlier entry and `docs/native-preview.md`.
