@@ -3,7 +3,7 @@
 Read this, then `FEATURES.md`, `CLAUDE.md`, and `MEMORY.md`. This is a Go CLI (`si`) that turns
 Markdown/AsciiDoc into animated, self-contained HTML slide decks.
 
-**2026-12-14 all open GitHub issues (#35–#42) implemented, unreleased:**
+**2026-12-14 v5.16.0 released: all open GitHub issues (#35–#42) fixed and closed:**
 The founder asked to put the v6 work aside and fix every open issue. Three
 commits on main, after `21406d4` (screenplay/stage play, also unreleased):
 
@@ -37,9 +37,10 @@ Checks: gofmt, vet, `si check examples` and `go test ./...` green.
 yuv420p, ffmpeg 9.1 averaged luma but kept chroma edges, so pixelated
 pieces showed sharp colour borders and `TestBuildZoomBlurAndJoin` failed.
 
-None is tagged. Every issue asks for a tagged release so the native app can
-pin it: next is v5.16.0 (script types + these), version bump + plugin.json
-(MEMORY: release version bump), then close #35–#42 with the version.
+Released as v5.16.0 (with the screenplay/playscript types): release, container
+and CI workflows green, `make install` done, #35–#42 closed with the version.
+Next: the founder is testing Studio Record meeting / `si meeting transcribe`
+for v6.0.0 (recordings land in `<workspace>/meetings/`).
 
 **2026-12-12 v5.15.6 released; script types prepared for v5.16.0:** Issue #34
 shipped alone as commit `bcdcbee` and annotated tag `v5.15.6`, with the native
