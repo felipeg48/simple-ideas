@@ -56,6 +56,9 @@ References requiring an uncached remote asset fail under `--offline` rather
 than downloading during preview. The helper rejects local references that
 escape the workspace in the selected source and included documents.
 
+For a live, keyed review link over files the app sends (comments back as
+events), see the [native review host protocol](native-review.md).
+
 ## Asset bundles (protocol 2)
 
 Canonical build HTML links copied files by relative URL: a video, a raw

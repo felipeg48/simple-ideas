@@ -470,8 +470,10 @@ Fedora and Arch commands are on each feature page of
 si ships an Agent Skill (how to write si documents, every rule on demand) and
 an MCP server (`si mcp`: check, rules, new, build, QR, a screenshot of a
 slide, and a [native protocol](docs/native-preview.md) for desktop clients:
-self-contained HTML previews with their media, and in-memory Motion, Map,
-Theme, outline and slide inspector edits, without writing to the project). In Claude Code:
+self-contained HTML previews with their media, in-memory Motion, Map, Theme,
+outline and slide inspector edits, and a [native review host](docs/native-review.md)
+that runs a keyed review link from files a sandboxed app sends; none of them
+writes to the project). In Claude Code:
 
 ```text
 /plugin marketplace add felipeg48/simple-ideas

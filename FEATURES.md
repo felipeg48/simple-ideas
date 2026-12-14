@@ -443,7 +443,9 @@ an example for every rule: [RULES.md](docs/RULES.md).
   tools, and a versioned native preview with structured diagnostics and no
   generated project files ([protocol](docs/native-preview.md)); protocol 2
   adds an asset bundle for copied media, and native Motion, Map, Theme,
-  presenter outline and slide inspector tools answer in memory.
+  presenter outline and slide inspector tools answer in memory; and a
+  versioned native review host: a keyed review link over a private snapshot,
+  comment events with revisions ([protocol](docs/native-review.md)).
 
 ## Built to last
 

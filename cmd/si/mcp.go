@@ -46,9 +46,11 @@ func runMCP(rest []string, stdout, stderr io.Writer) int {
 	go func() {
 		if _, ok := <-stop; ok {
 			removeNativeBundles()
+			stopNativeReviews()
 			os.Exit(exitOK)
 		}
 	}()
+	defer stopNativeReviews() // stdin closed: every review link stops, its snapshot goes
 	if err := s.Serve(os.Stdin, stdout); err != nil {
 		fmt.Fprintf(stderr, "si mcp: %v\n", err)
 		return exitProblems
@@ -337,7 +339,7 @@ func mcpTools(root string) []mcp.Tool {
 				return mcp.Result{Text: fmt.Sprintf("%s%s at %dx%d", relTo(p), map[bool]string{true: " #" + a.Slide, false: ""}[a.Slide != ""], w, h),
 					Images: []mcp.Image{{MIME: "image/png", Data: base64.StdEncoding.EncodeToString(img)}}}, nil
 			}},
-	}, append(mcpThemeTools(in, si, relTo), nativeTools(root)...)...)
+	}, append(mcpThemeTools(in, si, relTo), append(nativeTools(root), nativeReviewTool())...)...)
 }
 
 // chromeShot is a PNG of a built page (a slide by number for a deck) in

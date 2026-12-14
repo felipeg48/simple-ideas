@@ -9,6 +9,7 @@ package serve
 // reach anything that writes sources, runs a shell or moves the presenter.
 
 import (
+	"bytes"
 	"crypto/rand"
 	"encoding/hex"
 	"encoding/json"
@@ -19,6 +20,7 @@ import (
 	"path"
 	"path/filepath"
 	"regexp"
+	"sort"
 	"strings"
 	"sync"
 	"time"
@@ -36,13 +38,73 @@ type Comment struct {
 	Time     string  `json:"time"` // RFC 3339
 	Resolved bool    `json:"resolved,omitempty"`
 	Replies  []Reply `json:"replies,omitempty"`
+	Rev      int     `json:"rev,omitempty"` // 1 when written, +1 on every reply or resolve; 0 on older comments
+	// Extra keeps the fields si does not know (another tool's, a newer si's)
+	// through a load and a save, so nothing written beside a comment is lost.
+	Extra map[string]json.RawMessage `json:"-"`
 }
 
 // Reply is an answer under a comment.
 type Reply struct {
-	Name string `json:"name"`
-	Text string `json:"text"`
-	Time string `json:"time"`
+	Name  string                     `json:"name"`
+	Text  string                     `json:"text"`
+	Time  string                     `json:"time"`
+	Extra map[string]json.RawMessage `json:"-"`
+}
+
+type commentJSON Comment
+type replyJSON Reply
+
+var (
+	commentKeys = []string{"id", "page", "anchor", "quote", "name", "text", "time", "resolved", "replies", "rev"}
+	replyKeys   = []string{"name", "text", "time"}
+)
+
+func (c *Comment) UnmarshalJSON(b []byte) error {
+	return unmarshalKeeping(b, (*commentJSON)(c), commentKeys, &c.Extra)
+}
+func (c Comment) MarshalJSON() ([]byte, error) { return marshalKeeping(commentJSON(c), c.Extra) }
+func (r *Reply) UnmarshalJSON(b []byte) error {
+	return unmarshalKeeping(b, (*replyJSON)(r), replyKeys, &r.Extra)
+}
+func (r Reply) MarshalJSON() ([]byte, error) { return marshalKeeping(replyJSON(r), r.Extra) }
+
+// unmarshalKeeping decodes b into v, and every key not in known into extra.
+func unmarshalKeeping(b []byte, v any, known []string, extra *map[string]json.RawMessage) error {
+	if err := json.Unmarshal(b, v); err != nil {
+		return err
+	}
+	var all map[string]json.RawMessage
+	if err := json.Unmarshal(b, &all); err != nil {
+		return err
+	}
+	for _, k := range known {
+		delete(all, k)
+	}
+	if len(all) == 0 {
+		all = nil
+	}
+	*extra = all
+	return nil
+}
+
+// marshalKeeping writes v's fields in their order, then the extra keys sorted.
+func marshalKeeping(v any, extra map[string]json.RawMessage) ([]byte, error) {
+	b, err := json.Marshal(v)
+	if err != nil || len(extra) == 0 {
+		return b, err
+	}
+	keys := make([]string, 0, len(extra))
+	for k := range extra {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	out := bytes.TrimSuffix(b, []byte("}"))
+	for _, k := range keys {
+		kb, _ := json.Marshal(k)
+		out = append(append(append(append(out, ','), kb...), ':'), extra[k]...)
+	}
+	return append(out, '}'), nil
 }
 
 const (
@@ -63,6 +125,7 @@ type reviews struct {
 	dir  string // the served folder
 	mu   sync.Mutex
 	subs map[chan string]bool
+	hook func(page string, before, after []Comment) // OnReviewChange
 }
 
 func newReviews(dir string) *reviews { return &reviews{dir: dir, subs: map[chan string]bool{}} }
@@ -107,10 +170,24 @@ func (rv *reviews) save(page string, cs []Comment) error {
 // change runs fn on a page's comments under the lock, saves and tells every
 // listener.
 func (rv *reviews) change(page string, fn func([]Comment) ([]Comment, error)) error {
+	return rv.changeHow(page, true, fn)
+}
+
+// changeHow is change; with hook false OnReviewChange is left out
+// (MergeReviews: the change came from the hook's own owner).
+func (rv *reviews) changeHow(page string, hook bool, fn func([]Comment) ([]Comment, error)) error {
 	rv.mu.Lock()
+	hook = hook && rv.hook != nil
+	var before []Comment
+	if hook {
+		before = rv.load(page)
+	}
 	cs, err := fn(rv.load(page))
 	if err == nil {
 		err = rv.save(page, cs)
+	}
+	if err == nil && hook {
+		rv.hook(page, before, cs)
 	}
 	subs := make([]chan string, 0, len(rv.subs))
 	for c := range rv.subs {
@@ -157,7 +234,7 @@ func writeJSONTo(w http.ResponseWriter, v any) {
 // an Origin, and the Origin must be this listener.
 func strictOrigin(h http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		if o := r.Header.Get("Origin"); o == "" || o != "http://"+r.Host {
+		if o := r.Header.Get("Origin"); o == "" || (o != "http://"+r.Host && o != "https://"+r.Host) {
 			http.Error(w, "si review: same-origin requests only", http.StatusForbidden)
 			return
 		}
@@ -192,7 +269,7 @@ func (rv *reviews) add(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, fmt.Sprintf("si review: a comment needs a page, a place, a name (up to %d characters) and a text (up to %d)", reviewNameMax, reviewTextMax), http.StatusBadRequest)
 		return
 	}
-	c := Comment{ID: newID(), Page: page, Anchor: req.Anchor, Quote: string(quote), Name: name, Text: text, Time: time.Now().UTC().Format(time.RFC3339)}
+	c := Comment{ID: newID(), Page: page, Anchor: req.Anchor, Quote: string(quote), Name: name, Text: text, Time: time.Now().UTC().Format(time.RFC3339), Rev: 1}
 	err := rv.change(page, func(cs []Comment) ([]Comment, error) {
 		if len(cs) >= reviewPerPage {
 			return cs, fmt.Errorf("si review: this page has %d comments, the most it takes", reviewPerPage)
@@ -248,6 +325,7 @@ func (rv *reviews) edit(w http.ResponseWriter, page, id string, fn func(*Comment
 					return cs, fmt.Errorf("too many replies")
 				}
 				fn(&cs[i])
+				cs[i].Rev++
 				out = &cs[i]
 				return cs, nil
 			}
@@ -331,6 +409,54 @@ func (s *Server) authorRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /_si/review/events", localOnly(rv.events))
 	mux.HandleFunc("POST /_si/review/reply", localOnly(rv.reply))
 	mux.HandleFunc("POST /_si/review/resolve", localOnly(rv.resolve))
+}
+
+// OnReviewChange calls fn, in order and under the comments lock, after every
+// comment, reply or resolve saved to a page's comments; fn must not call back
+// into the reviews. The native review protocol turns these into events.
+func (s *Server) OnReviewChange(fn func(page string, before, after []Comment)) {
+	rv := s.reviews()
+	rv.mu.Lock()
+	rv.hook = fn
+	rv.mu.Unlock()
+}
+
+// MergeReviews takes comments the host persisted (seeded at start, or changed
+// by the native app) into a page's comments, without OnReviewChange: an
+// incoming comment with a higher rev replaces this side's, an equal rev with
+// the same JSON is a no-op, anything else keeps this side's and is returned
+// as a conflict. Comments only on this side are kept.
+func (s *Server) MergeReviews(page string, in []Comment) (conflicts []string, err error) {
+	rv := s.reviews()
+	p, ok := rv.page(page)
+	if !ok {
+		return nil, fmt.Errorf("no page %q for these comments", page)
+	}
+	err = rv.changeHow(p, false, func(cs []Comment) ([]Comment, error) {
+		at := map[string]int{}
+		for i, c := range cs {
+			at[c.ID] = i
+		}
+		for _, c := range in {
+			i, ok := at[c.ID]
+			switch {
+			case c.ID == "":
+			case !ok:
+				at[c.ID] = len(cs)
+				cs = append(cs, c)
+			case c.Rev > cs[i].Rev:
+				cs[i] = c
+			default:
+				a, _ := json.Marshal(c)
+				b, _ := json.Marshal(cs[i])
+				if !bytes.Equal(a, b) {
+					conflicts = append(conflicts, c.ID)
+				}
+			}
+		}
+		return cs, nil
+	})
+	return conflicts, err
 }
 
 func (s *Server) reviews() *reviews {
