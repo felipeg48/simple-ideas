@@ -184,7 +184,11 @@ func (t Transcript) Markdown() string {
 		} else {
 			label += " · speaker unknown"
 		}
-		fmt.Fprintf(&b, "**%s**\n\n> %s\n\n", html.EscapeString(label), html.EscapeString(seg.Text))
+		fmt.Fprintf(&b, "**%s**\n\n> %s\n\n", mdEscape.Replace(label), mdEscape.Replace(seg.Text))
 	}
 	return b.String()
 }
+
+// mdEscape keeps transcript text from becoming HTML in Markdown without
+// turning quotes into entities (html.EscapeString wrote we&#39;ve).
+var mdEscape = strings.NewReplacer("&", "&amp;", "<", "&lt;", ">", "&gt;")

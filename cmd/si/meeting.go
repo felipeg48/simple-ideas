@@ -101,7 +101,7 @@ func runMeeting(args []string, stdout, stderr io.Writer) int {
 			break
 		}
 		var d meeting.Draft
-		dec := json.NewDecoder(bytes.NewReader(output))
+		dec := json.NewDecoder(bytes.NewReader(meetingUnfence(output)))
 		dec.DisallowUnknownFields()
 		if e = dec.Decode(&d); e != nil {
 			err = fmt.Errorf("AI output is not draft JSON: %w", e)
@@ -111,6 +111,7 @@ func runMeeting(args []string, stdout, stderr io.Writer) int {
 			err = errors.New("AI output has content after JSON")
 			break
 		}
+		d.Normalize(t)
 		if e = d.Validate(t); e != nil {
 			err = e
 			break
@@ -304,4 +305,18 @@ func meetingApprove(folder string, t meeting.Transcript, d meeting.Draft) error 
 		}
 	}
 	return nil
+}
+
+// meetingUnfence drops one Markdown code fence around the whole AI answer
+// (```json ... ```), which agent CLIs often add; anything else stays strict.
+func meetingUnfence(b []byte) []byte {
+	s := strings.TrimSpace(string(b))
+	if !strings.HasPrefix(s, "```") || !strings.HasSuffix(s, "```") {
+		return b
+	}
+	_, body, ok := strings.Cut(s, "\n")
+	if !ok {
+		return b
+	}
+	return []byte(strings.TrimSuffix(body, "```"))
 }

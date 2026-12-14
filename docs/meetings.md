@@ -13,12 +13,15 @@ On macOS with `mlx_whisper` and a **cached** model:
 si meeting transcribe meeting.m4a -o meeting-work
 ```
 
-The default model is `mlx-community/whisper-tiny`. It missed an action and an
-open cost estimate in our noisy, overlapping synthetic test; a cached
-`mlx-community/whisper-large-v3-turbo` recovered the scripted words in that
-test. Set `--model` to a larger cached MLX model and `--language en` (or
-another code) when useful. Compare consequential statements with the audio
-before approving them. The command
+The default model is `mlx-community/whisper-large-v3-turbo` when it is in the
+Hugging Face cache, else `mlx-community/whisper-tiny` with a warning (tiny is
+much less accurate: on a 51-minute real meeting it matched 59% of a reference
+transcript's words; large-v3-turbo matched 86%, about 15% word error, in 78
+seconds). si runs MLX with `--condition-on-previous-text False` and
+`--hallucination-silence-threshold 2` (whisper.cpp with `-mc 0`), which stop
+Whisper's repetition loop on long recordings. Set `--model` for another
+cached MLX model and `--language en` (or another code) when useful. Compare
+consequential statements with the audio before approving them. The command
 sets offline mode for MLX; it does not download a model. For Windows, Linux,
 or macOS with `whisper-cli` from whisper.cpp and a local model file:
 
@@ -80,7 +83,11 @@ transcription, review, or approval networked. The key stays in the user's
 si configuration (or `OPENAI_API_KEY`), never in the meeting folder. The
 response must still pass local citation validation and human review.
 
-The agent command must print only a JSON object to stdout. See the expected
+The agent command must print only a JSON object to stdout (one Markdown
+code fence around it is accepted; `claude -p` works as the command). si
+repairs two small slips before checking citations: a segment cited with other
+zero padding (`S81` for `S081`), and a due that is not a `YYYY-MM-DD` date
+(`Friday 10 AM`), which moves into the action's text. See the expected
 schema by running `si meeting draft meeting-work` without `--ai`; this prints
 the full prompt so you can paste it into another AI tool and save its answer
 as `meeting-work/draft.json`. Edit that file to correct proposed decisions,

@@ -172,7 +172,7 @@ func meetingEngine(engine, model string) (string, string, error) {
 			return "", "", errors.New("mlx_whisper not found on PATH")
 		}
 		if model == "" {
-			model = "mlx-community/whisper-tiny"
+			model = meetingDefaultMLXModel()
 		}
 	case "whisper-cpp":
 		if _, err := exec.LookPath("whisper-cli"); err != nil {
@@ -200,7 +200,11 @@ func meetingRunTranscriber(ctx context.Context, file, tmp, engine, model, langua
 	var env []string
 	switch engine {
 	case "mlx-whisper":
-		argv = []string{"mlx_whisper", file, "--model", model, "--output-format", "vtt", "--output-dir", tmp, "--output-name", "transcript", "--verbose", "False"}
+		argv = []string{"mlx_whisper", file, "--model", model, "--output-format", "vtt", "--output-dir", tmp, "--output-name", "transcript", "--verbose", "False",
+			// Without these, long meetings fall into Whisper's repetition loop
+			// ("uh uh uh ..." for the rest of the file): a 51 min real meeting
+			// went from 11% to 86% of a reference transcript's words.
+			"--condition-on-previous-text", "False", "--word-timestamps", "True", "--hallucination-silence-threshold", "2"}
 		if language != "" {
 			argv = append(argv, "--language", language)
 		}
@@ -216,7 +220,7 @@ func meetingRunTranscriber(ctx context.Context, file, tmp, engine, model, langua
 			return nil, fmt.Errorf("audio conversion: %w", err)
 		}
 		prefix := filepath.Join(tmp, "transcript")
-		argv = []string{"whisper-cli", "-m", model, "-f", wav, "-ovtt", "-of", prefix, "-np"}
+		argv = []string{"whisper-cli", "-m", model, "-f", wav, "-ovtt", "-of", prefix, "-np", "-mc", "0"}
 		if language != "" {
 			argv = append(argv, "-l", language)
 		}
@@ -248,7 +252,32 @@ func meetingExec(ctx context.Context, env []string, name string, args ...string)
 	return nil
 }
 
+// meetingDefaultMLXModel is large-v3-turbo when it is in the Hugging Face
+// cache (transcription runs offline and never downloads), else tiny.
+func meetingDefaultMLXModel() string {
+	const large, tiny = "mlx-community/whisper-large-v3-turbo", "mlx-community/whisper-tiny"
+	hub := os.Getenv("HF_HUB_CACHE")
+	if hub == "" {
+		if home := os.Getenv("HF_HOME"); home != "" {
+			hub = filepath.Join(home, "hub")
+		} else if h, err := os.UserHomeDir(); err == nil {
+			hub = filepath.Join(h, ".cache", "huggingface", "hub")
+		}
+	}
+	if _, err := os.Stat(filepath.Join(hub, "models--"+strings.ReplaceAll(large, "/", "--"))); err == nil {
+		return large
+	}
+	fmt.Fprintf(os.Stderr, "si meeting: %s is not cached; using %s, which is much less accurate\n", large, tiny)
+	return tiny
+}
+
+// meetingCopyNew hard-links a private (0600) source to target when it can (a
+// Studio recording can be hundreds of MB) and copies it otherwise, so the
+// meeting folder never holds a file others can read.
 func meetingCopyNew(source, target string) error {
+	if st, err := os.Stat(source); err == nil && st.Mode().Perm()&0o077 == 0 && os.Link(source, target) == nil {
+		return nil
+	}
 	in, err := os.Open(source)
 	if err != nil {
 		return err

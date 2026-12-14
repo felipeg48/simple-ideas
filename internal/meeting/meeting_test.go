@@ -50,3 +50,27 @@ func TestDraftValidationAndOutputs(t *testing.T) {
 		t.Fatal("accepted invented segment")
 	}
 }
+
+func TestMarkdownKeepsQuotes(t *testing.T) {
+	md := Transcript{Segments: []Segment{{ID: "S001", Text: `we've said "a <b> & c"`}}}.Markdown()
+	if !strings.Contains(md, `> we've said "a &lt;b&gt; &amp; c"`) {
+		t.Fatalf("markdown escaping:\n%s", md)
+	}
+}
+
+func TestNormalize(t *testing.T) {
+	tr := Transcript{Segments: []Segment{{ID: "S081", Text: "x"}}}
+	d := Draft{Title: "t", Summary: []Claim{{Text: "a", Evidence: []string{"S81", "s081"}}}, Actions: []Action{{Text: "b", Due: "Friday 10 AM", Evidence: []string{"S0081"}}}}
+	d.Normalize(tr)
+	if err := d.Validate(tr); err != nil {
+		t.Fatal(err)
+	}
+	if a := d.Actions[0]; a.Due != "" || a.Text != "b (due: Friday 10 AM)" {
+		t.Fatalf("due not moved into text: %+v", a)
+	}
+	d.Summary[0].Evidence = []string{"S82"}
+	d.Normalize(tr)
+	if d.Validate(tr) == nil {
+		t.Fatal("unknown segment accepted")
+	}
+}

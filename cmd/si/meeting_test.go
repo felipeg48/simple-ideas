@@ -57,3 +57,16 @@ func TestMeetingWorkflow(t *testing.T) {
 		t.Fatal("overwrote edited output")
 	}
 }
+
+func TestMeetingUnfence(t *testing.T) {
+	for in, want := range map[string]string{
+		"```json\n{\"a\":1}\n```\n": "{\"a\":1}\n",
+		"```\n{}\n```":              "{}\n",
+		"{\"a\":1}":                 "{\"a\":1}",
+		"note ```{}```":             "note ```{}```",
+	} {
+		if got := string(meetingUnfence([]byte(in))); got != want {
+			t.Errorf("meetingUnfence(%q) = %q, want %q", in, got, want)
+		}
+	}
+}
