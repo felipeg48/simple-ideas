@@ -3,6 +3,16 @@
 What changed in each release of si, newest first. Every release, with its
 binaries and the Mac app: https://github.com/felipeg48/simple-ideas/releases
 
+- **v6.0.0:** Meetings. Record a consented meeting in the Studio, keep
+  recordings in any folder (`si --web --recordings DIR`), list, play, add
+  parts to and delete them in the Record dialog or with `si meeting list`.
+  `si meeting transcribe` takes a recording folder (parts joined in order),
+  uses Whisper large-v3-turbo when it is cached and stops Whisper's
+  repetition loop on long recordings (on a real 51-minute meeting: about 15%
+  word error against the meeting app's own transcript, in 78 seconds). AI
+  drafts accept a fenced JSON answer, segment IDs without zero padding and
+  spoken due dates. Stop now always finishes, also when the microphone ends
+  on its own, and long recordings no longer slow it down.
 - **v5.16.0:** New document types `type: screenplay` and `type: playscript`
   (alias `play`), with bundled Courier Prime and print-ready PDFs. `si mcp`
   adds versioned, in-memory tools for native clients: `si_native_motion`,

@@ -4,7 +4,10 @@ The general-purpose, versioned [container image](docs/container-image.md)
 runs Studio, build, check and play with a mounted workspace.
 
 The [meeting workflow](docs/meetings.md) imports TXT, SRT, or VTT, transcribes
-audio/video locally, and records a consented microphone take in Studio. An
+audio/video locally (Whisper large-v3-turbo by default, without the long-file
+repetition loop), and records a consented microphone take in Studio: a
+`--recordings` folder, a list with players, added parts and confirmed delete;
+`si meeting list` and `si meeting transcribe <recording folder>`. An
 explicit AI command or OpenAI model drafts evidence-linked notes for review;
 approval creates tasks, a mind map, and a next-session agenda.
 

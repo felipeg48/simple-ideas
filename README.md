@@ -90,6 +90,18 @@ Prefer AsciiDoc? Name the file `.adoc`: every feature works the same
 ([docs/asciidoc.md](docs/asciidoc.md)), and every example on the site has an
 AsciiDoc tab.
 
+## What's new in si 6
+
+**Meetings (6.0).** Record a meeting in the Studio (consent first; the
+microphone only; every second kept in the browser until you save it), add
+parts after a break, keep a whole course of sessions in one `--recordings`
+folder, and listen to or delete them from the list. `si meeting transcribe`
+turns a recording into a timestamped transcript on your own computer
+(Whisper large-v3-turbo through MLX, or whisper.cpp), then an AI command you
+name drafts notes, decisions, actions and open questions, each citing the
+transcript lines it came from. Nothing is approved until you review it.
+[Meetings →](docs/meetings.md)
+
 ## What's new in si 4
 
 **Listen (4.4).** `feature: t2s` in a guide, book, article or site page adds
