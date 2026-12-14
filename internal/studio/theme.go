@@ -72,9 +72,18 @@ func (a *api) themeEdit(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	f := themefile.Parse(req.Text)
-	text := req.Text
-	if op := req.Op; op != nil {
+	out, err := a.themeEditOut(abs, req.Text, req.Op)
+	if err != nil {
+		fail(w, http.StatusUnprocessableEntity, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, out)
+}
+
+// themeEditOut is the Theme view's answer, shared with the native tool.
+func (a *api) themeEditOut(abs, text string, op *themeOp) (map[string]any, error) {
+	f := themefile.Parse(text)
+	if op != nil {
 		var err error
 		switch op.Field {
 		case "name":
@@ -90,8 +99,7 @@ func (a *api) themeEdit(w http.ResponseWriter, r *http.Request) {
 			err = errors.New("field is name or extends")
 		}
 		if err != nil {
-			fail(w, http.StatusUnprocessableEntity, err.Error())
-			return
+			return nil, err
 		}
 		text = f.String()
 	}
@@ -107,8 +115,8 @@ func (a *api) themeEdit(w http.ResponseWriter, r *http.Request) {
 			html = string(render.Deck(d, render.Options{Media: render.MediaInline, ThemeCSS: css}).HTML)
 		}
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"text": text, "name": f.Name, "extends": f.Extends, "light": f.Light, "dark": f.Dark,
-		"effLight": light, "effDark": dark, "issues": issues, "extra": f.Extra != "", "html": html})
+	return map[string]any{"text": text, "name": f.Name, "extends": f.Extends, "light": f.Light, "dark": f.Dark,
+		"effLight": light, "effDark": dark, "issues": issues, "extra": f.Extra != "", "html": html}, nil
 }
 
 var themeSlugRE = regexp.MustCompile(`[^a-z0-9]+`)

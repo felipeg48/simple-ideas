@@ -18,6 +18,11 @@ import (
 
 // TestMain keeps every test here off the real user's si.conf and caches.
 func TestMain(m *testing.M) {
+	// SI_TEST_EXEC runs the test binary as si itself (args split by \x1f), for
+	// tests that need si as a separate process
+	if args := os.Getenv("SI_TEST_EXEC"); args != "" {
+		os.Exit(run(strings.Split(args, "\x1f"), os.Stdout, os.Stderr))
+	}
 	d, _ := os.MkdirTemp("", "si-cmd-home-")
 	for k, v := range map[string]string{"HOME": d, "XDG_CONFIG_HOME": filepath.Join(d, ".config"), "XDG_CACHE_HOME": filepath.Join(d, ".cache"),
 		"AppData": filepath.Join(d, "AppData"), "LocalAppData": filepath.Join(d, "LocalAppData"), "ELEVENLABS_API_KEY": "", "OPENAI_API_KEY": ""} {

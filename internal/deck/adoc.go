@@ -19,9 +19,25 @@ import (
 // (that block passes through); otherwise an AsciiDoc `= Title` header and its
 // `:attr: value` lines become front matter + an `# Title` slide.
 func adocToMarkdown(src string) string {
+	md, _ := adocToMarkdownLines(src)
+	return md
+}
+
+// adocToMarkdownLines is adocToMarkdown with the AsciiDoc line (1-based) each
+// Markdown line came from, so slides and problems name the source's lines.
+func adocToMarkdownLines(src string) (string, []int) {
 	lines := strings.Split(strings.ReplaceAll(src, "\r\n", "\n"), "\n")
 	var out []string
+	var from []int // the source line of each out entry
+	cur := 0       // the source line being converted (1-based)
+	mark := func() {
+		for len(from) < len(out) {
+			from = append(from, max(cur, 1))
+		}
+	}
 	i := adocHeader(lines, &out)
+	cur = i
+	mark()
 
 	inFence := false // inside a converted code fence (pass body verbatim)
 	inComment := false
@@ -44,6 +60,8 @@ func adocToMarkdown(src string) string {
 	}
 
 	for ; i < len(lines); i++ {
+		mark()
+		cur = i + 1
 		line := lines[i]
 		trim := strings.TrimSpace(line)
 
@@ -246,7 +264,15 @@ func adocToMarkdown(src string) string {
 	if inTable { // unterminated table: emit what we have
 		emitTable(tableCells, tableCols, &out)
 	}
-	return strings.Join(out, "\n")
+	mark()
+	// an entry may hold several lines
+	var lineFrom []int
+	for j, o := range out {
+		for range strings.Count(o, "\n") + 1 {
+			lineFrom = append(lineFrom, from[j])
+		}
+	}
+	return strings.Join(out, "\n"), lineFrom
 }
 
 var (

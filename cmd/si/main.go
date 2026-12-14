@@ -201,8 +201,10 @@ Usage:
   si mcp [dir]
         an MCP server on stdio for AI agents, working in dir (default: here): tools si_check (problems
         with file and line), si_rules (one section of the format), si_new, si_build, si_qr and
-        si_screenshot (a slide as a picture), and si_native_preview (versioned, read-only HTML
-        for a native client). Claude Code: claude mcp add si -- si mcp
+        si_screenshot (a slide as a picture), and for a native client (versioned, in memory):
+        si_native_preview (HTML; protocol 2 adds a media bundle), si_native_motion,
+        si_native_mindmap, si_native_theme_preview, si_native_outline and si_native_slide
+        (docs/native-preview.md). Claude Code: claude mcp add si -- si mcp
   si ca [trust|untrust]
         si's certificate authority for si play --remote --https: where it is and its fingerprint;
         trust adds it to this computer's trusted certificates (macOS asks for your password),

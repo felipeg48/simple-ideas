@@ -3,12 +3,17 @@ package main
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
+	"fmt"
 	"io"
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
+	"sync"
 	"sync/atomic"
 
 	"github.com/felipeg48/simple-ideas/internal/deck"
@@ -21,6 +26,92 @@ import (
 // must require an exact match before displaying a preview.
 const NativePreviewProtocol = 1
 
+// NativeBundleProtocol is si_native_preview with an asset bundle: the build's
+// whole output folder (the page and every file it links: videos, audio,
+// captions, linked files) kept for the client to copy (docs/native-preview.md).
+const NativeBundleProtocol = 2
+
+// nativeBundleKeep is how many published bundles live at once; publishing
+// another removes the oldest.
+const nativeBundleKeep = 4
+
+// nativeBundles are the published preview bundles of this si mcp process, in
+// publishing order, under one private folder removed when the process ends.
+var nativeBundles struct {
+	sync.Mutex
+	root string
+	ids  []string
+}
+
+// publishNativeBundle moves a build output folder into the bundle folder.
+func publishNativeBundle(output, id string) (string, error) {
+	nativeBundles.Lock()
+	defer nativeBundles.Unlock()
+	if nativeBundles.root == "" {
+		root, err := os.MkdirTemp("", "si-native-bundles-")
+		if err != nil {
+			return "", err
+		}
+		nativeBundles.root = root
+	}
+	dir := filepath.Join(nativeBundles.root, id)
+	if err := os.Rename(output, dir); err != nil {
+		return "", err
+	}
+	nativeBundles.ids = append(nativeBundles.ids, id)
+	for len(nativeBundles.ids) > nativeBundleKeep {
+		os.RemoveAll(filepath.Join(nativeBundles.root, nativeBundles.ids[0]))
+		nativeBundles.ids = nativeBundles.ids[1:]
+	}
+	return dir, nil
+}
+
+// releaseNativeBundles removes the bundles a client is done with.
+func releaseNativeBundles(ids []string) {
+	nativeBundles.Lock()
+	defer nativeBundles.Unlock()
+	for _, id := range ids {
+		if i := slices.Index(nativeBundles.ids, id); i >= 0 {
+			os.RemoveAll(filepath.Join(nativeBundles.root, id))
+			nativeBundles.ids = slices.Delete(nativeBundles.ids, i, i+1)
+		}
+	}
+}
+
+// removeNativeBundles removes every bundle: si mcp is ending.
+func removeNativeBundles() {
+	nativeBundles.Lock()
+	defer nativeBundles.Unlock()
+	if nativeBundles.root != "" {
+		os.RemoveAll(nativeBundles.root)
+	}
+	nativeBundles.root, nativeBundles.ids = "", nil
+}
+
+// nativeManifest lists a bundle's regular files: slash paths, sizes, SHA-256.
+func nativeManifest(dir string) ([]map[string]any, error) {
+	files := []map[string]any{}
+	err := filepath.WalkDir(dir, func(path string, e os.DirEntry, err error) error {
+		if err != nil || !e.Type().IsRegular() {
+			return err
+		}
+		rel, _ := filepath.Rel(dir, path)
+		f, err := os.Open(path)
+		if err != nil {
+			return err
+		}
+		defer f.Close()
+		h := sha256.New()
+		n, err := io.Copy(h, f)
+		if err != nil {
+			return err
+		}
+		files = append(files, map[string]any{"path": filepath.ToSlash(rel), "size": n, "sha256": hex.EncodeToString(h.Sum(nil))})
+		return nil
+	})
+	return files, err
+}
+
 // nativePreviewTool takes a private snapshot before calling the ordinary build
 // path. This keeps generated files out of the project and gives each request a
 // consistent set of source files even while the editor saves a newer version.
@@ -28,27 +119,38 @@ func nativePreviewTool(root string) mcp.Tool {
 	var latest atomic.Uint64
 	tool := mcp.Tool{
 		Name: "si_native_preview", Title: "Preview a document for a native client", ReadOnly: true,
-		Description: "Versioned, listener-free HTML preview and structured diagnostics for one document. The workspace is the si mcp directory. No generated files are written there. A newer request supersedes older requests.",
+		Description: "Versioned, listener-free HTML preview and structured diagnostics for one document. The workspace is the si mcp directory. No generated files are written there. A newer request supersedes older requests. Protocol 2 also answers a bundle: a private folder holding the page and every copied file it links (videos, audio, captions, linked files) with a manifest; it lives until released, until 4 newer bundles exist, or until si mcp ends.",
 		Input: map[string]any{"type": "object", "required": []string{"protocol_version", "path", "request_id"}, "properties": map[string]any{
-			"protocol_version": map[string]any{"type": "integer", "description": "must be 1"},
+			"protocol_version": map[string]any{"type": "integer", "description": "1 (the HTML) or 2 (the HTML and an asset bundle)"},
+			"release":          map[string]any{"type": "array", "items": map[string]any{"type": "string"}, "description": "protocol 2: IDs of earlier bundles the client has copied and no longer needs"},
 			"path":             map[string]any{"type": "string", "description": "workspace-relative .md, .adoc or .asciidoc file"},
 			"request_id":       map[string]any{"type": "string", "description": "opaque ID echoed in the result; use a new ID for every edit"},
 		}},
 		CallContext: func(ctx context.Context, raw json.RawMessage) (mcp.Result, error) {
 			var a struct {
-				ProtocolVersion int    `json:"protocol_version"`
-				Path            string `json:"path"`
-				RequestID       string `json:"request_id"`
+				ProtocolVersion int      `json:"protocol_version"`
+				Path            string   `json:"path"`
+				RequestID       string   `json:"request_id"`
+				Release         []string `json:"release"`
 			}
 			seq := latest.Add(1)
+			var bundle map[string]any
 			answer := func(ok bool, html string, ds []map[string]any, code, message string) (mcp.Result, error) {
 				if ds == nil {
 					ds = []map[string]any{}
 				}
-				data := map[string]any{"ok": ok, "protocol_version": NativePreviewProtocol, "engine_version": version,
-					"request_id": a.RequestID, "diagnostics": ds}
+				proto := NativePreviewProtocol
+				if a.ProtocolVersion == NativeBundleProtocol {
+					proto = NativeBundleProtocol
+				}
+				data := map[string]any{"ok": ok, "protocol_version": proto, "engine_version": version,
+					"supported_protocols": []int{NativePreviewProtocol, NativeBundleProtocol},
+					"request_id":          a.RequestID, "diagnostics": ds}
 				if ok {
 					data["html"] = html
+					if bundle != nil {
+						data["bundle"] = bundle
+					}
 				} else {
 					data["error"] = map[string]any{"code": code, "message": message}
 				}
@@ -57,9 +159,10 @@ func nativePreviewTool(root string) mcp.Tool {
 			if err := json.Unmarshal(raw, &a); err != nil {
 				return answer(false, "", nil, "invalid_request", err.Error())
 			}
-			if a.ProtocolVersion != NativePreviewProtocol {
-				return answer(false, "", nil, "incompatible_protocol", "native preview protocol version 1 required")
+			if a.ProtocolVersion != NativePreviewProtocol && a.ProtocolVersion != NativeBundleProtocol {
+				return answer(false, "", nil, "incompatible_protocol", "native preview protocol version 1 or 2 required")
 			}
+			releaseNativeBundles(a.Release)
 			if a.RequestID == "" {
 				return answer(false, "", nil, "invalid_request", "request_id is required")
 			}
@@ -172,6 +275,24 @@ func nativePreviewTool(root string) mcp.Tool {
 			}
 			if latest.Load() != seq {
 				return answer(false, "", nil, "superseded", "a newer preview request superseded this one")
+			}
+			if a.ProtocolVersion == NativeBundleProtocol {
+				out := filepath.Join(tmp, "output")
+				os.Remove(filepath.Join(out, ".si-build.json"))
+				if d.Name != "index" {
+					os.Remove(filepath.Join(out, "index.html"))
+				}
+				id := fmt.Sprintf("b%d-%d", os.Getpid(), seq)
+				dir, err := publishNativeBundle(out, id)
+				if err != nil {
+					return answer(false, "", diagnostics, "internal", err.Error())
+				}
+				files, err := nativeManifest(dir)
+				if err != nil {
+					releaseNativeBundles([]string{id})
+					return answer(false, "", diagnostics, "internal", err.Error())
+				}
+				bundle = map[string]any{"id": id, "dir": dir, "page": d.Name + ".html", "files": files}
 			}
 			return answer(true, string(html), diagnostics, "", "preview ready")
 		},

@@ -55,3 +55,141 @@ and temporary disk use scale with its contents. The helper excludes `.git`.
 References requiring an uncached remote asset fail under `--offline` rather
 than downloading during preview. The helper rejects local references that
 escape the workspace in the selected source and included documents.
+
+## Asset bundles (protocol 2)
+
+Canonical build HTML links copied files by relative URL: a video, a raw
+`<audio>`/`<source>`, captions and chapters beside a video, a linked PDF or
+ZIP. A client that writes only the HTML somewhere else loses them. Send
+`protocol_version: 2` to receive the same HTML plus a **bundle**:
+
+```json
+{"protocol_version":2,"path":"talk.md","request_id":"edit-42","release":["b8120-41"]}
+```
+
+The answer carries everything protocol 1 does (the `html` is byte for byte
+the same) and `bundle`:
+
+```json
+{"id":"b8120-42","dir":"/private/var/.../si-native-bundles-123/b8120-42","page":"talk.html",
+ "files":[{"path":"talk.html","size":104117,"sha256":"…"},{"path":"m/clip.mp4","size":3000000,"sha256":"…"}]}
+```
+
+`dir` is a private folder of the helper holding the build output: the page at
+`page` and every copied file at the relative path the HTML uses. `files` is
+the manifest (slash paths, never absolute, never `..`; only regular files).
+Large media stay files: nothing is put inside the JSON. The bundle is built
+from the private workspace snapshot, so it cannot hold a file from outside
+the workspace, and a reference that leaves the workspace is refused as in
+protocol 1.
+
+**Lifetime.** A bundle is published only by the request that is still the
+newest when it finishes: a superseded or cancelled request removes its own
+output and never answers a bundle, so an older bundle can never replace a
+newer one. A published bundle stays until the first of:
+
+1. the client lists its `id` in `release` on a later `si_native_preview`
+   call (do this as soon as the copy is done);
+2. four newer bundles have been published (the oldest is removed);
+3. the helper ends: stdin closed, SIGINT or SIGTERM. A helper killed outright
+   leaves its `si-native-bundles-*` folder for the system's temporary-file
+   cleanup.
+
+Copy the files named by the manifest into your own preview folder right after
+the answer arrives and verify `size`/`sha256` if you need to. `supported_protocols`
+in every answer lists `[1, 2]`; any other version returns
+`incompatible_protocol`.
+
+## Native editing tools (protocol 1)
+
+The same `si mcp <workspace>` process offers editors for the native Studio's
+views. They share the preview's envelope: `protocol_version` must be 1;
+`request_id` is echoed; every answer has `ok`, `protocol_version`,
+`engine_version`, `request_id`, `diagnostics` and, on failure,
+`error: {code, message}` with no partial result. `path` is workspace-relative
+(no hidden segment, nothing outside the workspace, symlinks resolved) and need
+not be saved yet. `source` is the editor's current text, at most 8 MiB
+(`source_too_large`). They open no listener and write nothing: an edit answers
+the new `source` and its `revision` (`sha256:<hex>` of the text); the native
+editor saves it through its own conflict guard. Common error codes:
+`invalid_request`, `incompatible_protocol`, `outside_workspace`,
+`invalid_path`, `source_too_large`, `cancelled`, `internal`.
+
+### `si_native_motion`
+
+A Motion canvas (`.svg`), as the web Studio's Motion view. Without `op`, the
+frame model of the source; with `op` (`internal/motion.Op`: `kind`
+`blank|add-frame|del-frame|look|timing|name|add-shape|del-shape`, `frame`,
+`part`, `index`, `look`, `dur`, `ease`, `name`, `shape`), that op applied.
+Answers `source`, `revision`, `model` (frames and parts) and `snippet` (the
+lines that put the animation on a slide). A bad op is `invalid_operation`.
+
+### `si_native_mindmap`
+
+A `type: mindmap` page, or with `line` the ```` ```mindmap ```` fence holding
+that line in any `.md`/`.adoc`, as the web Studio's map editor. Without `op`,
+the model; with `op` (`internal/mindmap.Op`: `add-child`, `add-sibling`,
+`delete`, `delete-many`, `rename`, `set` with `field` text, badge, collapsed,
+sticky, target, img, imgAlt, lang or code, `move`, `up`, `down`, `pos`, `tidy`,
+`meta`, `add-map`, `copy`), that op applied to that map only: other maps,
+fences, comments and unknown text are kept. Answers `source`, `revision`,
+`maps` (topics with paths, text, attributes, positions, code), `front` (map
+settings), `fence`, `fence_line`, `fences` (the first line of every mindmap
+fence in the source), `select` (the topic to select after the edit), `data`
+and `opts` (what the canvas draws) and `problems`. `copy` answers `copy`, the
+selected branches as Markdown, and leaves the source alone. Codes:
+`invalid_selector` (no fence at `line`), `invalid_operation`.
+
+### `si_native_theme_preview`
+
+A theme `.css` file, as the web Studio's Theme view: `source` is the unsaved
+CSS; optional `op` is `{token, mode: light|dark, value}` or
+`{field: name|extends, value}`. Answers `source`, `revision`, `html` (the
+specimen deck drawn with the theme, self-contained), `name`, `extends`, the
+declared `light`/`dark` tokens, `effective_light`/`effective_dark` (with the
+extended built-in underneath), `issues` (the theme checks, contrast included)
+and `extra_css`. `url(...)` references must stay in the workspace
+(`outside_workspace`). A newer request supersedes an older one still running
+(`superseded`). Codes: `invalid_operation`, `invalid_theme`.
+
+### `si_native_outline`
+
+The presenter outline of one slide deck (`source` optional: the saved file
+when absent; includes and AsciiDoc work). Answers `title`, `slides` and
+`positions`. Each slide: `id` (`s<N>`, the `<section>` id in the page), `key`
+(a hash of file, title and its occurrence: stable across edits elsewhere),
+`index`, `title`, `file`, `line`, `steps` (the runtime's last build step),
+`minutes`, `notes` (the `Notes:` script), `points`, `voices` (per speaker in a
+deck with `speakers:`), `cues` (`[CLICK]` count), `positions` and `exit_say`
+(words after the last step's cue, before the next slide). `positions` lists
+every place the deck can be, in order: `{index, slide, step, hash, say}`,
+one per slide plus one per build step, the same count as the built deck's
+navigation; `say` is the script between that position's cue and the next.
+
+To show a position, set the page's `location.hash` to its `hash` (`#N` for
+step 0, `#N.K` otherwise): the runtime goes there on `hashchange` and on load,
+so reload keeps the place. Moving forward and back is moving through
+`positions`; the runtime writes the same hash back as it navigates. Documents
+that are not slide decks are `unsupported_document`.
+
+### `si_native_slide`
+
+The web Studio's slide inspector. Without `edit`, `slides` (every slide's
+`index`, `file`, `line`, `title`, `topic`, `minutes`, `layout`, `transition`,
+`background`, `class`, `eyebrow`, `words`, `clicks`, `steps`), `revision` and
+`diagnostics`. With `edit: {field, value}` and `slide: {line, revision}`,
+`source` with that one directive set on that slide (`<!-- field: value -->`
+replaced, removed when `value` is empty, or added under the heading): every
+other byte is kept, CRLF included. `field` is `layout`, `transition`,
+`background`, `class` or `eyebrow`; `layout` and `transition` take the values
+`si rules` lists. Answers `source`, `revision`, `slides`, `slide` (the edited
+slide's facts) and `diagnostics`.
+
+`slide.line` is the slide's first line in `path` as the facts gave it, and
+`slide.revision` the revision of the source those facts came from: another
+revision is `stale_revision`. A slide that comes from an included file is
+`included_slide`: send that file as `path` and `source`. The edit is checked
+by parsing the result: it must keep the slide count, set the field on that
+slide and add no error, else `unsupported` or `invalid_value` (with the
+diagnostics). Other codes: `invalid_locator`, `ambiguous_locator`,
+`invalid_field`.

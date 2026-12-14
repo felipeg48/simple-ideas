@@ -7,11 +7,13 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"os/signal"
 	"path/filepath"
 	"regexp"
 	"strconv"
 	"strings"
 	"sync"
+	"syscall"
 
 	"github.com/felipeg48/simple-ideas/docs"
 	"github.com/felipeg48/simple-ideas/internal/cdp"
@@ -36,6 +38,17 @@ func runMCP(rest []string, stdout, stderr io.Writer) int {
 		return exitUsage
 	}
 	s := &mcp.Server{Name: "si", Version: version, Tools: mcpTools(root), Instructions: mcpInstructions}
+	// preview bundles (and review sessions) end with the process
+	defer removeNativeBundles()
+	stop := make(chan os.Signal, 1)
+	signal.Notify(stop, os.Interrupt, syscall.SIGTERM)
+	defer signal.Stop(stop)
+	go func() {
+		if _, ok := <-stop; ok {
+			removeNativeBundles()
+			os.Exit(exitOK)
+		}
+	}()
 	if err := s.Serve(os.Stdin, stdout); err != nil {
 		fmt.Fprintf(stderr, "si mcp: %v\n", err)
 		return exitProblems
@@ -324,7 +337,7 @@ func mcpTools(root string) []mcp.Tool {
 				return mcp.Result{Text: fmt.Sprintf("%s%s at %dx%d", relTo(p), map[bool]string{true: " #" + a.Slide, false: ""}[a.Slide != ""], w, h),
 					Images: []mcp.Image{{MIME: "image/png", Data: base64.StdEncoding.EncodeToString(img)}}}, nil
 			}},
-	}, append(mcpThemeTools(in, si, relTo), nativePreviewTool(root))...)
+	}, append(mcpThemeTools(in, si, relTo), nativeTools(root)...)...)
 }
 
 // chromeShot is a PNG of a built page (a slide by number for a deck) in

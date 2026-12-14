@@ -399,8 +399,12 @@ func (d *Deck) buildLab(lines []srcLine) {
 	var ft fenceTracker
 	for i, l := range lines {
 		// a run continues on the next line of the same file, or on the same line
-		// (a code include expands into several lines that all carry its line)
-		if i == 0 || l.file != lines[i-1].file || (l.no != lines[i-1].no+1 && l.no != lines[i-1].no) {
+		// (a code include expands into several lines that all carry its line);
+		// AsciiDoc lines carry their source line, which skips the lines the
+		// conversion drops
+		prev := lines[max(i-1, 0)]
+		adoc := strings.HasSuffix(strings.ToLower(l.file), ".adoc") || strings.HasSuffix(strings.ToLower(l.file), ".asciidoc")
+		if i == 0 || l.file != prev.file || (l.no != prev.no+1 && l.no != prev.no && !(adoc && l.no > prev.no)) {
 			flush()
 			s, text = &Slide{Kind: KindDocument, File: l.file, Line: l.no, Dir: filepath.Dir(l.file)}, nil
 		}
@@ -542,8 +546,9 @@ func ParseSource(path, text string, def Meta) (*Deck, error) {
 		return nil, err
 	}
 	src := strings.TrimPrefix(text, "\uFEFF") // a BOM would hide the front matter
+	var lineFrom []int                        // AsciiDoc: the source line of each Markdown line
 	if ext := strings.ToLower(filepath.Ext(abs)); ext == ".adoc" || ext == ".asciidoc" {
-		src = adocToMarkdown(src) // AsciiDoc decks feed the same Markdown pipeline
+		src, lineFrom = adocToMarkdownLines(src) // AsciiDoc decks feed the same Markdown pipeline
 	}
 	d := &Deck{Path: abs, Name: strings.TrimSuffix(filepath.Base(abs), filepath.Ext(abs)), Meta: def}
 	if d.Meta.Type == "" {
@@ -556,7 +561,7 @@ func ParseSource(path, text string, def Meta) (*Deck, error) {
 	}
 	var out []srcLine
 	for i, t := range lines[start:] {
-		out = append(out, srcLine{abs, start + i + 1, t})
+		out = append(out, srcLine{abs, sourceLine(lineFrom, start+i+1), t})
 	}
 	out = d.expandIncludes(abs, out, []string{abs})
 	if d.IsTimeline() {
@@ -587,6 +592,15 @@ func ParseSource(path, text string, def Meta) (*Deck, error) {
 		d.buildSlides(out)
 	}
 	return d, nil
+}
+
+// sourceLine maps a converted line number to its source line (from nil: the
+// same number).
+func sourceLine(from []int, n int) int {
+	if n >= 1 && n <= len(from) {
+		return from[n-1]
+	}
+	return n
 }
 
 func splitLines(s string) []string {
@@ -964,8 +978,9 @@ func (d *Deck) expandIncludes(file string, lines []srcLine, stack []string) []sr
 		}
 		d.Includes = append(d.Includes, target)
 		rawStr := string(raw)
+		var lineFrom []int
 		if ext := strings.ToLower(filepath.Ext(target)); ext == ".adoc" || ext == ".asciidoc" {
-			rawStr = adocToMarkdown(rawStr) // included AsciiDoc is converted too
+			rawStr, lineFrom = adocToMarkdownLines(rawStr) // included AsciiDoc is converted too
 		}
 		inc := splitLines(rawStr)
 		// a module's own front matter is ignored: the including deck decides
@@ -973,7 +988,7 @@ func (d *Deck) expandIncludes(file string, lines []srcLine, stack []string) []sr
 		start := sub.frontMatter(target, inc)
 		var incLines []srcLine
 		for i, t := range inc[start:] {
-			incLines = append(incLines, srcLine{target, start + i + 1, t})
+			incLines = append(incLines, srcLine{target, sourceLine(lineFrom, start+i+1), t})
 		}
 		sep := "---" // a module is its own run of slides
 		if d.IsDoc() {

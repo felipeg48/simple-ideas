@@ -74,7 +74,7 @@ func TestNativePreview(t *testing.T) {
 		t.Errorf("AsciiDoc preview failed: %+v", adoc["error"])
 	}
 	for request, code := range map[string]string{
-		`{"protocol_version":2,"path":"talk.md","request_id":"2"}`:     "incompatible_protocol",
+		`{"protocol_version":3,"path":"talk.md","request_id":"2"}`:     "incompatible_protocol",
 		`{"protocol_version":1,"path":"../other.md","request_id":"3"}`: "outside_workspace",
 	} {
 		got := call(request)

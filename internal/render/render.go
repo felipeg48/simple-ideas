@@ -121,6 +121,9 @@ type Result struct {
 	Media    []MediaFile    // files to copy next to the HTML (MediaCopy)
 	Steps    int
 	Canvases int
+	// SlideSteps is each slide's build step count (the runtime's last step),
+	// in slide order: a deck only.
+	SlideSteps []int
 	// CanvasFiles are the SVG files the page inlines as canvases (absolute
 	// paths, in order of first use): si build copies them into a project
 	// structure's animation folder.
@@ -228,6 +231,7 @@ func Deck(d *deck.Deck, opt Options) Result {
 		sh, sc := dr.slide(s, i+1, topics[i])
 		slides.WriteString(sh)
 		res.Steps += sc.steps
+		res.SlideSteps = append(res.SlideSteps, sc.steps)
 		res.Canvases += len(sc.canvases)
 		for _, c := range sc.canvases {
 			if p := filepath.Join(s.Dir, c.path); !slices.Contains(res.CanvasFiles, p) {

@@ -1,6 +1,7 @@
 package studio
 
 import (
+	"errors"
 	"net/http"
 	"os"
 	"strconv"
@@ -33,12 +34,21 @@ func (a *api) mindmap(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	out, err := a.mindmapEdit(abs, req)
+	if err != nil {
+		fail(w, http.StatusUnprocessableEntity, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, out)
+}
+
+// mindmapEdit is the map editor's answer, shared with the native tool.
+func (a *api) mindmapEdit(abs string, req mindmapReq) (map[string]any, error) {
 	text := req.Text
 	f, inFence := mindmap.Fence{}, false
 	if req.Line > 0 {
 		if f, inFence = mindmap.FenceAt(text, req.Line); !inFence {
-			fail(w, http.StatusUnprocessableEntity, "no mind map fence at that line")
-			return
+			return nil, errors.New("no mind map fence at that line")
 		}
 	}
 	src := text
@@ -49,11 +59,9 @@ func (a *api) mindmap(w http.ResponseWriter, r *http.Request) {
 	if req.Op != nil && req.Op.Kind == "copy" { // the selected branches as a Markdown list; nothing changes
 		text, err := doc.Branches(req.Op.Map, req.Op.Paths)
 		if err != nil {
-			fail(w, http.StatusUnprocessableEntity, err.Error())
-			return
+			return nil, err
 		}
-		writeJSON(w, http.StatusOK, map[string]any{"copy": text})
-		return
+		return map[string]any{"copy": text}, nil
 	}
 	var sel *mindmap.Sel
 	if req.Op != nil {
@@ -62,8 +70,7 @@ func (a *api) mindmap(w http.ResponseWriter, r *http.Request) {
 		} else {
 			s, err := doc.Apply(*req.Op)
 			if err != nil {
-				fail(w, http.StatusUnprocessableEntity, err.Error())
-				return
+				return nil, err
 			}
 			sel = &s
 			if inFence {
@@ -82,8 +89,7 @@ func (a *api) mindmap(w http.ResponseWriter, r *http.Request) {
 	}
 	d, err := deck.ParseSource(abs, text, deck.Meta{Type: "deck"})
 	if err != nil {
-		fail(w, http.StatusUnprocessableEntity, err.Error())
-		return
+		return nil, err
 	}
 	opt := render.Options{ShowProblems: true, Media: render.MediaInline}
 	var view render.MindmapView
@@ -107,7 +113,7 @@ func (a *api) mindmap(w http.ResponseWriter, r *http.Request) {
 	if inFence {
 		out["fenceLine"] = f.Start + 1
 	}
-	writeJSON(w, http.StatusOK, out)
+	return out, nil
 }
 
 // mmcanvas is the editor's canvas page for a saved file (the UI then sends

@@ -24,15 +24,23 @@ func (a *api) motion(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	text := req.Text
-	if req.Op != nil {
-		next, err := motion.Apply(text, *req.Op)
+	out, err := a.motionEdit(abs, req.Text, req.Op)
+	if err != nil {
+		fail(w, http.StatusUnprocessableEntity, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, out)
+}
+
+// motionEdit is the Motion view's answer, shared with the native tool.
+func (a *api) motionEdit(abs, text string, op *motion.Op) (map[string]any, error) {
+	if op != nil {
+		next, err := motion.Apply(text, *op)
 		if err != nil {
-			fail(w, http.StatusUnprocessableEntity, err.Error())
-			return
+			return nil, err
 		}
 		text = next
 	}
 	m := motion.Read(text)
-	writeJSON(w, http.StatusOK, map[string]any{"text": text, "model": m, "snippet": motion.Snippet(a.rel(abs), m)})
+	return map[string]any{"text": text, "model": m, "snippet": motion.Snippet(a.rel(abs), m)}, nil
 }
