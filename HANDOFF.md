@@ -3,6 +3,14 @@
 Read this, then `FEATURES.md`, `CLAUDE.md`, and `MEMORY.md`. This is a Go CLI (`si`) that turns
 Markdown/AsciiDoc into animated, self-contained HTML slide decks.
 
+**2026-12-14 v6.0.0 released:** `b93ff31` tagged v6.0.0 (meetings). The release
+workflow published 12 assets; the container images and docs site passed.
+Docs site: Meetings tile on the home page, a hand-written
+`docs/site/features/meetings.md` page, a Features menu entry, and "What's new in
+si 6". CI on main had been red since v5.16.0 (the start gallery e2e expected 17
+starters; screenplay and playscript make 19). Fixed in `0497201`; CI is green
+on all four jobs. `make install` done (si 6.0.0).
+
 **2026-12-14 meetings checked on a real 51-min meeting; recordings list (v6 work, unreleased):**
 The founder's real meeting was recovered from the old IndexedDB store and
 compared with the meeting app's own transcript (kept outside the repo; never
