@@ -103,6 +103,7 @@ footer: simple-ideas
 - [Rules](rules/)
 - Help
   - [Manual](manual.md)
+  - [Native editor integration](native-editor.md)
   - [Install si or run with Docker](download.md)
   - [Report a problem]($SI_BUG_URL)
   - [Request a feature]($SI_FEATURE_URL)

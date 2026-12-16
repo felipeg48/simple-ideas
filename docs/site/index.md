@@ -37,7 +37,7 @@ A nested list you can fold, search and fly into, as boxes, bricks or toys.
 ### Books · references · teal
 
 Chapters, numbered figures and tables, an index and a glossary, printed as one
-volume. [See books](features/books.md)
+volume or selected chapters. [See books](features/books.md)
 
 ### Code windows and shows · code · hi
 

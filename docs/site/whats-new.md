@@ -5,6 +5,23 @@ description: si 6 records meetings and turns them into cited notes and actions o
 
 # What's new in si 6
 
+## Better authoring and chapter PDFs (6.0.1)
+
+The native Mac editor can preview unsaved Markdown or AsciiDoc without saving
+it first. Its versioned authoring catalog supplies directive help, values,
+snippets and document starters from si's rules. In `si play`, the terminal
+drawer keeps its newest prompt row visible across text sizes and drawer
+heights. A book can now print one chapter, a list or range of chapters, or
+one PDF per chapter, each with its own contents and page numbers:
+
+```bash
+si build manual/ --pdf --chapters 02-promises
+si build manual/ --pdf --chapters 01..03
+si build manual/ --pdf --split-chapters
+```
+
+[See books](features/books.md) · [Native editor integration](native-editor.md)
+
 ## Meetings (6.0)
 
 Record a meeting in the Studio, keep a whole course of sessions in one

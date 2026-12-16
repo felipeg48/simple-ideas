@@ -3,7 +3,7 @@
 What changed in each release of si, newest first. Every release, with its
 binaries and the Mac app: https://github.com/felipeg48/simple-ideas/releases
 
-- **v6.0.1 (prepared):** Native preview accepts unsaved source in protocols 1
+- **v6.0.1:** Native preview accepts unsaved source in protocols 1
   and 2 without changing the workspace file. The native authoring catalog
   provides versioned help, values, snippets and document starters. The
   `si play` terminal keeps its prompt visible at fractional row heights.
