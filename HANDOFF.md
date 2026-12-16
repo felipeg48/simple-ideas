@@ -3,6 +3,18 @@
 Read this, then `FEATURES.md`, `CLAUDE.md`, and `MEMORY.md`. This is a Go CLI (`si`) that turns
 Markdown/AsciiDoc into animated, self-contained HTML slide decks.
 
+**2026-12-16 Winget 6.0.1 submission:** Updated the existing Microsoft
+[winget-pkgs PR #490119](https://github.com/microsoft/winget-pkgs/pull/490119)
+from the unmerged 4.5.0 submission to a single 6.0.1 manifest set. The PR
+now adds only the version, installer and en-US locale manifests under
+`manifests/s/simple-ideas/si/6.0.1/`; the 4.5.0 manifests are gone. Both
+installer SHA-256 values match the v6.0.1 release's `SHA256SUMS.txt`.
+`winget validate --manifest` passed on the founder's Windows PC (`lab`,
+Windows Package Manager v1.30.320). The PR title and description are updated.
+Next: wait for Microsoft's refreshed PR validation and moderator review;
+Winget availability follows PR merge and catalog publication. The local
+installation checkbox remains unchecked because no manifest install was run.
+
 **2026-12-16 v6.0.1 released:** The four fixes in `41a32dc` (#43–#46) were
 documented for release in `91a875f` and tagged `v6.0.1`. The public release
 has 12 assets, including the Mac Studio zip; release notes name each fix.
