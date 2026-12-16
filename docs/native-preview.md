@@ -27,6 +27,18 @@ source project. Normal relative includes and media are included in the copy.
 Symlinks are not followed; a document selected through a symlink that leaves
 the workspace is refused.
 
+Both protocols accept optional `source` (up to 8 MiB): the editor's current
+Markdown or AsciiDoc text. When present, it replaces `path` only inside the
+private snapshot. The saved file and its modification time stay untouched;
+relative includes and media still resolve from the workspace. The result adds
+`revision: "sha256:<hex>"` for that source. Diagnostics use line numbers in
+the supplied text, and unsafe references in it are refused. With `source`
+omitted, the saved file is used as before.
+
+```json
+{"protocol_version":2,"path":"talk.md","source":"# Unsaved title\n","request_id":"edit-43"}
+```
+
 Each diagnostic is `{ "file": "chapters/intro.md", "line": 12,
 "severity": "error", "message": "..." }`. Files are workspace-relative;
 line 0 means the error has no more precise source line. Warnings use severity
@@ -104,6 +116,16 @@ in every answer lists `[1, 2]`; any other version returns
 `incompatible_protocol`.
 
 ## Native editing tools (protocol 1)
+
+`si_native_catalog` is a read-only authoring catalog. It takes only
+`{"protocol_version":1}` and needs no source or network. The answer has
+`engine_version`, a content hash `revision`, and ordered `properties`,
+`directives`, `blocks`, and `types` arrays. Properties and directives carry
+names, descriptions, examples, applicable document types, and enumerable
+values; properties include defaults where specified. Blocks have insertable
+`${1:placeholder}` tab stops. Types include starter text. Descriptions draw
+from the format text printed by `si rules` and the Studio help beside it.
+
 
 The same `si mcp <workspace>` process offers editors for the native Studio's
 views. They share the preview's envelope: `protocol_version` must be 1;

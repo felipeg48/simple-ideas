@@ -16,6 +16,23 @@
   var Term = window.Terminal, Fit = window.FitAddon && window.FitAddon.FitAddon;
   if (!Term || !Fit) { console.error('si terminal: xterm.js failed to load'); return; }
 
+  // FitAddon divides by the fractional measured cell height. The DOM renderer
+  // rounds each row up to whole CSS pixels, which can place the prompt below
+  // the pane. Cap the proposal against the height rows actually occupy.
+  var propose = Fit.prototype.proposeDimensions;
+  Fit.prototype.proposeDimensions = function () {
+    var dims = propose.call(this), term = this._terminal;
+    if (!dims || !term || !term.element || !term.element.parentElement) return dims;
+    var cell = term._core && term._core._renderService && term._core._renderService.dimensions.css.cell.height;
+    var row = term.element.querySelector('.xterm-rows > div');
+    var rowHeight = Math.max(row ? row.getBoundingClientRect().height : 0, Math.ceil(cell || 0));
+    if (!rowHeight) return dims;
+    var style = window.getComputedStyle(term.element);
+    var room = term.element.getBoundingClientRect().height - parseFloat(style.paddingTop || 0) - parseFloat(style.paddingBottom || 0);
+    dims.rows = Math.max(1, Math.min(dims.rows, Math.floor(room / rowHeight)));
+    return dims;
+  };
+
   var style = document.createElement('style');
   style.textContent =
     '.si-term{position:fixed;left:0;right:0;bottom:0;height:var(--si-term-h,55vh);z-index:9000;' +

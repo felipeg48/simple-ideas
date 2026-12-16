@@ -53,6 +53,91 @@ func TestNativePreview(t *testing.T) {
 	if good["html"] != string(built) {
 		t.Error("native HTML differs from si build")
 	}
+	original, err := os.Stat(filepath.Join(root, "talk.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	unsavedSource := "---\ntype: article\ntitle: Unsaved\n---\n\n# Unsaved\n\n<!-- include: parts/text.md -->\n\n![Picture](parts/picture.svg)\n"
+	for _, protocol := range []int{1, 2} {
+		request, _ := json.Marshal(map[string]any{"protocol_version": protocol, "path": "talk.md", "request_id": "unsaved", "source": unsavedSource})
+		res, err := tool.CallContext(context.Background(), request)
+		if err != nil {
+			t.Fatal(err)
+		}
+		got := res.Structured.(map[string]any)
+		if got["ok"] != true || got["revision"] != sourceRevision(unsavedSource) || !strings.Contains(got["html"].(string), "Unsaved") {
+			t.Errorf("unsaved preview: %+v", got)
+		}
+		if protocol == 2 {
+			bundle := got["bundle"].(map[string]any)
+			bundleHTML, err := os.ReadFile(filepath.Join(bundle["dir"].(string), bundle["page"].(string)))
+			if err != nil || string(bundleHTML) != got["html"] {
+				t.Error("bundle page differs from returned HTML")
+			}
+			releaseNativeBundles([]string{got["bundle"].(map[string]any)["id"].(string)})
+		}
+	}
+	savedRoot := t.TempDir()
+	if err := os.Mkdir(filepath.Join(savedRoot, "parts"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"parts/text.md", "parts/picture.svg"} {
+		raw, err := os.ReadFile(filepath.Join(root, name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(savedRoot, name), raw, 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.WriteFile(filepath.Join(savedRoot, "talk.md"), []byte(unsavedSource), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	var savedLog bytes.Buffer
+	if code := run([]string{"build", filepath.Join(savedRoot, "talk.md"), "-o", filepath.Join(savedRoot, "html"), "--force", "--offline"}, &savedLog, &savedLog); code != exitOK {
+		t.Fatalf("saved build: %s", savedLog.String())
+	}
+	savedHTML, err := os.ReadFile(filepath.Join(savedRoot, "html", "talk.html"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	request, _ := json.Marshal(map[string]any{"protocol_version": 1, "path": "talk.md", "request_id": "unsaved-parity", "source": unsavedSource})
+	parity, err := tool.CallContext(context.Background(), request)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if parity.Structured.(map[string]any)["html"] != string(savedHTML) {
+		t.Error("unsaved preview differs from build after save")
+	}
+	current, err := os.Stat(filepath.Join(root, "talk.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !current.ModTime().Equal(original.ModTime()) {
+		t.Error("unsaved preview changed the source file")
+	}
+	if raw, _ := os.ReadFile(filepath.Join(root, "talk.md")); strings.Contains(string(raw), "Unsaved") {
+		t.Error("unsaved preview wrote editor text to the source file")
+	}
+	badSource := "---\ntype: deck\n---\n\n# Bad\n\n<!-- layout: nope -->\n"
+	badRequest, _ := json.Marshal(map[string]any{"protocol_version": 1, "path": "talk.md", "request_id": "bad-source", "source": badSource})
+	badResult, err := tool.CallContext(context.Background(), badRequest)
+	if err != nil {
+		t.Fatal(err)
+	}
+	badData := badResult.Structured.(map[string]any)
+	if badData["ok"] != false || badData["diagnostics"].([]map[string]any)[0]["line"] != 7 {
+		t.Errorf("unsaved diagnostics: %+v", badData)
+	}
+	escapeSource := "# Escape\n\n<!-- include: ../../secret.md -->\n"
+	escapeRequest, _ := json.Marshal(map[string]any{"protocol_version": 1, "path": "talk.md", "request_id": "escape-source", "source": escapeSource})
+	escapeResult, err := tool.CallContext(context.Background(), escapeRequest)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if escapeResult.Structured.(map[string]any)["error"].(map[string]any)["code"] != "outside_workspace" {
+		t.Error("unsaved source escaped workspace")
+	}
 	if err := os.WriteFile(filepath.Join(root, "parts", "text.md"), []byte("The revised sentence.\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}

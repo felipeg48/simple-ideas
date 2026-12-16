@@ -3,6 +3,12 @@
 What changed in each release of si, newest first. Every release, with its
 binaries and the Mac app: https://github.com/felipeg48/simple-ideas/releases
 
+- **v6.0.1 (prepared):** Native preview accepts unsaved source in protocols 1
+  and 2 without changing the workspace file. The native authoring catalog
+  provides versioned help, values, snippets and document starters. The
+  `si play` terminal keeps its prompt visible at fractional row heights.
+  Books can print selected chapters, ranges or one PDF per chapter, with
+  contents and page numbers scoped to each PDF.
 - **v6.0.0:** Meetings. Record a consented meeting in the Studio, keep
   recordings in any folder (`si --web --recordings DIR`), list, play, add
   parts to and delete them in the Record dialog or with `si meeting list`.

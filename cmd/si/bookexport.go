@@ -156,6 +156,10 @@ func waitLoaded(c *cdp.Client) {
 // print tells on which page every chapter and section starts (the PDF's
 // named destinations), the second writes those numbers into the contents.
 func bookPDF(chrome, htmlPath, pdfPath string, b *bookexport.Book) error {
+	return bookPDFChapters(chrome, htmlPath, pdfPath, b, nil)
+}
+
+func bookPDFChapters(chrome, htmlPath, pdfPath string, b *bookexport.Book, anchors []string) error {
 	abs, err := filepath.Abs(htmlPath)
 	if err != nil {
 		return err
@@ -176,6 +180,20 @@ func bookPDF(chrome, htmlPath, pdfPath string, b *bookexport.Book) error {
 		return err
 	}
 	waitLoaded(c)
+	if len(anchors) > 0 {
+		ids, _ := json.Marshal(anchors)
+		if _, err := c.Eval(`(function(ids){
+			var keep=new Set(ids), d=document;
+			d.querySelectorAll('section.si-book-chapter').forEach(function(s){if(!keep.has(s.id))s.remove()});
+			d.querySelectorAll('#si-book-contents .si-book-ch').forEach(function(ch){
+				var a=ch.querySelector('a.si-book-ct');
+				if(!a||!keep.has(a.getAttribute('href').slice(1)))ch.remove()
+			});
+			d.querySelectorAll('#si-book-contents .si-book-part').forEach(function(p){if(!p.querySelector('.si-book-ch'))p.remove()});
+		})(` + string(ids) + `)`); err != nil {
+			return fmt.Errorf("select chapters: %v", err)
+		}
+	}
 	opts, _ := json.Marshal(map[string]string{"rights": b.Rights()})
 	if _, err := c.Eval("(" + bookPrintJS + ")(" + string(opts) + ")"); err != nil {
 		return fmt.Errorf("print layout: %v", err)

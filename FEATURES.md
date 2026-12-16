@@ -443,7 +443,8 @@ an example for every rule: [RULES.md](docs/RULES.md).
 - **The si skill and plugin** (`/plugin install si@simple-ideas`),
   `si --export skill`, `si --export agent-rules` (AGENTS.md, CLAUDE.md).
 - **`si mcp`:** check, rules, new, build, QR, a screenshot of a slide, theme
-  tools, and a versioned native preview with structured diagnostics and no
+  tools, a versioned native authoring catalog, and a native preview that can
+  render unsaved editor text with structured diagnostics and no
   generated project files ([protocol](docs/native-preview.md)); protocol 2
   adds an asset bundle for copied media, and native Motion, Map, Theme,
   presenter outline and slide inspector tools answer in memory; and a

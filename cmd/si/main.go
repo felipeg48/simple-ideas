@@ -58,7 +58,7 @@ import (
 	"github.com/felipeg48/simple-ideas/internal/ui"
 )
 
-const version = "6.0.0"
+const version = "6.0.1"
 
 // Exit codes.
 const (
@@ -97,6 +97,7 @@ Usage:
         write one self-contained HTML file per deck plus index.html
         --pdf also renders each deck to pdfs/<name>.pdf and adds a PDF badge to the index tiles
         (a book: book.pdf, paginated, contents with page numbers)
+        --chapters A,B or A..B selects book chapters for one PDF; --split-chapters writes one PDF per chapter
         --md --docx --rtf --epub  a book, guide or article for a publisher: md/<book>.md and one
         .md per chapter (images in md/images/), book.docx (Word), book.rtf, book.epub
         --handout[=slides|lines|points|notes] also prints handouts/<name>.pdf for the audience: slides
@@ -545,9 +546,11 @@ type options struct {
 	lines                                                                  int    // si ops logs --lines
 	share                                                                  bool   // --share-assets
 	md, docx, rtf, epub                                                    bool   // si build <book|guide|article> --md --docx --rtf --epub
-	write                                                                  bool   // si fix --write
-	terminal, notes                                                        bool   // si play --terminal [--notes]; si --terminal
-	dump                                                                   int    // si play --terminal --dump N
+	chapters                                                               multi  // book PDF chapter slugs, lists or ranges
+	splitChapters                                                          bool
+	write                                                                  bool // si fix --write
+	terminal, notes                                                        bool // si play --terminal [--notes]; si --terminal
+	dump                                                                   int  // si play --terminal --dump N
 	size                                                                   string
 	speaker                                                                string     // si play --terminal --notes --speaker Ana
 	serveMode                                                              bool       // si serve: play without the terminal (everything, for readers)
@@ -646,6 +649,8 @@ func parseArgs(argv []string, stderr io.Writer) (*options, error) {
 	fl.BoolVar(&o.docx, "docx", false, "")
 	fl.BoolVar(&o.rtf, "rtf", false, "")
 	fl.BoolVar(&o.epub, "epub", false, "")
+	fl.Var(&o.chapters, "chapters", "")
+	fl.BoolVar(&o.splitChapters, "split-chapters", false, "")
 	fl.BoolVar(&o.svg, "svg", false, "")
 	fl.BoolVar(&o.png, "png", false, "")
 	fl.Float64Var(&o.scale, "scale", 2, "")
@@ -1027,6 +1032,12 @@ func usageErr(stderr io.Writer, msg string) int {
 }
 
 func build(src string, o *options, stdout, stderr io.Writer) int {
+	if len(o.chapters) > 0 || o.splitChapters {
+		g, ok := guideAt(src)
+		if !ok || !g.IsBook() || !o.pdf || (len(o.chapters) > 0 && o.splitChapters) {
+			return usageErr(stderr, "--chapters and --split-chapters require a book with --pdf and cannot be combined")
+		}
+	}
 	if videdit.Is(src) { // a video edit (type: video): the edited video, not a page
 		return buildVideo(src, o, stdout, stderr)
 	}
@@ -2618,7 +2629,7 @@ func buildGuide(g *deck.Guide, out string, o *options, css []render.Stylesheet, 
 	if o.pdf && g.IsBook() {
 		if chrome = findChrome(); chrome == "" {
 			fmt.Fprintf(stderr, "si: %s\n    (writing the HTML now)\n", tools.Need("chrome", "--pdf"))
-		} else {
+		} else if len(o.chapters) == 0 && !o.splitChapters {
 			ro.BookPDF = "book.pdf"
 		}
 	}
@@ -2680,13 +2691,41 @@ func buildGuide(g *deck.Guide, out string, o *options, css []render.Stylesheet, 
 		if b, berr := bookexport.FromGuide(g); berr != nil {
 			err = berr
 		} else {
-			err = bookPDF(chrome, filepath.Join(out, "book.html"), filepath.Join(out, "book.pdf"), b)
+			if o.splitChapters || len(o.chapters) > 0 {
+				selected, selectErr := selectBookChapters(g, o.chapters, o.splitChapters)
+				if selectErr != nil {
+					err = selectErr
+				} else {
+					pdfDir := filepath.Join(out, "pdfs")
+					if err = os.MkdirAll(pdfDir, 0o755); err == nil {
+						if o.splitChapters {
+							for _, ch := range selected {
+								if err = bookPDFChapters(chrome, filepath.Join(out, "book.html"), filepath.Join(pdfDir, ch.slug+".pdf"), b, []string{ch.anchor}); err != nil {
+									break
+								}
+							}
+						} else {
+							anchors := make([]string, len(selected))
+							for i, ch := range selected {
+								anchors[i] = ch.anchor
+							}
+							name := "chapters.pdf"
+							if len(selected) == 1 {
+								name = selected[0].slug + ".pdf"
+							}
+							err = bookPDFChapters(chrome, filepath.Join(out, "book.html"), filepath.Join(pdfDir, name), b, anchors)
+						}
+					}
+				}
+			} else {
+				err = bookPDF(chrome, filepath.Join(out, "book.html"), filepath.Join(out, "book.pdf"), b)
+			}
 		}
 		if err != nil {
 			fmt.Fprintf(stderr, "si: book pdf: %v\n", err)
 			ok = false
 		} else {
-			fmt.Fprintf(stdout, "  %-40s (pdf)\n", filepath.ToSlash(filepath.Join(filepath.Base(out), "book.pdf")))
+			fmt.Fprintf(stdout, "  %-40s (pdf)\n", filepath.ToSlash(filepath.Join(filepath.Base(out), map[bool]string{true: "pdfs/", false: "book.pdf"}[o.splitChapters || len(o.chapters) > 0])))
 		}
 	}
 	if o.wantsExport() && !exportGuide(g, out, o, stdout, stderr) {

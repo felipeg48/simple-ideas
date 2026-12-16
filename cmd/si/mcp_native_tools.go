@@ -631,5 +631,27 @@ func nativeSlideTool(root string) mcp.Tool {
 // nativeTools are the versioned tools for native clients.
 func nativeTools(root string) []mcp.Tool {
 	return []mcp.Tool{nativePreviewTool(root), nativeMotionTool(root), nativeMindmapTool(root),
-		nativeThemeTool(root), nativeOutlineTool(root), nativeSlideTool(root)}
+		nativeThemeTool(root), nativeOutlineTool(root), nativeSlideTool(root), nativeCatalogTool()}
+}
+
+func nativeCatalogTool() mcp.Tool {
+	t := mcp.Tool{Name: "si_native_catalog", Title: "Native authoring catalog", ReadOnly: true,
+		Description: "Versioned, read-only properties, directives, insertable blocks, and document types from si's rules. Needs no workspace file or network.",
+		Input: map[string]any{"type": "object", "required": []string{"protocol_version"}, "properties": map[string]any{
+			"protocol_version": map[string]any{"type": "integer", "description": "must be 1"},
+		}},
+		Call: func(raw json.RawMessage) (mcp.Result, error) {
+			var a struct {
+				ProtocolVersion int `json:"protocol_version"`
+			}
+			if err := json.Unmarshal(raw, &a); err != nil {
+				return mcp.Result{}, err
+			}
+			if a.ProtocolVersion != 1 {
+				return mcp.Result{Structured: map[string]any{"ok": false, "protocol_version": 1, "engine_version": version, "error": map[string]any{"code": "incompatible_protocol", "message": "native catalog protocol version 1 required"}}}, nil
+			}
+			catalog := studio.Catalog()
+			return mcp.Result{Text: "authoring catalog", Structured: map[string]any{"ok": true, "protocol_version": 1, "engine_version": version, "revision": catalog.Revision, "properties": catalog.Properties, "directives": catalog.Directives, "blocks": catalog.Blocks, "types": catalog.Types}}, nil
+		}}
+	return t
 }

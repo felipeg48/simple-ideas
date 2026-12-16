@@ -3,6 +3,27 @@
 Read this, then `FEATURES.md`, `CLAUDE.md`, and `MEMORY.md`. This is a Go CLI (`si`) that turns
 Markdown/AsciiDoc into animated, self-contained HTML slide decks.
 
+**2026-12-16 v6.0.1 candidate (issues #43–#46):** Prepared four fixes on
+`main`. `si_native_preview` protocols 1/2 accept optional unsaved `source`,
+overlaid only in the private snapshot, with a source revision; tests compare
+the HTML against a build after save, check diagnostics and workspace escape,
+and verify the source file and mtime do not change. `si_native_catalog`
+protocol 1 returns the deterministic, workspace-free properties, directives,
+snippets and types catalog; descriptions use RULES.md and Studio help, with
+coverage and snippet tests. The `si play` xterm fit cap uses the rendered row
+height; headless drawer QA passed at 1440×900, 400×800, 820×1180,
+3840×2160 and the reported 1280×780, both drawer heights and 50/100/150%
+tab zoom. Books accept `--chapters` (slug, comma list, range, repeated) and
+`--split-chapters` with `--pdf`, printing scoped contents/page numbers; Chrome
+produced a selected Preface + chapter PDF and five split PDFs. Version is
+bumped to 6.0.1, changelog says prepared, docs and generated plugin updated.
+`go vet ./...`, `go test ./...`, gofmt and `git diff --check` passed; the
+headless drawer test and the manual Chrome book PDF check passed. The work is
+committed to `main` and pushed to origin. No tag yet: the
+founder called 6.0.1 a possible release, rather than requesting the release
+tag. After release decision, tag/push v6.0.1 and close #43–#46. Untracked
+`.serena/` and `si-docs-site/` predate this work and stay untouched.
+
 **2026-12-14 v6.0.0 released:** `b93ff31` tagged v6.0.0 (meetings). The release
 workflow published 12 assets; the container images and docs site passed.
 Docs site: Meetings tile on the home page, a hand-written

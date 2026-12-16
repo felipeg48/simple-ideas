@@ -78,6 +78,31 @@ try {
   check(!rows.some((r) => /^(ttp:|ad_encoding)/.test(r)), "no row starts with the tail of an overwritten line");
   await page.screenshot({ path: join(process.env.SI_SHOTS || dir, "drawer-long.png") });
 
+  // A fractional measured cell can round to a taller rendered row. The last
+  // prompt must fit at every tab zoom, drawer size and viewport.
+  for (const [width, height] of [[1440, 900], [400, 800], [820, 1180], [3840, 2160], [1280, 780]]) {
+    await page.setViewportSize({ width, height });
+    for (const max of [false, true]) {
+      await ev((m) => window.siPlay.terminal.state(m ? "max" : "restore"), max);
+      for (const scale of [50, 100, 150]) {
+        await page.click(".si-term-zoom .pct");
+        for (let i = 0; i < (scale === 150 ? 4 : 0); i++) await page.click('[data-act="zin"]');
+        for (let i = 0; i < (scale === 50 ? 7 : 0); i++) await page.click('[data-act="zout"]');
+        await sleep(150);
+        const fit = await ev(() => {
+          const pane = document.querySelector(".si-term-pane.is-active");
+          const screen = pane.querySelector(".xterm-screen");
+          const rows = pane.querySelector(".xterm-rows");
+          return { screenBottom: screen.getBoundingClientRect().bottom, paneBottom: pane.getBoundingClientRect().bottom,
+            rowHeight: rows.firstElementChild?.getBoundingClientRect().height, rowCount: rows.children.length };
+        });
+        check(fit.screenBottom <= fit.paneBottom + 1, `terminal rows fit ${width}x${height}, ${max ? "max" : "default"}, ${scale}% (${JSON.stringify(fit)})`);
+      }
+    }
+  }
+  await page.setViewportSize({ width: 1600, height: 900 });
+  await ev(() => window.siPlay.terminal.state("restore"));
+
   // opacity: si.conf's 90 %, then the API; the text stays opaque
   const look = () => ev(() => { const r = document.querySelector(".si-term"), x = document.querySelector(".si-term-pane.is-active .xterm-rows");
     return { bg: getComputedStyle(r).backgroundColor, op: getComputedStyle(r).opacity, text: x && getComputedStyle(x).color, pct: r.dataset.opacity }; });

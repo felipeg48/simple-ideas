@@ -124,12 +124,14 @@ func nativePreviewTool(root string) mcp.Tool {
 			"protocol_version": map[string]any{"type": "integer", "description": "1 (the HTML) or 2 (the HTML and an asset bundle)"},
 			"release":          map[string]any{"type": "array", "items": map[string]any{"type": "string"}, "description": "protocol 2: IDs of earlier bundles the client has copied and no longer needs"},
 			"path":             map[string]any{"type": "string", "description": "workspace-relative .md, .adoc or .asciidoc file"},
+			"source":           map[string]any{"type": "string", "description": "optional current editor text, including unsaved changes (at most 8 MiB)"},
 			"request_id":       map[string]any{"type": "string", "description": "opaque ID echoed in the result; use a new ID for every edit"},
 		}},
 		CallContext: func(ctx context.Context, raw json.RawMessage) (mcp.Result, error) {
 			var a struct {
 				ProtocolVersion int      `json:"protocol_version"`
 				Path            string   `json:"path"`
+				Source          *string  `json:"source"`
 				RequestID       string   `json:"request_id"`
 				Release         []string `json:"release"`
 			}
@@ -148,6 +150,9 @@ func nativePreviewTool(root string) mcp.Tool {
 					"request_id":          a.RequestID, "diagnostics": ds}
 				if ok {
 					data["html"] = html
+					if a.Source != nil {
+						data["revision"] = sourceRevision(*a.Source)
+					}
 					if bundle != nil {
 						data["bundle"] = bundle
 					}
@@ -165,6 +170,9 @@ func nativePreviewTool(root string) mcp.Tool {
 			releaseNativeBundles(a.Release)
 			if a.RequestID == "" {
 				return answer(false, "", nil, "invalid_request", "request_id is required")
+			}
+			if a.Source != nil && len(*a.Source) > nativeMaxSource {
+				return answer(false, "", nil, "source_too_large", fmt.Sprintf("source is larger than %d bytes", nativeMaxSource))
 			}
 			ws, err := studio.OpenWorkspace(root)
 			if err != nil {
@@ -199,6 +207,11 @@ func nativePreviewTool(root string) mcp.Tool {
 			}
 			rel, _ := filepath.Rel(ws.Root, path)
 			copyPath := filepath.Join(snapshot, rel)
+			if a.Source != nil {
+				if err := os.WriteFile(copyPath, []byte(*a.Source), 0o600); err != nil {
+					return answer(false, "", nil, "snapshot_error", err.Error())
+				}
+			}
 			if finding, err := nativeUnsafeReference(snapshot, copyPath); err != nil {
 				return answer(false, "", nil, "snapshot_error", err.Error())
 			} else if finding != nil {

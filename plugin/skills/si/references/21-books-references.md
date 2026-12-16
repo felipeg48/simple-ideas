@@ -69,7 +69,16 @@ theme: paper
 
   ```bash
   si build book/ -o html/ --pdf        # html/book.pdf
+  si build book/ -o html/ --pdf --chapters 02-promises       # html/pdfs/02-promises.pdf
+  si build book/ -o html/ --pdf --chapters 01..03            # html/pdfs/chapters.pdf
+  si build book/ -o html/ --pdf --chapters preface,a-glossary # html/pdfs/chapters.pdf
+  si build book/ -o html/ --pdf --split-chapters             # html/pdfs/<chapter>.pdf for each
   ```
+  `--chapters` accepts a chapter file stem (as in the `--md` output), a
+  comma-separated list, a range in book order (`A..B`), or repeated flags.
+  Prefaces and appendices can be named too. A selection makes a PDF with
+  contents and page numbers for only those chapters; split output writes one
+  PDF per page listed in `_nav.md`. The two selection flags cannot be combined.
 - **Export for a publisher.** The same book, read once, as Markdown, Word,
   RTF or EPUB (any of them, together; written beside the HTML). Chapters,
   appendices, sections, figures and tables keep their numbers, empty
