@@ -3,6 +3,20 @@
 Read this, then `FEATURES.md`, `CLAUDE.md`, and `MEMORY.md`. This is a Go CLI (`si`) that turns
 Markdown/AsciiDoc into animated, self-contained HTML slide decks.
 
+**2026-12-16 v6.0.1 released:** The four fixes in `41a32dc` (#43–#46) were
+documented for release in `91a875f` and tagged `v6.0.1`. The public release
+has 12 assets, including the Mac Studio zip; release notes name each fix.
+Release, versioned container image, and all four CI jobs passed. The docs
+site deployed from main: a 6.0.1 What's New section, native editor
+integration page, updated generated Books feature page and §21 rules, AI
+agents page, home tile and changelog. `make docs-site` passed locally; the
+new page had no horizontal overflow at 1440×900, 400×800, 820×1180 or
+3840×2160. Live site pages were checked. Homebrew tap and Scoop bucket both
+show 6.0.1. Issues #43, #44, #45 and #46 are closed; no open issues remain.
+`make install` installed si 6.0.1 locally. Winget is a separate manual PR
+per `.github/workflows/release.yml`; no Winget submission was made here.
+Untracked `.serena/` and `si-docs-site/` predate this task and stay untouched.
+
 **2026-12-16 v6.0.1 candidate (issues #43–#46):** Prepared four fixes on
 `main`. `si_native_preview` protocols 1/2 accept optional unsaved `source`,
 overlaid only in the private snapshot, with a source revision; tests compare
