@@ -15,8 +15,8 @@ What's New, Books and §21 rules pages show the audiobook commands. The open
 Microsoft winget-pkgs PR #490119 now contains only the 6.1.0 manifest set;
 the two hashes match the release and `winget validate --manifest` passed on
 the founder's Windows PC. Its refreshed Microsoft validation and moderator
-approval are pending. On the tag's CI run, Go tests, demos and Windows have
-passed; Studio is still running at this handoff. Release documentation passed
+approval are pending. All four tag CI jobs passed (Go tests, Studio, demos,
+Windows). Release documentation passed
 `make docs-site`, gofmt, `go vet ./...`, `go test ./...`, `git diff --check`
 and no-horizontal-overflow checks at 1440×900, 400×800, 820×1180 and
 3840×2160. Existing untracked `.serena/` and `si-docs-site/` stay untouched.
