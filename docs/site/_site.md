@@ -14,6 +14,7 @@ footer: simple-ideas
 
 - [Home](index.md)
 - [What's new in si 6](whats-new.md)
+- [CLI help](help.md)
 - Features
   - [Decks](features/decks.md)
     - [Draw and the board](features/draw.md)

@@ -58,6 +58,18 @@ func View(path string, opt ViewOptions) error {
 	return err
 }
 
+// ViewMarkdown shows generated help in memory, with the viewer's navigation
+// and search but without file editing or build actions.
+func ViewMarkdown(title, source string, opt ViewOptions) error {
+	pg := &viewPage{path: title + ".md", source: source, sel: -1}
+	if err := pg.render(viewWidth(80), opt.Theme); err != nil {
+		return err
+	}
+	m := &viewer{opt: opt, w: 80, h: 24, pg: pg, help: true}
+	_, err := tea.NewProgram(m).Run()
+	return err
+}
+
 // ---------- a page ----------
 
 type vlink struct {
@@ -66,16 +78,17 @@ type vlink struct {
 }
 
 type viewPage struct {
-	path  string
-	si    *deck.Deck // the parsed si file, nil for anything else
-	lines []string
-	links []vlink
-	mtime time.Time
-	top   int
-	sel   int // the picked link, -1 for none
-	raw   bool
-	plain bool           // plain text out: pictures by name
-	heads map[string]int // heading anchors -> their line
+	path   string
+	source string     // generated Markdown; no file access or live reload
+	si     *deck.Deck // the parsed si file, nil for anything else
+	lines  []string
+	links  []vlink
+	mtime  time.Time
+	top    int
+	sel    int // the picked link, -1 for none
+	raw    bool
+	plain  bool           // plain text out: pictures by name
+	heads  map[string]int // heading anchors -> their line
 }
 
 // viewWidth is the text width for a terminal w columns wide: room for the
@@ -88,17 +101,22 @@ func loadView(path string, w int, theme string) (*viewPage, error) {
 }
 
 func (pg *viewPage) render(w int, theme string) error {
-	st, err := os.Stat(pg.path)
-	if err != nil {
-		return err
-	}
-	pg.mtime = st.ModTime()
-	if st.IsDir() {
-		return fmt.Errorf("%s is a folder: si view opens one file", pg.path)
-	}
-	raw, err := os.ReadFile(pg.path)
-	if err != nil {
-		return err
+	var raw []byte
+	if pg.source != "" {
+		raw = []byte(pg.source)
+	} else {
+		st, err := os.Stat(pg.path)
+		if err != nil {
+			return err
+		}
+		pg.mtime = st.ModTime()
+		if st.IsDir() {
+			return fmt.Errorf("%s is a folder: si view opens one file", pg.path)
+		}
+		raw, err = os.ReadFile(pg.path)
+		if err != nil {
+			return err
+		}
 	}
 	pal := PaletteFor(theme, "")
 	r := &textRenderer{pal: pal, dir: filepath.Dir(pg.path), w: w, maxH: 20, k: 1 << 30, noPics: pg.plain}
@@ -458,6 +476,7 @@ func slug(s string) string {
 
 type viewer struct {
 	opt     ViewOptions
+	help    bool // generated content: no edit or raw-source keys
 	w, h    int
 	pg      *viewPage
 	back    []*viewPage
@@ -537,6 +556,9 @@ func (pg *viewPage) watched() []string {
 }
 
 func (m *viewer) changed() bool {
+	if m.pg.source != "" {
+		return false
+	}
 	for _, f := range m.pg.watched() {
 		if st, err := os.Stat(f); err == nil && st.ModTime().After(m.pg.mtime) {
 			return true
@@ -620,10 +642,16 @@ func (m *viewer) key(k string) tea.Cmd {
 			m.rerender()
 		}
 	case "r":
+		if m.help {
+			break
+		}
 		pg.raw = !pg.raw
 		pg.top = 0
 		m.rerender()
 	case "e":
+		if m.help {
+			break
+		}
 		return m.edit()
 	case "s", "p":
 		if pg.si != nil && !pg.si.IsDoc() && m.opt.SI != "" {
@@ -773,6 +801,9 @@ func (m *viewer) View() tea.View {
 			name = rel
 		}
 	}
+	if m.help {
+		name = strings.TrimSuffix(name, ".md")
+	}
 	pos := "all"
 	if len(pg.lines) > m.bodyH() {
 		pos = strconv.Itoa(min(100, (pg.top+m.bodyH())*100/len(pg.lines))) + "%"
@@ -804,6 +835,9 @@ func (m *viewer) View() tea.View {
 		foot = st.Foreground(pal.Accent).Render(pg.links[pg.sel].url) + mu.Render("  Enter open · Tab next")
 	default:
 		keys := "↑↓ space scroll · / search · Tab links · r source · e edit · q quit"
+		if m.help {
+			keys = "↑↓ space scroll · / search · n/N next/previous · Tab links · q quit"
+		}
 		if len(m.back) > 0 {
 			keys = "⌫ back · " + keys
 		}

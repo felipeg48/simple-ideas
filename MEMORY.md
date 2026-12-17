@@ -1,5 +1,8 @@
 # Project memory
 
+- The founder wants concise CLI help by default, focused topics, a searchable
+  terminal viewer, and machine-readable help exports. Keep the complete
+  reference accessible for compatibility.
 - The founder wants audiobooks narrated from a book's written content rather
   than `Notes:`. Whole-book, selected-chapter and per-chapter exports share
   the chapter selection flags with PDF. M4B with embedded chapter markers is

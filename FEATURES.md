@@ -1,5 +1,10 @@
 # si: every feature
 
+`si help` gives a short topic index, `si help <topic>` focuses the reference,
+and `si help all` or `si --help` prints everything. `si help --pretty` opens
+a searchable terminal viewer; `si help --format json|tab|html` exports the
+help catalog for tools and browsers.
+
 The general-purpose, versioned [container image](docs/container-image.md)
 runs Studio, build, check and play with a mounted workspace.
 

@@ -3,6 +3,11 @@
 What changed in each release of si, newest first. Every release, with its
 binaries and the Mac app: https://github.com/felipeg48/simple-ideas/releases
 
+- **v6.2.0 (in preparation):** `si help` opens with a short topic index;
+  `si help <topic>` narrows the reference and `si help all` prints the full
+  command list. `si help --pretty` adds a searchable terminal viewer.
+  `--format json|tab|html` exports structured or browser-readable help.
+  `si --help` keeps its full output for existing workflows.
 - **v6.1.0:** `si build book/ --audio` narrates a book's
   written content into a chapter-indexed M4B. `--chapters` selects one or
   several chapters for one audiobook, and `--split-chapters` writes one file

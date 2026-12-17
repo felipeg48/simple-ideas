@@ -3,6 +3,21 @@
 Read this, then `FEATURES.md`, `CLAUDE.md`, and `MEMORY.md`. This is a Go CLI (`si`) that turns
 Markdown/AsciiDoc into animated, self-contained HTML slide decks.
 
+**2026-12-16 v6.2.0 candidate (CLI help):** Implemented a short `si help`
+topic index, focused `si help <topic>`, a complete `si help all`, and an
+in-memory searchable `si help --pretty` viewer (plain text when piped).
+`si --help` retains its full output. `--format json|tab|html` exports the
+same catalog; JSON has schema version 1, tab has four columns, and HTML is
+self-contained with search. Updated the CLI version to 6.2.0, CHANGELOG,
+README, FEATURES, RULES, manual, What's New, a new CLI help site page and
+site navigation; regenerated the plugin skill. Tests cover formats, topic
+selection, viewer restrictions and search. `make docs-site`, gofmt,
+`go vet ./...`, `go test ./...`, `git diff --check`, Windows binary help/JSON
+smoke on the founder's PC, HTML search, and site layout at 1440×900, 400×800,
+820×1180 and 3840×2160 passed. The candidate is for main; no tag or
+public release was requested. Existing untracked `.serena/` and
+`si-docs-site/` stay untouched. The Winget 6.1.0 PR remains with Microsoft.
+
 **2026-12-16 help redesign discussed (proposed v6.2.0, no implementation):**
 The founder finds the current 321-line top-level help overwhelming and wants
 machine-readable `si help --format json|tab|html` plus a searchable terminal

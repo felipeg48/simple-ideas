@@ -5,6 +5,22 @@ description: si 6 turns written books into chaptered audiobooks and records meet
 
 # What's new in si 6
 
+## Find the command you need (6.2.0 candidate)
+
+`si help` starts with a short index, and `si help build` narrows the reference
+to one topic. In a terminal, `si help --pretty` opens a scrollable viewer with
+`/` search and `n`/`N` to move between results. JSON, tab-separated text and a
+self-contained HTML page are available for scripts and browsers:
+
+```bash
+si help --pretty
+si help voice --format json
+si help --format html > help.html
+```
+
+`si help all` and `si --help` still print the complete reference.
+[See CLI help](help.md)
+
 ## Audiobooks (6.1.0)
 
 A book's written text can become a chapter-indexed M4B audiobook. The same

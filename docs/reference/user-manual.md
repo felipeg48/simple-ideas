@@ -930,7 +930,20 @@ structure:
 
 ## The CLI
 
+Start with `si help` for a short topic index. `si help build` (or another
+topic) narrows the commands; `si help topics` lists all topics. For the full
+reference, use `si help all` or `si --help`. `si help --pretty` opens the
+terminal viewer: ↑/↓ or Space scrolls, `/` searches, `n`/`N` moves among
+matches, and `q` quits. It prints plain help when piped. Export the catalog
+with `si help --format json`, tab-separated rows with `--format tab` (alias
+`tsv`), or a self-contained searchable page with `--format html`. A topic can
+be combined with a format, for example `si help voice --format json`.
+
 ```bash
+si help                   # short topic index
+si help build             # focused help; si help topics lists every topic
+si help --pretty          # searchable terminal viewer
+si help --format html > help.html  # self-contained browser page
 si play <dir>              # serve with live reload (--dev: in-place hot reload)
 si play <dir> --pdf        # also keep pdfs/<name>.pdf current: missing or stale ones built in the background
 si build <dir> --pdf       # self-contained HTML (+ PDF)

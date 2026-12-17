@@ -58,7 +58,7 @@ import (
 	"github.com/felipeg48/simple-ideas/internal/ui"
 )
 
-const version = "6.1.0"
+const version = "6.2.0"
 
 // Exit codes.
 const (
@@ -265,6 +265,9 @@ Usage:
         (type, slides, minutes, speakers, problems), Markdown and AsciiDoc as a coloured
         page, other text highlighted; Tab picks a link, Enter follows it (a web address
         asks first, then opens the browser), Backspace goes back. Piped: plain text
+  si help [topic|topics|all] [--pretty] [--format json|tab|html]
+        short topic index by default; a topic gives focused help, all gives the full reference;
+        --pretty opens a searchable terminal viewer; formats are for scripts or standalone HTML
   si rehearse <file.md> [--narration <dir|latest>]
         the pace of a recording (the teleprompter's Record button): per slide, planned
         (Notes: (N min)), spoken, and the words per minute of its script
@@ -536,7 +539,7 @@ type options struct {
 	handout                                                                handoutFlag  // si build --handout[=points|lines|grid]
 	autoplay                                                               autoplayFlag // si play --autoplay; si build --autoplay[=inline]
 	voice                                                                  string       // si build --mp4 --voice engine[:name]: narrate from the Notes:
-	open, help, ver, verbose, feature                                      bool
+	open, help, pretty, ver, verbose, feature                              bool
 	noInline, pdf, slides, dev, web, noOpen, noReload, private, force      bool
 	audio                                                                  bool     // book audiobook
 	pdfFold                                                                bool     // --pdf=fold: a greeting card printed to fold
@@ -708,6 +711,7 @@ func parseArgs(argv []string, stderr io.Writer) (*options, error) {
 	fl.StringVar(&o.size, "size", "100x30", "")
 	fl.BoolVar(&o.help, "help", false, "")
 	fl.BoolVar(&o.help, "h", false, "")
+	fl.BoolVar(&o.pretty, "pretty", false, "")
 	fl.BoolVar(&o.ver, "version", false, "")
 	fl.BoolVar(&o.verbose, "verbose", false, "")
 	fl.BoolVar(&o.feature, "feature", false, "")
@@ -852,13 +856,15 @@ func run(argv []string, stdout, stderr io.Writer) int {
 		return export(o, stdout, stderr)
 	}
 	cmd, rest := o.args[0], pinned.JoinTarget(o.args[1:])
+	if o.pretty && cmd != "help" {
+		return usageErr(stderr, "--pretty is for si help")
+	}
 	if code, bad := setView(cmd, rest, o, stderr); bad {
 		return code
 	}
 	switch cmd {
 	case "help":
-		fmt.Fprint(stdout, usage)
-		return exitOK
+		return runHelp(rest, o, stdout, stderr)
 	case "version":
 		printVersion(stdout, o.verbose)
 		return exitOK
