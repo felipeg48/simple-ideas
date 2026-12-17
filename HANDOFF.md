@@ -3,6 +3,23 @@
 Read this, then `FEATURES.md`, `CLAUDE.md`, and `MEMORY.md`. This is a Go CLI (`si`) that turns
 Markdown/AsciiDoc into animated, self-contained HTML slide decks.
 
+**2026-12-16 help redesign discussed (proposed v6.2.0, no implementation):**
+The founder finds the current 321-line top-level help overwhelming and wants
+machine-readable `si help --format json|tab|html` plus a searchable terminal
+viewer (`si help --pretty`, like bat/man). The existing `si view` pager already
+has ↑/↓, page keys, `/`, n/N and q, but takes a file and exposes edit/build
+keys. Recommended design: one structured help catalog as the source for all
+outputs; `si help` gives a short topic index, `si help <topic>` gives focused
+usage, `si help all` retains the complete reference, and `si --help` remains
+compatible with its current full output. `--pretty` uses an in-memory,
+help-only viewer with those navigation/search keys; when piped it prints
+plain text. JSON has a schema version and typed topics/commands/options;
+`tab` is tab-separated rows (optionally `tsv` alias); HTML is self-contained.
+Treat `--pretty` and `--format` as mutually exclusive. Recommend v6.2.0
+because this adds a help API and interactive workflow; 6.1.1 is for fixes.
+Await the founder's direction before implementation. Existing untracked
+`.serena/` and `si-docs-site/` stay untouched.
+
 **2026-12-16 v6.1.0 released:** The founder requested the full release flow.
 `3531763` changed the changelog, README and docs site wording from "in
 preparation" to released; tagged and pushed `v6.1.0`. The public GitHub
