@@ -92,7 +92,7 @@ AsciiDoc tab.
 
 ## What's new in si 6
 
-**Audiobooks (6.1.0, in preparation).** `si build book/ --audio` narrates the
+**Audiobooks (6.1.0).** `si build book/ --audio` narrates the
 book's written content into a chapter-indexed M4B. Use `--chapters` for one
 chapter or a range, `--split-chapters` for separate files, and `--voice` to
 choose the narrator. It does not need `Notes:` or the HTML Listen feature.

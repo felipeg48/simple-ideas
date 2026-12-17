@@ -3,7 +3,7 @@
 What changed in each release of si, newest first. Every release, with its
 binaries and the Mac app: https://github.com/felipeg48/simple-ideas/releases
 
-- **v6.1.0 (in preparation):** `si build book/ --audio` narrates a book's
+- **v6.1.0:** `si build book/ --audio` narrates a book's
   written content into a chapter-indexed M4B. `--chapters` selects one or
   several chapters for one audiobook, and `--split-chapters` writes one file
   per chapter. `--voice` picks the narrator; unchanged speech is cached.

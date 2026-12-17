@@ -1,11 +1,11 @@
 ---
 title: What's new in si 6
-description: si 6 records meetings and turns them into cited notes and actions on your own computer. si 5 writes design specs in Markdown or AsciiDoc that look like a designer made them. si 4 taught classes from your own computer; si 3 finished web demos.
+description: si 6 turns written books into chaptered audiobooks and records meetings that become cited notes and actions. si 5 writes design specs; si 4 taught classes; si 3 finished web demos.
 ---
 
 # What's new in si 6
 
-## Audiobooks (6.1.0, in preparation)
+## Audiobooks (6.1.0)
 
 A book's written text can become a chapter-indexed M4B audiobook. The same
 chapter selection used for PDF can export one chapter, a range, or one file

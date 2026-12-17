@@ -1,6 +1,6 @@
 ---
 title: simple-ideas
-description: Markdown or AsciiDoc in, decks, articles, tutorials, books, mind maps and code shows out. Every rule of si, with the examples running in the page.
+description: Markdown or AsciiDoc in, decks, articles, tutorials, audiobooks, mind maps and code shows out. Every rule of si, with the examples running in the page.
 navigator: topbar
 logo: brand/mark.svg simple-ideas
 favicon: brand/favicon.svg
