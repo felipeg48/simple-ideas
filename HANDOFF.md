@@ -3,6 +3,24 @@
 Read this, then `FEATURES.md`, `CLAUDE.md`, and `MEMORY.md`. This is a Go CLI (`si`) that turns
 Markdown/AsciiDoc into animated, self-contained HTML slide decks.
 
+**2026-12-16 v6.2.0 released:** The founder tested the binary and requested
+the release. Commit `6450856` changed the changelog and What's New to released
+wording; annotated tag `v6.2.0` was pushed. The public GitHub release has
+curated notes and 12 assets, including both Windows binaries, Linux packages
+and the Mac Studio app. Downloaded Windows binaries match `SHA256SUMS.txt`;
+the x64 release binary ran on the founder's Windows PC (`si 6.2.0`, JSON help
+schema 1). The release, desktop, Homebrew/Scoop and tagged container workflows
+passed. Homebrew formula/cask and Scoop bucket show 6.2.0; `make install`
+installed `/Users/felipeg/.bin/si` locally. Main's docs-site workflow passed,
+and live Help and What's New pages show the new commands. The existing open
+Microsoft winget-pkgs PR #490119 now contains only the 6.2.0 manifests, with
+checksums from the release; `winget validate --manifest` passed on the Windows
+PC. Microsoft's refreshed PR checks and review are pending. Main CI Go and
+Windows jobs passed; Studio and demos remain in progress at this entry.
+`make docs-site`, gofmt, `go vet ./...`, `go test ./...` and `git diff --check`
+passed before tagging. Existing untracked `.serena/` and `si-docs-site/`
+stay untouched.
+
 **2026-12-16 v6.2.0 release preparation:** The founder approved tagging and
 the full release flow after testing the local binary. Changed the changelog
 and What's New from candidate wording to released wording. `make docs-site`,
