@@ -3,6 +3,10 @@
 Read this, then `FEATURES.md`, `CLAUDE.md`, and `MEMORY.md`. This is a Go CLI (`si`) that turns
 Markdown/AsciiDoc into animated, self-contained HTML slide decks.
 
+**2026-12-16 local 6.2.0 binary:** Built `bin/si` from the committed
+6.2.0 help candidate with `make build` for the founder to test. Confirmed
+`./bin/si --version` prints `si 6.2.0`. The candidate remains untagged.
+
 **2026-12-16 v6.2.0 candidate (CLI help):** Implemented a short `si help`
 topic index, focused `si help <topic>`, a complete `si help all`, and an
 in-memory searchable `si help --pretty` viewer (plain text when piped).
