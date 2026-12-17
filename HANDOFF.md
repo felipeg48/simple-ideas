@@ -3,6 +3,15 @@
 Read this, then `FEATURES.md`, `CLAUDE.md`, and `MEMORY.md`. This is a Go CLI (`si`) that turns
 Markdown/AsciiDoc into animated, self-contained HTML slide decks.
 
+**2026-12-16 v6.2.0 release preparation:** The founder approved tagging and
+the full release flow after testing the local binary. Changed the changelog
+and What's New from candidate wording to released wording. `make docs-site`,
+`go vet ./...`, `go test ./...` and `git diff --check` passed.
+Next: commit these release docs, tag and push v6.2.0, check the release,
+desktop and package managers, refresh the open Winget PR to 6.2.0, and
+record the outcome. Existing untracked `.serena/` and `si-docs-site/`
+stay untouched.
+
 **2026-12-16 local 6.2.0 binary:** Built `bin/si` from the committed
 6.2.0 help candidate with `make build` for the founder to test. Confirmed
 `./bin/si --version` prints `si 6.2.0`. The candidate remains untagged.

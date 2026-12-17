@@ -5,7 +5,7 @@ description: si 6 turns written books into chaptered audiobooks and records meet
 
 # What's new in si 6
 
-## Find the command you need (6.2.0 candidate)
+## Find the command you need (6.2.0)
 
 `si help` starts with a short index, and `si help build` narrows the reference
 to one topic. In a terminal, `si help --pretty` opens a scrollable viewer with

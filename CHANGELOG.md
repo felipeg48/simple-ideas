@@ -3,7 +3,7 @@
 What changed in each release of si, newest first. Every release, with its
 binaries and the Mac app: https://github.com/felipeg48/simple-ideas/releases
 
-- **v6.2.0 (in preparation):** `si help` opens with a short topic index;
+- **v6.2.0:** `si help` opens with a short topic index;
   `si help <topic>` narrows the reference and `si help all` prints the full
   command list. `si help --pretty` adds a searchable terminal viewer.
   `--format json|tab|html` exports structured or browser-readable help.
