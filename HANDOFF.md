@@ -3,14 +3,23 @@
 Read this, then `FEATURES.md`, `CLAUDE.md`, and `MEMORY.md`. This is a Go CLI (`si`) that turns
 Markdown/AsciiDoc into animated, self-contained HTML slide decks.
 
-**2026-12-16 v6.1.0 release promotion:** The founder requested the full release
-flow. Candidate `9c54669` passed local Go checks and macOS/Windows audiobook
-smoke tests; main CI, docs site and container workflows passed. Changelog,
-README and site wording have been moved from "in preparation" to 6.1.0.
-Next: run the release documentation checks, commit these edits to main, tag
-and push `v6.1.0`, verify release assets, desktop, package managers and live
-site, then update this entry with final results. Existing untracked `.serena/`
-and `si-docs-site/` stay untouched.
+**2026-12-16 v6.1.0 released:** The founder requested the full release flow.
+`3531763` changed the changelog, README and docs site wording from "in
+preparation" to released; tagged and pushed `v6.1.0`. The public GitHub
+release has curated audiobook notes and 12 assets, including both Windows
+installers, Linux packages and the Mac Studio app. Both downloaded Windows
+installers match `SHA256SUMS.txt`. Release (including desktop and Homebrew),
+docs site and container workflows passed. Homebrew formula and cask and the
+Scoop bucket show 6.1.0; `make install` installed `si 6.1.0` locally. Live
+What's New, Books and §21 rules pages show the audiobook commands. The open
+Microsoft winget-pkgs PR #490119 now contains only the 6.1.0 manifest set;
+the two hashes match the release and `winget validate --manifest` passed on
+the founder's Windows PC. Its refreshed Microsoft validation and moderator
+approval are pending. On the tag's CI run, Go tests, demos and Windows have
+passed; Studio is still running at this handoff. Release documentation passed
+`make docs-site`, gofmt, `go vet ./...`, `go test ./...`, `git diff --check`
+and no-horizontal-overflow checks at 1440×900, 400×800, 820×1180 and
+3840×2160. Existing untracked `.serena/` and `si-docs-site/` stay untouched.
 
 **2026-12-16 v6.1.0 candidate (audiobooks):** Implemented `si build book/
 --audio` from the bookexport text model. It writes `out/audio/book.m4b` with
