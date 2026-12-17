@@ -3,6 +3,19 @@
 Read this, then `FEATURES.md`, `CLAUDE.md`, and `MEMORY.md`. This is a Go CLI (`si`) that turns
 Markdown/AsciiDoc into animated, self-contained HTML slide decks.
 
+**2026-12-16 audiobook design discussion (no implementation yet):** The founder
+wants a book's written content, not `Notes:`, to be the narration, with whole
+book and selected/split chapter exports. Today `feature: t2s` reads page
+content in the HTML Listen player and caches sentence `.m4a` files, but
+`si build --audio` does not exist; `--with audio` belongs to `si demo run`.
+Recommended CLI: `si build book/ --audio` for one chapter-indexed M4B;
+reuse `--chapters A,B` / `A..B` for one selected-chapters M4B and
+`--split-chapters` for one file per chapter, with `--voice` as it works today.
+Keep format choices minimal (optional MP3 if needed). Decide exact format and
+content policy with the founder before implementation; source headings and
+prose should drive narration, with navigation and generated print matter
+excluded.
+
 **2026-12-16 Winget 6.0.1 submission:** Updated the existing Microsoft
 [winget-pkgs PR #490119](https://github.com/microsoft/winget-pkgs/pull/490119)
 from the unmerged 4.5.0 submission to a single 6.0.1 manifest set. The PR
