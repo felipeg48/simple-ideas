@@ -36,6 +36,14 @@
   var progress = document.querySelector('.si-progress');
   var help = document.querySelector('.si-help');
   var each = function (list, fn) { Array.prototype.forEach.call(list, fn); };
+  var rail = document.querySelector('.si-rail');
+  if (role) document.body.classList.remove('si-has-rail');
+  if (rail) rail.addEventListener('click', function (e) {
+    var b = e.target.closest('button');
+    if (!b || !rail.contains(b)) return;
+    if (b.hasAttribute('data-si-rail-reset')) go(0, 0, true);
+    else if (b.hasAttribute('data-si-rail-target')) go(+b.getAttribute('data-si-rail-target'), 0, true);
+  });
 
   function load(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function save(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }

@@ -7,6 +7,7 @@ import (
 	"html"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 
 	"github.com/felipeg48/simple-ideas/internal/deck"
@@ -51,6 +52,35 @@ func (dr *deckRenderer) footer(s *deck.Slide) string {
 	text := dr.d.Meta.Footer
 	if s.Footer != "" {
 		text = s.Footer
+	}
+	band := dr.d.Meta.FooterBand
+	if s.FooterBand != "" {
+		band = s.FooterBand
+	}
+	if text == "off" || band == "off" {
+		return ""
+	}
+	if band != "" {
+		parts := strings.Split(band, "|")
+		if len(parts) == 3 {
+			var out strings.Builder
+			out.WriteString(`<div class="si-footer-band">`)
+			n := 0
+			for i, slide := range dr.d.Slides {
+				if slide == s {
+					n = i + 1
+					break
+				}
+			}
+			for _, part := range parts {
+				part = strings.TrimSpace(part)
+				part = strings.ReplaceAll(part, "{slide}", strconv.Itoa(n))
+				part = strings.ReplaceAll(part, "{total}", strconv.Itoa(len(dr.d.Slides)))
+				fmt.Fprintf(&out, `<span>%s</span>`, html.EscapeString(part))
+			}
+			out.WriteString("</div>\n")
+			return out.String()
+		}
 	}
 	if text == "" || text == "off" {
 		return ""

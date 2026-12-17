@@ -263,6 +263,103 @@ Text.
 	}
 }
 
+func TestPresentationObjects(t *testing.T) {
+	p := filepath.Join(t.TempDir(), "objects.md")
+	src := `---
+footer-band: Northwind | Coverage model | {slide}/{total}
+rail: on
+---
+# One partner
+
+---
+
+## How coverage grows
+
+<!-- process: 5 · stagger=120ms -->
+
+### Start with RabbitMQ
+Support begins here.
+
+### Choose the next system
+Add it when ready.
+
+### Onboard
+We prepare the build.
+
+### Test
+We verify the patch.
+
+### Keep running
+The build remains yours.
+
+---
+
+## The portfolio
+
+<!-- cards: 3 · stagger=150ms · enter=fade -->
+
+### Core · span=2x2 · hi
+The foundation.
+
+### Redis
+One slot.
+
+### MongoDB
+Two slots.
+
+<!-- stagger: 80ms -->
+First block.
+
+Second block.
+
+<!-- stagger: off -->
+Last block.
+`
+	if err := os.WriteFile(p, []byte(src), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	d, err := deck.Parse(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	r := Deck(d, Options{})
+	if len(r.Problems) != 0 {
+		t.Fatalf("problems: %v", r.Problems)
+	}
+	h := string(r.HTML)
+	for _, want := range []string{
+		`class="si-cards cards si-process c5 si-cards-stagger" style="--si-card-stagger:120ms"`,
+		`class="si-cards cards c3 si-cards-stagger" style="--si-card-stagger:150ms"`,
+		`class="si-cell card hi si-card-enter-fade si-card-span" style="--si-card-cols:2;--si-card-rows:2;--si-card-order:0"`,
+		`class="si-stagger-item" style="--si-stagger-delay:80ms;--si-stagger-order:0"`,
+		`Northwind</span><span>Coverage model</span><span>2/3</span>`,
+		`class="si-rail"`,
+		`data-si-rail-target="2"`,
+		`data-si-rail-reset`,
+	} {
+		if !strings.Contains(h, want) {
+			t.Errorf("missing %q", want)
+		}
+	}
+	if strings.Count(h, `class="si-stagger-item"`) != 2 {
+		t.Errorf("stagger off did not stop the group")
+	}
+}
+
+func TestCardSpanFitsGrid(t *testing.T) {
+	p := filepath.Join(t.TempDir(), "span.md")
+	if err := os.WriteFile(p, []byte("# Span\n\n<!-- cards: 2 -->\n\n### Too wide · span=3x1\n\nText.\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	d, err := deck.Parse(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := fmt.Sprint(Deck(d, Options{}).Problems); !strings.Contains(got, "exceeds the 2-column grid") {
+		t.Fatalf("expected an oversize span problem, got %s", got)
+	}
+}
+
 // An embedded document's mind maps and code windows keep working: the page
 // that embeds it loads their runtimes.
 func TestEmbedFullLoadsRuntimes(t *testing.T) {

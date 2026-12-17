@@ -2,6 +2,7 @@ package render
 
 import (
 	"fmt"
+	"regexp"
 	"strconv"
 	"strings"
 
@@ -24,6 +25,7 @@ import (
 
 var cardColours = map[string]bool{"teal": true, "orange": true, "ok": true, "crit": true, "hi": true}
 var cardEnters = map[string]bool{"fade": true, "rise": true, "pop": true, "slide-left": true, "slide-right": true, "flip": true}
+var cardSpan = regexp.MustCompile(`^span=([1-4])x([1-4])$`)
 
 // cardsPass replaces every cards directive and the cards it owns with one
 // grid node, so a <!-- step --> before it reveals the whole grid.
@@ -36,21 +38,31 @@ func (dr *deckRenderer) cardsPass(doc ast.Node, src []byte, sc *slideCtx) {
 			continue
 		}
 		name, val, isDir := deck.ParseDirective(blockText(hb, src))
-		if !isDir || name != "cards" {
+		if !isDir || (name != "cards" && name != "process") {
 			c = next
 			continue
 		}
 		class := "si-cards cards"
+		if name == "process" {
+			class += " si-process"
+		}
 		parts := strings.Split(val, "·")
+		gridCols := 0
 		switch v := strings.TrimSpace(parts[0]); v {
 		case "":
-		case "2", "3", "4":
+		case "2", "3", "4", "5", "6":
+			if name == "cards" && (v == "5" || v == "6") {
+				dr.problem(sc, "cards: column count is 2, 3 or 4")
+				break
+			}
+			gridCols, _ = strconv.Atoi(v)
 			class += " c" + v
 		default:
-			dr.problem(sc, "cards: %q is not a column count (2, 3 or 4)", v)
+			dr.problem(sc, "%s: %q is not a column count (cards: 2–4; process: 2–6)", name, v)
 		}
 		grid := &divNode{class: class, cardSteps: -1}
 		enter := "rise"
+		stagger := 0
 		if sc != nil && !dr.doc { // reveal options apply only to a deck
 			for _, option := range parts[1:] {
 				option = strings.TrimSpace(option)
@@ -72,12 +84,27 @@ func (dr *deckRenderer) cardsPass(doc ast.Node, src []byte, sc *slideCtx) {
 						dr.problem(sc, "cards: enter needs fade, rise, pop, slide-left, slide-right or flip")
 						enter = "rise"
 					}
+				case strings.HasPrefix(option, "stagger="):
+					v := strings.TrimPrefix(option, "stagger=")
+					ms, err := strconv.Atoi(strings.TrimSuffix(v, "ms"))
+					if err != nil || !strings.HasSuffix(v, "ms") || ms < 0 || ms > 1000 {
+						dr.problem(sc, "%s: stagger needs 0–1000ms", name)
+					} else {
+						stagger = ms
+					}
 				default:
-					dr.problem(sc, "cards: unknown option %q", option)
+					dr.problem(sc, "%s: unknown option %q", name, option)
 				}
+			}
+			if stagger > 0 && grid.cardSteps >= 0 {
+				dr.problem(sc, "%s: stagger and steps cannot be combined", name)
+				stagger = 0
 			}
 			if grid.cardSteps >= 0 {
 				grid.class += " si-cards-steps"
+			} else if stagger > 0 {
+				grid.class += " si-cards-stagger"
+				grid.attrs = append(grid.attrs, [2]string{"style", fmt.Sprintf("--si-card-stagger:%dms", stagger)})
 			} else if strings.Contains(grid.class, "si-cards-focus") || enter != "rise" {
 				dr.problem(sc, "cards: focus and enter need steps")
 			}
@@ -98,7 +125,14 @@ func (dr *deckRenderer) cardsPass(doc ast.Node, src []byte, sc *slideCtx) {
 				}
 			}
 			if h, ok := k.(*ast.Heading); ok && h.Level == 3 {
-				card = dr.cardOf(strings.TrimSpace(blockText(h, src)), enter, grid.cardSteps >= 0, sc) // the source, so a title can be a link
+				card = dr.cardOf(strings.TrimSpace(blockText(h, src)), enter, grid.cardSteps >= 0 || stagger > 0, gridCols, sc) // the source, so a title can be a link
+				if stagger > 0 {
+					if len(card.attrs) > 0 && card.attrs[0][0] == "style" {
+						card.attrs[0][1] += fmt.Sprintf(";--si-card-order:%d", grid.ChildCount())
+					} else {
+						card.attrs = append(card.attrs, [2]string{"style", fmt.Sprintf("--si-card-order:%d", grid.ChildCount())})
+					}
+				}
 				grid.AppendChild(grid, card)
 				doc.RemoveChild(doc, k)
 			} else if card != nil {
@@ -120,12 +154,20 @@ func (dr *deckRenderer) cardsPass(doc ast.Node, src []byte, sc *slideCtx) {
 }
 
 // cardOf makes one card from its heading: "Title · tag · colour".
-func (dr *deckRenderer) cardOf(heading, enter string, stepped bool, sc *slideCtx) *divNode {
+func (dr *deckRenderer) cardOf(heading, enter string, stepped bool, gridCols int, sc *slideCtx) *divNode {
 	parts := strings.Split(heading, "·")
 	title, tag, colour := strings.TrimSpace(parts[0]), "", ""
+	cols, rows := 1, 1
 	for _, p := range parts[1:] {
 		p = strings.TrimSpace(p)
-		if strings.HasPrefix(p, "enter=") && !stepped {
+		if strings.HasPrefix(p, "span=") {
+			if m := cardSpan.FindStringSubmatch(p); m != nil {
+				cols, _ = strconv.Atoi(m[1])
+				rows, _ = strconv.Atoi(m[2])
+			} else {
+				dr.problem(sc, "cards: span needs columns x rows, like span=2x2 (1–4 each)")
+			}
+		} else if strings.HasPrefix(p, "enter=") && !stepped {
 			continue
 		} else if strings.HasPrefix(p, "enter=") {
 			v := strings.TrimPrefix(p, "enter=")
@@ -139,6 +181,9 @@ func (dr *deckRenderer) cardOf(heading, enter string, stepped bool, sc *slideCtx
 		} else if p != "" {
 			tag = strings.TrimSpace(strings.TrimPrefix(tag+" · "+p, " · "))
 		}
+	}
+	if gridCols > 0 && cols > gridCols {
+		dr.problem(sc, "cards: span=%dx%d exceeds the %d-column grid", cols, rows, gridCols)
 	}
 	class := "si-cell card"
 	if colour != "" {
@@ -156,5 +201,10 @@ func (dr *deckRenderer) cardOf(heading, enter string, stepped bool, sc *slideCtx
 		open += fmt.Sprintf(`<span class="%s">%s</span>`, tc, dr.inline(tag))
 	}
 	open += fmt.Sprintf("<h4>%s</h4>\n", dr.inline(title))
-	return &divNode{class: class, open: open}
+	card := &divNode{class: class, open: open}
+	if cols > 1 || rows > 1 {
+		card.class += " si-card-span"
+		card.attrs = append(card.attrs, [2]string{"style", fmt.Sprintf("--si-card-cols:%d;--si-card-rows:%d", cols, rows)})
+	}
+	return card
 }

@@ -324,6 +324,23 @@ func TestFooterPositionInvalid(t *testing.T) {
 	}
 }
 
+func TestPresentationObjectValues(t *testing.T) {
+	dir := write(t, map[string]string{"d.md": "---\nfooter-band: Only two | fields\n---\n# T\n\n---\n## S\n\n<!-- stagger: soon -->\n\nText.\n\n<!-- footer-band: Also | two -->\n"})
+	d, err := Parse(filepath.Join(dir, "d.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got int
+	for _, p := range d.Problems {
+		if strings.Contains(p.Msg, "footer-band") || strings.Contains(p.Msg, "stagger") {
+			got++
+		}
+	}
+	if got != 3 {
+		t.Fatalf("want three footer-band/stagger problems; got %v", d.Problems)
+	}
+}
+
 func TestLabsDirective(t *testing.T) {
 	dir := write(t, map[string]string{"d.md": "---\ntitle: T\nlabs-label: Hands on\n---\n\n# T\n\nhi\n\n---\n\n<!-- labs: [Create a Cluster](https://a.example/lab), [Scale Out](https://b.example/lab) -->\n"})
 	d, err := Parse(filepath.Join(dir, "d.md"))

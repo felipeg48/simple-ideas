@@ -49,10 +49,17 @@ an example for every rule: [RULES.md](docs/RULES.md).
 - **Fluid slides:** no fixed canvas; type and layouts reflow from a phone to a
   4K projector, in portrait too.
 - **Layouts:** `center`, `two-col`, `split`, `quote`, `big-number`, `image`;
-  columns, cards, eyebrows, highlighter (`==text==`), badges and logos.
+  columns, cards (including featured cells with `span=2x2`), a numbered
+  `process:` rail, eyebrows, highlighter (`==text==`), badges and logos.
 - **Build steps:** `<!-- step -->`, `<!-- steps -->`, reveal list items one
   by one; `<!-- cards: 3 · steps -->` reveals a card grid one card per click,
-  with grouped first reveals, entry animations, and focus dimming.
+  with grouped first reveals, entry animations, and focus dimming. `stagger:`
+  and `cards: … · stagger=120ms` reveal objects on slide entry without clicks.
+- **Branded footer:** `footer-band: Brand | Section | {slide}/{total}` aligns
+  three pieces of context across the slide; it stacks on narrow screens.
+- **Slide rail:** `rail: on` keeps numbered slide previews and a Reset button
+  beside a wide-screen presentation; the slide fills narrow and portrait
+  displays.
 - **Animated SVG canvas:** one picture whose parts appear, fail, recover and
   move slide after slide (`<!-- svg: journey.svg +declined -->`); helpers
   for show/hide, alerts, flows, packets, growing bars, ticking counters.

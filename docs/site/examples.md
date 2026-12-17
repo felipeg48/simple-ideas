@@ -15,6 +15,7 @@ si play si-examples --open
 | Example | Live | What it shows |
 |---|---|---|
 | [`showcase.md`](https://github.com/felipeg48/simple-ideas/blob/main/examples/showcase.md) | [open](live/showcase.md) | every slide rule in one talk |
+| [`coverage-model.md`](https://github.com/felipeg48/simple-ideas/blob/main/examples/coverage-model.md) | [open](live/coverage-model.md) | a professional coverage pitch with a process, featured card, timed entrances, footer and navigator |
 | [`article/retry.md`](https://github.com/felipeg48/simple-ideas/blob/main/examples/article/retry.md) | [open](live/article/retry.md) | an article with code windows and a 3D bricks mind map |
 | [`guide/`](https://github.com/felipeg48/simple-ideas/tree/main/examples/guide) | [open](live/guide/) | a tutorial with steps, callouts, a runbook and an AsciiDoc page |
 | [`book/`](https://github.com/felipeg48/simple-ideas/tree/main/examples/book) | [open](live/book/) | a reference book with numbered figures, an index and a glossary |

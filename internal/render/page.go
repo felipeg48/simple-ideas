@@ -64,8 +64,15 @@ func (dr *deckRenderer) page(slides string, problems []deck.Problem, opt Options
 		fmt.Fprintf(&b, "<style id=\"si-wm\">.si-deck{%s}</style>\n", strings.Join(decls, ";"))
 	}
 	dr.userAndMode(&b, modeAttr)
-	b.WriteString("</head>\n<body>\n")
+	if m.Rail == "on" {
+		b.WriteString("</head>\n<body class=\"si-has-rail\">\n")
+	} else {
+		b.WriteString("</head>\n<body>\n")
+	}
 	b.WriteString(dr.handoutHead(d))
+	if m.Rail == "on" {
+		b.WriteString(dr.rail())
+	}
 	ratio := strings.Replace(aspect, ":", "/", 1)
 	fmt.Fprintf(&b, "<main class=\"si-deck\" aria-label=\"%s\" style=\"--_aspect:%s\" data-si-tx=\"none\">\n", html.EscapeString(plain(d.Title())), ratio)
 	slides, shared := shareMedia(slides)
@@ -209,6 +216,24 @@ func (dr *deckRenderer) page(slides string, problems []deck.Problem, opt Options
 	dr.reload(&b)
 	b.WriteString("</body>\n</html>\n")
 	return b.Bytes()
+}
+
+// rail gives a wide-screen deck a persistent slide navigator. The miniature
+// title cards are DOM text, so they remain accessible and never duplicate
+// slide SVG ids or media. The runtime highlights the active button.
+func (dr *deckRenderer) rail() string {
+	var b strings.Builder
+	b.WriteString(`<nav class="si-rail" aria-label="Slides"><div class="si-rail-list">`)
+	for i, s := range dr.d.Slides {
+		title := strings.TrimSpace(plain(s.Title))
+		if title == "" {
+			title = fmt.Sprintf("Slide %d", i+1)
+		}
+		fmt.Fprintf(&b, `<button type="button" data-si-rail-target="%d" aria-label="Slide %d: %s"><span class="si-rail-num">%02d</span><span class="si-rail-preview">%s</span></button>`,
+			i, i+1, html.EscapeString(title), i+1, html.EscapeString(title))
+	}
+	b.WriteString(`</div><button type="button" class="si-rail-reset" data-si-rail-reset="" aria-label="Back to first slide">↺ Reset</button></nav>` + "\n")
+	return b.String()
 }
 
 // head writes the page start up to <title> (shared by decks and labs) and

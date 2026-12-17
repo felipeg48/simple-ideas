@@ -128,6 +128,7 @@
         s.classList.toggle('si-past', j < i);
         s.classList.toggle('si-future', j > i);
         s.classList.toggle('si-current', j === i);
+        s.classList.toggle('si-entry-live', j === i && live && near && fwd);
         s.setAttribute('aria-hidden', j === i ? 'false' : 'true');
       });
       cur = i;
@@ -162,6 +163,10 @@
   }
   function update() {
     var max = maxStep(slides[cur]);
+    if (rail) each(rail.querySelectorAll('[data-si-rail-target]'), function (b) {
+      if (+b.getAttribute('data-si-rail-target') === cur) b.setAttribute('aria-current', 'page');
+      else b.removeAttribute('aria-current');
+    });
     if (counter) counter.textContent = (cur + 1) + ' / ' + n + (max ? '  ·  ' + step + '/' + max : '');
     if (progress) progress.style.width = ((cur + 1) / n * 100) + '%';
     var h = '#' + (cur + 1) + (step ? '.' + step : '');

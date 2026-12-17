@@ -11,6 +11,20 @@ body{overflow:hidden;background:var(--si-bg);color:var(--si-fg);-webkit-text-siz
 
 /* the deck fills the viewport; one slide at a time */
 .si-deck{position:fixed;inset:0;overflow:hidden}
+body:has(.si-footer-band) .si-deck{bottom:3.2rem} /* room for the deck controls below a branded footer */
+body.si-has-rail{--si-rail-width:clamp(10rem,13vw,13rem)}
+body.si-has-rail .si-deck{left:var(--si-rail-width)}
+.si-rail{position:fixed;z-index:12;inset:0 auto 0 0;width:var(--si-rail-width);display:flex;flex-direction:column;gap:.4em;padding:.6em;background:var(--si-surface);border-right:1px solid var(--si-line);font:500 .85rem/1.25 var(--si-font-body)}
+.si-rail-list{min-height:0;overflow:auto;display:flex;flex-direction:column;gap:.5em}
+.si-rail button{font:inherit;text-align:left;cursor:pointer;color:var(--si-fg);background:var(--si-bg);border:1px solid var(--si-line);border-radius:.5em;padding:.4em;width:100%}
+.si-rail button[aria-current="page"]{border-color:var(--si-accent);box-shadow:0 0 0 1px var(--si-accent)}
+.si-rail button:focus-visible{outline:2px solid var(--si-accent);outline-offset:2px}
+.si-rail-num{display:block;color:var(--si-accent);font:.7em/1.3 var(--si-font-mono)}
+.si-rail-preview{display:flex;align-items:center;min-height:4.2em;overflow:hidden;overflow-wrap:anywhere;font-weight:700;line-height:1.1}
+.si-rail-reset{flex:none;margin-top:auto}
+body.si-has-rail:has(.si-deck.si-overview) .si-rail{display:none}
+body.si-has-rail:has(.si-deck.si-overview) .si-deck{left:0}
+@media (max-width:900px),(orientation:portrait){body.si-has-rail .si-rail{display:none}body.si-has-rail .si-deck{left:0}}
 .si-slide{position:absolute;inset:0;width:auto;height:auto;margin:0;container-type:size;overflow:hidden;
   visibility:hidden;opacity:0;background:var(--si-slide-bg);
   transition:opacity var(--si-transition-duration) ease,transform var(--si-transition-duration) cubic-bezier(.2,.7,.2,1),visibility 0s linear var(--si-transition-duration)}
@@ -74,6 +88,13 @@ img,svg,video{max-width:100%}
 .si-footer[data-pos="top-right"]{right:var(--si-pad-x);top:calc(var(--si-pad-y) * .5);text-align:right}
 .si-footer[data-pos="top-left"]{left:var(--si-pad-x);top:calc(var(--si-pad-y) * .5)}
 .si-footer[data-pos="top-center"]{left:50%;transform:translateX(-50%);top:calc(var(--si-pad-y) * .5);text-align:center}
+/* A three-part footer keeps a brand, section and page number aligned while
+ * letting the slide content above it reflow. */
+.si-footer-band{position:absolute;z-index:2;left:var(--si-pad-x);right:var(--si-pad-x);bottom:max(calc(var(--si-pad-y) * .45),2.3rem);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);gap:1em;align-items:center;border-top:1px solid var(--si-line);padding-top:.4em;color:var(--si-muted);font:500 clamp(.6rem,1.35cqi,.9rem)/1.25 var(--si-font-body)}
+.si-footer-band>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.si-footer-band>span:nth-child(2){text-align:center}
+.si-footer-band>span:nth-child(3){text-align:right}
+@media (max-width:750px),(orientation:portrait){.si-footer-band{grid-template-columns:minmax(0,1fr) auto;gap:.2em .7em}.si-footer-band>span:nth-child(2){grid-row:2;grid-column:1/3;text-align:left}.si-footer-band>span:nth-child(3){grid-row:1;grid-column:2}}
 /* lab slide (labs directive): a big centred beaker icon, the label as a heading, a button per lab */
 .si-lab-icon{color:var(--si-accent);width:clamp(3rem,13cqi,9rem);margin-bottom:.35em}
 .si-lab-icon svg{display:block;width:100%;height:auto}
@@ -178,6 +199,36 @@ img,svg,video{max-width:100%}
 .si-cards-steps>.si-card-enter-flip{transform:rotateY(-80deg);backface-visibility:hidden}
 .si-cards-steps:has(>.si-card-enter-flip){perspective:40em}
 .si-cards-focus:has(>.is-latest)>.si-card-step.is-visible:not(.is-latest){opacity:.35;filter:blur(.1em)}
+/* A featured card can occupy several cells; the grid still reflows on a
+ * portrait or narrow slide. The sizes describe cells, never screen pixels. */
+.si-cards:has(>.si-card-span).c2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.si-cards:has(>.si-card-span).c3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.si-cards:has(>.si-card-span).c4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.si-cards>.si-card-span{grid-column:span var(--si-card-cols,1);grid-row:span var(--si-card-rows,1)}
+/* process: a connected, numbered sequence of cards */
+.si-process{--si-process-cols:5;grid-template-columns:repeat(var(--si-process-cols),minmax(0,1fr));counter-reset:si-process}
+.si-process.c2{--si-process-cols:2}.si-process.c3{--si-process-cols:3}.si-process.c4{--si-process-cols:4}.si-process.c5{--si-process-cols:5}.si-process.c6{--si-process-cols:6}
+.si-process>.si-cell{counter-increment:si-process;position:relative;padding-top:2.3em;min-width:0}
+.si-process>.si-cell::before{content:counter(si-process,decimal-leading-zero);position:absolute;top:.6em;left:1em;padding:.2em .5em;border-radius:.4em;background:var(--si-accent);color:var(--si-on-accent);font:.7em/1.2 var(--si-font-mono)}
+.si-process>.si-cell:not(:last-child)::after{content:"";position:absolute;top:1.15em;left:calc(100% + .1em);width:.8em;height:.12em;background:var(--si-accent);z-index:1}
+@media (max-width:750px),(orientation:portrait){
+  .si-cards:has(>.si-card-span):is(.c2,.c3,.c4),.si-cards:has(>.si-card-span):not(.c2):not(.c3):not(.c4),.si-process{grid-template-columns:minmax(0,1fr)}
+  .si-cards>.si-card-span{grid-column:auto;grid-row:auto}
+  .si-process>.si-cell:not(:last-child)::after{top:auto;left:1.15em;bottom:-.7em;width:.12em;height:.65em}
+}
+/* A slide can reveal cards in order without requiring presenter clicks. */
+.si-cards-stagger>.si-card-enter-fade{--si-card-from:none}
+.si-cards-stagger>.si-card-enter-rise{--si-card-from:translateY(.55em)}
+.si-cards-stagger>.si-card-enter-pop{--si-card-from:scale(.9)}
+.si-cards-stagger>.si-card-enter-slide-left{--si-card-from:translateX(-1.5em)}
+.si-cards-stagger>.si-card-enter-slide-right{--si-card-from:translateX(1.5em)}
+.si-cards-stagger>.si-card-enter-flip{--si-card-from:rotateY(-70deg);backface-visibility:hidden}
+.si-slide.si-entry-live .si-cards-stagger>.si-cell{animation:si-card-stagger .5s ease both;animation-delay:calc(var(--si-card-stagger,120ms) * var(--si-card-order,0))}
+@keyframes si-card-stagger{from{opacity:0;transform:var(--si-card-from,translateY(.55em))}to{opacity:1;transform:none}}
+.si-overview .si-cards-stagger>.si-cell{animation:none!important;opacity:1;transform:none}
+.si-slide.si-entry-live .si-stagger-item{animation:si-object-stagger .5s ease both;animation-delay:calc(var(--si-stagger-delay,120ms) * var(--si-stagger-order,0))}
+@keyframes si-object-stagger{from{opacity:0;transform:translateY(.45em)}to{opacity:1;transform:none}}
+.si-overview .si-stagger-item{animation:none!important;opacity:1;transform:none}
 
 /* SVG canvas helpers: data-show, data-hide, data-alert, data-ok, data-flow,
  * data-packets, data-grow, data-move, data-count (word rules generated per deck) */
@@ -208,9 +259,11 @@ img,svg,video{max-width:100%}
 .si-bar{position:fixed;left:0;right:0;bottom:0;z-index:10;display:flex;justify-content:flex-end;align-items:center;gap:.5rem;
   padding:.35rem max(.7rem,env(safe-area-inset-right,0px)) max(.4rem,env(safe-area-inset-bottom,0px));pointer-events:none;
   font:clamp(11px,.5vw + 8px,15px)/1.2 var(--si-font-mono);color:var(--si-muted)}
+body:has(.si-footer-band) .si-bar{background:var(--si-bg);border-top:1px solid var(--si-line)}
 .si-bar>*{pointer-events:auto}
 .si-controls{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:.3rem;opacity:0;transition:opacity .2s}
 .si-counter{white-space:nowrap}
+body:has(.si-slide.si-current .si-footer-band) .si-counter{display:none}
 /* an audience phone (si play --audience) follows the talk: no prev/next, draw, overview or teleprompter */
 :root[data-si-role="audience"] .si-controls [data-si-action]:not([data-si-action="fullscreen"]):not([data-si-action="mode"]){display:none}
 .si-bar:hover .si-controls,.si-bar:focus-within .si-controls,.si-deck.si-overview~.si-bar .si-controls,body.si-ui .si-controls{opacity:1}
@@ -341,9 +394,10 @@ body.si-ui .si-autoplay .si-autoplay-bar,.si-autoplay-bar:hover,.si-autoplay-bar
   .si-inner{overflow:hidden;font-size:calc(var(--_u) * 1.7 * var(--si-scale))}
   .si-step,:is(.si-steps-focus,.si-steps-deal)>.si-step{opacity:1;transform:none;filter:none}
   .si-cards-steps>.si-card-step,.si-cards-focus:has(>.is-latest)>.si-card-step.is-visible:not(.is-latest){opacity:1;transform:none;filter:none}
+  .si-cards-stagger>.si-cell,.si-stagger-item{animation:none!important;opacity:1;transform:none}
   .si-caret,.si-fx,.si-tx-tile,.si-tx-bar{display:none!important}
   .si-steps-carousel>li.si-step{opacity:1}
-  .si-bar,.si-progress,.si-help,.si-hud,.si-find,.si-anim,.si-draw,.si-board,.si-draw-bar,.si-autoplay,.si-problems{display:none!important}
+  .si-bar,.si-progress,.si-help,.si-hud,.si-find,.si-anim,.si-draw,.si-board,.si-draw-bar,.si-autoplay,.si-problems,.si-rail{display:none!important}
 }
 /* handout (si build --handout): paper sizes (mm, pt) are print-only; on screen
    nothing here applies. Slides become size containers, so they scale by their

@@ -5,6 +5,34 @@ description: si 6 turns written books into chaptered audiobooks and records meet
 
 # What's new in si 6
 
+## Professional slide objects (6.3.0 candidate)
+
+Numbered process rails, featured cards that span several grid cells, timed
+object entrances and a three-part footer make coverage plans and similar
+business decks possible in Markdown. `rail: on` adds a numbered slide
+navigator with Reset on wide screens. The content becomes a vertical reading
+order on a phone or portrait display.
+
+```markdown
+footer-band: Northwind | Coverage model | {slide}/{total}
+
+<!-- process: 5 · stagger=120ms -->
+
+### Start with RabbitMQ
+Support begins here.
+
+### Add the next system
+We choose what matters next.
+
+<!-- cards: 3 -->
+
+### Core technology · span=2x2 · hi
+The foundation of the portfolio.
+```
+
+[See the example deck](https://github.com/felipeg48/simple-ideas/blob/main/examples/coverage-model.md) ·
+[Read the rules](rules/)
+
 ## Find the command you need (6.2.0)
 
 `si help` starts with a short index, and `si help build` narrows the reference

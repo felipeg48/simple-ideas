@@ -28,6 +28,26 @@ A paragraph (or any block) revealed as one step.
 - The URL hash keeps the step: `#5.2` is slide 5 at step 2.
 - `?play` before the hash plays the way there: `talk.html?play#5` opens slide 4 at its end and moves on to 5, so slide 5's transition and build animations run (`?play#5.2`: from step 1 to step 2). For a link that shows an effect.
 
+**Automatic object entrances.** `stagger:` reveals successive body blocks
+after a slide arrives in forward navigation, without extra clicks or build
+steps. It applies until `stagger: off` or the end of the slide. The interval
+must be `0`–`1000ms`. A direct jump, backwards navigation, reduced motion,
+overview, print and PDF show the completed slide.
+
+```markdown
+## What the agreement covers
+
+<!-- stagger: 120ms -->
+
+The base license covers RabbitMQ.
+
+Additional systems use reserved slots.
+
+<!-- stagger: off -->
+
+The portfolio remains open ended.
+```
+
 **How a list arrives.** A first word after `steps:` changes how the items
 come in; canvas tokens may follow it as above.
 

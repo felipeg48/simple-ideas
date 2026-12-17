@@ -1,5 +1,9 @@
 # Project memory
 
+- When a reference presentation exposes a general capability gap, the founder
+  wants reusable native si rules and a working content example, not only a
+  one-off visual imitation. Keep the result professional and fluid across
+  desktop, portrait and phone layouts.
 - The founder wants concise CLI help by default, focused topics, a searchable
   terminal viewer, and machine-readable help exports. Keep the complete
   reference accessible for compatibility.

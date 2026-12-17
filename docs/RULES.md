@@ -115,6 +115,8 @@ lang: en
 | `status` | short text (`beta`, `preview`, `new`, `deprecated`, …) | none | a badge on the deck's index tile / list row; `beta`/`new`/`deprecated` are colour-coded |
 | `version` | text (e.g. `v1.2.0`) | none | an outlined version badge on the index tile / list row |
 | `footer` | text | none | small text in a corner of every slide; a slide's own `<!-- footer: … -->` overrides it, `<!-- footer: off -->` hides it (e.g. the title slide) |
+| `footer-band` | `left \| center \| right` | none | a three-part footer across the bottom; `{slide}` and `{total}` become numbers. It replaces the single `footer`; `<!-- footer-band: … -->` changes one slide, and `off` hides it. On narrow and portrait screens the center line wraps below the outside labels. |
+| `rail` | `on`, `off` | `off` | keep a numbered slide navigator and Reset button beside the deck on wide landscape screens. The rail hides on narrow or portrait displays, in print, and in audience/preview roles. The deck itself remains fluid. |
 | `footer-position` | `bottom-right` (default), `bottom-left`, `bottom-center`, `top-right`, `top-left`, `top-center` (short: `br`, `bl`, `bc`, `tr`, `tl`, `tc`) | `bottom-right` | which corner the footer sits in |
 | `watermark` | text, or an image path | none | a faint layer behind every slide — literal text (e.g. `Draft`) is drawn large and angled; an image path is inlined once and centred. In every document type too (labs, articles, guides, books, demos): a fixed layer over the page, on every printed page; a guide or book sets it once in `_nav.md`. |
 | `watermark-opacity` | number `0`–`1` | `0.06` | how visible the watermark is |
@@ -204,16 +206,18 @@ that is not a directive (`<!-- wobble -->`) is an error.
 | `id: promise` | next block | names the block so `transition: morph` matches it on the next slide ([Transitions](#6-transitions)) |
 | `background: assets/city.jpg opacity=0.4` | slide | [Backgrounds](#7-backgrounds) |
 | `footer: off` | slide | overrides the deck `footer` on this slide (`off` hides it, e.g. the title) |
+| `footer-band: Brand \| Section \| {slide}/{total}` | slide | overrides the three-part footer on this slide; `off` hides it |
 | `labs: [Create a Cluster](https://…), [Scale out](https://…)` | slide | turns the slide into a lab slide: a centred beaker icon, the `labs-label` heading, and a button per lab (opens in a new tab). A bare URL works too and shows a default label. |
 | `class: dense dark-code` | slide | adds classes to the slide for your CSS |
 | `eyebrow: Order #4711 · the promise` | slide | a small context label above the slide heading (`.si-kicker`); it is not part of the slide title, so find, the overview and the teleprompter show the heading alone. On a section slide it replaces the "Part N" kicker. |
 | `image: width=40% align=right` | next image | [Images](#8-images) |
 | `steps`, `step`, `steps: a b`, `step: a`, `steps: focus\|deal\|reorder\|carousel` | next block | [Build steps](#9-build-steps) |
 | `animate: type\|words\|highlight\|count\|draw\|decode\|confetti\|tilt\|explode\|flap\|flyin\|orbit` | next block | a build animation ([Build steps](#9-build-steps)) |
+| `stagger: 120ms` / `stagger: off` | following blocks | reveal slide body blocks in order on forward arrival; stop with `off` ([Build steps](#9-build-steps)) |
 | `svg: assets/canvas.svg state words` | body | [SVG canvases](#10-animated-svg-canvases) |
 | `include: other.md` | deck | [Includes](#12-includes) |
 
-Body directives (`animate`, `column`, `id`, `image`, `step`, `steps`, `svg`) work on the
+Body directives (`animate`, `column`, `id`, `image`, `stagger`, `step`, `steps`, `svg`) work on the
 top-level blocks of a slide, not inside lists or quotes.
 
 ## 5. Layouts and columns
@@ -515,6 +519,26 @@ A paragraph (or any block) revealed as one step.
 - Going back undoes the state change. Overview and print show every step.
 - The URL hash keeps the step: `#5.2` is slide 5 at step 2.
 - `?play` before the hash plays the way there: `talk.html?play#5` opens slide 4 at its end and moves on to 5, so slide 5's transition and build animations run (`?play#5.2`: from step 1 to step 2). For a link that shows an effect.
+
+**Automatic object entrances.** `stagger:` reveals successive body blocks
+after a slide arrives in forward navigation, without extra clicks or build
+steps. It applies until `stagger: off` or the end of the slide. The interval
+must be `0`–`1000ms`. A direct jump, backwards navigation, reduced motion,
+overview, print and PDF show the completed slide.
+
+```markdown
+## What the agreement covers
+
+<!-- stagger: 120ms -->
+
+The base license covers RabbitMQ.
+
+Additional systems use reserved slots.
+
+<!-- stagger: off -->
+
+The portfolio remains open ended.
+```
 
 **How a list arrives.** A first word after `steps:` changes how the items
 come in; canvas tokens may follow it as above.
@@ -2896,7 +2920,8 @@ Options follow the text after a `·`: `key=value`, or a kind word (`info`,
 |---|---|
 | `alert: text · kind · until=YYYY-MM-DD` | a dismissible band; the reader's dismissal is remembered in that browser; hidden after `until`. Kinds: `info` (default), `ok`, `warn`, `crit`. |
 | `badge: text · kind` | a status pill, same kinds; on a slide, the pill paragraph a cover or closing slide carries |
-| `cards: 2` | the `###` headings that follow become a grid of cards (2, 3 or 4 columns, or as many as fit): `### Title · tag · colour` (the title may be a link, `### [Dock board](work/dock.md) · Client`), colour one of `teal`, `orange`, `ok`, `crit`, `hi` (the highlighted card); the grid ends at the next `##`, `---` or directive; a `<!-- step -->` before it reveals the whole grid. On decks, add `· steps` to reveal one card per click, or `· steps=N` to reveal the first N together, then one per click. Add `· focus` to dim earlier cards, `· enter=fade|rise|pop|slide-left|slide-right|flip` for the grid, or `· enter=…` on a card heading to override it. These options are ignored in documents and sites. |
+| `cards: 2` | the `###` headings that follow become a grid of cards (2, 3 or 4 columns, or as many as fit): `### Title · tag · colour` (the title may be a link, `### [Dock board](work/dock.md) · Client`), colour one of `teal`, `orange`, `ok`, `crit`, `hi` (the highlighted card). `span=2x2` on a heading makes one card occupy two columns and two rows (1–4 each; stacks to one column on narrow or portrait screens). The grid ends at the next `##`, `---` or directive; a `<!-- step -->` before it reveals the whole grid. On decks, add `· steps` to reveal one card per click, `· steps=N` for the first N together, or `· stagger=120ms` to reveal cards in order automatically. `stagger` and `steps` are separate choices. Add `· focus` to dim earlier click-revealed cards, `· enter=fade|rise|pop|slide-left|slide-right|flip` for their entry, or `· enter=…` on one card heading to override it. Timing and entry options are ignored in documents and sites. |
+| `process: 5` | the following `###` headings become a connected, numbered sequence (2–6 columns, stacked vertically on narrow or portrait screens). Its card contents, click steps and `stagger=120ms` work like `cards:`. |
 | `logo: [image] × Partner · alt=Brand` | a logo lockup: the image (or, with none, the theme's own logo: `--si-brand-logo`), a bar, and the partner's name; on slides and pages |
 | `cloud: id · hidden` | a word cloud of the room's short answers under `si play --audience` (`hidden`: on the next click) |
 | `poll: id · option · option … · multiple · hidden` | a live poll the room answers on their phones under `si play --audience` (`hidden`: results on the next click); elsewhere the list of options (above) |
@@ -2950,6 +2975,29 @@ One cluster, one site. **Recovers by itself.**
 ### Disaster recovery · By decision · orange
 
 Two clusters, two sites. **Recovers by decision.**
+```
+
+A process and a featured card, as in [the coverage model example](https://github.com/felipeg48/simple-ideas/blob/main/examples/coverage-model.md):
+
+```markdown
+<!-- process: 3 · stagger=120ms -->
+
+### Start with RabbitMQ
+It is covered from day one.
+
+### Choose the next system
+The platform team sets the order.
+
+### Onboard it
+Tests and signed builds enter the same support path.
+
+<!-- cards: 3 -->
+
+### Core system · span=2x2 · hi
+The foundation of the portfolio.
+
+### Cache
+One addition when ready.
 ```
 
 On a slide, card builds keep all cells in place while hidden. They count as

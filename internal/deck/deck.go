@@ -73,40 +73,43 @@ var Directives = map[string]string{
 	"diff":    "file", // a commit or compare diff from git as a diff block
 	"slides":  "body", // documents: embed a deck, or some of its slides
 	// plugins (documents and sites)
-	"alert":      "body",  // a dismissable band, hidden after until=
-	"badge":      "body",  // a small status pill
-	"accordion":  "body",  // the ### sections that follow, one open at a time
-	"modal":      "body",  // a dialog up to <!-- end -->, opened by a link to #id
-	"end":        "body",  // ends a modal or a solution
-	"solution":   "body",  // a lab's answer up to <!-- end -->: folded for learners, open for instructors
-	"check":      "body",  // a lab step's self-check: <!-- check: command · expect "text" · exit 0 · as "what it checks" --> (si play runs it)
-	"hint":       "body",  // a lab hint, folded until the learner opens it
-	"open":       "body",  // a lab step opens this file in the workspace (si play, si lab)
-	"shell":      "body",  // a lab step opens a named shell tab, and may run a command in it
-	"carousel":   "body",  // the image paragraphs that follow
-	"event":      "body",  // a countdown toast as a date nears
-	"embed":      "body",  // a deck, document or guide/book/site, framed, as a card, in full or one section
-	"logo":       "body",  // a logo lockup: [image] × partner name (slides, documents, sites)
-	"qr":         "body",  // a QR code for a link or text (slides, documents, sites)
-	"poll":       "body",  // a live poll: the room votes on their phones (si play --audience)
-	"cloud":      "body",  // a word cloud: the room's short answers, sized by count (si play --audience)
-	"cards":      "body",  // the ### headings that follow become a grid of cards (slides, documents)
-	"flashcard":  "body",  // a card of a flash card page here: file.md#3 (slides, documents)
-	"greeting":   "body",  // a greeting card here: card.md (slides: opening it is a build step; documents)
-	"layout":     "slide", // slide layout
-	"transition": "slide", // slide transition
-	"background": "slide", // slide background
-	"footer":     "slide", // per-slide footer override (`off` hides it)
-	"labs":       "slide", // turn the slide into a lab slide (comma-separated lab URLs)
-	"class":      "slide", // extra classes on the slide
-	"eyebrow":    "slide", // small context label above the slide heading
-	"svg":        "body",  // inline an animated SVG canvas
-	"step":       "body",  // reveal the next block as one step
-	"steps":      "body",  // reveal the next list item by item
-	"column":     "body",  // start the next column
-	"image":      "body",  // size and place the next image
-	"id":         "body",  // name the next block, so transition: morph matches it on the next slide
-	"animate":    "body",  // a build animation for the next block: type, words, highlight, count, draw, decode, confetti, tilt, explode, flap, flyin, orbit
+	"alert":       "body",  // a dismissable band, hidden after until=
+	"badge":       "body",  // a small status pill
+	"accordion":   "body",  // the ### sections that follow, one open at a time
+	"modal":       "body",  // a dialog up to <!-- end -->, opened by a link to #id
+	"end":         "body",  // ends a modal or a solution
+	"solution":    "body",  // a lab's answer up to <!-- end -->: folded for learners, open for instructors
+	"check":       "body",  // a lab step's self-check: <!-- check: command · expect "text" · exit 0 · as "what it checks" --> (si play runs it)
+	"hint":        "body",  // a lab hint, folded until the learner opens it
+	"open":        "body",  // a lab step opens this file in the workspace (si play, si lab)
+	"shell":       "body",  // a lab step opens a named shell tab, and may run a command in it
+	"carousel":    "body",  // the image paragraphs that follow
+	"event":       "body",  // a countdown toast as a date nears
+	"embed":       "body",  // a deck, document or guide/book/site, framed, as a card, in full or one section
+	"logo":        "body",  // a logo lockup: [image] × partner name (slides, documents, sites)
+	"qr":          "body",  // a QR code for a link or text (slides, documents, sites)
+	"poll":        "body",  // a live poll: the room votes on their phones (si play --audience)
+	"cloud":       "body",  // a word cloud: the room's short answers, sized by count (si play --audience)
+	"cards":       "body",  // the ### headings that follow become a grid of cards (slides, documents)
+	"process":     "body",  // numbered steps on a connected rail (slides, documents)
+	"flashcard":   "body",  // a card of a flash card page here: file.md#3 (slides, documents)
+	"greeting":    "body",  // a greeting card here: card.md (slides: opening it is a build step; documents)
+	"layout":      "slide", // slide layout
+	"transition":  "slide", // slide transition
+	"background":  "slide", // slide background
+	"footer":      "slide", // per-slide footer override (`off` hides it)
+	"footer-band": "slide", // per-slide three-part branded footer override
+	"labs":        "slide", // turn the slide into a lab slide (comma-separated lab URLs)
+	"class":       "slide", // extra classes on the slide
+	"eyebrow":     "slide", // small context label above the slide heading
+	"svg":         "body",  // inline an animated SVG canvas
+	"step":        "body",  // reveal the next block as one step
+	"steps":       "body",  // reveal the next list item by item
+	"column":      "body",  // start the next column
+	"image":       "body",  // size and place the next image
+	"id":          "body",  // name the next block, so transition: morph matches it on the next slide
+	"animate":     "body",  // a build animation for the next block: type, words, highlight, count, draw, decode, confetti, tilt, explode, flap, flyin, orbit
+	"stagger":     "body",  // reveal following blocks in order when a slide arrives (ms, or off)
 }
 
 // Meta is the deck-level front matter.
@@ -131,6 +134,8 @@ type Meta struct {
 	Copyright   string // optional copyright holder shown on the title slide (© year holder)
 
 	Footer           string // text shown in a corner of every slide; a slide's `footer:` overrides it, `footer: off` hides it
+	FooterBand       string // left | center | right footer on every slide; {slide} and {total} are replaced
+	Rail             string // on: a persistent slide navigation rail on wide screens
 	FooterPos        string // footer corner: bottom-right (default), bottom-left, bottom-center, top-right, top-left, top-center
 	Watermark        string // faint text, or an image path, shown across every slide
 	WatermarkOpacity string // watermark opacity (a CSS number); default 0.06
@@ -260,7 +265,7 @@ var DemoKeys = []string{"region", "header-offset", "intro", "outro", "music", "u
 func init() { MetaKeys = append(MetaKeys, DemoKeys...) }
 
 // MetaKeys are the accepted front matter keys.
-var MetaKeys = []string{"title", "author", "date", "theme", "mode", "accent", "transition", "aspect", "mermaid", "lang", "background", "status", "version", "year", "copyright", "footer", "footer-position", "watermark", "watermark-opacity", "labs-label", "runbook", "demos", "browser", "type", "description", "edit-url", "header", "footer-page", "repo", "subtitle", "edition", "session", "slides", "duration", "navigator", "logo", "cta", "fonts", "fonts-subset", "layout", "lines", "nodes", "map-theme", "watermark-position", "favicon", "touch-icon", "og-image", "view", "camera", "floors", "kind", "flow", "linkedin", "tags", "canonical", "cover", "handout", "handout-url", "speakers", "app", "viewport", "timeout", "setup", "voice", "voices", "voice-style", "pronounce", "start", "stop", "shell", "with", "prepare", "step", "cleanup", "nav", "level", "instructor-demos", "certificate", "pass", "minutes", "prerequisites", "instructor", "webhook", "webhook-format", "webhook-events", "webhook-token", "webhook-auth", "webhook-learner", "webhook-consent", "webhook-notice", "webhook-base", "orientation", "sources", "steps", "animate", "files", "number", "updated", "meta", "tiles", "sandbox", "sandbox-files", "sandbox-setup", "sandbox-cleanup", "sandbox-ports", "sandbox-limits", "sandbox-start", "lab-base", "lab-layout", "lab-tabs", "feature", "features", "t2s-highlight", "t2s-rate", "t2s-voice", "look", "shuffle", "pomodoro", "occasion", "to", "from", "print", "script-format"}
+var MetaKeys = []string{"title", "author", "date", "theme", "mode", "accent", "transition", "aspect", "mermaid", "lang", "background", "status", "version", "year", "copyright", "footer", "footer-band", "footer-position", "rail", "watermark", "watermark-opacity", "labs-label", "runbook", "demos", "browser", "type", "description", "edit-url", "header", "footer-page", "repo", "subtitle", "edition", "session", "slides", "duration", "navigator", "logo", "cta", "fonts", "fonts-subset", "layout", "lines", "nodes", "map-theme", "watermark-position", "favicon", "touch-icon", "og-image", "view", "camera", "floors", "kind", "flow", "linkedin", "tags", "canonical", "cover", "handout", "handout-url", "speakers", "app", "viewport", "timeout", "setup", "voice", "voices", "voice-style", "pronounce", "start", "stop", "shell", "with", "prepare", "step", "cleanup", "nav", "level", "instructor-demos", "certificate", "pass", "minutes", "prerequisites", "instructor", "webhook", "webhook-format", "webhook-events", "webhook-token", "webhook-auth", "webhook-learner", "webhook-consent", "webhook-notice", "webhook-base", "orientation", "sources", "steps", "animate", "files", "number", "updated", "meta", "tiles", "sandbox", "sandbox-files", "sandbox-setup", "sandbox-cleanup", "sandbox-ports", "sandbox-limits", "sandbox-start", "lab-base", "lab-layout", "lab-tabs", "feature", "features", "t2s-highlight", "t2s-rate", "t2s-voice", "look", "shuffle", "pomodoro", "occasion", "to", "from", "print", "script-format"}
 
 // MetaLine is one front matter line kept as written: its key, its value and
 // its line in the file.
@@ -296,6 +301,7 @@ type Slide struct {
 	MorphDuration string
 	Background    string
 	Footer        string // per-slide footer override: text, or "off" to hide; empty inherits the deck footer
+	FooterBand    string // per-slide footer-band override
 	Labs          []Lab  // lab links; a non-empty list turns the slide into a lab slide
 	Classes       []string
 	Eyebrow       string // small context label above the heading; not part of the title
@@ -723,7 +729,7 @@ func (d *Deck) frontMatter(file string, lines []string) int {
 }
 
 // LabIgnoredKeys are the front matter keys a lab page does not use.
-var LabIgnoredKeys = []string{"aspect", "transition", "background", "labs-label", "footer-position", "runbook", "demos", "browser"}
+var LabIgnoredKeys = []string{"aspect", "transition", "background", "labs-label", "footer-position", "footer-band", "rail", "runbook", "demos", "browser"}
 
 func (d *Deck) setMeta(key, val string) bool {
 	m := &d.Meta
@@ -739,7 +745,7 @@ func (d *Deck) setMeta(key, val string) bool {
 		"title": &m.Title, "author": &m.Author, "date": &m.Date, "theme": &m.Theme, "mode": &m.Mode,
 		"accent": &m.Accent, "transition": &m.Transition, "aspect": &m.Aspect, "mermaid": &m.Mermaid, "lang": &m.Lang,
 		"background": &m.Background, "status": &m.Status, "version": &m.Version, "year": &m.Year, "copyright": &m.Copyright,
-		"footer": &m.Footer, "footer-position": &m.FooterPos, "watermark": &m.Watermark, "watermark-opacity": &m.WatermarkOpacity, "labs-label": &m.LabsLabel,
+		"footer": &m.Footer, "footer-band": &m.FooterBand, "footer-position": &m.FooterPos, "rail": &m.Rail, "watermark": &m.Watermark, "watermark-opacity": &m.WatermarkOpacity, "labs-label": &m.LabsLabel,
 		"runbook": &m.Runbook, "demos": &m.Demos, "browser": &m.Browser, "type": &m.Type,
 		"description": &m.Description, "edit-url": &m.EditURL, "header": &m.Header, "footer-page": &m.FooterPage, "unlisted": &m.Unlisted, "fonts": &m.Fonts, "fonts-subset": &m.FontsSubset, "repo": &m.Repo,
 		"subtitle": &m.Subtitle, "edition": &m.Edition, "session": &m.Session, "slides": &m.SlidesRef, "duration": &m.Duration,
@@ -843,6 +849,12 @@ func validateMeta(key, val string) string {
 		return oneOf("aspect", val, Aspects)
 	case "footer-position":
 		return oneOf("footer-position", val, FooterPositions)
+	case "footer-band":
+		if val != "off" && len(strings.Split(val, "|")) != 3 {
+			return "footer-band needs left | center | right, or off"
+		}
+	case "rail":
+		return oneOf("rail", val, OnOff)
 	case "layout":
 		if contains(TimelineLayouts, val) {
 			return "" // a timeline's (timelineMeta checks it by type)
@@ -1313,6 +1325,11 @@ func (d *Deck) slideDirective(s *Slide, l srcLine, name, val string) bool {
 		s.Background = val
 	case "footer":
 		s.Footer = val
+	case "footer-band":
+		if msg := validateMeta("footer-band", val); msg != "" {
+			d.problem(l.file, l.no, "%s", msg)
+		}
+		s.FooterBand = val
 	case "labs":
 		if m := labLinkRE.FindAllStringSubmatch(val, -1); len(m) > 0 {
 			for _, g := range m {
@@ -1356,6 +1373,13 @@ func (d *Deck) slideDirective(s *Slide, l srcLine, name, val string) bool {
 	case "animate":
 		if msg := oneOf("animate", val, Animates); msg != "" {
 			d.problem(l.file, l.no, "%s", msg)
+		}
+	case "stagger":
+		if val != "off" {
+			ms, err := strconv.Atoi(strings.TrimSuffix(val, "ms"))
+			if err != nil || !strings.HasSuffix(val, "ms") || ms < 0 || ms > 1000 {
+				d.problem(l.file, l.no, "stagger needs 0–1000ms or off")
+			}
 		}
 	case "steps":
 		if f := strings.Fields(val); len(f) > 0 && f[0] == "reorder" {
@@ -1484,7 +1508,7 @@ var (
 var durationRE = regexp.MustCompile(`(\d+(?:\.\d+)?)\s*min`)
 
 // docDirectives are the directives a document uses (the rest are deck-only).
-var docDirectives = map[string]bool{"tabs": true, "callout": true, "slides": true, "alert": true, "badge": true, "logo": true, "qr": true, "poll": true, "cloud": true, "cards": true, "accordion": true,
+var docDirectives = map[string]bool{"tabs": true, "callout": true, "slides": true, "alert": true, "badge": true, "logo": true, "qr": true, "poll": true, "cloud": true, "cards": true, "process": true, "accordion": true,
 	"modal": true, "solution": true, "check": true, "hint": true, "open": true, "shell": true, "end": true, "carousel": true, "event": true, "embed": true, "image": true, "animate": true, "flashcard": true, "greeting": true}
 
 // HasFeature reports whether the front matter's feature: list names f

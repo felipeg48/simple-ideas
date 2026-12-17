@@ -82,7 +82,8 @@ Options follow the text after a `·`: `key=value`, or a kind word (`info`,
 |---|---|
 | `alert: text · kind · until=YYYY-MM-DD` | a dismissible band; the reader's dismissal is remembered in that browser; hidden after `until`. Kinds: `info` (default), `ok`, `warn`, `crit`. |
 | `badge: text · kind` | a status pill, same kinds; on a slide, the pill paragraph a cover or closing slide carries |
-| `cards: 2` | the `###` headings that follow become a grid of cards (2, 3 or 4 columns, or as many as fit): `### Title · tag · colour` (the title may be a link, `### [Dock board](work/dock.md) · Client`), colour one of `teal`, `orange`, `ok`, `crit`, `hi` (the highlighted card); the grid ends at the next `##`, `---` or directive; a `<!-- step -->` before it reveals the whole grid. On decks, add `· steps` to reveal one card per click, or `· steps=N` to reveal the first N together, then one per click. Add `· focus` to dim earlier cards, `· enter=fade|rise|pop|slide-left|slide-right|flip` for the grid, or `· enter=…` on a card heading to override it. These options are ignored in documents and sites. |
+| `cards: 2` | the `###` headings that follow become a grid of cards (2, 3 or 4 columns, or as many as fit): `### Title · tag · colour` (the title may be a link, `### [Dock board](work/dock.md) · Client`), colour one of `teal`, `orange`, `ok`, `crit`, `hi` (the highlighted card). `span=2x2` on a heading makes one card occupy two columns and two rows (1–4 each; stacks to one column on narrow or portrait screens). The grid ends at the next `##`, `---` or directive; a `<!-- step -->` before it reveals the whole grid. On decks, add `· steps` to reveal one card per click, `· steps=N` for the first N together, or `· stagger=120ms` to reveal cards in order automatically. `stagger` and `steps` are separate choices. Add `· focus` to dim earlier click-revealed cards, `· enter=fade|rise|pop|slide-left|slide-right|flip` for their entry, or `· enter=…` on one card heading to override it. Timing and entry options are ignored in documents and sites. |
+| `process: 5` | the following `###` headings become a connected, numbered sequence (2–6 columns, stacked vertically on narrow or portrait screens). Its card contents, click steps and `stagger=120ms` work like `cards:`. |
 | `logo: [image] × Partner · alt=Brand` | a logo lockup: the image (or, with none, the theme's own logo: `--si-brand-logo`), a bar, and the partner's name; on slides and pages |
 | `cloud: id · hidden` | a word cloud of the room's short answers under `si play --audience` (`hidden`: on the next click) |
 | `poll: id · option · option … · multiple · hidden` | a live poll the room answers on their phones under `si play --audience` (`hidden`: results on the next click); elsewhere the list of options (above) |
@@ -136,6 +137,29 @@ One cluster, one site. **Recovers by itself.**
 ### Disaster recovery · By decision · orange
 
 Two clusters, two sites. **Recovers by decision.**
+```
+
+A process and a featured card, as in [the coverage model example](https://github.com/felipeg48/simple-ideas/blob/main/examples/coverage-model.md):
+
+```markdown
+<!-- process: 3 · stagger=120ms -->
+
+### Start with RabbitMQ
+It is covered from day one.
+
+### Choose the next system
+The platform team sets the order.
+
+### Onboard it
+Tests and signed builds enter the same support path.
+
+<!-- cards: 3 -->
+
+### Core system · span=2x2 · hi
+The foundation of the portfolio.
+
+### Cache
+One addition when ready.
 ```
 
 On a slide, card builds keep all cells in place while hidden. They count as

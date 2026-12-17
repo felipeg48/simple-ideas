@@ -3,6 +3,89 @@
 Read this, then `FEATURES.md`, `CLAUDE.md`, and `MEMORY.md`. This is a Go CLI (`si`) that turns
 Markdown/AsciiDoc into animated, self-contained HTML slide decks.
 
+**2026-12-17 v6.3.0 presentation controls, commit requested:** The founder
+explicitly requested a commit and push of the completed work, with no tag, and
+reaffirmed that Google/Chrome tests must not run. The candidate adds `process:`,
+asymmetric card spans, automatic stagger, `footer-band:`, and the optional
+slide rail. It includes `examples/coverage-model.md`, documentation, and
+generated plugin references. Before this commit, gofmt, `go vet ./...`, focused
+Go tests for deck/render/assets/skill/docsite, `si check` on the external copy
+of the deck, and `git diff --check` passed. The four required visual sizes and
+`make docs-site` passed in the prior session. The full `go test ./...` remains
+incomplete because Chrome-based tests failed under memory pressure before the
+founder stopped them; do not treat this commit as a full-suite pass. A copy of
+the deck is at `~/Downloads/SimpleIdeasExamples/11-presentation-controls.md`,
+linked from that folder's `00-start-here.md`. That separate local Git repo has
+no remote, and its existing `10-book/` and guide edit are left intact. Next:
+revisit the full suite only when the founder permits Chrome tests. No release
+tag was requested.
+
+**2026-12-17 status after restart:** The founder asked to read the handoff and
+reaffirmed: do not run the Google/Chrome tests. The v6.3.0 presentation-controls
+candidate remains implemented and uncommitted in the worktree. Its focused
+checks and four-size visual review passed before the restart, but the required
+full `go test ./...` did not pass because three Chrome-based tests failed under
+memory pressure and the run was stopped. No tests were run in this status
+check. Next: keep the candidate intact; run the required full suite and commit
+to main only after the founder lifts the Chrome-test restriction. No tag or
+release was requested.
+
+**2026-12-17 RESTART HANDOFF — read first:** The founder is restarting the Mac
+after a memory problem. Do not launch Chrome or browser-based tests unless the
+founder explicitly changes the current instruction to stop them. No test or
+headless Chrome process was running at the last check. The worktree contains
+an uncommitted v6.3.0 candidate implementing professional presentation rules
+for the Roche reference deck; see the detailed entry below. Keep all changes.
+Focused Go tests, `go vet ./...`, `si check examples/coverage-model.md`,
+`make docs-site`, `git diff --check`, and the four required visual sizes had
+passed. The full `go test ./...` did not pass: three Chrome-based cmd/si tests
+failed under memory pressure, and the run was interrupted when the founder
+asked to stop Chrome tests. CLAUDE.md requires a passing full suite before a
+commit, so there is no commit or tag yet. After restart, first verify memory
+pressure and worktree state without a browser. Preserve `.serena/` and
+`si-docs-site/`, which were already untracked. Do not tag or release without
+an explicit request.
+
+**2026-12-17 WindowServer follow-up:** The founder asked how to stop its
+memory use. Recommended saving work, then logging out and back in (or a
+normal restart) to reset the user session; do not force-quit WindowServer,
+which ends the graphical session. No logout, restart or process termination
+was performed.
+
+**2026-12-17 memory diagnosis:** After the founder stopped browser testing,
+macOS reported 128 GiB RAM, about 72 GiB occupied by compressed memory and
+82.6 GiB swap in use. `top` showed WindowServer at 18 GiB MEM (16 GiB
+compressed), Stream Deck at 3.8 GiB (mostly compressed) and Krisp at 1.5 GiB
+(mostly compressed). No `go test`, `si.test` or headless Chrome browser was
+running. This is a system-wide memory backlog; the snapshot cannot establish
+which activity caused WindowServer's growth. Do not resume Chrome tests until
+the founder permits it.
+
+**2026-12-17 professional presentation controls (v6.3.0 candidate, uncommitted):**
+Implemented reusable rules after the Roche deck audit: `process:` for a
+numbered sequence; `span=CxR` on cards for asymmetric grids; automatic
+`stagger:` for body blocks and `stagger=…` for cards; `footer-band:` with
+left/center/right text and slide counters; and optional `rail: on` with slide
+title cards, navigation and Reset on wide landscape screens. These stay fluid
+on portrait/phone. Added a four-slide `examples/coverage-model.md` with real
+content and Notes/Points, listed as a live deck in the docs site. Updated
+RULES, FEATURES, README, manual, changelog, What's New, CSS contract and the
+generated plugin skill. `go vet ./...`, focused tests for deck/render/assets/
+skill/docsite, `si check` of the example, `make docs-site`, `git diff --check`
+and headless visual checks at 1440×900, 400×800, 820×1180 and 3840×2160
+passed. Rail navigation and Reset passed in the visual check. The founder
+then asked to stop Chrome tests because of memory use; no Chrome remains
+running. The in-progress full `go test ./...` encountered three Chrome-based
+failures (`TestFilmEndsOnLastSlide`, `TestMindmap3DExport`,
+`TestMindmap3DExportPerMap`) before it was interrupted; it has not passed.
+Therefore this candidate is intentionally uncommitted under CLAUDE.md's
+required pre-commit check. Next: when Chrome testing is acceptable, run the
+full suite with sufficient memory, resolve any failure, then commit to main.
+Do not tag or release without a request. The rail uses accessible numbered
+title cards, not exact slide thumbnails; an exact Roche visual adaptation
+still needs brand artwork and deck-specific styling. Existing untracked
+`.serena/` and `si-docs-site/` remain untouched.
+
 **2026-12-17 Roche reference deck audit:** Inspected all 12 slides of
 https://deck.osseva.io/roche in headless Chrome, including their final
 revealed states. This is a fixed 1920×1080 deck with a persistent thumbnail

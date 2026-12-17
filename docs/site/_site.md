@@ -59,6 +59,7 @@ footer: simple-ideas
 - Examples
   - [All examples](examples.md)
   - [The Thursday Promise, a deck](live/showcase.md)
+  - [Growing coverage, a presentation](live/coverage-model.md)
   - [One retry, an article](live/article/retry.md)
   - [The Last Bus, a screenplay](live/screenplay/last-bus.md)
   - [The Last Bus, a stage play](live/playscript/last-bus.md)

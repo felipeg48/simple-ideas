@@ -3,6 +3,12 @@
 What changed in each release of si, newest first. Every release, with its
 binaries and the Mac app: https://github.com/felipeg48/simple-ideas/releases
 
+- **v6.3.0 (in preparation):** Professional slide objects: `process:` makes
+  a connected numbered sequence, cards can span several grid cells, and
+  `stagger:` or `cards: … · stagger=120ms` reveals objects on slide entry.
+  `footer-band:` aligns a brand, section and slide number, while `rail: on`
+  adds a wide-screen slide navigator. These layouts
+  stack on narrow or portrait screens and show their final state in print.
 - **v6.2.0:** `si help` opens with a short topic index;
   `si help <topic>` narrows the reference and `si help all` prints the full
   command list. `si help --pretty` adds a searchable terminal viewer.

@@ -119,6 +119,15 @@ Notes: Steps also drive canvas and stage state (next slides).
 
 ## Things that arrive
 
+For a professional process slide, `<!-- process: 5 · stagger=120ms -->`
+turns five `###` headings into connected numbered cards. `<!-- cards: 3 -->`
+arranges other cards; add `· span=2x2` to a card heading to feature it across
+two columns and rows. `<!-- stagger: 120ms -->` reveals ordinary body blocks
+in order until `<!-- stagger: off -->`. These entrances do not need clicks.
+`footer-band: Brand | Section | {slide}/{total}` in front matter aligns a
+three-part footer. `rail: on` adds a wide-screen slide navigator. The deck
+fills narrow or portrait screens.
+
 <!-- animate: count -->
 **12,480** orders on time
 

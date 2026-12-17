@@ -343,6 +343,7 @@ func (dr *deckRenderer) transform(doc ast.Node, src []byte, sc *slideCtx) {
 	var pending *pend
 	var img *deck.ImageAttrs
 	morphID, anim := "", ""
+	staggerMS, staggerOrder := 0, 0
 	col, explicit := 0, false
 	var out []placed
 	stateOnly := func() {
@@ -379,6 +380,13 @@ func (dr *deckRenderer) transform(doc ast.Node, src []byte, sc *slideCtx) {
 					continue
 				case "animate":
 					anim = val // the parser reports a bad name
+					continue
+				case "stagger":
+					staggerMS = 0
+					if val != "off" {
+						staggerMS, _ = strconv.Atoi(strings.TrimSuffix(val, "ms")) // the parser reports a bad value
+					}
+					staggerOrder = 0
 					continue
 				case "svg":
 					c = dr.canvas(val, sc)
@@ -446,6 +454,12 @@ func (dr *deckRenderer) transform(doc ast.Node, src []byte, sc *slideCtx) {
 		if pending != nil {
 			c = dr.applyStep(c, pending.name, pending.val, src, sc)
 			pending = nil
+		}
+		if staggerMS > 0 {
+			wrap := &divNode{class: "si-stagger-item", attrs: [][2]string{{"style", fmt.Sprintf("--si-stagger-delay:%dms;--si-stagger-order:%d", staggerMS, staggerOrder)}}}
+			wrap.AppendChild(wrap, c)
+			c = wrap
+			staggerOrder++
 		}
 		out = append(out, placed{c, col})
 	}
