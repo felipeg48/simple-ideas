@@ -3,6 +3,16 @@
 Read this, then `FEATURES.md`, `CLAUDE.md`, and `MEMORY.md`. This is a Go CLI (`si`) that turns
 Markdown/AsciiDoc into animated, self-contained HTML slide decks.
 
+**2026-12-17 UI test preference:** The founder asked to avoid video recording
+for tests because it exhausts the Mac. Prefer headless Playwright with video
+capture disabled, using screenshots and DOM assertions for visual and
+interaction checks. Keep browser runs small and close them afterward.
+`CLAUDE.md` and `MEMORY.md` now record this standing preference. This task
+launched no browser or recorder. The earlier pause on Chrome-based Go tests
+still applies until the founder changes it. The available `ui-test` skill uses
+the browse CLI, rather than Playwright, so the repo's own Playwright setup is
+the relevant path. No functional work remains from this note.
+
 **2026-12-17 v6.3.0 presentation controls, commit requested:** The founder
 explicitly requested a commit and push of the completed work, with no tag, and
 reaffirmed that Google/Chrome tests must not run. The candidate adds `process:`,

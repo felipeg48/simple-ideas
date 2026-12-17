@@ -1,5 +1,10 @@
 # Project memory
 
+- For UI and visual testing, the founder prefers headless Playwright with
+  screenshots and assertions, with video capture disabled. Video filming or
+  screen recording during tests has exhausted the Mac. Keep browser runs
+  small and close them afterward. The current pause on Chrome-based Go tests
+  remains until the founder changes it.
 - When a reference presentation exposes a general capability gap, the founder
   wants reusable native si rules and a working content example, not only a
   one-off visual imitation. Keep the result professional and fluid across

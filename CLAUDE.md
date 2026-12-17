@@ -146,11 +146,12 @@ make play-example                 # live server on the examples
 go test ./internal/render -update # rewrite the golden file after an intended markup change; review the diff
 ```
 
-Visual checks must not open windows on the founder's screen: use headless
-Chrome (`"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
---headless=new --screenshot=out.png --window-size=1440,900 file://...#5.2`)
-or a headless Playwright script (dark mode via `colorScheme`, the
-teleprompter via the popup page). Never the Playwright MCP browser tools.
+Visual checks must not open windows on the founder's screen. Prefer a
+headless Playwright script with screenshots and DOM assertions (dark mode via
+`colorScheme`, the teleprompter via the popup page), with video recording
+disabled. Keep browser runs small and close the browser when done. Do not use
+video filming or screen recording as a substitute for UI tests; recording has
+exhausted the founder's Mac. Never the Playwright MCP browser tools.
 
 ## How the canvas animation works
 
