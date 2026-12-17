@@ -92,6 +92,11 @@ AsciiDoc tab.
 
 ## What's new in si 6
 
+**Audiobooks (6.1.0, in preparation).** `si build book/ --audio` narrates the
+book's written content into a chapter-indexed M4B. Use `--chapters` for one
+chapter or a range, `--split-chapters` for separate files, and `--voice` to
+choose the narrator. It does not need `Notes:` or the HTML Listen feature.
+
 **Meetings (6.0).** Record a meeting in the Studio (consent first; the
 microphone only; every second kept in the browser until you save it), add
 parts after a break, keep a whole course of sessions in one `--recordings`
@@ -502,7 +507,7 @@ Other agents: `si --export skill`, `si --export agent-rules` (AGENTS.md), or
 |---|---|
 | `si new <name> --type deck\|article\|guide\|book\|course\|website\|lab\|mindmap\|codeshow` | a starter |
 | `si play <dir\|file>` | present with live reload (`--remote`, `--audience`, `--tunnel`, `--review`, `--https`) |
-| `si build <dir\|file> -o html/` | self-contained HTML (`--pdf`, `--mp4`, `--handout`, `--narration`, `--autoplay`, `--voice`) |
+| `si build <dir\|file> -o html/` | self-contained HTML (`--pdf`, book `--audio`, `--mp4`, `--handout`, `--narration`, `--autoplay`, `--voice`) |
 | `si new <name> --structure` | a project whose si.conf maps each kind of output to a folder (`structure:`) |
 | `si check <dir\|file>` | every problem, with file and line |
 | `si task add "text"` · `si task list` | a task list in `tasks.md`: projects, priority, due dates, time per task; a page with boards, kanban and gantt fences |

@@ -32,7 +32,14 @@ func buildAndVoice(src string, o *options, stdout, stderr io.Writer) int {
 		if out == "" {
 			out = "html"
 		}
-		voiceListen(out, start, config.Load(o.conf, filepath.Join(dir, "si.conf")), o.voice, stdout, stderr)
+		cfg := config.Load(o.conf, filepath.Join(dir, "si.conf"))
+		if o.audio {
+			if err := buildAudiobook(src, out, o, cfg, stdout, stderr); err != nil {
+				fmt.Fprintf(stderr, "si: audiobook: %v\n", err)
+				return exitProblems
+			}
+		}
+		voiceListen(out, start, cfg, o.voice, stdout, stderr)
 	}
 	return code
 }

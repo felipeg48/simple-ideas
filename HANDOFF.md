@@ -3,6 +3,26 @@
 Read this, then `FEATURES.md`, `CLAUDE.md`, and `MEMORY.md`. This is a Go CLI (`si`) that turns
 Markdown/AsciiDoc into animated, self-contained HTML slide decks.
 
+**2026-12-16 v6.1.0 candidate (audiobooks):** Implemented `si build book/
+--audio` from the bookexport text model. It writes `out/audio/book.m4b` with
+embedded chapter markers; `--chapters` selects one/range/list into a single
+M4B and `--split-chapters` writes one M4B per page. Narration uses headings,
+prose, lists, quotes, callouts and image/table captions, skipping generated
+navigation, code and table cells. `--voice` overrides the book's `voice:` and
+si.conf. It uses the existing voice cache, ffmpeg AAC encoding and an atomic
+write. The 6.1.0 version, CLI help, changelog, README, FEATURES, RULES §21,
+manual, docs site Books feature/home/What's New are updated. A small two
+chapter book produced an M4B with chapter markers on macOS and on the
+founder's Windows PC; selected and split exports worked, including a
+repeated Windows build. The generated Books, home and What's New pages have
+no horizontal overflow at 1440×900, 400×800, 820×1180 or 3840×2160;
+an older scene margin on What's New was fixed and the build golden updated.
+`make docs-site`, gofmt, `go vet ./...`, `go test ./...` and
+`git diff --check` passed; plugin skill files were regenerated.
+No release tag or public release was requested; release only on explicit
+request. Existing untracked
+`.serena/` and `si-docs-site/` stay untouched.
+
 **2026-12-16 audiobook design discussion (no implementation yet):** The founder
 wants a book's written content, not `Notes:`, to be the narration, with whole
 book and selected/split chapter exports. Today `feature: t2s` reads page

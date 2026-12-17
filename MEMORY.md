@@ -1,5 +1,9 @@
 # Project memory
 
+- The founder wants audiobooks narrated from a book's written content rather
+  than `Notes:`. Whole-book, selected-chapter and per-chapter exports share
+  the chapter selection flags with PDF. M4B with embedded chapter markers is
+  the default format; `--voice` chooses the narrator.
 - The founder wants agents to work autonomously, choose sensible defaults, and
   report their choices. Do not ask for confirmation on routine project work.
 - The founder obtained a Developer ID Application identity for Apple team

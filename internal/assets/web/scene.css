@@ -2,6 +2,7 @@
    viewBox; blocks in the theme's surface and accent, small objects in the
    second accent. Text sizes are viewBox units, set on the SVG. */
 .si-figure.si-scene{flex-direction:column;align-items:center;gap:.4em;inline-size:100%}
+.si-doc-body .si-figure.si-scene{margin-inline:0}
 .si-slide .si-figure.si-scene{min-inline-size:min(60em,84cqi)}
 .si-scene>svg{display:block;inline-size:100%;block-size:auto;max-block-size:calc(var(--si-figure-max,60cqb) * var(--_figfit,1));overflow:visible}
 .si-scene text{fill:var(--si-fg);font-family:var(--si-font-body);font-weight:700;text-anchor:middle;dominant-baseline:central}

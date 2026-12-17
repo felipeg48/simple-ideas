@@ -3,6 +3,10 @@
 What changed in each release of si, newest first. Every release, with its
 binaries and the Mac app: https://github.com/felipeg48/simple-ideas/releases
 
+- **v6.1.0 (in preparation):** `si build book/ --audio` narrates a book's
+  written content into a chapter-indexed M4B. `--chapters` selects one or
+  several chapters for one audiobook, and `--split-chapters` writes one file
+  per chapter. `--voice` picks the narrator; unchanged speech is cached.
 - **v6.0.1:** Native preview accepts unsaved source in protocols 1
   and 2 without changing the workspace file. The native authoring catalog
   provides versioned help, values, snippets and document starters. The

@@ -79,6 +79,27 @@ theme: paper
   Prefaces and appendices can be named too. A selection makes a PDF with
   contents and page numbers for only those chapters; split output writes one
   PDF per page listed in `_nav.md`. The two selection flags cannot be combined.
+- **Audiobook.** `si build <book> --audio` also writes `audio/book.m4b`, an
+  AAC audiobook with chapter markers in `_nav.md` order. Its script is the
+  book's written text: part and chapter titles, headings, paragraphs, lists,
+  quotes, callouts and figure/table captions. It does not read `Notes:`, the
+  generated cover and contents, navigation, code, or table cells. Audio export
+  works without `feature: t2s`; that feature adds the separate HTML Listen
+  player. `--voice` selects the narrator (else the book's `voice:`, si.conf,
+  or the default voice). Requires ffmpeg and a ready voice engine; Chrome is
+  not needed. The voice cache reuses unchanged spoken chunks.
+
+  ```bash
+  si build book/ -o out/ --audio                    # out/audio/book.m4b
+  si build book/ -o out/ --audio --chapters 02-promises # out/audio/02-promises.m4b
+  si build book/ -o out/ --audio --chapters 01..03  # out/audio/chapters.m4b
+  si build book/ -o out/ --audio --split-chapters   # out/audio/<chapter>.m4b
+  si build book/ -o out/ --audio --voice kokoro:af_heart
+  ```
+
+  `--chapters` and `--split-chapters` have the same selection rules as the PDF
+  export and can be used with `--audio`, `--pdf`, or both. A selected set is
+  still one chapter-indexed M4B; split output is one M4B per page in `_nav.md`.
 - **Export for a publisher.** The same book, read once, as Markdown, Word,
   RTF or EPUB (any of them, together; written beside the HTML). Chapters,
   appendices, sections, figures and tables keep their numbers, empty

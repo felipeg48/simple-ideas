@@ -5,6 +5,21 @@ description: si 6 records meetings and turns them into cited notes and actions o
 
 # What's new in si 6
 
+## Audiobooks (6.1.0, in preparation)
+
+A book's written text can become a chapter-indexed M4B audiobook. The same
+chapter selection used for PDF can export one chapter, a range, or one file
+per chapter. Headings, prose and captions are read aloud; navigation and code
+are skipped. A voice can be selected without writing a separate script:
+
+```bash
+si build book/ --audio --voice kokoro:af_heart
+si build book/ --audio --chapters 01..03
+si build book/ --audio --split-chapters
+```
+
+[See books](features/books.md)
+
 ## Better authoring and chapter PDFs (6.0.1)
 
 The native Mac editor can preview unsaved Markdown or AsciiDoc without saving

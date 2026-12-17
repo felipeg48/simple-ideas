@@ -58,7 +58,7 @@ import (
 	"github.com/felipeg48/simple-ideas/internal/ui"
 )
 
-const version = "6.0.1"
+const version = "6.1.0"
 
 // Exit codes.
 const (
@@ -97,7 +97,9 @@ Usage:
         write one self-contained HTML file per deck plus index.html
         --pdf also renders each deck to pdfs/<name>.pdf and adds a PDF badge to the index tiles
         (a book: book.pdf, paginated, contents with page numbers)
-        --chapters A,B or A..B selects book chapters for one PDF; --split-chapters writes one PDF per chapter
+        --audio makes a chapter-indexed M4B audiobook from a book's written content (needs ffmpeg)
+        --chapters A,B or A..B selects book chapters for one PDF or audiobook;
+        --split-chapters writes one PDF or M4B per chapter
         --md --docx --rtf --epub  a book, guide or article for a publisher: md/<book>.md and one
         .md per chapter (images in md/images/), book.docx (Word), book.rtf, book.epub
         --handout[=slides|lines|points|notes] also prints handouts/<name>.pdf for the audience: slides
@@ -536,6 +538,7 @@ type options struct {
 	voice                                                                  string       // si build --mp4 --voice engine[:name]: narrate from the Notes:
 	open, help, ver, verbose, feature                                      bool
 	noInline, pdf, slides, dev, web, noOpen, noReload, private, force      bool
+	audio                                                                  bool     // book audiobook
 	pdfFold                                                                bool     // --pdf=fold: a greeting card printed to fold
 	argv                                                                   []string // the command line as given (si build: what changes the output)
 	bar                                                                    *buildBar
@@ -645,6 +648,7 @@ func parseArgs(argv []string, stderr io.Writer) (*options, error) {
 	fl.BoolVar(&o.share, "share-assets", false, "")
 	fl.BoolVar(&o.structure, "structure", false, "")
 	fl.Var(&pdfFlag{&o.pdf, &o.pdfFold}, "pdf", "")
+	fl.BoolVar(&o.audio, "audio", false, "")
 	fl.BoolVar(&o.md, "md", false, "")
 	fl.BoolVar(&o.docx, "docx", false, "")
 	fl.BoolVar(&o.rtf, "rtf", false, "")
@@ -1032,10 +1036,16 @@ func usageErr(stderr io.Writer, msg string) int {
 }
 
 func build(src string, o *options, stdout, stderr io.Writer) int {
+	if o.audio {
+		g, ok := guideAt(src)
+		if !ok || !g.IsBook() {
+			return usageErr(stderr, "--audio requires a book folder (type: book in _nav.md)")
+		}
+	}
 	if len(o.chapters) > 0 || o.splitChapters {
 		g, ok := guideAt(src)
-		if !ok || !g.IsBook() || !o.pdf || (len(o.chapters) > 0 && o.splitChapters) {
-			return usageErr(stderr, "--chapters and --split-chapters require a book with --pdf and cannot be combined")
+		if !ok || !g.IsBook() || (!o.pdf && !o.audio) || (len(o.chapters) > 0 && o.splitChapters) {
+			return usageErr(stderr, "--chapters and --split-chapters require a book with --pdf or --audio and cannot be combined")
 		}
 	}
 	if videdit.Is(src) { // a video edit (type: video): the edited video, not a page

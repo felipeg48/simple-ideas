@@ -137,7 +137,9 @@ an example for every rule: [RULES.md](docs/RULES.md).
 - **Guides:** a sidebar, breadcrumbs, Previous / Next, reading progress,
   checked links and anchors; labs with steps and checks.
 - **Books:** a cover, parts and chapters, numbered figures and tables,
-  cross-references, an index, a one-file edition and PDF.
+  cross-references, an index, a one-file edition and PDF; `--audio` voices
+  the written content into a chapter-indexed M4B, with selected or split
+  chapters using the same flags as PDF.
 - **Courses:** a `_course.md` of modules and lessons (readings, slides that
   present themselves, videos, labs, instructor demos, quizzes; a deck as its
   narrated, captioned video with a slides PDF to keep), a course home
