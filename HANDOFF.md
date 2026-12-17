@@ -3,6 +3,24 @@
 Read this, then `FEATURES.md`, `CLAUDE.md`, and `MEMORY.md`. This is a Go CLI (`si`) that turns
 Markdown/AsciiDoc into animated, self-contained HTML slide decks.
 
+**2026-12-17 Roche reference deck audit:** Inspected all 12 slides of
+https://deck.osseva.io/roche in headless Chrome, including their final
+revealed states. This is a fixed 1920×1080 deck with a persistent thumbnail
+rail, OSSeva/Roche cover lockup and large infinity artwork, split heading
+rows, comparison table, five-step process, paired pricing cards, slot matrix,
+asymmetric technology cards, year plan, SLA metric cards, deliverable cards,
+question cards and two dense appendix tables. si can reproduce the story
+using its private `osseva` theme (must be enabled), Markdown tables,
+`cards:`, columns, gradients, and SVG assets. Precise appearance needs a
+Roche deck stylesheet and supplied brand/headshot artwork. Built-in gaps:
+mixed-span/asymmetric card layout, a general five-step process rail, arbitrary
+on-entry stagger of individual objects, and a persistent viewer thumbnail
+rail/reset control. The standard footer is one text field plus a counter, so
+the reference's three-part branded footer needs custom CSS. si's fluid rule
+precludes exact fixed-canvas geometry; adapt it for portrait and phone.
+No product implementation was requested. Existing untracked `.serena/` and
+`si-docs-site/` stay untouched.
+
 **2026-12-16 v6.2.0 released:** The founder tested the binary and requested
 the release. Commit `6450856` changed the changelog and What's New to released
 wording; annotated tag `v6.2.0` was pushed. The public GitHub release has
