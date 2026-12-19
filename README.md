@@ -433,7 +433,8 @@ cards, music under the voice, name captions, and a vertical and a one-minute
 cut from the same take; `si publish --to youtube` uploads it to your channel,
 scheduled, with its subtitles, and `si publish --to instagram` posts the
 vertical cut as a Reel; one `post.md` (`type: post`, `to: youtube, instagram`)
-says what each platform shows. [Web demos →](https://simple-ideas.org/features/webdemos.html)
+says what each platform shows. A deck with `aspect: 9:16`, `captions: words`
+and `music:` films as a Short or a Reel ([examples/reel](examples/reel/)). [Web demos →](https://simple-ideas.org/features/webdemos.html)
 
 ![A frame of a web demo video](docs/site/features/img/webdemos/film.jpg)
 

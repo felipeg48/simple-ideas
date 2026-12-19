@@ -54,7 +54,7 @@ func TestAuthoringCatalogCoverageAndSnippets(t *testing.T) {
 		names = append(names, "d:"+d.Name)
 	}
 	hash := sha256.Sum256([]byte(strings.Join(names, "\n")))
-	if hex.EncodeToString(hash[:]) != "ee008115925c1f55e6b4e24fa9df084cc6b2fc73b449be8656f88c57517ae7a2" {
+	if hex.EncodeToString(hash[:]) != "9ea93fb078c466b8f02b76a7cf244712c8667fe9bf2775292f3cfc900e8dc93e" {
 		t.Errorf("accepted front-matter keys or directives changed; review catalog descriptions and update this schema hash to %x", hash)
 	}
 	for _, typ := range deck.Types {

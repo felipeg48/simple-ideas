@@ -5,6 +5,25 @@ description: si 6 turns written books into chaptered audiobooks and records meet
 
 # What's new in si 6
 
+## Short videos from a deck (6.6.0)
+
+A vertical deck becomes a Short or a Reel: `aspect: 9:16` films it at
+1080×1920, every `[CLICK]` in the script is a beat where the next card pops
+in, `captions: words` writes the words on the picture as they are said, and
+`music:` plays under the voice.
+
+```markdown
+---
+theme: reel.css
+aspect: 9:16
+captions: words
+music: bed.mp3 · 12%
+---
+```
+
+`si build reel.md --mp4 --voice kokoro:af_heart` films it. `examples/reel/`
+has the light look with floating cards, chips and big numbers.
+
 ## One post for every platform (6.5.0)
 
 A video's `post.md` says where it goes and what each platform shows: the

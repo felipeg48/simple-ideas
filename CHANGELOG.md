@@ -3,6 +3,13 @@
 What changed in each release of si, newest first. Every release, with its
 binaries and the Mac app: https://github.com/felipeg48/simple-ideas/releases
 
+- **v6.6.0:** Short videos from a deck. `aspect: 9:16` films `--mp4` at
+  1080×1920 for YouTube Shorts and Instagram Reels (`1:1` square; `--size`
+  picks another frame). `captions: words` puts captions on the picture a few
+  words at a time, the word being said in bold, timed by the narration.
+  `music: bed.mp3 · 12%` lays music under the voice, ducked while it
+  speaks, and brings the sound to -14 LUFS. `examples/reel/` is a complete
+  reel with its `reel.css` look.
 - **v6.5.0:** Posts: one `post.md` or `post.adoc` beside a video
   (`type: post`, `to: youtube, instagram`, `video:`, `subtitles:`, `tags:`,
   `publish:`) says where it goes and what each platform shows: the `# Title`

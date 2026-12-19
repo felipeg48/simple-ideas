@@ -429,14 +429,14 @@ func adocHeader(lines []string, out *[]string) int {
 				fm["author"] = a[2]
 			case "revdate", "date":
 				fm["date"] = a[2]
-			case "theme", "mode", "accent", "transition", "aspect", "mermaid", "lang", "background", "type", "app", "viewport", "timeout", "setup", "prepare", "cleanup", "voice", "voice-style", "pronounce", "start", "stop", "shell", "with", "status", "tags", "description", "subtitle", "occasion", "to", "from", "print", "video", "subtitles", "publish":
+			case "theme", "mode", "accent", "transition", "aspect", "mermaid", "lang", "background", "type", "app", "viewport", "timeout", "setup", "prepare", "cleanup", "voice", "voice-style", "pronounce", "start", "stop", "shell", "with", "status", "tags", "description", "subtitle", "occasion", "to", "from", "print", "video", "subtitles", "publish", "captions", "music":
 				fm[strings.ToLower(a[1])] = a[2]
 			}
 		}
 		i++
 	}
 	*out = append(*out, "---", "title: "+title)
-	for _, k := range []string{"author", "date", "type", "theme", "mode", "accent", "transition", "aspect", "mermaid", "lang", "background", "app", "viewport", "timeout", "setup", "prepare", "cleanup", "voice", "voice-style", "pronounce", "start", "stop", "shell", "with", "status", "tags", "description", "subtitle", "occasion", "to", "from", "print", "video", "subtitles", "publish"} {
+	for _, k := range []string{"author", "date", "type", "theme", "mode", "accent", "transition", "aspect", "mermaid", "lang", "background", "app", "viewport", "timeout", "setup", "prepare", "cleanup", "voice", "voice-style", "pronounce", "start", "stop", "shell", "with", "status", "tags", "description", "subtitle", "occasion", "to", "from", "print", "video", "subtitles", "publish", "captions", "music"} {
 		if v, ok := fm[k]; ok && v != "" {
 			*out = append(*out, k+": "+v)
 		}

@@ -1137,6 +1137,11 @@ si play talk.md --audience
   rehearse talk.md` shows where you ran long or rushed. No recording?
   `si build talk.md --mp4 --voice kokoro` narrates the video from the
   `Notes:` themselves.
+- **Make a short video (a reel):** a deck with `aspect: 9:16`,
+  `captions: words` and `music: bed.mp3 · 12%` films with `--mp4 --voice` as
+  a 1080×1920 video for YouTube Shorts and Instagram Reels: each `[CLICK]` a
+  beat, captions a few words at a time, the music ducked under the voice.
+  Start from `si --export example --type reel`, or copy `examples/reel/`.
 - **Point to it:** `<!-- qr: https://… · caption=The slides -->` puts a QR
   code on a slide or page; `si qr https://… --logo mark.png --pdf` makes one as
   a file for a poster or a badge.

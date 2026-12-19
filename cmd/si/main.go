@@ -58,7 +58,7 @@ import (
 	"github.com/felipeg48/simple-ideas/internal/ui"
 )
 
-const version = "6.5.0"
+const version = "6.6.0"
 
 // Exit codes.
 const (
@@ -104,7 +104,8 @@ Usage:
         .md per chapter (images in md/images/), book.docx (Word), book.rtf, book.epub
         --handout[=slides|lines|points|notes] also prints handouts/<name>.pdf for the audience: slides
         only by default (no speaker text); lines adds space to write, points / notes the speaker's text
-        --mp4 [--dwell 3] also films each deck to <name>.mp4 (1080p): every slide and build
+        --mp4 [--dwell 3] also films each deck to <name>.mp4 (1080p; aspect: 9:16 films
+        1080x1920 for Shorts and Reels, with captions: words and music: bed.mp3 · 12%): every slide and build
         step, held for its share of (N min) or --dwell seconds, and the transitions and
         canvas morphs as they move (--dissolve: stills dissolving into each other);
         a deck with [TERM …] / [BROWSER …] cues is filmed on si play's page, its setup: and
@@ -1435,6 +1436,7 @@ func build(src string, o *options, stdout, stderr io.Writer) int {
 						return morphSeconds(d.Slides[i].MorphDuration)
 					}}
 					info.slides = d.Slides
+					info.w, info.h = filmSize(o, d.Meta.Aspect)
 					var n int
 					film, stop := dest, func() {}
 					if hasActs(d) { // [TERM …] / [BROWSER …] in Notes: filmed on si play's own page
@@ -1481,6 +1483,26 @@ func build(src string, o *options, stdout, stderr io.Writer) int {
 								failed = true
 							} else {
 								fmt.Fprintf(stdout, "  %-28s (captions)\n", d.Name+".vtt")
+							}
+							if d.Meta.Captions == "words" {
+								w, h := filmSize(o, d.Meta.Aspect)
+								if err := reelCaptions(chrome, filepath.Join(out, d.Name+".mp4"), w, h, nar.cues); err != nil {
+									fmt.Fprintf(stderr, "si: %s: captions: %v\n", d.Name, err)
+									failed = true
+								} else {
+									fmt.Fprintf(stdout, "  %-28s (captions on the picture, a word at a time)\n", d.Name+".mp4")
+								}
+							}
+						}
+						if d.Meta.Music != "" {
+							if file, vol, err := d.MusicFile(); err != nil {
+								fmt.Fprintf(stderr, "si: %s: %v\n", d.Name, err)
+								failed = true
+							} else if err := deckMusic(filepath.Join(out, d.Name+".mp4"), file, vol, nar.seconds); err != nil {
+								fmt.Fprintf(stderr, "si: %s: music: %v\n", d.Name, err)
+								failed = true
+							} else {
+								fmt.Fprintf(stdout, "  %-28s (music: %s at %.0f%%, ducked under the voice)\n", d.Name+".mp4", filepath.Base(file), vol*100)
 							}
 						}
 					}
@@ -2844,7 +2866,7 @@ func scaffold(name string, stdout, stderr io.Writer) int {
 // writeExamples copies the embedded examples into dir; mainName renames the
 // showcase deck. dir must not exist or be empty.
 // exampleKinds maps --type (and its aliases) to an example set.
-var exampleKinds = map[string]string{"": "deck", "deck": "deck", "slides": "deck", "article": "article", "screenplay": "screenplay", "playscript": "playscript", "play": "playscript",
+var exampleKinds = map[string]string{"": "deck", "deck": "deck", "slides": "deck", "article": "article", "screenplay": "screenplay", "playscript": "playscript", "play": "playscript", "reel": "reel", "reels": "reel", "short": "reel", "shorts": "reel",
 	"guide": "guide", "guides": "guide", "tutorial": "guide", "tutorials": "guide", "lab": "lab",
 	"book": "book", "reference": "book", "demo": "demo", "site": "site", "website": "site", "all": "all", "mindmap": "deck", "mindmaps": "deck", "course": "course", "courses": "course", "timeline": "timeline", "timelines": "timeline", "infographic": "infographic", "infographics": "infographic", "video": "video", "videos": "video", "architecture": "architecture", "status": "status", "status-board": "status", "sandbox": "sandbox", "sandbox-lab": "sandbox", "diagram": "diagram", "diagrams": "diagram", "kanban": "diagram", "gantt": "diagram", "sequence": "diagram", "task": "task", "tasks": "task", "flashcard": "flashcard", "flashcards": "flashcard", "cards": "flashcard", "design": "design", "designs": "design", "spec": "design", "greeting": "greeting", "greetings": "greeting", "greeting-card": "greeting"}
 
@@ -2860,7 +2882,7 @@ func writeExampleKind(dir, kind string) error {
 		top, _, _ := strings.Cut(p, "/")
 		switch kind {
 		case "deck":
-			return p, top != "article" && top != "guide" && top != "book" && top != "site" && top != "course" && top != "timeline" && top != "infographic" && top != "video" && top != "architecture" && top != "status" && top != "sandbox" && top != "diagram" && top != "task" && top != "flashcard" && top != "design" && top != "greeting" && top != "screenplay" && top != "playscript"
+			return p, top != "article" && top != "guide" && top != "book" && top != "site" && top != "course" && top != "timeline" && top != "infographic" && top != "video" && top != "architecture" && top != "status" && top != "sandbox" && top != "diagram" && top != "task" && top != "flashcard" && top != "design" && top != "greeting" && top != "screenplay" && top != "playscript" && top != "reel"
 		case "book":
 			r, ok := strings.CutPrefix(p, "book/")
 			return r, ok
@@ -2888,7 +2910,7 @@ func writeExampleKind(dir, kind string) error {
 		case "video":
 			r, ok := strings.CutPrefix(p, "video/")
 			return r, ok
-		case "architecture", "status", "sandbox", "diagram", "task", "flashcard", "design", "greeting", "screenplay", "playscript":
+		case "architecture", "status", "sandbox", "diagram", "task", "flashcard", "design", "greeting", "screenplay", "playscript", "reel":
 			r, ok := strings.CutPrefix(p, kind+"/")
 			return r, ok
 		case "lab":
@@ -2931,7 +2953,7 @@ func writeExamples(dir, mainName string) error {
 		if strings.HasSuffix(p, ".go") {
 			return nil
 		}
-		if top, _, _ := strings.Cut(p, "/"); top == "article" || top == "guide" || top == "book" || top == "course" || top == "timeline" || top == "infographic" || top == "video" || top == "architecture" || top == "status" || top == "task" || top == "flashcard" || top == "design" || top == "greeting" || top == "screenplay" || top == "playscript" {
+		if top, _, _ := strings.Cut(p, "/"); top == "article" || top == "guide" || top == "book" || top == "course" || top == "timeline" || top == "infographic" || top == "video" || top == "architecture" || top == "status" || top == "task" || top == "flashcard" || top == "design" || top == "greeting" || top == "screenplay" || top == "playscript" || top == "reel" {
 			if e.IsDir() {
 				return fs.SkipDir // si new scaffolds a deck; the document examples are --export example --type
 			}

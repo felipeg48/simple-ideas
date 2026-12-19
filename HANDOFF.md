@@ -3,6 +3,26 @@
 Read this, then `FEATURES.md`, `CLAUDE.md`, and `MEMORY.md`. This is a Go CLI (`si`) that turns
 Markdown/AsciiDoc into animated, self-contained HTML slide decks.
 
+**2026-12-19 si 6.6.0: short videos (reels) from a deck; the founder loved the first one:**
+- `aspect: 9:16` films `--mp4` at 1080×1920 (`1:1` square, `--size` wins;
+  `filmSize` in `cmd/si/reelcaptions.go`). `captions: words` lays captions
+  on the picture (`webdemo/reel.go`: chunks of ≤3 words / 18 letters, the
+  said word bold, next ones grey, top 76%; one picture per word drawn by
+  Chrome, one ffconcat overlay). `music: file · 12%` (`deck.MusicFile`,
+  `deckMusic`: webdemo.MusicArgs ducking, then loudnorm -14 LUFS).
+- `examples/reel/` (reel.md, reel.css look, generated bed.mp3, mark.svg);
+  `si --export example --type reel`. RULES §14 "Short videos (reels)",
+  manual, help, README, What's new, CHANGELOG. MCP si_build unchanged (no
+  video option: a film takes minutes).
+- The first real reel: `docs/youtube/reels/intro/intro.md` (source) and
+  ~/Downloads/si-youtube/videos/reel-00-introducing-si/ (the MP4, post.md
+  with the Hackbeat CC BY credit). Not posted yet.
+- NEXT: the other 4 reels (one file in, a talk that presents itself,
+  motion, ideas you can see, free/no lock-in); the founder asked about
+  music: a built-in library / where to download / a preview.
+- Ideas still open: holds are stills (no slow zoom while the voice talks),
+  count-up numbers, faster voice option.
+
 **2026-12-19 si 6.5.0: posts (`type: post`), the founder's design:**
 - One `post.md`/`post.adoc` beside a video: `to: youtube, instagram`
   (approved name; not `social:`), `video:`, `subtitles:`, `tags:`,

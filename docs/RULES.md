@@ -1682,6 +1682,38 @@ fence options go in the same brackets (`[source,go,window=mac,numbers]`);
   page, with its `setup:` and `start:` run first and `stop:` / `cleanup:`
   after (§14; `--no-live` skips them). Two builds may film the same deck at
   once: each narrates into a file of its own.
+- **Short videos (reels)**: a deck with `aspect: 9:16` films at 1080×1920
+  (`aspect: 1:1` at 1080×1080; `--size story|square|landscape` picks another
+  frame), ready for YouTube Shorts and Instagram Reels. Two keys make it read
+  like one:
+
+  ```markdown
+  ---
+  title: Next-day delivery in three steps
+  theme: reel.css
+  aspect: 9:16
+  captions: words
+  music: bed.mp3 · 12%
+  voice: kokoro:af_heart
+  ---
+  ```
+
+  | Key | Values | Default | What it does |
+  |---|---|---|---|
+  | `captions:` | `words`, `off` | `off` | with `--mp4 --voice`, captions on the picture a few words at a time, the word being said in bold, the next ones dimmed; times follow the narration |
+  | `music:` | `file · 12%` (a file beside the deck, its level) | none | with `--mp4 --voice`, the music under the whole video, ducked while the voice speaks, faded in and out; the sound is then brought to -14 LUFS |
+
+  Each `[CLICK]` is a beat: the next build step pops in as the voice says
+  that word, so the picture moves with the script. Keep a slide's content in
+  the top two thirds; the captions sit below it. `pronounce:` makes the voice
+  say a word as you spell it out while the captions keep it as written
+  (`pronounce: si = ess eye; simple-ideas.org = simple ideas dot org`).
+  `examples/reel/` is a complete reel: its `reel.css` theme gives the light
+  ground, the floating cards, chips, pills and big numbers.
+
+  ```bash
+  si build reel.md --mp4 --voice kokoro:af_heart   # reel.mp4: 1080×1920, voice, captions, music
+  ```
 - **Open on a phone**: run `si play <dir> --addr 0.0.0.0:7070` to serve on your
   network; `si play` then prints a LAN URL and a QR code to scan. (The default
   address is loopback-only, so it prints the `--addr` hint instead.)

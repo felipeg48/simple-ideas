@@ -54,3 +54,20 @@ func TestPost(t *testing.T) {
 		t.Errorf("hashtags: %v", d.Problems)
 	}
 }
+
+func TestMusicFile(t *testing.T) {
+	dir := t.TempDir()
+	os.WriteFile(filepath.Join(dir, "bed.mp3"), []byte("x"), 0o644)
+	for v, want := range map[string]float64{"bed.mp3": 0.15, "bed.mp3 · 12%": 0.12, "bed.mp3 · 0.3": 0.3} {
+		d := &Deck{Path: filepath.Join(dir, "r.md"), Meta: Meta{Music: v}}
+		if _, vol, err := d.MusicFile(); err != nil || vol != want {
+			t.Errorf("%q: %v %v", v, vol, err)
+		}
+	}
+	for _, v := range []string{"gone.mp3", "bed.mp3 · loud"} {
+		d := &Deck{Path: filepath.Join(dir, "r.md"), Meta: Meta{Music: v}}
+		if _, _, err := d.MusicFile(); err == nil {
+			t.Errorf("%q passed", v)
+		}
+	}
+}
