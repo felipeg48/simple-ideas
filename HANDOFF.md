@@ -3,6 +3,25 @@
 Read this, then `FEATURES.md`, `CLAUDE.md`, and `MEMORY.md`. This is a Go CLI (`si`) that turns
 Markdown/AsciiDoc into animated, self-contained HTML slide decks.
 
+**2026-12-19 current state for the next agent:** `main` is synced with
+`origin/main` at `5a9ac86` before this handoff update; the only untracked
+items are the pre-existing `.serena/` and `si-docs-site/`. v6.3.0 is released
+from annotated tag `v6.3.0` at `32f65e5`. Main CI, docs-site, release,
+desktop, Homebrew/Scoop, and tagged container workflows passed. GitHub still
+lists the amd64 Debian asset at 19,819,612 bytes with SHA-256
+`345a695af3661eda49d9867318c8f97ea8a6bd04399936bf52304d720426249a`;
+a downloaded copy was checked as a valid Debian `6.3.0-1` amd64 package.
+The affected user's actual install has not been confirmed. The external
+`~/Downloads/SimpleIdeasExamples/11-presentation-controls.md` is a separate
+local, uncommitted example; that repo has no remote and has pre-existing
+`10-book/` changes. The Microsoft winget PR was last recorded at 6.2.0 and
+was not updated during this Linux package fix. No further release action is
+needed unless the user reports an installation problem. Follow the founder's
+standing test preference: no local Chrome-based Go tests or video recording;
+for visual checks use small headless Playwright runs with screenshots and
+video disabled, then close the browser. Historical entries below describe
+earlier unreleased states and are superseded by this entry.
+
 **2026-12-18 v6.3.0 released; Linux upgrade fixed:** The founder asked to fix
 the missing v6.3.0 Debian package. Prepared commit `32f65e5` fixed the four
 CI blockers from the first presentation-controls commit: Studio help/catalog
