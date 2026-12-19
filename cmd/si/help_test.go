@@ -13,11 +13,11 @@ func TestHelpViews(t *testing.T) {
 		code := run(args, &out, &err)
 		return code, out.String(), err.String()
 	}
-	if code, out, err := call("help"); code != 0 || !strings.Contains(out, "si help <topic>") || len(strings.Split(out, "\n")) > 25 {
+	if code, out, err := call("help"); code != 0 || !strings.Contains(out, "si help <command>") || !strings.Contains(out, "si --web · si --terminal") || len(strings.Split(out, "\n")) > 70 {
 		t.Fatalf("index: %d %q %s", code, out, err)
 	}
-	if code, out, err := call("--help"); code != 0 || out != usage {
-		t.Fatalf("legacy --help changed: %d %s", code, err)
+	if code, out, err := call("--help"); code != 0 || !strings.Contains(out, "si help all") || out == usage {
+		t.Fatalf("--help is the short index: %d %s", code, err)
 	}
 	if code, out, err := call("help", "all"); code != 0 || out != usage {
 		t.Fatalf("help all: %d %s", code, err)
@@ -121,5 +121,22 @@ func TestUsageErrorsAreShort(t *testing.T) {
 		if code := run(strings.Fields(args), &out, &errb); code != exitUsage || !strings.Contains(errb.String(), want) || strings.Count(errb.String(), "\n") > 4 {
 			t.Errorf("si %s: %d\n%s", args, code, errb.String())
 		}
+	}
+}
+
+func TestHelpProse(t *testing.T) {
+	for in, want := range map[string]string{
+		"a deck; a page (one; two); done": "A deck. A page (one; two). Done.",
+		"linux/amd64 (default: here)":     "linux/amd64 (default: here).",
+		"si.conf wins;":                   "si.conf wins.",
+	} {
+		if got := helpProse(in); got != want {
+			t.Errorf("%q: %q, want %q", in, got, want)
+		}
+	}
+	var out, errb bytes.Buffer
+	run(nil, &out, &errb)
+	if s := out.String(); !strings.Contains(s, "si music") || strings.Count(s, "\n") > 70 {
+		t.Errorf("bare si prints the short index:\n%s", s)
 	}
 }

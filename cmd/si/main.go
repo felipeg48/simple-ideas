@@ -120,15 +120,22 @@ Usage:
         --autoplay[=inline] voices every part of the Notes: for auto-play (v) into
         <name>.voice/<slide>-<part>.m4a beside the page (=inline: inside it); needs ffmpeg
   si dist <dir|file.md> [-o dist/] [--voice engine:name] [--autoplay=inline] [--zip]
-        the build to hand out: si build into dist/, every deck voiced for auto-play (v) with
-        --voice (kokoro:af_heart, clone:<name>, system; else the deck's voice: or si.conf's);
-        --zip also writes dist-zip/<name>.zip beside dist/; needs ffmpeg for the voice
+        the build to hand out: si build into dist/, every deck voiced for auto-play (v); needs ffmpeg
+        for the voice
+        --voice <engine:name> the voice for every deck (kokoro:af_heart, clone:<name>, system); without
+        it, each deck's voice: or si.conf's
+        --zip also writes dist-zip/<name>.zip beside dist/
         --container also writes dist-container/ (a plain Containerfile, the site, a Linux si) and
         builds an image with the first engine that answers (Apple container, docker, podman,
-        nerdctl; --engine to choose): docker run -p 8080:7070 si/<name>. --tag NAME[:TAG],
-        --platform linux/amd64,linux/arm64 (default: this computer's), --serve site|live,
-        --files-only (the folder, no image), --run (start it on localhost:8080), --si-binary FILE
-        --lab (with --container): a lab image: Ubuntu (lab-base:, or the lab's sandbox:), sandbox-setup:
+        nerdctl): docker run -p 8080:7070 si/<name>
+        --engine <name> the container engine to use
+        --tag <NAME[:TAG]> the image's name
+        --platform <list> linux/amd64,linux/arm64 (default: this computer's)
+        --serve <site|live> what the image serves
+        --files-only writes the folder, no image
+        --run starts the image on localhost:8080
+        --si-binary <FILE> the Linux si to put in the image
+        --lab (with --container) a lab image: Ubuntu (lab-base:, or the lab's sandbox:), sandbox-setup:
         run at build time, sandbox-files: in /lab, and si lab as its entry point; run it with
         docker run --rm -p 127.0.0.1:8080:7070 si/<name> and open the key link from its log
   si lab <dir|file.md> [--addr 127.0.0.1:7070] [--key K] [--lab-dir D] [--start "cmd"]
@@ -140,9 +147,10 @@ Usage:
         activity bar hides or shows the contents, the lesson and the terminal and sets the text size; the
         terminal's edge resizes. On a terminal: o open · r reset (twice) · q quit
   si ops [url] status|push <files>|pull <file>|content <dir>|undo|logs|lab put|reset|key|progress|login
-        the operator's client for a running si serve or si lab (the operator API on port 7071,
-        --ops-addr; token from --token, $SI_OPERATOR_TOKEN or si ops login): fix files in place, undo,
-        read the log, give a learner a file, reset the lab or make a new key
+        the operator's client for a running si serve or si lab (the operator API on port 7071):
+        fix files in place, undo, read the log, give a learner a file, reset the lab or make a new key
+        --ops-addr <addr> another operator API address
+        --token <T> the operator token (else $SI_OPERATOR_TOKEN or si ops login)
   si health [url]
         exit 0 when the address answers (default http://127.0.0.1:7070/_si/health; the image's HEALTHCHECK)
   si meeting list [folder]   Studio recordings (default ./meetings): parts, size, transcripts
@@ -205,11 +213,16 @@ Usage:
   si publish logout [linkedin|devto|hashnode|ghost|wordpress|skilljar|youtube|instagram]
         store or forget a login (publish.<service>.* lines in ~/.si/si.conf, mode 0600; see docs/publish.md)
   si qr <text|URL|-> [-o name[.png|.jpg|.svg|.pdf]] [--png --jpg --svg --pdf | --type png,svg] [--terminal]
-        a QR code (default qr.png, 1024 px); --wifi SSID [--password P] [--security WPA|WEP]
-        and --vcard card.vcf encode a Wi-Fi network or a contact; --ec L|M|Q|H (default M,
-        raised when it fits), --style square|dots, --fg/--bg #rrggbb|none, --quiet 4,
-        --size 1024|5cm (pixels for PNG/JPG, print size for PDF, the SVG width),
-        --logo picture.png|.jpg|.svg [--logo-size 20] puts a picture in the middle (level H;
+        a QR code (default qr.png, 1024 px)
+        --wifi <SSID> [--password P] [--security WPA|WEP] encodes a Wi-Fi network
+        --vcard <card.vcf> encodes a contact
+        --ec <L|M|Q|H> the error correction (default M, raised when it fits)
+        --style <square|dots> the look of the modules
+        --fg <#rrggbb> the colour of the code
+        --bg <#rrggbb|none> the background (none: transparent)
+        --quiet <4> the margin, in modules
+        --size <1024|5cm> pixels for PNG/JPG, the print size for PDF, the SVG width
+        --logo <picture.png|.jpg|.svg> [--logo-size 20] puts a picture in the middle (level H;
         refused, with the size that fits, when the code could not be read)
   si mcp [dir]
         an MCP server on stdio for AI agents, working in dir (default: here): tools si_check (problems
@@ -284,10 +297,10 @@ Usage:
         the pace of a recording (the teleprompter's Record button): per slide, planned
         (Notes: (N min)), spoken, and the words per minute of its script
   si check <dir|file.md> [--budget]
-        validate decks: title, directives, assets, includes; exit 1 on a problem;
-        --budget (or budget.page / budget.3d in si.conf) also fails pages over 1 MB (3D: 1.5 MB)
-        a project with a structure: also checks every folder of sources and warns about the
-        map: a bundle that would be empty, a kind with no folder, a source in another kind's folder
+        validate decks: title, directives, assets, includes; exit 1 on a problem. A project with a
+        structure: also checks every folder of sources and warns about the map: a bundle that would
+        be empty, a kind with no folder, a source in another kind's folder
+        --budget also fails pages over 1 MB (3D: 1.5 MB); budget.page / budget.3d in si.conf set it
   si new <name> [--type deck|article|guide|book|course|site|website|page|lab|demo|mindmap|mindmap3d|codeshow|timeline|infographic|architecture|design|status|flashcard|greeting|screenplay|playscript]
         [--kind resume|portfolio|landing]
         scaffold <name>/ with a deck that uses every rule; with --type, a small
@@ -862,11 +875,11 @@ func run(argv []string, stdout, stderr io.Writer) int {
 		return web(dir, o, stdout, stderr)
 	}
 	if o.help || (len(o.args) == 0 && o.export == "") {
-		fmt.Fprint(stdout, usage)
+		fmt.Fprint(stdout, helpIndex(helpCatalogFromUsage(), false)) // the short index; si help all is the full reference
 		if o.help {
 			return exitOK
 		}
-		return exitUsage
+		return exitUsage // no command given
 	}
 	if o.export != "" {
 		return export(o, stdout, stderr)

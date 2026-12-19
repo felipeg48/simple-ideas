@@ -68,8 +68,8 @@ func TestDemoCommand(t *testing.T) {
 		t.Errorf("si demo --help: %d %s", code, out.String())
 	}
 	out.Reset()
-	if code := run([]string{"--help"}, &out, &errb); code != exitOK || !strings.Contains(out.String(), "si demo test") {
-		t.Error("si --help does not list si demo")
+	if code := run([]string{"help", "all"}, &out, &errb); code != exitOK || !strings.Contains(out.String(), "si demo test") {
+		t.Error("si help all does not list si demo")
 	}
 	dir := t.TempDir()
 	bad := filepath.Join(dir, "bad.md")

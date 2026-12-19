@@ -3,6 +3,12 @@
 What changed in each release of si, newest first. Every release, with its
 binaries and the Mac app: https://github.com/felipeg48/simple-ideas/releases
 
+- **Next release (not tagged yet, under review):** `si`, `si --help` and
+  `si help` print a short index: every command, grouped, with one line each
+  (`si --web · si --terminal` among them); `si help <command>` has the rest
+  and `si help all` the full reference. Help reads as sentences, not `;`
+  chains, in every view (`--pretty` too), and the dist, ops, qr and check
+  help lists each option by itself.
 - **v6.8.2:** `si help --format html` is a reference article rendered by si:
   the common topics linked at the top, a section per topic, each command's
   syntax, what it does in sentences and its options as a table, with si's

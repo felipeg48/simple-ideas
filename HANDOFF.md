@@ -3,6 +3,15 @@
 Read this, then `FEATURES.md`, `CLAUDE.md`, and `MEMORY.md`. This is a Go CLI (`si`) that turns
 Markdown/AsciiDoc into animated, self-contained HTML slide decks.
 
+**2026-12-19 help, untagged (the founder: do not tag until it is right):**
+- `si`, `--help`, `si help`: `helpIndex` lists every topic grouped
+  (`helpGroups`) with its command heads and a one-line `helpSummaries`
+  entry; `si help all` is the full usage. `helpProse` turns `;` clauses into
+  sentences in the text, `--pretty` and HTML views. dist/ops/qr/check usage
+  rewritten one option per line. Bare `si` still exits 2 (no command).
+- Waiting on the founder's review of `si`, `si help build`, `--pretty`, the
+  HTML; then bump to 6.8.3 and tag.
+
 **2026-12-19 si 6.8.2: help HTML is a reference article:** `helpHTML` writes
 Markdown (`helpReference`: Common topics line from `helpCommon`, `## Topic`,
 `### si cmd <arg>` + bash block + `helpProse` sentences + options table) and

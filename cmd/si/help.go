@@ -7,6 +7,7 @@ import (
 	"io"
 	"os"
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/felipeg48/simple-ideas/internal/deck"
@@ -56,19 +57,57 @@ var helpSpaces = regexp.MustCompile(`\s{2,}`)
 var helpFlagSyntax = regexp.MustCompile(`^(?:-\w,\s*)?--[\w-]+(?:\[[^]]+\])?(?:\s+<[^>]+>)?`)
 
 var helpSummaries = map[string]string{
-	"play":    "Present with live reload, terminal controls and a teleprompter.",
-	"serve":   "Serve decks and documents for readers.",
-	"build":   "Build HTML, PDFs, audiobooks and other exports.",
-	"studio":  "Edit and preview in the browser or terminal.",
-	"dist":    "Package a finished build for distribution.",
-	"meeting": "Record, transcribe and review meeting notes.",
-	"voice":   "Install, try and select narration voices.",
-	"demo":    "Test and film scripted web demos.",
-	"publish": "Publish documents, courses and videos.",
-	"view":    "Read files in the terminal.",
-	"check":   "Validate source files and their assets.",
-	"new":     "Start a document or project.",
-	"help":    "Browse help by topic or export it.",
+	"play":        "Present with live reload, a teleprompter and a terminal.",
+	"serve":       "Serve decks and documents for readers.",
+	"build":       "Build HTML, PDFs, videos, audiobooks and other exports.",
+	"studio":      "Edit and preview in the browser or the terminal.",
+	"check":       "Find problems in sources and their files.",
+	"new":         "Start a deck, a document or a project.",
+	"view":        "Read any file in the terminal.",
+	"dist":        "Package a finished build to hand out.",
+	"publish":     "Post to YouTube, Instagram, LinkedIn, blogs and Skilljar.",
+	"demo":        "Test and film scripted web demos.",
+	"voice":       "Install, try and choose narration voices.",
+	"music":       "Free music for narrated videos.",
+	"meeting":     "Record, transcribe and review meetings.",
+	"rehearse":    "See where a recorded talk ran long or rushed.",
+	"lab":         "Run a hands-on lab for one learner.",
+	"class":       "Run a lab for a whole class.",
+	"sandbox":     "Set up the boxes labs run in.",
+	"ops":         "Operate a running site or lab remotely.",
+	"health":      "Check that a running si answers.",
+	"code":        "Export code windows as pictures and animations.",
+	"mindmap":     "Import and export mind maps.",
+	"qr":          "Make QR codes.",
+	"theme":       "Make, check and share themes.",
+	"task":        "Keep a task list in Markdown.",
+	"flashcard":   "Study and export flash cards.",
+	"fix":         "Repair common problems in sources.",
+	"migrate":     "Bring an existing deck into si.",
+	"new-canvas":  "Start an animated SVG canvas.",
+	"export":      "Write starters: CSS, rules, examples, themes, skills.",
+	"rules":       "Print the Markdown rules.",
+	"manual":      "Print the user manual.",
+	"mcp":         "Let AI agents use si.",
+	"ca":          "Show si's certificate authority for HTTPS.",
+	"doctor":      "Check the optional programs si can use.",
+	"report":      "Report a problem or ask for a feature.",
+	"selfupdate":  "Update si.",
+	"selfinstall": "Install this si on your PATH.",
+	"help":        "Help by topic, or the whole reference.",
+}
+
+// helpGroups order the short index.
+var helpGroups = []struct {
+	Title  string
+	Topics []string
+}{
+	{"Make and present", []string{"new", "play", "build", "studio", "check", "view", "serve", "theme", "mindmap", "code", "qr", "new-canvas"}},
+	{"Videos and voice", []string{"voice", "music", "demo", "rehearse", "meeting"}},
+	{"Share", []string{"publish", "dist", "export"}},
+	{"Labs and classes", []string{"lab", "class", "sandbox", "ops", "health"}},
+	{"Study and tasks", []string{"task", "flashcard"}},
+	{"si itself", []string{"help", "rules", "manual", "doctor", "fix", "migrate", "mcp", "ca", "report", "selfupdate", "selfinstall"}},
 }
 
 func helpTopicName(syntax string) string {
@@ -242,26 +281,55 @@ func helpSelect(c helpCatalog, topic string) (helpCatalog, bool) {
 }
 
 func helpIndex(c helpCatalog, all bool) string {
-	var b strings.Builder
-	b.WriteString("si help — find what you need\n\n")
-	names := []string{"build", "play", "serve", "studio", "check", "new", "view", "demo", "voice", "meeting", "publish"}
-	if all {
-		names = nil
-		for _, t := range c.Topics {
-			names = append(names, t.Name)
-		}
+	byName := map[string]helpTopic{}
+	for _, t := range c.Topics {
+		byName[t.Name] = t
 	}
-	for _, name := range names {
-		for _, t := range c.Topics {
-			if t.Name == name {
-				fmt.Fprintf(&b, "  %-12s %s\n", name, t.Summary)
-				break
+	heads := func(t helpTopic) string {
+		var out []string
+		for _, it := range t.Commands {
+			f := strings.Fields(strings.Replace(it.Syntax, "[build]", "build", 1))
+			if len(f) < 2 || strings.Contains(f[1], "|") {
+				continue
+			}
+			if h := f[0] + " " + f[1]; !slices.Contains(out, h) {
+				out = append(out, h)
 			}
 		}
+		return strings.Join(out, " · ")
 	}
-	b.WriteString("\nsi help <topic>  focused help · si help topics  all topics\n")
-	b.WriteString("si help --pretty  searchable viewer · si help all  full reference\n")
-	b.WriteString("si help --format json|tab|html  export help\n")
+	var b strings.Builder
+	b.WriteString("si: Markdown in, decks, documents and videos out\n")
+	seen := map[string]bool{}
+	group := func(title string, names []string) {
+		var rows [][2]string
+		for _, n := range names {
+			if t, ok := byName[n]; ok && !seen[n] {
+				seen[n] = true
+				rows = append(rows, [2]string{heads(t), t.Summary})
+			}
+		}
+		if len(rows) == 0 {
+			return
+		}
+		fmt.Fprintf(&b, "\n%s\n", title)
+		for _, r := range rows {
+			fmt.Fprintf(&b, "  %-26s %s\n", r[0], r[1])
+		}
+	}
+	for _, g := range helpGroups {
+		group(g.Title, g.Topics)
+	}
+	var rest []string
+	for _, t := range c.Topics {
+		if !seen[t.Name] {
+			rest = append(rest, t.Name)
+		}
+	}
+	group("More", rest)
+	b.WriteString("\nsi help <command>   that command in full (si help build, si help web)\n")
+	b.WriteString("si help all         every command and option · si help --pretty  a searchable viewer\n")
+	b.WriteString("si help --format html > help.html   the reference as a page (also json, tab)\n")
 	return b.String()
 }
 
@@ -272,13 +340,13 @@ func helpTopicText(c helpCatalog) string {
 		for _, item := range t.Commands {
 			fmt.Fprintf(&b, "  %s\n", item.Syntax)
 			if item.Description != "" {
-				for _, line := range helpWrap(strings.ReplaceAll(item.Description, "\n", " "), 76) {
+				for _, line := range helpWrap(helpProse(item.Description), 76) {
 					fmt.Fprintf(&b, "    %s\n", line)
 				}
 			}
 			for _, o := range item.Options {
 				fmt.Fprintf(&b, "      %s\n", o.Syntax)
-				for _, line := range helpWrap(o.Description, 70) {
+				for _, line := range helpWrap(helpProse(o.Description), 70) {
 					fmt.Fprintf(&b, "          %s\n", line)
 				}
 			}
@@ -301,7 +369,7 @@ func helpMarkdown(c helpCatalog) string {
 	var b strings.Builder
 	b.WriteString("# si help\n\nScroll with ↑/↓ or Space, search with `/`, move through matches with n/N, and quit with q.\n\n")
 	if len(c.Topics) > 1 {
-		b.WriteString("Common topics: ")
+		b.WriteString("**Common topics:** ")
 		for i, name := range helpCommon {
 			if i > 0 {
 				b.WriteString(" · ")
@@ -311,11 +379,14 @@ func helpMarkdown(c helpCatalog) string {
 		b.WriteString("\n\nSearch to find every other topic and option.\n\n")
 	}
 	for _, t := range c.Topics {
-		fmt.Fprintf(&b, "## %s\n\n%s\n\n", t.Name, t.Summary)
+		fmt.Fprintf(&b, "## %s\n\n%s\n\n", t.Name, helpEscape(t.Summary))
 		for _, item := range t.Commands {
-			fmt.Fprintf(&b, "### `%s`\n\n%s\n\n", item.Syntax, helpEscape(strings.ReplaceAll(item.Description, "\n", " ")))
+			fmt.Fprintf(&b, "### %s\n\n```\n%s\n```\n\n", helpEscape(helpShort(item.Syntax)), item.Syntax)
+			if d := helpProse(item.Description); d != "" {
+				fmt.Fprintf(&b, "%s\n\n", helpEscape(d))
+			}
 			for _, o := range item.Options {
-				fmt.Fprintf(&b, "- `%s`  %s\n", o.Syntax, helpEscape(o.Description))
+				fmt.Fprintf(&b, "- `%s`  %s\n", o.Syntax, helpEscape(helpProse(o.Description)))
 			}
 			if len(item.Options) > 0 {
 				b.WriteString("\n")
@@ -323,10 +394,11 @@ func helpMarkdown(c helpCatalog) string {
 		}
 	}
 	if len(c.Flags) > 0 {
-		b.WriteString("## flags\n\n")
+		b.WriteString("## Options for every command\n\n")
 		for _, item := range c.Flags {
-			fmt.Fprintf(&b, "### `%s`\n\n%s\n\n", item.Syntax, helpEscape(strings.ReplaceAll(item.Description, "\n", " ")))
+			fmt.Fprintf(&b, "- `%s`  %s\n", item.Syntax, helpEscape(helpProse(strings.ReplaceAll(item.Description, "\n", " "))))
 		}
+		b.WriteString("\n")
 	}
 	return b.String()
 }
@@ -477,8 +549,8 @@ func helpProse(s string) string {
 		if p = strings.TrimSpace(p); p == "" {
 			continue
 		}
-		if r := p[0]; r >= 'a' && r <= 'z' {
-			p = strings.ToUpper(p[:1]) + p[1:]
+		if first, _, _ := strings.Cut(p, " "); p[0] >= 'a' && p[0] <= 'z' && !strings.ContainsAny(first, "/.:$-_=0123456789") {
+			p = strings.ToUpper(p[:1]) + p[1:] // a sentence; never a path, a value or a name (linux/amd64, si.conf)
 		}
 		if !strings.HasSuffix(p, ".") && !strings.HasSuffix(p, "?") && !strings.HasSuffix(p, ")") {
 			p += "."
