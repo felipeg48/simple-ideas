@@ -3,11 +3,13 @@
 What changed in each release of si, newest first. Every release, with its
 binaries and the Mac app: https://github.com/felipeg48/simple-ideas/releases
 
+- **v6.8.2:** `si help --format html` is a reference article rendered by si:
+  the common topics linked at the top, a section per topic, each command's
+  syntax, what it does in sentences and its options as a table, with si's
+  `/` search and light and dark looks.
 - **v6.8.1:** Clearer help. `si help`, `--pretty` and `--format
   json|tab|html` list each command's options one by one instead of one long
-  paragraph. The HTML page is rebuilt: topics on the side, an options table
-  per command, `/` to search with highlighted matches, copy buttons, light
-  and dark. The terminal viewer no longer strikes through `~/` paths or
+  paragraph. The terminal viewer no longer strikes through `~/` paths or
   hides `<name>`, and reads well on a light terminal. A typo no longer
   prints the whole reference: si says what was wrong, suggests the nearest
   command or option ("Did you mean si build?", "Did you mean --pdf?") and

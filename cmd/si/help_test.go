@@ -99,8 +99,12 @@ func TestHelpOptionsAndEscapes(t *testing.T) {
 	if !strings.Contains(md, `\~/.si/cache/repos`) || !strings.Contains(md, `pdfs/\<name>.pdf`) || !strings.Contains(md, "- `--pdf`") {
 		t.Errorf("markdown escapes and option list:\n%s", md[:600])
 	}
-	page := helpHTML(c)
-	for _, want := range []string{`id="q"`, `<table class="opts">`, `<code class="t">--voice &lt;engine[:name]&gt;</code>`, "key==='/'"} {
+	full, _ := helpSelect(helpCatalogFromUsage(), "")
+	page := helpHTML(full)
+	if strings.Contains(page, `class="si-doc-toc"`) {
+		t.Error("the help page keeps the long contents list")
+	}
+	for _, want := range []string{`data-si-doc="article"`, `data-si-action="search"`, "<table>", "--voice &lt;engine[:name]&gt;", "Common topics:", `href="#build"`} {
 		if !strings.Contains(page, want) {
 			t.Errorf("html lacks %q", want)
 		}

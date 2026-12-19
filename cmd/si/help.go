@@ -9,6 +9,8 @@ import (
 	"regexp"
 	"strings"
 
+	"github.com/felipeg48/simple-ideas/internal/deck"
+	"github.com/felipeg48/simple-ideas/internal/render"
 	"github.com/felipeg48/simple-ideas/internal/tui"
 	"github.com/felipeg48/simple-ideas/internal/ui"
 )
@@ -185,7 +187,12 @@ var helpInlineOption = regexp.MustCompile(`[;.]\s+(--[a-z][\w-]*\b)`)
 // their own, so each --option can be found by itself.
 func helpSplitInline(item *helpItem) {
 	split := func(text string) (string, []helpItem) {
-		locs := helpInlineOption.FindAllStringSubmatchIndex(text, -1)
+		var locs [][]int
+		for _, l := range helpInlineOption.FindAllStringSubmatchIndex(text, -1) {
+			if strings.Count(text[:l[0]], "(") == strings.Count(text[:l[0]], ")") { // not inside (…)
+				locs = append(locs, l)
+			}
+		}
 		if len(locs) == 0 {
 			return text, nil
 		}
@@ -295,7 +302,7 @@ func helpMarkdown(c helpCatalog) string {
 	b.WriteString("# si help\n\nScroll with ↑/↓ or Space, search with `/`, move through matches with n/N, and quit with q.\n\n")
 	if len(c.Topics) > 1 {
 		b.WriteString("Common topics: ")
-		for i, name := range []string{"build", "play", "serve", "studio", "check", "new", "view", "demo", "voice", "meeting", "publish"} {
+		for i, name := range helpCommon {
 			if i > 0 {
 				b.WriteString(" · ")
 			}
@@ -346,88 +353,142 @@ func helpTab(c helpCatalog) string {
 	return b.String()
 }
 
+// helpHTML is the help as a reference page: a Markdown article written from
+// the catalog (a section per topic, each command's syntax, what it does in
+// sentences, its options as a table), rendered by si's own document
+// renderer, so it has the contents, the / search and the themes of every si
+// page, in one self-contained file.
 func helpHTML(c helpCatalog) string {
+	d, err := deck.ParseSource("si-help.md", helpReference(c), deck.Meta{Type: "article"})
+	if err != nil {
+		return "<!doctype html><title>si help</title><pre>" + html.EscapeString(err.Error()) + "</pre>"
+	}
+	page := string(render.Document(d, render.Options{}).HTML)
+	if i := strings.Index(page, `<nav class="si-doc-toc"`); i >= 0 { // the common topics up top stand in for a list of every command
+		if j := strings.Index(page[i:], "</nav>"); j >= 0 {
+			page = page[:i] + page[i+j+len("</nav>"):]
+		}
+	}
+	return page
+}
+
+// helpCommon are the main features, linked first in every help view.
+var helpCommon = []string{"build", "play", "serve", "studio", "check", "new", "view", "demo", "voice", "music", "meeting", "publish"}
+
+// helpReference is the catalog as a Markdown reference article.
+func helpReference(c helpCatalog) string {
 	var b strings.Builder
-	esc := html.EscapeString
-	b.WriteString(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>si help</title><style>` + helpCSS + `</style></head><body>`)
-	b.WriteString(`<header><div class="brand"><b>si</b> help <span class="ver">` + esc(c.Version) + `</span></div><label class="search"><input id="q" type="search" placeholder="Search commands and options" autocomplete="off" spellcheck="false"><kbd>/</kbd></label><span id="count"></span></header><div class="wrap"><nav id="nav">`)
-	for _, t := range c.Topics {
-		n := len(t.Commands)
-		for _, it := range t.Commands {
-			n += len(it.Options)
-		}
-		fmt.Fprintf(&b, `<a href="#%s" data-topic="%s">%s<span>%d</span></a>`, esc(t.Name), esc(t.Name), esc(t.Name), n)
-	}
-	if len(c.Flags) > 0 {
-		fmt.Fprintf(&b, `<a href="#flags" data-topic="flags">flags<span>%d</span></a>`, len(c.Flags))
-	}
-	b.WriteString(`</nav><main>`)
-	card := func(it helpItem) {
-		fmt.Fprintf(&b, `<article class="cmd"><div class="syn"><code class="t">%s</code><button class="copy" title="Copy" aria-label="Copy the command">⧉</button></div>`, esc(it.Syntax))
-		if it.Description != "" {
-			fmt.Fprintf(&b, `<p class="t">%s</p>`, esc(strings.ReplaceAll(it.Description, "\n", " ")))
-		}
-		if len(it.Options) > 0 {
-			b.WriteString(`<table class="opts"><tbody>`)
-			for _, o := range it.Options {
-				fmt.Fprintf(&b, `<tr class="opt"><td><code class="t">%s</code></td><td class="t">%s</td></tr>`, esc(o.Syntax), esc(o.Description))
+	fmt.Fprintf(&b, "---\ntitle: si command reference\nsubtitle: Every command and option of si %s\ntype: article\n---\n\n# si command reference\n\n", c.Version)
+	b.WriteString("Every command si knows, by topic, with what each option does. Press `/` to search.\n\n")
+	if len(c.Topics) > 1 {
+		b.WriteString("**Common topics:** ")
+		n := 0
+		for _, name := range helpCommon {
+			for _, t := range c.Topics {
+				if t.Name == name {
+					if n > 0 {
+						b.WriteString(" · ")
+					}
+					fmt.Fprintf(&b, "[%s](#%s)", helpTitle(name), name)
+					n++
+				}
 			}
-			b.WriteString(`</tbody></table>`)
 		}
-		b.WriteString(`</article>`)
+		b.WriteString("\n\n")
 	}
+	cell := func(s string) string { return strings.ReplaceAll(helpEscape(s), "|", "\\|") }
+	codeCell := func(s string) string { return "`" + strings.ReplaceAll(s, "|", "\\|") + "`" }
 	for _, t := range c.Topics {
-		fmt.Fprintf(&b, `<section id="%s" data-topic="%s"><h2>%s</h2><p class="sum">%s</p>`, esc(t.Name), esc(t.Name), esc(t.Name), esc(t.Summary))
+		fmt.Fprintf(&b, "## %s\n\n%s\n\n", helpTitle(t.Name), helpEscape(t.Summary))
 		for _, it := range t.Commands {
-			card(it)
+			fmt.Fprintf(&b, "### %s\n\n```bash\n%s\n```\n\n", helpEscape(helpShort(it.Syntax)), it.Syntax)
+			if d := helpProse(it.Description); d != "" {
+				fmt.Fprintf(&b, "%s\n\n", helpEscape(d))
+			}
+			if len(it.Options) > 0 {
+				b.WriteString("| Option | What it does |\n|---|---|\n")
+				for _, o := range it.Options {
+					fmt.Fprintf(&b, "| %s | %s |\n", codeCell(o.Syntax), cell(helpProse(o.Description)))
+				}
+				b.WriteString("\n")
+			}
 		}
-		b.WriteString(`</section>`)
 	}
 	if len(c.Flags) > 0 {
-		b.WriteString(`<section id="flags" data-topic="flags"><h2>flags</h2><p class="sum">Options every command takes.</p><article class="cmd"><table class="opts"><tbody>`)
+		b.WriteString("## Options for every command\n\n| Option | What it does |\n|---|---|\n")
 		for _, f := range c.Flags {
-			fmt.Fprintf(&b, `<tr class="opt"><td><code class="t">%s</code></td><td class="t">%s</td></tr>`, esc(f.Syntax), esc(strings.ReplaceAll(f.Description, "\n", " ")))
+			fmt.Fprintf(&b, "| %s | %s |\n", codeCell(f.Syntax), cell(helpProse(strings.ReplaceAll(f.Description, "\n", " "))))
 		}
-		b.WriteString(`</tbody></table></article></section>`)
+		b.WriteString("\n")
 	}
-	b.WriteString(`<p id="none" hidden>Nothing matches. Try a shorter word, or a flag like --pdf.</p></main></div><script>` + helpJS + `</script></body></html>`)
 	return b.String()
 }
 
-const helpCSS = `:root{--bg:#f7f8fa;--card:#fff;--fg:#1b2430;--mute:#5d6878;--line:#e2e6ec;--acc:#5b4bdb;--acc2:#0f9d82;--code:#f1f2f7;--mark:#ffe58a;color-scheme:light}
-@media(prefers-color-scheme:dark){:root{--bg:#0f1218;--card:#161b23;--fg:#e6eaf0;--mute:#97a1b0;--line:#262d38;--acc:#9d93ff;--acc2:#45d1b4;--code:#1d2430;--mark:#6b5a12;color-scheme:dark}}
-*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.55 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
-header{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:1rem;padding:.8rem 1.2rem;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
-.brand{font-size:1.1rem;white-space:nowrap}.brand b{color:var(--acc)}.ver{color:var(--mute);font-size:.8rem;margin-left:.3rem}
-.search{position:relative;flex:1;max-width:38rem}.search input{width:100%;padding:.6rem 2.4rem .6rem .9rem;border:1px solid var(--line);border-radius:.7rem;background:var(--card);color:var(--fg);font:inherit;outline:none}.search input:focus{border-color:var(--acc);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 22%,transparent)}
-.search kbd{position:absolute;right:.6rem;top:50%;transform:translateY(-50%);font:.75rem ui-monospace,Menlo,monospace;color:var(--mute);border:1px solid var(--line);border-radius:.3rem;padding:0 .35rem}#count{color:var(--mute);font-size:.85rem;white-space:nowrap}
-.wrap{display:grid;grid-template-columns:13rem 1fr;gap:1.5rem;max-width:72rem;margin:auto;padding:1.2rem}
-nav{position:sticky;top:4.6rem;align-self:start;display:flex;flex-direction:column;gap:.15rem;max-height:calc(100vh - 6rem);overflow:auto}
-nav a{display:flex;justify-content:space-between;padding:.35rem .6rem;border-radius:.45rem;color:var(--fg);text-decoration:none}nav a:hover{background:var(--code)}nav a span{color:var(--mute);font-size:.8rem}nav a.off{opacity:.35}
-section{margin-bottom:2rem;scroll-margin-top:5rem}h2{margin:.2rem 0 .1rem;font-size:1.35rem;text-transform:capitalize}.sum{margin:0 0 .8rem;color:var(--mute)}
-.cmd{background:var(--card);border:1px solid var(--line);border-radius:.8rem;padding:.9rem 1rem;margin:.7rem 0}
-.syn{display:flex;gap:.5rem;align-items:flex-start}.syn code{flex:1;font:600 .9rem/1.5 ui-monospace,"SF Mono",Menlo,monospace;color:var(--acc);overflow-wrap:anywhere}
-.copy{border:0;background:none;color:var(--mute);cursor:pointer;font-size:1rem}.copy:hover{color:var(--acc)}.cmd>p{margin:.5rem 0 0}
-.opts{width:100%;border-collapse:collapse;margin-top:.7rem;font-size:.92rem}.opts td{border-top:1px solid var(--line);padding:.45rem .4rem;vertical-align:top}
-.opts td:first-child{width:34%}.opts code{font:.85rem ui-monospace,"SF Mono",Menlo,monospace;color:var(--acc2);background:var(--code);padding:.1rem .35rem;border-radius:.3rem;overflow-wrap:break-word}
-mark{background:var(--mark);color:inherit;border-radius:.2rem;padding:0 .1rem}#none{color:var(--mute)}
-@media(max-width:760px){.wrap{grid-template-columns:1fr;padding:.8rem}nav{position:sticky;top:6.2rem;z-index:1;flex-direction:row;overflow-x:auto;max-height:none;padding-bottom:.3rem;background:var(--bg)}nav a{flex:none;gap:.4rem;background:var(--code)}header{flex-wrap:wrap}.opts td:first-child{width:auto;white-space:normal}.opts tr{display:grid}.opts td+td{border-top:0;padding-top:0}}`
+// helpTitle is a topic's heading: "build" → "Build", "new-canvas" → "New canvas".
+func helpTitle(name string) string {
+	name = strings.ReplaceAll(name, "-", " ")
+	if name == "" {
+		return name
+	}
+	return strings.ToUpper(name[:1]) + name[1:]
+}
 
-const helpJS = `const q=document.getElementById('q'),count=document.getElementById('count'),none=document.getElementById('none');
-const ts=[...document.querySelectorAll('.t')];ts.forEach(e=>e.dataset.raw=e.textContent);
-const esc=s=>s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
-function run(){const v=q.value.trim().toLowerCase();let shown=0;const re=v?new RegExp(v.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'gi'):null;
-ts.forEach(e=>{e.innerHTML=re?esc(e.dataset.raw).replace(new RegExp(esc(v).replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'gi'),m=>'<mark>'+m+'</mark>'):esc(e.dataset.raw)});
-document.querySelectorAll('section').forEach(s=>{const head=v&&(s.dataset.topic.includes(v));let any=false;
-s.querySelectorAll('.cmd').forEach(c=>{const own=!v||head||[...c.querySelectorAll(':scope>.syn .t,:scope>p.t')].some(e=>e.dataset.raw.toLowerCase().includes(v));let rows=0;
-c.querySelectorAll('tr.opt').forEach(r=>{const m=!v||own||r.textContent.toLowerCase().includes(v);r.hidden=!m;if(m)rows++});
-const show=own||rows>0;c.hidden=!show;if(show){any=true;shown+=v?Math.max(1,own?1:rows):1}});
-s.hidden=!any;const a=document.querySelector('nav a[data-topic="'+s.dataset.topic+'"]');if(a)a.classList.toggle('off',!any)});
-count.textContent=v?shown+' match'+(shown===1?'':'es'):'';none.hidden=!v||shown>0}
-q.addEventListener('input',run);
-addEventListener('keydown',e=>{if(e.key==='/'&&document.activeElement!==q){e.preventDefault();q.focus();q.select()}else if(e.key==='Escape'){q.value='';run();q.blur()}else if(e.key==='Enter'&&document.activeElement===q){const f=document.querySelector('.cmd:not([hidden])');if(f)f.scrollIntoView({block:'center'})}});
-document.querySelectorAll('.copy').forEach(b=>b.addEventListener('click',()=>{const t=b.parentElement.querySelector('code').dataset.raw;navigator.clipboard&&navigator.clipboard.writeText(t).then(()=>{b.textContent='✓';setTimeout(()=>b.textContent='⧉',1200)})}));
-if(location.hash.length>1&&!document.getElementById(location.hash.slice(1))){q.value=decodeURIComponent(location.hash.slice(1));run()}`
+// helpShort is a command's name for its heading: the syntax up to its first
+// optional part ("si [build] <dir|file.md> [--output …]" → "si build <dir|file.md>").
+func helpShort(syntax string) string {
+	var out []string
+	for _, f := range strings.Fields(syntax) {
+		if f == "[build]" {
+			out = append(out, "build")
+			continue
+		}
+		if strings.HasPrefix(f, "[") || strings.HasPrefix(f, "(") || (strings.HasPrefix(f, "--") && len(out) > 1) {
+			break // si --web, si --export … keep their first option: it is the command
+		}
+		out = append(out, f)
+	}
+	return strings.Join(out, " ")
+}
+
+// helpProse turns a help line's "a; b; c" clauses into sentences.
+func helpProse(s string) string {
+	s = strings.TrimSpace(strings.TrimSuffix(strings.TrimSpace(s), ";"))
+	if s == "" {
+		return ""
+	}
+	depth, last := 0, 0
+	var parts []string
+	for i, r := range s {
+		switch r {
+		case '(', '[':
+			depth++
+		case ')', ']':
+			depth--
+		case ';':
+			if depth == 0 {
+				parts = append(parts, s[last:i])
+				last = i + 1
+			}
+		}
+	}
+	parts = append(parts, s[last:])
+	var out []string
+	for _, p := range parts {
+		if p = strings.TrimSpace(p); p == "" {
+			continue
+		}
+		if r := p[0]; r >= 'a' && r <= 'z' {
+			p = strings.ToUpper(p[:1]) + p[1:]
+		}
+		if !strings.HasSuffix(p, ".") && !strings.HasSuffix(p, "?") && !strings.HasSuffix(p, ")") {
+			p += "."
+		} else if strings.HasSuffix(p, ")") {
+			p += "."
+		}
+		out = append(out, p)
+	}
+	return strings.Join(out, " ")
+}
 
 func runHelp(args []string, o *options, stdout, stderr io.Writer) int {
 	if len(args) > 1 {
