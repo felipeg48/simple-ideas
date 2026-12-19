@@ -14,8 +14,9 @@ Markdown/AsciiDoc into animated, self-contained HTML slide decks.
   (`Instagram.Retry`, 3 s) on ProcessingFailedError.
 - Both reels re-filmed (reel-00 af_heart, reel-01 am_michael). reel-00 is
   LIVE on Instagram (2026-12-19, https://www.instagram.com/reel/DhJVnlUMuhS/,
-  posted by the founder with si 6.7.1: the retry/spec fix worked). reel-01
-  and the YouTube Shorts still to post. Plan: two reels each Sunday,
+  posted by the founder with si 6.7.1: the retry/spec fix worked). reel-01 is
+  LIVE too (https://www.instagram.com/reel/DhJVvCUsydH/). The YouTube Shorts
+  are still to post (by hand in Studio until Google's API audit passes). Plan: two reels each Sunday,
   one am_michael, one af_heart.
 - If it still fails: the next step is the `file_url` header (Meta fetches a
   hosted copy), e.g. from a GitHub release asset.
