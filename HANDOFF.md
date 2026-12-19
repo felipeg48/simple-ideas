@@ -3,6 +3,19 @@
 Read this, then `FEATURES.md`, `CLAUDE.md`, and `MEMORY.md`. This is a Go CLI (`si`) that turns
 Markdown/AsciiDoc into animated, self-contained HTML slide decks.
 
+**2026-12-18 Linux upgrade report:** A user downloaded the guessed
+`v6.3.0/simple-ideas_6.3.0-1_amd64.deb` URL and received a nine-byte file;
+`dpkg` and `apt` rejected it. Verified the URL returns HTTP 404 with nine
+bytes: v6.3.0 has no tag or GitHub release. The latest published release is
+v6.2.0; its amd64 `.deb` returns HTTP 200 and is 19,813,768 bytes. Its
+`SHA256SUMS.txt` entry is
+`4f81d949457eaae746178e3ef882d78dbc05f0c19af545b791d11ade6c31a299`.
+Advise deleting the invalid file, downloading the v6.2.0 asset with `curl
+-fLO`, verifying the hash, then installing with `sudo apt install ./...`.
+The founder previously said not to tag v6.3.0 yet, so no release was made.
+No browser or video tests were run. Next release decision remains with the
+founder; do not create a v6.3.0 tag from this report alone.
+
 **2026-12-17 UI test preference:** The founder asked to avoid video recording
 for tests because it exhausts the Mac. Prefer headless Playwright with video
 capture disabled, using screenshots and DOM assertions for visual and
