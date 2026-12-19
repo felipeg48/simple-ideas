@@ -4,9 +4,9 @@ theme: reel.css
 mode: light
 aspect: 9:16
 transition: fade
-captions: words
-# music: Hackbeat.mp3 · 16%   # Kevin MacLeod, incompetech.com, CC BY 4.0: download it beside this file (not in git)
-voice: kokoro:af_heart
+captions: words · bar
+music: hackbeat · 16%
+voice: kokoro:am_michael
 pronounce: si = ess eye; simple-ideas.org = simple ideas dot org
 ---
 

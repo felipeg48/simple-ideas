@@ -48,8 +48,8 @@ Notes: One source. Every format. Slides, articles, tutorials, mind maps and book
 <div class="stage end">
 <div class="mark"><img src="mark.svg" alt=""></div>
 <h2>Simple Ideas</h2>
-<p>Write Markdown or AsciiDoc.<br><b>Present anything.</b></p>
+<p>Write Markdown or AsciiDoc.<br><b>Share it everywhere.</b></p>
 <span class="url">simple-ideas.org</span>
 </div>
 
-Notes: Simple Ideas. Write Markdown or AsciiDoc. Present anything. It's free and open source, at simple-ideas.org.
+Notes: Simple Ideas. Write Markdown or AsciiDoc. Share it everywhere. It's free and open source, at simple-ideas.org.
