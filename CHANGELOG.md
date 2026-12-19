@@ -3,6 +3,16 @@
 What changed in each release of si, newest first. Every release, with its
 binaries and the Mac app: https://github.com/felipeg48/simple-ideas/releases
 
+- **v6.8.1:** Clearer help. `si help`, `--pretty` and `--format
+  json|tab|html` list each command's options one by one instead of one long
+  paragraph. The HTML page is rebuilt: topics on the side, an options table
+  per command, `/` to search with highlighted matches, copy buttons, light
+  and dark. The terminal viewer no longer strikes through `~/` paths or
+  hides `<name>`, and reads well on a light terminal. A typo no longer
+  prints the whole reference: si says what was wrong, suggests the nearest
+  command or option ("Did you mean si build?", "Did you mean --pdf?") and
+  where help is. `si publish` says when a video is up and only a later step
+  (a thumbnail) failed.
 - **v6.8.0:** `thumbnail: cover.png` in a post sets the video's picture on
   YouTube (`si publish` uploads it after the video; `si check` wants a .png
   or .jpg of at most 2 MB). Instagram takes a cover only from a public

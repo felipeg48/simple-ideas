@@ -3,6 +3,26 @@
 Read this, then `FEATURES.md`, `CLAUDE.md`, and `MEMORY.md`. This is a Go CLI (`si`) that turns
 Markdown/AsciiDoc into animated, self-contained HTML slide decks.
 
+**2026-12-19 si 6.8.1: better si help (the founder's screenshots):**
+- `cmd/si/help.go`: commands carry `Options` (each `--flag` line, and options
+  written mid-sentence after `;`/`.`, `helpSplitInline`; syntax by
+  `helpOptionSyntax`); text view wraps; Markdown escapes `~ < * _ [ #`
+  (`helpEscape`); HTML rebuilt (`helpCSS`, `helpJS`: sidebar, `/` search,
+  highlights, option tables, copy, light/dark, phone strip). The build
+  usage block in main.go rewritten one option per line (--dissolve,
+  --no-live, --voice now their own).
+- `internal/tui/view.go`: the viewer asks the terminal's background
+  (`tea.RequestBackgroundColor`) and renders with the light palette on a
+  light terminal (`viewPage.mode`).
+- `si publish`: a video that is up while a later step failed says so (not
+  "not published").
+- Usage errors (`usageErr`, flag parse errors) print the message, a "Did you
+  mean …?" (`cmd/si/hint.go`: Levenshtein against help topics and the
+  --flags in usage) and a pointer to si help; never the full reference.
+- YouTube: both reels up (zslu1W2JSIA, po-auHVy-o8); custom thumbnails
+  403 until the channel is verified: the founder uploads them by hand; mark
+  `youtube-thumbnail:` in post.md after (done for reel-00).
+
 **2026-12-19 si 6.8.0: thumbnails and posts that remember (the founder's idea):**
 - `thumbnail:` in a post (png/jpg ≤ 2 MB, `si check`) → YouTube
   `thumbnails/set` after the upload (`YouTube.SetThumbnail`). Instagram can

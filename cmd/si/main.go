@@ -58,7 +58,7 @@ import (
 	"github.com/felipeg48/simple-ideas/internal/ui"
 )
 
-const version = "6.8.0"
+const version = "6.8.1"
 
 // Exit codes.
 const (
@@ -94,30 +94,31 @@ Usage:
   si --web [dir] [--addr 127.0.0.1:7070] [--no-open]   the Studio: edit, preview and check decks in the browser (loopback only)
   si --terminal [dir]   the Studio in the terminal: files, live preview, problems, Rehearse, Present, Lab; edits in $EDITOR
   si [build] <dir|file.md> [--output html/] [--css <dir|file.css>]... [--no-inline-media] [--pdf]
-        write one self-contained HTML file per deck plus index.html
+        write one self-contained HTML file per deck plus index.html; a project whose si.conf has a
+        structure: block (folders, each with the kinds that go there: deck, deck:pdf, html/:zip, ...)
+        builds each kind into its folder, links rewritten, bundles zipped last (RULES.md, Project structure)
         --pdf also renders each deck to pdfs/<name>.pdf and adds a PDF badge to the index tiles
         (a book: book.pdf, paginated, contents with page numbers)
         --audio makes a chapter-indexed M4B audiobook from a book's written content (needs ffmpeg)
-        --chapters A,B or A..B selects book chapters for one PDF or audiobook;
+        --chapters <A,B|A..B> selects book chapters for one PDF or audiobook
         --split-chapters writes one PDF or M4B per chapter
         --md --docx --rtf --epub  a book, guide or article for a publisher: md/<book>.md and one
         .md per chapter (images in md/images/), book.docx (Word), book.rtf, book.epub
         --handout[=slides|lines|points|notes] also prints handouts/<name>.pdf for the audience: slides
         only by default (no speaker text); lines adds space to write, points / notes the speaker's text
-        --mp4 [--dwell 3] also films each deck to <name>.mp4 (1080p; aspect: 9:16 films
-        1080x1920 for Shorts and Reels, with captions: words and music: bed.mp3 · 12%): every slide and build
-        step, held for its share of (N min) or --dwell seconds, and the transitions and
-        canvas morphs as they move (--dissolve: stills dissolving into each other);
-        a deck with [TERM …] / [BROWSER …] cues is filmed on si play's page, its setup: and
-        start: run first and stop: / cleanup: after, as si play runs them (--no-live: not run);
-        --narration <dir|latest>: a recording from the teleprompter's Record button paces
-        each view as you spoke it, with your voice; --voice <engine[:name]> narrates it
-        from the Notes: instead (kokoro:af_heart, system; needs ffmpeg)
+        --mp4 [--dwell 3] also films each deck to <name>.mp4 (1080p): every slide and build step, held
+        for its share of (N min) or --dwell seconds, the transitions and canvas morphs as they move;
+        aspect: 9:16 films 1080x1920 for Shorts and Reels (captions: words, music: hackbeat · 12%);
+        a deck with [TERM …] / [BROWSER …] cues is filmed on si play's page, its setup: and start:
+        run first and stop: / cleanup: after, as si play runs them
+        --dissolve films stills dissolving into each other instead of the motion (faster)
+        --no-live does not run a filmed deck's setup:, start:, stop: and cleanup:
+        --narration <dir|latest> a recording from the teleprompter's Record button paces each view
+        as you spoke it, with your voice
+        --voice <engine[:name]> narrates the video from the Notes: instead (kokoro:af_heart,
+        kokoro:am_michael, system; needs ffmpeg)
         --autoplay[=inline] voices every part of the Notes: for auto-play (v) into
         <name>.voice/<slide>-<part>.m4a beside the page (=inline: inside it); needs ffmpeg
-        a project whose si.conf has a structure: block (folders, each with the kinds that go
-        there: deck, deck:pdf, html/:zip, ...) builds each kind into its folder, links
-        rewritten, bundles zipped last; without one, the layout above (RULES.md, Project structure)
   si dist <dir|file.md> [-o dist/] [--voice engine:name] [--autoplay=inline] [--zip]
         the build to hand out: si build into dist/, every deck voiced for auto-play (v) with
         --voice (kokoro:af_heart, clone:<name>, system; else the deck's voice: or si.conf's);
@@ -814,8 +815,7 @@ func run(argv []string, stdout, stderr io.Writer) int {
 	}
 	o, err := parseArgs(argv, stderr)
 	if err != nil {
-		fmt.Fprintf(stderr, "si: %v\n\n%s", err, usage)
-		return exitUsage
+		return usageErr(stderr, strings.Replace(err.Error(), "flag provided but not defined: -", "unknown option --", 1))
 	}
 	loadPrivateThemes(o)
 	if o.ver {
@@ -1052,8 +1052,14 @@ func run(argv []string, stdout, stderr io.Writer) int {
 	return buildAndVoice(cmd, o, stdout, stderr)
 }
 
+// usageErr says what was wrong and where help is, not the whole reference
+// (si help all prints that).
 func usageErr(stderr io.Writer, msg string) int {
-	fmt.Fprintf(stderr, "si: %s\n\n%s", msg, usage)
+	fmt.Fprintf(stderr, "si: %s\n", msg)
+	if hint := usageHint(msg); hint != "" {
+		fmt.Fprintf(stderr, "    %s\n", hint)
+	}
+	fmt.Fprintln(stderr, "    si help shows the topics, si help <topic> one of them (si help build, si help publish)")
 	return exitUsage
 }
 

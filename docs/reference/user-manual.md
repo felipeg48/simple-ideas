@@ -946,7 +946,14 @@ terminal viewer: ↑/↓ or Space scrolls, `/` searches, `n`/`N` moves among
 matches, and `q` quits. It prints plain help when piped. Export the catalog
 with `si help --format json`, tab-separated rows with `--format tab` (alias
 `tsv`), or a self-contained searchable page with `--format html`. A topic can
-be combined with a format, for example `si help voice --format json`.
+be combined with a format, for example `si help voice --format json`. Every
+view lists a command's options one by one (`--pdf`, `--mp4 [--dwell 3]`,
+`--voice <engine[:name]>`, each with what it does; JSON under `options`).
+The HTML page has the topics on the side, a table of options under each
+command, and a search box: `/` jumps to it, matches are highlighted, Esc
+clears it. The terminal viewer follows a light or dark terminal. A mistyped
+command or option gets a short message and a suggestion (`si buidl` → Did you
+mean si build?), not the whole reference.
 
 ```bash
 si help                   # short topic index

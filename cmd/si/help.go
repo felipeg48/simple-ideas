@@ -16,8 +16,25 @@ import (
 // The existing full help is the source of every view. Keeping the catalog
 // derived from it prevents the interactive and machine views from drifting.
 type helpItem struct {
-	Syntax      string `json:"syntax"`
-	Description string `json:"description"`
+	Syntax      string     `json:"syntax"`
+	Description string     `json:"description"`
+	Options     []helpItem `json:"options,omitempty"` // the command's --options, one each
+}
+
+// helpOptionSyntax splits an option line into its syntax (the flag and its
+// values: --mp4 [--dwell 3], --voice <engine[:name]>, --handout[=a|b]) and
+// what it does.
+func helpOptionSyntax(line string) (syntax, rest string) {
+	depth, end := 0, 0
+	for i, f := range strings.Fields(line) {
+		if depth == 0 && i > 0 && !strings.HasPrefix(f, "[") && !strings.HasPrefix(f, "<") && !strings.HasPrefix(f, "--") && !strings.HasPrefix(f, "|") {
+			break
+		}
+		depth += strings.Count(f, "[") + strings.Count(f, "<") - strings.Count(f, "]") - strings.Count(f, ">")
+		end = i + 1
+	}
+	f := strings.Fields(line)
+	return strings.Join(f[:end], " "), strings.Join(f[end:], " ")
 }
 
 type helpTopic struct {
@@ -72,9 +89,14 @@ func helpCatalogFromUsage() helpCatalog {
 	mode := "commands"
 	var current *helpItem
 	var description []string
+	var option *helpItem // the --option being read inside a command's text
 	flush := func() {
 		if current == nil {
 			return
+		}
+		if option != nil {
+			current.Options = append(current.Options, *option)
+			option = nil
 		}
 		current.Description = strings.Join(description, "\n")
 		if mode == "flags" {
@@ -132,11 +154,63 @@ func helpCatalogFromUsage() helpCatalog {
 			continue
 		}
 		if current != nil && strings.TrimSpace(line) != "" {
-			description = append(description, strings.TrimSpace(line))
+			t := strings.TrimSpace(line)
+			switch {
+			case mode == "commands" && strings.HasPrefix(t, "--"): // an option of the command: its own entry
+				if option != nil {
+					current.Options = append(current.Options, *option)
+				}
+				syn, rest := helpOptionSyntax(t)
+				option = &helpItem{Syntax: syn, Description: rest}
+			case option != nil:
+				option.Description = strings.TrimSpace(option.Description + " " + t)
+			default:
+				description = append(description, t)
+			}
 		}
 	}
 	flush()
+	for ti := range c.Topics {
+		for ci := range c.Topics[ti].Commands {
+			helpSplitInline(&c.Topics[ti].Commands[ci])
+		}
+	}
 	return c
+}
+
+// helpInlineOption is an option written mid-sentence: "…; --zip also writes …".
+var helpInlineOption = regexp.MustCompile(`[;.]\s+(--[a-z][\w-]*\b)`)
+
+// helpSplitInline moves options written inside a sentence into entries of
+// their own, so each --option can be found by itself.
+func helpSplitInline(item *helpItem) {
+	split := func(text string) (string, []helpItem) {
+		locs := helpInlineOption.FindAllStringSubmatchIndex(text, -1)
+		if len(locs) == 0 {
+			return text, nil
+		}
+		head := strings.TrimSpace(text[:locs[0][0]])
+		var out []helpItem
+		for i, l := range locs {
+			end := len(text)
+			if i+1 < len(locs) {
+				end = locs[i+1][0]
+			}
+			syn, rest := helpOptionSyntax(strings.TrimSpace(text[l[2]:end]))
+			out = append(out, helpItem{Syntax: syn, Description: strings.TrimSuffix(strings.TrimSpace(rest), ";")})
+		}
+		return head, out
+	}
+	desc, extra := split(strings.ReplaceAll(item.Description, "\n", " "))
+	item.Description = desc
+	var opts []helpItem
+	for _, o := range item.Options {
+		d, more := split(o.Description)
+		o.Description = strings.TrimSuffix(d, ";")
+		opts = append(opts, o)
+		opts = append(opts, more...)
+	}
+	item.Options = append(extra, opts...)
 }
 
 func helpSelect(c helpCatalog, topic string) (helpCatalog, bool) {
@@ -191,10 +265,17 @@ func helpTopicText(c helpCatalog) string {
 		for _, item := range t.Commands {
 			fmt.Fprintf(&b, "  %s\n", item.Syntax)
 			if item.Description != "" {
-				for _, line := range strings.Split(item.Description, "\n") {
+				for _, line := range helpWrap(strings.ReplaceAll(item.Description, "\n", " "), 76) {
 					fmt.Fprintf(&b, "    %s\n", line)
 				}
 			}
+			for _, o := range item.Options {
+				fmt.Fprintf(&b, "      %s\n", o.Syntax)
+				for _, line := range helpWrap(o.Description, 70) {
+					fmt.Fprintf(&b, "          %s\n", line)
+				}
+			}
+			b.WriteString("\n")
 		}
 	}
 	if len(c.Flags) > 0 {
@@ -225,13 +306,19 @@ func helpMarkdown(c helpCatalog) string {
 	for _, t := range c.Topics {
 		fmt.Fprintf(&b, "## %s\n\n%s\n\n", t.Name, t.Summary)
 		for _, item := range t.Commands {
-			fmt.Fprintf(&b, "### `%s`\n\n%s\n\n", item.Syntax, strings.ReplaceAll(item.Description, "\n", " "))
+			fmt.Fprintf(&b, "### `%s`\n\n%s\n\n", item.Syntax, helpEscape(strings.ReplaceAll(item.Description, "\n", " ")))
+			for _, o := range item.Options {
+				fmt.Fprintf(&b, "- `%s`  %s\n", o.Syntax, helpEscape(o.Description))
+			}
+			if len(item.Options) > 0 {
+				b.WriteString("\n")
+			}
 		}
 	}
 	if len(c.Flags) > 0 {
 		b.WriteString("## flags\n\n")
 		for _, item := range c.Flags {
-			fmt.Fprintf(&b, "### `%s`\n\n%s\n\n", item.Syntax, strings.ReplaceAll(item.Description, "\n", " "))
+			fmt.Fprintf(&b, "### `%s`\n\n%s\n\n", item.Syntax, helpEscape(strings.ReplaceAll(item.Description, "\n", " ")))
 		}
 	}
 	return b.String()
@@ -248,6 +335,9 @@ func helpTab(c helpCatalog) string {
 		fmt.Fprintf(&b, "topic\t%s\t\t%s\n", cell(t.Name), cell(t.Summary))
 		for _, item := range t.Commands {
 			fmt.Fprintf(&b, "command\t%s\t%s\t%s\n", cell(t.Name), cell(item.Syntax), cell(item.Description))
+			for _, o := range item.Options {
+				fmt.Fprintf(&b, "option\t%s\t%s\t%s\n", cell(t.Name), cell(o.Syntax), cell(o.Description))
+			}
 		}
 	}
 	for _, item := range c.Flags {
@@ -258,26 +348,86 @@ func helpTab(c helpCatalog) string {
 
 func helpHTML(c helpCatalog) string {
 	var b strings.Builder
-	b.WriteString("<!doctype html><html lang=\"en\"><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>si help</title>")
-	b.WriteString(`<style>body{font:1rem/1.55 system-ui,sans-serif;max-width:78ch;margin:auto;padding:1rem;color:#1d2732;background:#fafbfc}input{box-sizing:border-box;width:100%;padding:.7em;font:inherit}section{border-top:1px solid #cbd5df;margin-top:2rem}article{margin:1.2rem 0}code{overflow-wrap:anywhere}h1,h2{line-height:1.2}@media(prefers-color-scheme:dark){body{background:#141b22;color:#e5edf4}section{border-color:#4b5865}}</style>`)
-	b.WriteString("<main><h1>si help</h1><p>Version " + html.EscapeString(c.Version) + "</p><label>Search<input id=\"search\" type=\"search\" placeholder=\"Find a command or option\"></label>")
+	esc := html.EscapeString
+	b.WriteString(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>si help</title><style>` + helpCSS + `</style></head><body>`)
+	b.WriteString(`<header><div class="brand"><b>si</b> help <span class="ver">` + esc(c.Version) + `</span></div><label class="search"><input id="q" type="search" placeholder="Search commands and options" autocomplete="off" spellcheck="false"><kbd>/</kbd></label><span id="count"></span></header><div class="wrap"><nav id="nav">`)
 	for _, t := range c.Topics {
-		fmt.Fprintf(&b, "<section><h2>%s</h2><p>%s</p>", html.EscapeString(t.Name), html.EscapeString(t.Summary))
-		for _, item := range t.Commands {
-			fmt.Fprintf(&b, "<article><h3><code>%s</code></h3><p>%s</p></article>", html.EscapeString(item.Syntax), html.EscapeString(strings.ReplaceAll(item.Description, "\n", " ")))
+		n := len(t.Commands)
+		for _, it := range t.Commands {
+			n += len(it.Options)
 		}
-		b.WriteString("</section>")
+		fmt.Fprintf(&b, `<a href="#%s" data-topic="%s">%s<span>%d</span></a>`, esc(t.Name), esc(t.Name), esc(t.Name), n)
 	}
 	if len(c.Flags) > 0 {
-		b.WriteString("<section><h2>flags</h2>")
-		for _, item := range c.Flags {
-			fmt.Fprintf(&b, "<article><h3><code>%s</code></h3><p>%s</p></article>", html.EscapeString(item.Syntax), html.EscapeString(strings.ReplaceAll(item.Description, "\n", " ")))
-		}
-		b.WriteString("</section>")
+		fmt.Fprintf(&b, `<a href="#flags" data-topic="flags">flags<span>%d</span></a>`, len(c.Flags))
 	}
-	b.WriteString(`</main><script>const search=document.getElementById('search');search.addEventListener('input',()=>{const q=search.value.toLowerCase();document.querySelectorAll('section').forEach(s=>{const head=s.querySelector('h2').textContent.toLowerCase().includes(q);let any=false;s.querySelectorAll('article').forEach(a=>{const show=head||a.textContent.toLowerCase().includes(q);a.hidden=!show;any ||=show});s.hidden=!!q&&!any})})</script></html>`)
+	b.WriteString(`</nav><main>`)
+	card := func(it helpItem) {
+		fmt.Fprintf(&b, `<article class="cmd"><div class="syn"><code class="t">%s</code><button class="copy" title="Copy" aria-label="Copy the command">⧉</button></div>`, esc(it.Syntax))
+		if it.Description != "" {
+			fmt.Fprintf(&b, `<p class="t">%s</p>`, esc(strings.ReplaceAll(it.Description, "\n", " ")))
+		}
+		if len(it.Options) > 0 {
+			b.WriteString(`<table class="opts"><tbody>`)
+			for _, o := range it.Options {
+				fmt.Fprintf(&b, `<tr class="opt"><td><code class="t">%s</code></td><td class="t">%s</td></tr>`, esc(o.Syntax), esc(o.Description))
+			}
+			b.WriteString(`</tbody></table>`)
+		}
+		b.WriteString(`</article>`)
+	}
+	for _, t := range c.Topics {
+		fmt.Fprintf(&b, `<section id="%s" data-topic="%s"><h2>%s</h2><p class="sum">%s</p>`, esc(t.Name), esc(t.Name), esc(t.Name), esc(t.Summary))
+		for _, it := range t.Commands {
+			card(it)
+		}
+		b.WriteString(`</section>`)
+	}
+	if len(c.Flags) > 0 {
+		b.WriteString(`<section id="flags" data-topic="flags"><h2>flags</h2><p class="sum">Options every command takes.</p><article class="cmd"><table class="opts"><tbody>`)
+		for _, f := range c.Flags {
+			fmt.Fprintf(&b, `<tr class="opt"><td><code class="t">%s</code></td><td class="t">%s</td></tr>`, esc(f.Syntax), esc(strings.ReplaceAll(f.Description, "\n", " ")))
+		}
+		b.WriteString(`</tbody></table></article></section>`)
+	}
+	b.WriteString(`<p id="none" hidden>Nothing matches. Try a shorter word, or a flag like --pdf.</p></main></div><script>` + helpJS + `</script></body></html>`)
 	return b.String()
 }
+
+const helpCSS = `:root{--bg:#f7f8fa;--card:#fff;--fg:#1b2430;--mute:#5d6878;--line:#e2e6ec;--acc:#5b4bdb;--acc2:#0f9d82;--code:#f1f2f7;--mark:#ffe58a;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1218;--card:#161b23;--fg:#e6eaf0;--mute:#97a1b0;--line:#262d38;--acc:#9d93ff;--acc2:#45d1b4;--code:#1d2430;--mark:#6b5a12;color-scheme:dark}}
+*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.55 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+header{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:1rem;padding:.8rem 1.2rem;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.brand{font-size:1.1rem;white-space:nowrap}.brand b{color:var(--acc)}.ver{color:var(--mute);font-size:.8rem;margin-left:.3rem}
+.search{position:relative;flex:1;max-width:38rem}.search input{width:100%;padding:.6rem 2.4rem .6rem .9rem;border:1px solid var(--line);border-radius:.7rem;background:var(--card);color:var(--fg);font:inherit;outline:none}.search input:focus{border-color:var(--acc);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 22%,transparent)}
+.search kbd{position:absolute;right:.6rem;top:50%;transform:translateY(-50%);font:.75rem ui-monospace,Menlo,monospace;color:var(--mute);border:1px solid var(--line);border-radius:.3rem;padding:0 .35rem}#count{color:var(--mute);font-size:.85rem;white-space:nowrap}
+.wrap{display:grid;grid-template-columns:13rem 1fr;gap:1.5rem;max-width:72rem;margin:auto;padding:1.2rem}
+nav{position:sticky;top:4.6rem;align-self:start;display:flex;flex-direction:column;gap:.15rem;max-height:calc(100vh - 6rem);overflow:auto}
+nav a{display:flex;justify-content:space-between;padding:.35rem .6rem;border-radius:.45rem;color:var(--fg);text-decoration:none}nav a:hover{background:var(--code)}nav a span{color:var(--mute);font-size:.8rem}nav a.off{opacity:.35}
+section{margin-bottom:2rem;scroll-margin-top:5rem}h2{margin:.2rem 0 .1rem;font-size:1.35rem;text-transform:capitalize}.sum{margin:0 0 .8rem;color:var(--mute)}
+.cmd{background:var(--card);border:1px solid var(--line);border-radius:.8rem;padding:.9rem 1rem;margin:.7rem 0}
+.syn{display:flex;gap:.5rem;align-items:flex-start}.syn code{flex:1;font:600 .9rem/1.5 ui-monospace,"SF Mono",Menlo,monospace;color:var(--acc);overflow-wrap:anywhere}
+.copy{border:0;background:none;color:var(--mute);cursor:pointer;font-size:1rem}.copy:hover{color:var(--acc)}.cmd>p{margin:.5rem 0 0}
+.opts{width:100%;border-collapse:collapse;margin-top:.7rem;font-size:.92rem}.opts td{border-top:1px solid var(--line);padding:.45rem .4rem;vertical-align:top}
+.opts td:first-child{width:34%}.opts code{font:.85rem ui-monospace,"SF Mono",Menlo,monospace;color:var(--acc2);background:var(--code);padding:.1rem .35rem;border-radius:.3rem;overflow-wrap:break-word}
+mark{background:var(--mark);color:inherit;border-radius:.2rem;padding:0 .1rem}#none{color:var(--mute)}
+@media(max-width:760px){.wrap{grid-template-columns:1fr;padding:.8rem}nav{position:sticky;top:6.2rem;z-index:1;flex-direction:row;overflow-x:auto;max-height:none;padding-bottom:.3rem;background:var(--bg)}nav a{flex:none;gap:.4rem;background:var(--code)}header{flex-wrap:wrap}.opts td:first-child{width:auto;white-space:normal}.opts tr{display:grid}.opts td+td{border-top:0;padding-top:0}}`
+
+const helpJS = `const q=document.getElementById('q'),count=document.getElementById('count'),none=document.getElementById('none');
+const ts=[...document.querySelectorAll('.t')];ts.forEach(e=>e.dataset.raw=e.textContent);
+const esc=s=>s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+function run(){const v=q.value.trim().toLowerCase();let shown=0;const re=v?new RegExp(v.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'gi'):null;
+ts.forEach(e=>{e.innerHTML=re?esc(e.dataset.raw).replace(new RegExp(esc(v).replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'gi'),m=>'<mark>'+m+'</mark>'):esc(e.dataset.raw)});
+document.querySelectorAll('section').forEach(s=>{const head=v&&(s.dataset.topic.includes(v));let any=false;
+s.querySelectorAll('.cmd').forEach(c=>{const own=!v||head||[...c.querySelectorAll(':scope>.syn .t,:scope>p.t')].some(e=>e.dataset.raw.toLowerCase().includes(v));let rows=0;
+c.querySelectorAll('tr.opt').forEach(r=>{const m=!v||own||r.textContent.toLowerCase().includes(v);r.hidden=!m;if(m)rows++});
+const show=own||rows>0;c.hidden=!show;if(show){any=true;shown+=v?Math.max(1,own?1:rows):1}});
+s.hidden=!any;const a=document.querySelector('nav a[data-topic="'+s.dataset.topic+'"]');if(a)a.classList.toggle('off',!any)});
+count.textContent=v?shown+' match'+(shown===1?'':'es'):'';none.hidden=!v||shown>0}
+q.addEventListener('input',run);
+addEventListener('keydown',e=>{if(e.key==='/'&&document.activeElement!==q){e.preventDefault();q.focus();q.select()}else if(e.key==='Escape'){q.value='';run();q.blur()}else if(e.key==='Enter'&&document.activeElement===q){const f=document.querySelector('.cmd:not([hidden])');if(f)f.scrollIntoView({block:'center'})}});
+document.querySelectorAll('.copy').forEach(b=>b.addEventListener('click',()=>{const t=b.parentElement.querySelector('code').dataset.raw;navigator.clipboard&&navigator.clipboard.writeText(t).then(()=>{b.textContent='✓';setTimeout(()=>b.textContent='⧉',1200)})}));
+if(location.hash.length>1&&!document.getElementById(location.hash.slice(1))){q.value=decodeURIComponent(location.hash.slice(1));run()}`
 
 func runHelp(args []string, o *options, stdout, stderr io.Writer) int {
 	if len(args) > 1 {
@@ -337,4 +487,30 @@ func runHelp(args []string, o *options, stdout, stderr io.Writer) int {
 		}
 	}
 	return exitOK
+}
+
+// helpEscape keeps help text literal in Markdown: <name> stays visible and
+// ~/.si is not struck through.
+func helpEscape(s string) string {
+	return strings.NewReplacer(`\`, `\\`, "*", `\*`, "_", `\_`, "~", `\~`, "<", `\<`, "[", `\[`, "`", "\\`", "#", `\#`).Replace(s)
+}
+
+// helpWrap breaks s into lines of at most n letters.
+func helpWrap(s string, n int) []string {
+	var out []string
+	cur := ""
+	for _, w := range strings.Fields(s) {
+		if cur != "" && len(cur)+1+len(w) > n {
+			out, cur = append(out, cur), ""
+		}
+		if cur == "" {
+			cur = w
+		} else {
+			cur += " " + w
+		}
+	}
+	if cur != "" {
+		out = append(out, cur)
+	}
+	return out
 }

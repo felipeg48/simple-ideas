@@ -67,3 +67,55 @@ func TestHelpMachineFormats(t *testing.T) {
 		t.Fatalf("HTML: %d %s", code, err.String())
 	}
 }
+
+func TestHelpOptionsAndEscapes(t *testing.T) {
+	for line, want := range map[string]string{
+		"--mp4 [--dwell 3] also films each deck":               "--mp4 [--dwell 3]",
+		"--voice <engine[:name]> narrates the video":           "--voice <engine[:name]>",
+		"--handout[=slides|lines|points|notes] also prints it": "--handout[=slides|lines|points|notes]",
+		"--md --docx --rtf --epub  a book, guide or article":   "--md --docx --rtf --epub",
+	} {
+		if got, _ := helpOptionSyntax(line); got != want {
+			t.Errorf("%q: syntax %q, want %q", line, got, want)
+		}
+	}
+	c, _ := helpSelect(helpCatalogFromUsage(), "build")
+	var build helpItem
+	for _, it := range c.Topics[0].Commands {
+		if strings.HasPrefix(it.Syntax, "si [build] <dir|file.md>") {
+			build = it
+		}
+	}
+	names := map[string]bool{}
+	for _, o := range build.Options {
+		names[strings.Fields(o.Syntax)[0]] = o.Description != ""
+	}
+	for _, f := range []string{"--pdf", "--mp4", "--voice", "--narration", "--autoplay[=inline]", "--dissolve"} {
+		if !names[f] {
+			t.Errorf("si build lacks its own %s entry: %v", f, names)
+		}
+	}
+	md := helpMarkdown(c)
+	if !strings.Contains(md, `\~/.si/cache/repos`) || !strings.Contains(md, `pdfs/\<name>.pdf`) || !strings.Contains(md, "- `--pdf`") {
+		t.Errorf("markdown escapes and option list:\n%s", md[:600])
+	}
+	page := helpHTML(c)
+	for _, want := range []string{`id="q"`, `<table class="opts">`, `<code class="t">--voice &lt;engine[:name]&gt;</code>`, "key==='/'"} {
+		if !strings.Contains(page, want) {
+			t.Errorf("html lacks %q", want)
+		}
+	}
+}
+
+func TestUsageErrorsAreShort(t *testing.T) {
+	for args, want := range map[string]string{
+		"buidl x.md":                 "Did you mean si build?",
+		"publsh":                     "Did you mean si publish?",
+		"build examples/x.md --pdff": "Did you mean --pdf?",
+	} {
+		var out, errb bytes.Buffer
+		if code := run(strings.Fields(args), &out, &errb); code != exitUsage || !strings.Contains(errb.String(), want) || strings.Count(errb.String(), "\n") > 4 {
+			t.Errorf("si %s: %d\n%s", args, code, errb.String())
+		}
+	}
+}

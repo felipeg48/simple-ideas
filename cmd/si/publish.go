@@ -784,7 +784,7 @@ func publishPost(path string, o *options, stdout, stderr io.Writer) int {
 			targets = append(targets, t)
 		}
 	}
-	failed := []string{}
+	failed, partial := []string{}, false
 	for i, t := range targets {
 		if i > 0 {
 			fmt.Fprintln(stdout)
@@ -826,9 +826,16 @@ func publishPost(path string, o *options, stdout, stderr io.Writer) int {
 				}
 			}
 		}
-		if code != exitOK {
+		switch {
+		case code != exitOK && link != "": // the video is up; a later step (subtitles, thumbnail) failed
+			fmt.Fprintf(stderr, "si: the video is on %s (%s); only a later step failed: run the same command again to retry just that\n", t, link)
+			partial = true
+		case code != exitOK:
 			failed = append(failed, t)
 		}
+	}
+	if partial && len(failed) == 0 {
+		return exitProblems
 	}
 	if len(failed) > 0 {
 		fmt.Fprintf(stderr, "si: not published to %s\n", strings.Join(failed, ", "))

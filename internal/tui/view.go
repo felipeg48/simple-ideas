@@ -88,6 +88,7 @@ type viewPage struct {
 	sel    int // the picked link, -1 for none
 	raw    bool
 	plain  bool           // plain text out: pictures by name
+	mode   string         // "light" on a light terminal (its colours from the light palette), else ""
 	heads  map[string]int // heading anchors -> their line
 }
 
@@ -118,7 +119,7 @@ func (pg *viewPage) render(w int, theme string) error {
 			return err
 		}
 	}
-	pal := PaletteFor(theme, "")
+	pal := PaletteFor(theme, pg.mode)
 	r := &textRenderer{pal: pal, dir: filepath.Dir(pg.path), w: w, maxH: 20, k: 1 << 30, noPics: pg.plain}
 	ext := strings.ToLower(filepath.Ext(pg.path))
 	pg.si, pg.heads = nil, map[string]int{}
@@ -159,7 +160,7 @@ func (pg *viewPage) markdown(src string, w int, theme string) []string {
 	if isAdoc(pg.path) {
 		src = deck.AdocToMarkdown(src)
 	}
-	r := &textRenderer{pal: PaletteFor(theme, ""), dir: filepath.Dir(pg.path), w: w, maxH: 20, k: 1 << 30, noPics: pg.plain}
+	r := &textRenderer{pal: PaletteFor(theme, pg.mode), dir: filepath.Dir(pg.path), w: w, maxH: 20, k: 1 << 30, noPics: pg.plain}
 	return appendBlocks(nil, r.body(stripFrontMatter(src)), pg.heads)
 }
 
@@ -491,8 +492,11 @@ type viewTick time.Time
 type viewDone struct{ msg string }
 
 func (m *viewer) open(path, anchor string) error {
-	pg, err := loadView(path, viewWidth(m.w), m.opt.Theme)
-	if err != nil {
+	pg := &viewPage{path: path, sel: -1}
+	if m.pg != nil { // a followed link keeps the terminal's light or dark
+		pg.mode = m.pg.mode
+	}
+	if err := pg.render(viewWidth(m.w), m.opt.Theme); err != nil {
 		return err
 	}
 	m.pg = pg
@@ -511,7 +515,7 @@ func (m *viewer) jumpTo(anchor string) {
 }
 
 func (m *viewer) Init() tea.Cmd {
-	return tea.Tick(time.Second, func(t time.Time) tea.Msg { return viewTick(t) })
+	return tea.Batch(tea.Tick(time.Second, func(t time.Time) tea.Msg { return viewTick(t) }), tea.RequestBackgroundColor)
 }
 
 func (m *viewer) bodyH() int { return max(1, m.h-2) }
@@ -532,6 +536,11 @@ func (m *viewer) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case tea.WindowSizeMsg:
 		m.w, m.h = msg.Width, msg.Height
 		m.rerender()
+	case tea.BackgroundColorMsg: // a light terminal: dark text, not the dark palette's pale grey
+		if mode := map[bool]string{true: "", false: "light"}[msg.IsDark()]; mode != m.pg.mode {
+			m.pg.mode = mode
+			m.rerender()
+		}
 	case viewTick: // live reload: the file (and what it includes) changed
 		if m.changed() {
 			m.rerender()
@@ -784,7 +793,7 @@ func (m *viewer) build() tea.Cmd {
 
 func (m *viewer) View() tea.View {
 	pg := m.pg
-	pal := PaletteFor(m.opt.Theme, "")
+	pal := PaletteFor(m.opt.Theme, pg.mode)
 	if pg.si != nil {
 		pal = deckPalette(pg.si, Options{Theme: m.opt.Theme})
 	}
