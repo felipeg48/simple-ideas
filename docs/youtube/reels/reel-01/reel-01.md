@@ -6,7 +6,7 @@ aspect: 9:16
 transition: fade
 captions: words · bar
 music: hackbeat · 14%
-voice: kokoro:bf_emma
+voice: kokoro:am_michael
 pronounce: si = ess eye; simple-ideas.org = simple ideas dot org; AsciiDoc = ascii doc
 ---
 
