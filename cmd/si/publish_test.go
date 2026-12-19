@@ -90,3 +90,36 @@ func TestPublishInstagramDryRun(t *testing.T) {
 		t.Errorf("login without --user-id: %d %s", code, errb.String())
 	}
 }
+
+func TestPublishPost(t *testing.T) {
+	t.Setenv("SI_PUBLISH_CONFIG", filepath.Join(t.TempDir(), "si.conf"))
+	dir := t.TempDir()
+	os.WriteFile(filepath.Join(dir, "r.mp4"), []byte("mp4"), 0o644)
+	os.WriteFile(filepath.Join(dir, "post.md"), []byte("---\ntype: post\nto: youtube, instagram\nvideo: r.mp4\ntags: markdown\n---\n\n# One file in\n\nShared text.\n\n## YouTube\n#Shorts\n\n## Instagram\n#opensource\n"), 0o644)
+	var out, errb bytes.Buffer
+	if code := run([]string{"publish", dir}, &out, &errb); code != 0 {
+		t.Fatalf("dry run: %d %s", code, errb.String())
+	}
+	s := out.String()
+	for _, want := range []string{"── YouTube ──", `"title": "One file in"`, "Shared text.\\n\\n#Shorts", "── Instagram ──", `"caption": "Shared text.\n\n#opensource"`} {
+		if !strings.Contains(s, want) {
+			t.Errorf("dry run lacks %q:\n%s", want, s)
+		}
+	}
+	if strings.Contains(s, `"caption": "Shared text.\n\n#Shorts`) {
+		t.Error("YouTube's own text went to Instagram")
+	}
+	out.Reset()
+	if code := run([]string{"publish", dir, "--to", "instagram"}, &out, &errb); code != 0 || strings.Contains(out.String(), "YouTube") {
+		t.Errorf("--to instagram: %d\n%s", code, out.String())
+	}
+	errb.Reset()
+	if code := run([]string{"publish", dir, "--to", "tiktok"}, &out, &errb); code != exitUsage {
+		t.Errorf("--to tiktok: %d %s", code, errb.String())
+	}
+	os.WriteFile(filepath.Join(dir, "post.md"), []byte("---\ntype: post\nto: instagram\nvideo: r.mp4\npublish: 2099-01-01 10:00\n---\n\n# T\n\nText.\n"), 0o644)
+	out.Reset()
+	if code := run([]string{"publish", dir}, &out, &errb); code != 0 || !strings.Contains(out.String(), "not yet") || strings.Contains(out.String(), "/media") {
+		t.Errorf("a future date waits: %d\n%s", code, out.String())
+	}
+}

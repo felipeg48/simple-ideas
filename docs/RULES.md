@@ -4859,10 +4859,78 @@ sentence), each under a `<!-- draft: polish this line -->` mark; its steps
 use selectors that match one element each, so `si demo test` passes on the
 site as it was read. Without `--out` it prints the script.
 
+### Publish a video: `type: post`
+
+A filmed video goes to your YouTube channel and your Instagram account from
+one post file beside it, `post.md` (or `post.adoc`). The front matter says
+where it goes and what to send; the text says what the platforms show.
+
+```markdown
+---
+type: post
+to: youtube, instagram
+video: flash-cards-short.mp4
+subtitles: flash-cards-short.srt
+tags: markdown, flash cards, study
+publish: 2026-12-09 10:00
+---
+
+# Flash cards from one Markdown file in 30 seconds
+
+Write the cards in one Markdown file, turn one, say how well you knew it.
+
+simple-ideas.org
+
+## YouTube
+
+#Shorts #markdown #flashcards
+
+## Instagram
+
+#markdown #opensource #studytips
+```
+
+| Key | Values | Default | What it does |
+|---|---|---|---|
+| `to:` | `youtube`, `instagram`, comma-separated | (required) | the platforms `si publish` posts to |
+| `video:` | a file beside the post | (required) | the video to upload (9:16 for a Reel or a Short) |
+| `subtitles:` | an `.srt` beside the post | none | YouTube's subtitles |
+| `tags:` | comma-separated words | none | YouTube's tags |
+| `publish:` | `2026-12-09 10:00` (local time) or a date | now | YouTube keeps it private until then; Instagram waits |
+
+- **The `# Title`** is YouTube's title (100 characters at most). Instagram
+  has no title.
+- **The text under it** goes to every platform: YouTube's description,
+  Instagram's caption. Write it as it should show: plain lines, hashtags,
+  addresses.
+- **`## YouTube` and `## Instagram`** sections add text for that platform
+  only, after the shared text: `#Shorts` and chapters for YouTube, other
+  hashtags for Instagram. Other `##` headings are ordinary text.
+- **`si check`** holds the post to every platform in `to:`: the video and
+  subtitles are there, a title for YouTube, a description of 5,000 bytes
+  without `<` or `>`, a caption of 2,200 characters and 30 hashtags at most,
+  a date si can read (a past date is a warning).
+
+```bash
+si publish videos/flash-cards                       # a dry run for every platform in to:
+si publish videos/flash-cards --yes                 # post to all of them
+si publish videos/flash-cards --to instagram --yes  # only Instagram, now
+```
+
+`si publish <folder>` reads the folder's `post.md` or `post.adoc` (or give
+the file). `--to` names the platforms for this run, whatever `to:` says. A
+platform that fails does not stop the others; si says which ones failed.
+Instagram's API cannot schedule: with a `publish:` date still ahead, si
+posts it to YouTube (scheduled) and tells you to run `--to instagram --yes`
+on the day.
+
+A folder written before posts existed, with a `youtube.txt` or an
+`instagram.txt`, still publishes with `--to youtube` or `--to instagram`.
+
 ### Publish to YouTube: `si publish --to youtube`
 
-A filmed demo goes to your own YouTube channel from the folder it was filmed
-into. A `youtube.txt` beside the video says what YouTube shows:
+The older form, before posts: a `youtube.txt` beside the video says what
+YouTube shows:
 
 ```text
 TITLE

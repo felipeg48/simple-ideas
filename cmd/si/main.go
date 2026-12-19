@@ -58,7 +58,7 @@ import (
 	"github.com/felipeg48/simple-ideas/internal/ui"
 )
 
-const version = "6.4.1"
+const version = "6.5.0"
 
 // Exit codes.
 const (
@@ -189,6 +189,9 @@ Usage:
   si publish <course> --to skilljar [--base-url URL] [--yes]
         a course (_course.md) to Skilljar: sections, HTML lessons, videos and SCORM lessons; the videos
         and packages go to <course>/.si/publish/skilljar/, which Skilljar fetches from --base-url
+  si publish <video folder|post.md> [--to youtube,instagram] [--private] [--yes]
+        a video to every platform its post.md names (type: post, to: youtube, instagram):
+        the title, the shared text plus each platform's own section, tags, subtitles, the date
   si publish <video folder> --to youtube [--private] [--yes]
         a filmed video to your YouTube channel: title, description, tags, files and the
         publish date from the folder's youtube.txt; private until that date; the .srt as subtitles

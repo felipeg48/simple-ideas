@@ -28,8 +28,8 @@ si publish article.md --to hashnode --canonical https://me.dev/retry --yes
 si publish article.md --to ghost --yes             # a draft on your Ghost site; --public publishes
 si publish article.md --to wordpress --yes         # a draft on your WordPress site
 si publish web-course --to skilljar --base-url https://files.example.com/web-course/   # a course; see below
-si publish videos/flash-cards --to youtube         # a video folder with youtube.txt; see below
-si publish videos/flash-cards --to instagram       # the same folder as a Reel; see below
+si publish videos/flash-cards                      # a video folder's post.md: every platform in its to:
+si publish videos/flash-cards --to instagram --yes # only Instagram (a post, or an older instagram.txt / youtube.txt)
 si publish login linkedin|devto|hashnode|ghost|wordpress|skilljar|youtube|instagram …   # see below
 si publish logout [linkedin|devto|hashnode|ghost|wordpress|skilljar|youtube|instagram]
 ```
@@ -184,6 +184,17 @@ processing; it does not say whether a `SECTION` must come first or whether
 `order` must be contiguous (si sends 1, 2, 3 … with each section before its
 lessons). Old assets and packages are left in Skilljar after a changed file
 is fetched again (the API refuses to delete one still in use).
+
+## Posts (`type: post`)
+
+A video folder's `post.md` (or `post.adoc`, RULES §27, Publish a video)
+says where the video goes (`to: youtube, instagram`) and what each platform
+shows. `si publish <folder>` sends it to every platform in `to:`, one after
+the other; `--to` picks platforms for one run. Each platform gets the shared
+text plus its own `## YouTube` / `## Instagram` section. si checks the post
+first (the same checks as `si check`) and sends nothing when it has a
+problem. A platform that fails does not stop the next. Instagram cannot
+schedule, so a `publish:` date still ahead skips it with a reminder.
 
 ## YouTube (Data API v3, checked 2026-12-03)
 

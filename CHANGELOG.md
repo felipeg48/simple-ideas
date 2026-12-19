@@ -3,6 +3,13 @@
 What changed in each release of si, newest first. Every release, with its
 binaries and the Mac app: https://github.com/felipeg48/simple-ideas/releases
 
+- **v6.5.0:** Posts: one `post.md` or `post.adoc` beside a video
+  (`type: post`, `to: youtube, instagram`, `video:`, `subtitles:`, `tags:`,
+  `publish:`) says where it goes and what each platform shows: the `# Title`
+  for YouTube, the shared text, and `## YouTube` / `## Instagram` sections
+  for one platform only. `si publish <folder>` posts to every platform in
+  `to:`; `--to` picks some. `si check` holds the post to each platform's
+  limits. `youtube.txt` and `instagram.txt` folders still work.
 - **v6.4.1:** `si publish` logins live in your own `~/.si/si.conf` as
   `publish.<service>.<field>:` lines (`publish.instagram.token:`, …), beside
   your other settings and API keys; one config file for everything. A

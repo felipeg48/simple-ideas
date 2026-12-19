@@ -3,6 +3,24 @@
 Read this, then `FEATURES.md`, `CLAUDE.md`, and `MEMORY.md`. This is a Go CLI (`si`) that turns
 Markdown/AsciiDoc into animated, self-contained HTML slide decks.
 
+**2026-12-19 si 6.5.0: posts (`type: post`), the founder's design:**
+- One `post.md`/`post.adoc` beside a video: `to: youtube, instagram`
+  (approved name; not `social:`), `video:`, `subtitles:`, `tags:`,
+  `publish:`. `# Title` = YouTube title; shared text; `## YouTube` /
+  `## Instagram` add per-platform text. `internal/deck/post.go` (parse +
+  per-platform limits as si check problems), `cmd/si/publish.go`
+  `findPost`/`publishPost` (folder → post.md; `--to` overrides; one failing
+  platform does not stop the others), `sendYouTube`/`sendInstagram` shared
+  with the old .txt paths. Instagram with a future `publish:` skips with a
+  reminder (its API cannot schedule).
+- `examples/video/post.md`; RULES §27 "Publish a video"; publish.md, help,
+  manual, README, What's new, CHANGELOG; catalog schema hash updated.
+- The founder's 4 folders in ~/Downloads/si-youtube/videos/ now have
+  post.md (youtube.txt left beside them; post.md wins). Past December dates
+  dropped. Not yet posted with --yes.
+- Known gap: the Studio catalog shows the web-demo description for
+  `subtitles:` and the post's for `to:` (greeting also uses `to:`).
+
 **2026-12-19 si 6.4.1: logins in si.conf (the founder's rule: si.conf is the one config file):**
 - `si publish` logins are `publish.<service>.<field>:` lines in the user's
   `~/.si/si.conf` (`internal/publish/publish.go` Load/Save through

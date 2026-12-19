@@ -5,6 +5,31 @@ description: si 6 turns written books into chaptered audiobooks and records meet
 
 # What's new in si 6
 
+## One post for every platform (6.5.0)
+
+A video's `post.md` says where it goes and what each platform shows: the
+title, the text they share, and a `## YouTube` or `## Instagram` section for
+the words only one of them needs. `si publish videos/flash-cards` posts it
+to every platform in `to:`, and `si check` catches a caption that is too
+long before anything is sent.
+
+```markdown
+---
+type: post
+to: youtube, instagram
+video: flash-cards-short.mp4
+publish: 2026-12-09 10:00
+---
+
+# Flash cards from one Markdown file in 30 seconds
+
+Write the cards in one Markdown file, turn one, say how well you knew it.
+
+## YouTube
+
+#Shorts #markdown
+```
+
 ## Reels to Instagram (6.4.0)
 
 The video folder that goes to YouTube now goes to Instagram too.

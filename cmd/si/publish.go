@@ -12,6 +12,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 
@@ -43,6 +44,9 @@ func runPublish(rest []string, o *options, stdout, stderr io.Writer) int {
 		return usageErr(stderr, "publish needs one <file.md>")
 	}
 	path := rest[0]
+	if post := findPost(path); post != "" {
+		return publishPost(post, o, stdout, stderr)
+	}
 	switch o.to {
 	case "youtube":
 		return publishYouTube(path, o, stdout, stderr)
@@ -572,11 +576,16 @@ func publishYouTube(path string, o *options, stdout, stderr io.Writer) int {
 	if v.Subtitles != "" {
 		v.Subtitles = filepath.Join(dir, v.Subtitles)
 	}
+	return sendYouTube(v, o, stdout, stderr)
+}
+
+// sendYouTube uploads v (a dry run unless --yes).
+func sendYouTube(v publish.Video, o *options, stdout, stderr io.Writer) int {
 	switch {
 	case o.private:
 		v.Privacy, v.PublishAt = "private", time.Time{}
 	case !v.PublishAt.IsZero() && v.PublishAt.Before(time.Now()):
-		fmt.Fprintf(stderr, "si: %s: PUBLISH %s is in the past; change it, or add --private\n", txt, v.PublishAt.Format("2006-01-02 15:04"))
+		fmt.Fprintf(stderr, "si: the publish date %s is in the past; change it, or add --private\n", v.PublishAt.Format("2006-01-02 15:04"))
 		return exitProblems
 	}
 	when := "public now"
@@ -662,6 +671,17 @@ func publishInstagram(path string, o *options, stdout, stderr io.Writer) int {
 		return exitProblems
 	}
 	v.File = filepath.Join(filepath.Dir(txt), v.File)
+	v.PublishAt = time.Time{} // --to instagram with a .txt: Instagram posts now
+	return sendInstagram(v, o, stdout, stderr)
+}
+
+// sendInstagram posts v as a Reel (a dry run unless --yes). A publish date
+// still ahead waits: si says so and posts nothing.
+func sendInstagram(v publish.Video, o *options, stdout, stderr io.Writer) int {
+	if !v.PublishAt.IsZero() && v.PublishAt.After(time.Now()) {
+		fmt.Fprintf(stdout, "Instagram: not yet. Its API cannot schedule; on %s run: si publish <folder> --to instagram --yes\n", v.PublishAt.Format("Mon 2006-01-02 15:04"))
+		return exitOK
+	}
 	fmt.Fprintf(stdout, "Reel: %s, posted now (%d-character caption)\n\n", filepath.Base(v.File), len([]rune(v.Caption)))
 	creds, err := publish.Load()
 	if err != nil {
@@ -695,6 +715,81 @@ func publishInstagram(path string, o *options, stdout, stderr io.Writer) int {
 	}
 	if o.yes {
 		fmt.Fprintf(stdout, "posted to Instagram: %s\n", firstNonBlank(link, "media id "+id))
+	}
+	return exitOK
+}
+
+// findPost is the post a publish is about: path itself when it is a
+// type: post file, or a folder's post.md / post.adoc; "" otherwise.
+func findPost(path string) string {
+	if st, err := os.Stat(path); err == nil && st.IsDir() {
+		for _, n := range []string{"post.md", "post.adoc"} {
+			if p := filepath.Join(path, n); fileExists(p) {
+				return p
+			}
+		}
+		return ""
+	}
+	if ext := strings.ToLower(filepath.Ext(path)); ext != ".md" && ext != ".adoc" {
+		return ""
+	}
+	if d, err := deck.Parse(path); err == nil && d.IsPost() {
+		return path
+	}
+	return ""
+}
+
+// publishPost is si publish <post>: the video to every platform in its to:,
+// or only those --to names. A dry run unless --yes; a platform that fails
+// does not stop the others.
+func publishPost(path string, o *options, stdout, stderr io.Writer) int {
+	d, err := deck.Parse(path)
+	if err != nil {
+		fmt.Fprintf(stderr, "si: %v\n", err)
+		return exitProblems
+	}
+	if len(d.Problems) > 0 {
+		for _, p := range d.Problems {
+			fmt.Fprintf(stderr, "si: %s: %s\n", p.File, p.Msg)
+		}
+		return exitProblems
+	}
+	p := d.Post
+	targets := p.To
+	if o.to != "" {
+		targets = nil
+		for _, t := range strings.Split(o.to, ",") {
+			if t = strings.ToLower(strings.TrimSpace(t)); !slices.Contains(deck.Platforms, t) {
+				return usageErr(stderr, fmt.Sprintf("a post goes --to %s, not %q", strings.Join(deck.Platforms, ","), t))
+			}
+			targets = append(targets, t)
+		}
+	}
+	failed := []string{}
+	for i, t := range targets {
+		if i > 0 {
+			fmt.Fprintln(stdout)
+		}
+		fmt.Fprintf(stdout, "── %s ──\n", map[string]string{"youtube": "YouTube", "instagram": "Instagram"}[t])
+		v := publish.Video{File: p.Video, Title: p.Title, Description: p.Description(t), Caption: p.Description(t),
+			Tags: p.Tags, PublishAt: p.PublishAt, Subtitles: p.Subtitles}
+		var code int
+		switch t {
+		case "youtube":
+			code = sendYouTube(v, o, stdout, stderr)
+		case "instagram":
+			if o.to != "" {
+				v.PublishAt = time.Time{} // named on the command line: now
+			}
+			code = sendInstagram(v, o, stdout, stderr)
+		}
+		if code != exitOK {
+			failed = append(failed, t)
+		}
+	}
+	if len(failed) > 0 {
+		fmt.Fprintf(stderr, "si: not published to %s\n", strings.Join(failed, ", "))
+		return exitProblems
 	}
 	return exitOK
 }
