@@ -58,7 +58,10 @@ func TestStudioWriteView(t *testing.T) {
 		os.WriteFile(p, []byte(out), 0o644)
 	}
 	pl := plain(out)
-	for _, want := range []string{"1 Write", "Files", "showcase.md", "Slide 1/", "Problems", "e edit"} {
+	if m.file == "" {
+		t.Fatal("no deck selected")
+	}
+	for _, want := range []string{"1 Write", "Files", m.file, "Slide 1/", "Problems", "e edit"} {
 		if !strings.Contains(pl, want) {
 			t.Errorf("lacks %q:\n%s", want, pl)
 		}

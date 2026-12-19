@@ -5,7 +5,7 @@ description: si 6 turns written books into chaptered audiobooks and records meet
 
 # What's new in si 6
 
-## Professional slide objects (6.3.0 candidate)
+## Professional slide objects (6.3.0)
 
 Numbered process rails, featured cards that span several grid cells, timed
 object entrances and a three-part footer make coverage plans and similar

@@ -3,7 +3,7 @@
 What changed in each release of si, newest first. Every release, with its
 binaries and the Mac app: https://github.com/felipeg48/simple-ideas/releases
 
-- **v6.3.0 (in preparation):** Professional slide objects: `process:` makes
+- **v6.3.0:** Professional slide objects: `process:` makes
   a connected numbered sequence, cards can span several grid cells, and
   `stagger:` or `cards: … · stagger=120ms` reveals objects on slide entry.
   `footer-band:` aligns a brand, section and slide number, while `rail: on`

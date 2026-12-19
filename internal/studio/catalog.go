@@ -149,6 +149,8 @@ func Catalog() AuthoringCatalog {
 			vals = []string{"hide", "show-placeholder"}
 		case "number":
 			vals = []string{"on", "off", "true", "false"}
+		case "rail":
+			vals = deck.OnOff
 		case "pomodoro":
 			vals = []string{"25/5", "off"}
 		}
@@ -190,6 +192,12 @@ func Catalog() AuthoringCatalog {
 			example = "<!-- steps -->"
 		case "transition":
 			example = "<!-- transition: fade -->"
+		case "process":
+			example = "<!-- process: 5 -->"
+		case "stagger":
+			example = "<!-- stagger: 120ms -->"
+		case "footer-band":
+			example = "<!-- footer-band: Brand | Section | {slide}/{total} -->"
 		}
 		if shown := ruleDirectiveExample(name); shown != "" {
 			example = shown

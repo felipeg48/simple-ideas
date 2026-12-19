@@ -552,7 +552,7 @@ reference for tools or a browser. See [CLI help](https://simple-ideas.org/help.h
 [the rules](https://simple-ideas.org/rules/) (also `si rules`), and the
 [user manual](docs/reference/user-manual.md).
 
-**Presentation objects (6.3.0 candidate).** `<!-- process: 5 -->` makes a
+**Presentation objects (6.3.0).** `<!-- process: 5 -->` makes a
 connected sequence, cards can feature one item with `span=2x2`, and
 `stagger=120ms` brings cards in automatically. `footer-band:` aligns brand,
 section and slide number. See [the coverage model example](examples/coverage-model.md).

@@ -3,6 +3,21 @@
 Read this, then `FEATURES.md`, `CLAUDE.md`, and `MEMORY.md`. This is a Go CLI (`si`) that turns
 Markdown/AsciiDoc into animated, self-contained HTML slide decks.
 
+**2026-12-18 v6.3.0 release preparation:** The founder asked to fix the
+unavailable v6.3.0 package. The missing tag/release caused HTTP 404 and a
+nine-byte `.deb`. CI on the presentation-controls commit found four release
+blockers: the default-build golden changed, Studio help lacked `process`,
+`stagger`, and `footer-band`, the native authoring catalog schema hash needed
+review, and the terminal Studio test assumed `showcase.md` stayed first.
+Updated the golden, authoring help/completions and schema hash, and made the
+terminal test use the selected deck. Changed 6.3.0 release wording from
+candidate to released in the changelog, README, and What's New. Focused
+Studio, terminal, and default-build tests, gofmt, `go vet ./...`, `make
+docs-site`, and `git diff --check` passed locally without Chrome or video.
+Next: push the preparation commit, require green remote CI, then tag and
+verify the v6.3.0 `.deb` and checksum. Do not run local Chrome tests or video
+recording.
+
 **2026-12-18 Linux upgrade report:** A user downloaded the guessed
 `v6.3.0/simple-ideas_6.3.0-1_amd64.deb` URL and received a nine-byte file;
 `dpkg` and `apt` rejected it. Verified the URL returns HTTP 404 with nine
