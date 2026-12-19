@@ -5,6 +5,14 @@ description: si 6 turns written books into chaptered audiobooks and records meet
 
 # What's new in si 6
 
+## Help that is easy to read (6.8.1 to 6.8.3)
+
+`si` on its own lists every command in groups, one line each. `si help
+build` shows one command with its options one by one, written as sentences;
+`si help --pretty` and `si help --format html` (a reference page made by si,
+with `/` search) read the same way. A typo gets a suggestion: `si buidl`
+answers *Did you mean si build?*
+
 ## Thumbnails, and a post that remembers (6.8.0)
 
 `thumbnail: cover.png` in a video's `post.md` sets its picture on YouTube.

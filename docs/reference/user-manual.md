@@ -939,9 +939,11 @@ structure:
 
 ## The CLI
 
-Start with `si help` for a short topic index. `si help build` (or another
-topic) narrows the commands; `si help topics` lists all topics. For the full
-reference, use `si help all` or `si --help`. `si help --pretty` opens the
+Start with `si` (or `si help`, `si --help`): every command, in groups (make
+and present, videos and voice, share, labs and classes, study and tasks, si
+itself), with one line each. `si help build` (or another command; `si help
+web` finds the Studio) shows one in full. For the full reference, use `si help
+all`. `si help --pretty` opens the
 terminal viewer: ↑/↓ or Space scrolls, `/` searches, `n`/`N` moves among
 matches, and `q` quits. It prints plain help when piped. Export the catalog
 with `si help --format json`, tab-separated rows with `--format tab` (alias

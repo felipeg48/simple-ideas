@@ -3,10 +3,10 @@
 Everything `si` understands, with an example for each rule. `si rules` prints
 this file; `examples/showcase.md` uses every rule in a real talk.
 
-For command help, start with `si help`, focus with `si help build` (or another
-topic), and browse with `si help --pretty`. `si help all` and `si --help`
-print the complete command reference; `si help --format json|tab|html`
-exports it.
+For command help, start with `si` (or `si help`, `si --help`): every command
+in groups, one line each. `si help build` (or another command) shows one in
+full, `si help --pretty` browses it, `si help all` prints the complete
+reference and `si help --format json|tab|html` exports it.
 
 > **AsciiDoc too.** A deck can be `*.adoc` / `*.asciidoc` instead of `*.md`; si
 > converts the AsciiDoc to this same format and everything below applies. See

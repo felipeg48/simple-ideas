@@ -548,8 +548,8 @@ $ si build talks --view steps
 └─ done 2 outputs · 1.7 MB · 0.7s
 ```
 
-`si help` shows a short topic index; `si help build` focuses on one topic,
-and `si help all` or `si --help` lists every option. In a terminal,
+`si` (or `si help`) lists every command, grouped, one line each; `si help
+build` shows one command in full, and `si help all` lists every option. In a terminal,
 `si help --pretty` opens a searchable viewer (`/` to search, `n`/`N` for
 matches, `q` to quit). `si help --format json|tab|html` exports the same
 reference for tools or a browser. See [CLI help](https://simple-ideas.org/help.html),
