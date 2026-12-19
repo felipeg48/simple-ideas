@@ -12,8 +12,10 @@ Markdown/AsciiDoc into animated, self-contained HTML slide decks.
   every 2 s) in `cmd/si/video.go` and `webdemo.h264` (slices now `[:10]`),
   `PublishReel` retries the bytes into the same container up to 3 times
   (`Instagram.Retry`, 3 s) on ProcessingFailedError.
-- Both reels re-filmed (reel-00 af_heart, reel-01 am_michael) and replaced in
-  ~/Downloads/si-youtube/videos/; still to post. Plan: two reels each Sunday,
+- Both reels re-filmed (reel-00 af_heart, reel-01 am_michael). reel-00 is
+  LIVE on Instagram (2026-12-19, https://www.instagram.com/reel/DhJVnlUMuhS/,
+  posted by the founder with si 6.7.1: the retry/spec fix worked). reel-01
+  and the YouTube Shorts still to post. Plan: two reels each Sunday,
   one am_michael, one af_heart.
 - If it still fails: the next step is the `file_url` header (Meta fetches a
   hosted copy), e.g. from a GitHub release asset.
