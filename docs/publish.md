@@ -247,7 +247,11 @@ Reel in four steps:
    any other host, so the token never goes anywhere else.
 2. `POST` the file to that address in one request, with the headers
    `Authorization: OAuth <token>`, `offset: 0` and `file_size` (a progress bar
-   in a terminal).
+   in a terminal). Meta's upload server often refuses the first upload into a
+   new container (`400 ProcessingFailedError`, marked not retriable) and takes
+   the same bytes on the next try, so si sends them up to 3 times, 3 s apart.
+   It refuses for good a video outside the Reels spec: si films with AAC
+   audio at 128 kbps, 48 kHz and a keyframe every 2 seconds.
 3. `GET /{container id}?fields=status_code,status` every 5 seconds until
    `FINISHED` (`ERROR` or `EXPIRED` stop with Instagram's reason).
 4. `POST /{account id}/media_publish` with `creation_id`, then the post's

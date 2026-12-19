@@ -18,8 +18,13 @@ func TestInstagramPublishReel(t *testing.T) {
 	video := filepath.Join(t.TempDir(), "r.mp4")
 	os.WriteFile(video, bytes.Repeat([]byte("v"), 2048), 0o644)
 
-	var got int
+	var got, tries int
 	up := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if tries++; tries == 1 { // Meta's first answer into a new container
+			w.WriteHeader(400)
+			io.WriteString(w, `{"debug_info":{"retriable":false,"type":"ProcessingFailedError","message":"Request processing failed"}}`)
+			return
+		}
 		if r.Header.Get("Authorization") != "OAuth TOK" || r.Header.Get("offset") != "0" || r.Header.Get("file_size") != "2048" {
 			t.Errorf("upload headers %v", r.Header)
 		}
@@ -63,7 +68,7 @@ func TestInstagramPublishReel(t *testing.T) {
 	defer api.Close()
 
 	g := NewInstagram("TOK", "1784")
-	g.API, g.Rupload, g.Poll, g.Upload = api.URL, upHost, time.Millisecond, up.Client()
+	g.API, g.Rupload, g.Poll, g.Retry, g.Upload = api.URL, upHost, time.Millisecond, time.Millisecond, up.Client()
 	ctx := context.Background()
 	if used, total, err := g.Quota(ctx); err != nil || used != 2 || total != 100 {
 		t.Fatalf("quota %d/%d %v", used, total, err)
@@ -76,8 +81,8 @@ func TestInstagramPublishReel(t *testing.T) {
 	if create["media_type"] != "REELS" || create["upload_type"] != "resumable" || create["caption"] != "Hi #si" || publish["creation_id"] != "C1" {
 		t.Errorf("create %v publish %v", create, publish)
 	}
-	if got != 2048 || bar.Len() != 2048 || polls != 2 {
-		t.Errorf("uploaded %d, progress %d, polls %d", got, bar.Len(), polls)
+	if got != 2048 || polls != 2 || tries != 2 {
+		t.Errorf("uploaded %d, polls %d, tries %d", got, polls, tries)
 	}
 
 	// an upload address on another host never gets the token

@@ -109,7 +109,7 @@ func deckMusic(video, music string, vol, secs float64) error {
 	defer os.Remove(loud)
 	for _, args := range [][]string{
 		webdemo.MusicArgs(video, music, vol, secs, mixed),
-		{"-hide_banner", "-loglevel", "error", "-y", "-i", mixed, "-af", "loudnorm=I=-14:TP=-1.5:LRA=11", "-ar", "48000", "-c:v", "copy", "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", loud},
+		{"-hide_banner", "-loglevel", "error", "-y", "-i", mixed, "-af", "loudnorm=I=-14:TP=-1.5:LRA=11", "-ar", "48000", "-c:v", "copy", "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart", loud},
 	} {
 		if b, err := exec.Command(ffmpeg, args...).CombinedOutput(); err != nil {
 			return fmt.Errorf("ffmpeg: %v: %s", err, b[max(0, len(b)-400):])

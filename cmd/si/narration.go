@@ -135,7 +135,7 @@ func muxAudio(video, audio string, stderr io.Writer) error {
 	}
 	tmp := strings.TrimSuffix(video, ".mp4") + ".mux.mp4"
 	out, err := exec.Command(ff, "-y", "-hide_banner", "-loglevel", "error", "-i", video, "-i", audio,
-		"-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", tmp).CombinedOutput()
+		"-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart", tmp).CombinedOutput()
 	if err != nil {
 		os.Remove(tmp)
 		return fmt.Errorf("ffmpeg (audio): %v %s", err, strings.TrimSpace(string(out)))

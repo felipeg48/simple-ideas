@@ -1703,6 +1703,8 @@ fence options go in the same brackets (`[source,go,window=mac,numbers]`);
   | `captions:` | `words`, `words · bar`, `off` | `off` | with `--mp4 --voice`, captions on the picture a few words at a time, the word being said in bold, the next ones dimmed; times follow the narration. `· bar` sets them white on a dark bar, for dark or busy slides |
   | `music:` | `hackbeat · 12%` (a track of `si music list`) or `file · 12%` (a file beside the deck) | none | with `--mp4 --voice`, the music under the whole video, ducked while the voice speaks, faded in and out; the sound is then brought to -14 LUFS |
 
+  The video is H.264 with a keyframe every 2 seconds and AAC audio at
+  128 kbps, 48 kHz: within the Instagram Reels and YouTube Shorts specs.
   Each `[CLICK]` is a beat: the next build step pops in as the voice says
   that word, so the picture moves with the script. A slide that is still
   animating while the voice talks (CSS animations under `.si-current`: a

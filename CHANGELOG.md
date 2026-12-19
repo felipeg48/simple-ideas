@@ -3,6 +3,10 @@
 What changed in each release of si, newest first. Every release, with its
 binaries and the Mac app: https://github.com/felipeg48/simple-ideas/releases
 
+- **v6.7.1:** Videos fit the Instagram Reels spec: AAC audio at 128 kbps
+  (was 160) and a keyframe every 2 seconds. `si publish --to instagram`
+  sends the video again, up to 3 times, when Meta's upload server answers
+  `400 ProcessingFailedError` (it often does on the first try).
 - **v6.7.0:** A music library for videos: `si music list | play | get |
   credit`, `music: hackbeat · 12%` in a deck (tracks free to use, fetched
   once and checked against a pinned SHA-256; `bed` made by si), the credit
