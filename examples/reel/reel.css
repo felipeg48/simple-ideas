@@ -44,3 +44,6 @@
 .card { width: 82cqi; }
 .two { width: 90cqi; }
 .card.mid { width: 66cqi; } .reel { gap: 2.6cqb; }
+/* a line that types itself while the voice talks (filmed in motion) */
+.si-current .type { display: inline-block; width: 0; overflow: hidden; white-space: nowrap; vertical-align: bottom; animation: type calc(var(--n) * 60ms) steps(var(--n)) .6s forwards; }
+@keyframes type { to { width: calc(var(--n) * 1ch + .2ch); } }

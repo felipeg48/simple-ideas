@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/felipeg48/simple-ideas/internal/assets"
+	"github.com/felipeg48/simple-ideas/internal/music"
 	"github.com/felipeg48/simple-ideas/internal/tasks"
 )
 
@@ -607,36 +608,42 @@ func ParseSource(path, text string, def Meta) (*Deck, error) {
 		d.buildSlides(out)
 	}
 	if d.Meta.Music != "" {
-		if _, _, err := d.MusicFile(); err != nil {
+		if _, _, _, err := d.MusicFile(); err != nil {
 			d.problem(abs, 0, "%v", err)
 		}
 	}
 	return d, nil
 }
 
-// MusicFile is the deck's music: file (beside the deck) and its level under
+// MusicFile is the deck's music: a file beside the deck, or a track of si's
+// music library by name (file "" then, track its name), and its level under
 // the voice (0.15 when none is given).
-func (d *Deck) MusicFile() (string, float64, error) {
-	file, lvl, _ := strings.Cut(d.Meta.Music, "·")
-	file = strings.TrimSpace(file)
+func (d *Deck) MusicFile() (file, track string, vol float64, err error) {
+	name, lvl, _ := strings.Cut(d.Meta.Music, "·")
+	name = strings.TrimSpace(name)
+	file = name
 	if !filepath.IsAbs(file) {
 		file = filepath.Join(filepath.Dir(d.Path), file)
 	}
 	if !exists(file) {
-		return "", 0, fmt.Errorf("music: %s is not a file beside the deck", strings.TrimSpace(strings.Split(d.Meta.Music, "·")[0]))
+		t := music.Find(name)
+		if t == nil {
+			return "", "", 0, fmt.Errorf("music: %s is neither a file beside the deck nor a track of si music list (%s)", name, strings.Join(music.Names(), ", "))
+		}
+		file, track = "", t.Name
 	}
-	vol := 0.15
+	vol = 0.15
 	if lvl = strings.TrimSpace(lvl); lvl != "" {
 		v, err := strconv.ParseFloat(strings.TrimSuffix(lvl, "%"), 64)
 		if err != nil || v <= 0 {
-			return "", 0, fmt.Errorf("music %q: after ·, the level under the voice: 15%% or 0.15", d.Meta.Music)
+			return "", "", 0, fmt.Errorf("music %q: after ·, the level under the voice: 15%% or 0.15", d.Meta.Music)
 		}
 		if strings.HasSuffix(lvl, "%") || v > 1 {
 			v /= 100
 		}
 		vol = v
 	}
-	return file, vol, nil
+	return file, track, vol, nil
 }
 
 // sourceLine maps a converted line number to its source line (from nil: the
@@ -849,7 +856,13 @@ func validateMeta(key, val string) string {
 	case "occasion":
 		return oneOf("occasion", val, Occasions)
 	case "captions":
-		return oneOf("captions", val, []string{"words", "off"})
+		w, style, _ := strings.Cut(val, "·")
+		if msg := oneOf("captions", strings.TrimSpace(w), []string{"words", "off"}); msg != "" {
+			return msg
+		}
+		if style = strings.TrimSpace(style); style != "" && style != "bar" && style != "plain" {
+			return fmt.Sprintf("captions: after ·, the look: bar (a dark bar, for any background) or plain, not %q", style)
+		}
 	case "print":
 		return oneOf("print", val, []string{"flat", "fold"})
 	case "script-format":

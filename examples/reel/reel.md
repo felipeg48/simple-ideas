@@ -5,7 +5,7 @@ mode: light
 aspect: 9:16
 transition: fade
 captions: words
-music: bed.mp3 · 12%
+music: bed · 12%
 voice: kokoro:af_heart
 pronounce: Northwind = north wind; northwind.example = north wind dot example
 ---
@@ -13,7 +13,7 @@ pronounce: Northwind = north wind; northwind.example = north wind dot example
 # Order today. Have it tomorrow.
 
 <div class="reel">
-<div class="card term"><div class="dots"><i></i><i></i><i></i></div><b>Northwind Shop</b><br><br>1 basket<br>2 next-day delivery<br><span class="g">3 pay once</span></div>
+<div class="card term"><div class="dots"><i></i><i></i><i></i></div><b>Northwind Shop</b><br><br>1 basket<br>2 next-day delivery<br><span class="g type" style="--n:10">3 pay once</span></div>
 
 <!-- step -->
 <div class="chips"><span class="chip">Sign in</span><span class="chip">Basket</span><span class="chip">Delivery</span><span class="chip">Pay</span></div>

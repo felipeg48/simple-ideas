@@ -1,13 +1,18 @@
 package main
 
 import (
+	"context"
 	"fmt"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"github.com/felipeg48/simple-ideas/internal/cdp"
+	"github.com/felipeg48/simple-ideas/internal/deck"
+	"github.com/felipeg48/simple-ideas/internal/music"
 	"github.com/felipeg48/simple-ideas/internal/webdemo"
 )
 
@@ -30,7 +35,7 @@ func filmSize(o *options, aspect string) (int, int) {
 
 // reelCaptions lays short-video captions (a deck's captions: words) over
 // the narrated video, a picture per word drawn by Chrome, in place.
-func reelCaptions(chrome, video string, w, h int, cues []webdemo.Cue) error {
+func reelCaptions(chrome, video string, w, h int, bar bool, cues []webdemo.Cue) error {
 	ffmpeg, err := exec.LookPath("ffmpeg")
 	if err != nil {
 		return fmt.Errorf("%s", ffmpegHint)
@@ -57,7 +62,7 @@ func reelCaptions(chrome, video string, w, h int, cues []webdemo.Cue) error {
 		}
 	}
 	page := filepath.Join(tmp, "caption.html")
-	pics, err := webdemo.ReelCaptionPics(cues, w, h, func(html string, i int) (string, error) {
+	pics, err := webdemo.ReelCaptionPics(cues, w, h, bar, func(html string, i int) (string, error) {
 		if err := os.WriteFile(page, []byte(html), 0o644); err != nil {
 			return "", err
 		}
@@ -111,4 +116,42 @@ func deckMusic(video, music string, vol, secs float64) error {
 		}
 	}
 	return os.Rename(loud, video)
+}
+
+// addDeckMusic lays the deck's music: (a file, or a track of si's library,
+// fetched once) under its narrated video; a library track with a credit
+// writes it to <video>.credits.txt, which si publish adds to the post.
+func addDeckMusic(d *deck.Deck, video string, secs float64, stdout io.Writer) error {
+	file, track, vol, err := d.MusicFile()
+	if err != nil {
+		return err
+	}
+	credit := ""
+	if track != "" {
+		t := music.Find(track)
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
+		defer cancel()
+		if file, err = music.Get(ctx, t); err != nil {
+			return err
+		}
+		credit = t.Credit
+	}
+	if err := deckMusic(video, file, vol, secs); err != nil {
+		return err
+	}
+	name := filepath.Base(file)
+	if track != "" {
+		name = track
+	}
+	fmt.Fprintf(stdout, "  %-28s (music: %s at %.0f%%, ducked under the voice)\n", filepath.Base(video), name, vol*100)
+	cf := strings.TrimSuffix(video, filepath.Ext(video)) + ".credits.txt"
+	if credit == "" {
+		os.Remove(cf)
+		return nil
+	}
+	if err := os.WriteFile(cf, []byte(credit+"\n"), 0o644); err != nil {
+		return err
+	}
+	fmt.Fprintf(stdout, "  %-28s (%s)\n", filepath.Base(cf), credit)
+	return nil
 }

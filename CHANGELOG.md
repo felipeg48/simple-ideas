@@ -3,6 +3,12 @@
 What changed in each release of si, newest first. Every release, with its
 binaries and the Mac app: https://github.com/felipeg48/simple-ideas/releases
 
+- **v6.7.0:** A music library for videos: `si music list | play | get |
+  credit`, `music: hackbeat · 12%` in a deck (tracks free to use, fetched
+  once and checked against a pinned SHA-256; `bed` made by si), the credit
+  written beside the video and added to the post by `si publish`. Reels film
+  animating slides in motion (typing, swipes, scrolls), and
+  `captions: words · bar` sets the captions on a dark bar.
 - **v6.6.0:** Short videos from a deck. `aspect: 9:16` films `--mp4` at
   1080×1920 for YouTube Shorts and Instagram Reels (`1:1` square; `--size`
   picks another frame). `captions: words` puts captions on the picture a few

@@ -1700,11 +1700,14 @@ fence options go in the same brackets (`[source,go,window=mac,numbers]`);
 
   | Key | Values | Default | What it does |
   |---|---|---|---|
-  | `captions:` | `words`, `off` | `off` | with `--mp4 --voice`, captions on the picture a few words at a time, the word being said in bold, the next ones dimmed; times follow the narration |
-  | `music:` | `file · 12%` (a file beside the deck, its level) | none | with `--mp4 --voice`, the music under the whole video, ducked while the voice speaks, faded in and out; the sound is then brought to -14 LUFS |
+  | `captions:` | `words`, `words · bar`, `off` | `off` | with `--mp4 --voice`, captions on the picture a few words at a time, the word being said in bold, the next ones dimmed; times follow the narration. `· bar` sets them white on a dark bar, for dark or busy slides |
+  | `music:` | `hackbeat · 12%` (a track of `si music list`) or `file · 12%` (a file beside the deck) | none | with `--mp4 --voice`, the music under the whole video, ducked while the voice speaks, faded in and out; the sound is then brought to -14 LUFS |
 
   Each `[CLICK]` is a beat: the next build step pops in as the voice says
-  that word, so the picture moves with the script. Keep a slide's content in
+  that word, so the picture moves with the script. A slide that is still
+  animating while the voice talks (CSS animations under `.si-current`: a
+  line typing itself, cards swiping, a page scrolling, a map growing) is
+  filmed as it moves; any other view is held still. Keep a slide's content in
   the top two thirds; the captions sit below it. `pronounce:` makes the voice
   say a word as you spell it out while the captions keep it as written
   (`pronounce: si = ess eye; simple-ideas.org = simple ideas dot org`).
@@ -1714,6 +1717,14 @@ fence options go in the same brackets (`[source,go,window=mac,numbers]`);
   ```bash
   si build reel.md --mp4 --voice kokoro:af_heart   # reel.mp4: 1080×1920, voice, captions, music
   ```
+
+  **Music** comes from si's library or your own file. `si music list` shows
+  the tracks (style, length, license), `si music play hackbeat` plays 15
+  seconds, `si music credit hackbeat` prints the line to publish with it.
+  A track is fetched once into `~/.si/music/` and checked against its pinned
+  SHA-256; `bed` is a quiet pad si makes itself (no download, no credit).
+  A build with a library track writes `<name>.credits.txt` beside the video,
+  and `si publish` (§27) adds that line to the post's text.
 - **Open on a phone**: run `si play <dir> --addr 0.0.0.0:7070` to serve on your
   network; `si play` then prints a LAN URL and a QR code to scan. (The default
   address is loopback-only, so it prints the `--addr` hint instead.)

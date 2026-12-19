@@ -176,6 +176,12 @@ func exportDeckMotion(chrome, page, out string, d *deckInfo, dwell float64, nar 
 					return views, err
 				}
 				video = append(video, shots...)
+			} else if d.w > 0 && moving(c) { // a reel: a slide still animating (typing, a swipe, a scroll) is filmed as it moves
+				shots, err := film(c, dur, tmp, fmt.Sprintf("v%03d-%02d", i, k), nil)
+				if err != nil {
+					return views, err
+				}
+				video = append(video, on30(shots, dur)...)
 			} else {
 				video = append(video, videoFrame{PNG: held[len(held)-1].png, Dur: dur})
 			}
@@ -447,4 +453,13 @@ el.querySelectorAll('.si-mm-tools').forEach(function(t){t.style.display='none'})
 		video = append(video, on30(shots, fly)...)
 	}
 	return n, encodeMP4(video, filepath.Join(out, name+".mp4"))
+}
+
+// moving reports whether the current slide has an animation still to run:
+// an infinite one, or one not finished yet.
+func moving(c *cdp.Client) bool {
+	v, err := c.Eval(`(function(){var s=document.querySelector('.si-slide.si-current');if(!s||!document.getAnimations)return false;
+return document.getAnimations().some(function(a){var e=a.effect,t=e&&e.target;if(!t||!s.contains(t)||a.playState!=='running')return false;
+var g=e.getComputedTiming();return g.endTime===Infinity||(g.endTime-(a.currentTime||0))>50})})()`)
+	return err == nil && string(v) == "true"
 }

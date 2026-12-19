@@ -5,6 +5,15 @@ description: si 6 turns written books into chaptered audiobooks and records meet
 
 # What's new in si 6
 
+## Music for your videos (6.7.0)
+
+`si music list` shows a small library of tracks that are free to use, with
+their style and license; `si music play hackbeat` plays a preview. Name one
+in a reel (`music: hackbeat · 12%`) and si fetches it once, lays it under the
+voice, and adds the credit line to your post when you publish. Slides that
+animate (a file typing itself, cards swiping, a map growing) are now filmed
+as they move.
+
 ## Short videos from a deck (6.6.0)
 
 A vertical deck becomes a Short or a Reel: `aspect: 9:16` films it at

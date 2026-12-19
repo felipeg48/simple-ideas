@@ -1142,6 +1142,8 @@ si play talk.md --audience
   a 1080×1920 video for YouTube Shorts and Instagram Reels: each `[CLICK]` a
   beat, captions a few words at a time, the music ducked under the voice.
   Start from `si --export example --type reel`, or copy `examples/reel/`.
+  `si music list` shows the music library, `si music play <name>` previews
+  a track, and the credit it needs goes into the post by itself.
 - **Point to it:** `<!-- qr: https://… · caption=The slides -->` puts a QR
   code on a slide or page; `si qr https://… --logo mark.png --pdf` makes one as
   a file for a poster or a badge.

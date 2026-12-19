@@ -58,7 +58,7 @@ import (
 	"github.com/felipeg48/simple-ideas/internal/ui"
 )
 
-const version = "6.6.0"
+const version = "6.7.0"
 
 // Exit codes.
 const (
@@ -242,6 +242,9 @@ Usage:
         set up Kokoro, the natural offline voice, in one command (a Python venv + model files)
   si voice login|logout elevenlabs|openai
         keep a cloud voice's API key in your own si.conf (0600), never in a project's
+  si music list | play <name> [seconds] | get <name> | credit <name>
+        si's music library for narrated videos (music: hackbeat · 12% in a deck): free tracks,
+        fetched once and checked; play hears a preview, credit prints the line to publish with it
   si sandbox host init|start|stop|status|rm
         the si-sandbox Colima VM where labs' Docker boxes run: Docker, sysbox (boxes run
         unprivileged), no host folder mounted; init sizes it to 3/4 of this machine's memory
@@ -796,6 +799,9 @@ func run(argv []string, stdout, stderr io.Writer) int {
 	}
 	if len(argv) > 0 && argv[0] == "voice" { // its own flags
 		return runVoice(argv[1:], stdout, stderr)
+	}
+	if len(argv) > 0 && argv[0] == "music" {
+		return runMusic(argv[1:], stdout, stderr)
 	}
 	if len(argv) > 0 && argv[0] == "sandbox" { // its own flags (sandbox.go)
 		return runSandbox(argv[1:], stdout, stderr)
@@ -1484,9 +1490,9 @@ func build(src string, o *options, stdout, stderr io.Writer) int {
 							} else {
 								fmt.Fprintf(stdout, "  %-28s (captions)\n", d.Name+".vtt")
 							}
-							if d.Meta.Captions == "words" {
+							if capsOn, capsStyle, _ := strings.Cut(d.Meta.Captions, "·"); strings.TrimSpace(capsOn) == "words" {
 								w, h := filmSize(o, d.Meta.Aspect)
-								if err := reelCaptions(chrome, filepath.Join(out, d.Name+".mp4"), w, h, nar.cues); err != nil {
+								if err := reelCaptions(chrome, filepath.Join(out, d.Name+".mp4"), w, h, strings.TrimSpace(capsStyle) == "bar", nar.cues); err != nil {
 									fmt.Fprintf(stderr, "si: %s: captions: %v\n", d.Name, err)
 									failed = true
 								} else {
@@ -1495,14 +1501,9 @@ func build(src string, o *options, stdout, stderr io.Writer) int {
 							}
 						}
 						if d.Meta.Music != "" {
-							if file, vol, err := d.MusicFile(); err != nil {
-								fmt.Fprintf(stderr, "si: %s: %v\n", d.Name, err)
-								failed = true
-							} else if err := deckMusic(filepath.Join(out, d.Name+".mp4"), file, vol, nar.seconds); err != nil {
+							if err := addDeckMusic(d, filepath.Join(out, d.Name+".mp4"), nar.seconds, stdout); err != nil {
 								fmt.Fprintf(stderr, "si: %s: music: %v\n", d.Name, err)
 								failed = true
-							} else {
-								fmt.Fprintf(stdout, "  %-28s (music: %s at %.0f%%, ducked under the voice)\n", d.Name+".mp4", filepath.Base(file), vol*100)
 							}
 						}
 					}

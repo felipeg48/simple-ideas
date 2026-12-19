@@ -771,7 +771,13 @@ func publishPost(path string, o *options, stdout, stderr io.Writer) int {
 			fmt.Fprintln(stdout)
 		}
 		fmt.Fprintf(stdout, "── %s ──\n", map[string]string{"youtube": "YouTube", "instagram": "Instagram"}[t])
-		v := publish.Video{File: p.Video, Title: p.Title, Description: p.Description(t), Caption: p.Description(t),
+		text := p.Description(t)
+		if c, err := os.ReadFile(strings.TrimSuffix(p.Video, filepath.Ext(p.Video)) + ".credits.txt"); err == nil {
+			if c := strings.TrimSpace(string(c)); c != "" && !strings.Contains(text, c) { // the music's credit (si build, music: a library track)
+				text += "\n\n" + c
+			}
+		}
+		v := publish.Video{File: p.Video, Title: p.Title, Description: text, Caption: text,
 			Tags: p.Tags, PublishAt: p.PublishAt, Subtitles: p.Subtitles}
 		var code int
 		switch t {

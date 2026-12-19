@@ -109,8 +109,9 @@ func TestPublishPost(t *testing.T) {
 	if strings.Contains(s, `"caption": "Shared text.\n\n#Shorts`) {
 		t.Error("YouTube's own text went to Instagram")
 	}
+	os.WriteFile(filepath.Join(dir, "r.credits.txt"), []byte("Music: \"Hackbeat\" by Kevin MacLeod\n"), 0o644)
 	out.Reset()
-	if code := run([]string{"publish", dir, "--to", "instagram"}, &out, &errb); code != 0 || strings.Contains(out.String(), "YouTube") {
+	if code := run([]string{"publish", dir, "--to", "instagram"}, &out, &errb); code != 0 || strings.Contains(out.String(), "YouTube") || !strings.Contains(out.String(), `#opensource\n\nMusic: \"Hackbeat\" by Kevin MacLeod"`) {
 		t.Errorf("--to instagram: %d\n%s", code, out.String())
 	}
 	errb.Reset()
