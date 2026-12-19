@@ -6,7 +6,7 @@ aspect: 9:16
 transition: fade
 captions: words · bar
 music: hackbeat · 14%
-voice: kokoro:af_heart
+voice: kokoro:bf_emma
 pronounce: si = ess eye; simple-ideas.org = simple ideas dot org; AsciiDoc = ascii doc
 ---
 
@@ -38,7 +38,7 @@ Notes: Same file. Now it's an article, ready to publish. [CLICK]
 ---
 
 <div class="stage">
-<svg class="map" viewBox="10 60 880 760" xmlns="http://www.w3.org/2000/svg"><line x1="450" y1="430" x2="450" y2="130" style="--d:0.50s"/><line x1="450" y1="430" x2="735" y2="310" style="--d:0.95s"/><line x1="450" y1="430" x2="650" y2="730" style="--d:1.40s"/><line x1="450" y1="430" x2="250" y2="730" style="--d:1.85s"/><line x1="450" y1="430" x2="165" y2="310" style="--d:2.30s"/><g class="node core" style="--d:0.1s"><rect x="300" y="370" width="300" height="120" rx="22" fill="#fbfbf8"/><text x="450" y="418">ideas.md</text><text x="450" y="458" style="font:600 18px Inter,system-ui,sans-serif;fill:#9aa1ae">one source</text></g><g class="node" style="--d:0.85s"><rect x="369.0" y="96" width="162" height="68" rx="34" fill="#6c63ff"/><text x="450" y="130">Slides</text></g><g class="node" style="--d:1.30s"><rect x="645.5" y="276" width="179" height="68" rx="34" fill="#14b8a6"/><text x="735" y="310">Article</text></g><g class="node" style="--d:1.75s"><rect x="586.0" y="696" width="128" height="68" rx="34" fill="#f59e0b"/><text x="650" y="730">Book</text></g><g class="node" style="--d:2.20s"><rect x="152.0" y="696" width="196" height="68" rx="34" fill="#ec4899"/><text x="250" y="730">Mind map</text></g><g class="node" style="--d:2.65s"><rect x="67.0" y="276" width="196" height="68" rx="34" fill="#3b82f6"/><text x="165" y="310">Tutorial</text></g></svg>
+<svg class="map" viewBox="10 60 880 760" xmlns="http://www.w3.org/2000/svg"><line x1="450" y1="430" x2="450" y2="130" style="--d:0.78s"/><line x1="450" y1="430" x2="735" y2="310" style="--d:1.23s"/><line x1="450" y1="430" x2="650" y2="730" style="--d:1.68s"/><line x1="450" y1="430" x2="250" y2="730" style="--d:2.13s"/><line x1="450" y1="430" x2="165" y2="310" style="--d:2.58s"/><g class="node core" style="--d:0.1s"><rect x="300" y="370" width="300" height="120" rx="22" fill="#fbfbf8"/><text x="450" y="418">ideas.md</text><text x="450" y="458" style="font:600 18px Inter,system-ui,sans-serif;fill:#9aa1ae">one source</text></g><g class="node" style="--d:0.85s"><rect x="369.0" y="96" width="162" height="68" rx="34" fill="#6c63ff"/><text x="450" y="130">Slides</text></g><g class="node" style="--d:1.30s"><rect x="645.5" y="276" width="179" height="68" rx="34" fill="#14b8a6"/><text x="735" y="310">Article</text></g><g class="node" style="--d:1.75s"><rect x="586.0" y="696" width="128" height="68" rx="34" fill="#f59e0b"/><text x="650" y="730">Book</text></g><g class="node" style="--d:2.20s"><rect x="152.0" y="696" width="196" height="68" rx="34" fill="#ec4899"/><text x="250" y="730">Mind map</text></g><g class="node" style="--d:2.65s"><rect x="67.0" y="276" width="196" height="68" rx="34" fill="#3b82f6"/><text x="165" y="310">Tutorial</text></g></svg>
 </div>
 
 Notes: One source. Every format. Slides, articles, tutorials, mind maps and books. [CLICK]
@@ -52,4 +52,4 @@ Notes: One source. Every format. Slides, articles, tutorials, mind maps and book
 <span class="url">simple-ideas.org</span>
 </div>
 
-Notes: Simple Ideas. Write Markdown or AsciiDoc, present anything. Free and open source, at simple-ideas.org.
+Notes: Simple Ideas. Write Markdown or AsciiDoc. Present anything. It's free and open source, at simple-ideas.org.
