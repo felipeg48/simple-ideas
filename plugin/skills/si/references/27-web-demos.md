@@ -1038,3 +1038,35 @@ si publish videos/flash-cards --to youtube --private --yes # private, whatever P
   si keeps the refresh token in `~/.si/publish.json` (0600).
 - **Until your project passes YouTube's API audit**, YouTube keeps every
   video it uploads private (locked); that is Google's rule, not si's.
+
+### Publish to Instagram: `si publish --to instagram`
+
+The same folder goes to Instagram as a Reel. An `instagram.txt` beside the
+video gives the caption; without one, si uses the `youtube.txt` and its
+`DESCRIPTION` becomes the caption:
+
+```text
+CAPTION
+One Markdown file in, a deck, a PDF and a video out.
+simple-ideas.org
+
+#markdown #opensource
+
+FILES
+Video: one-file-short.mp4
+```
+
+```bash
+si publish login instagram --user-id 1784… --token EAA…    # once: checked against Instagram, kept in ~/.si/publish.json
+si publish videos/one-file --to instagram                  # a dry run: the requests, the token masked
+si publish videos/one-file --to instagram --yes            # upload the MP4, wait for Instagram, post the Reel
+```
+
+- **The video** is a 9:16 MP4 (`--size story`, 1080×1920), 3 seconds to 15
+  minutes, H.264 with AAC sound, as si films it.
+- **The caption** is at most 2,200 characters and 30 hashtags.
+- **Instagram's API posts at once**: `PUBLISH` is not used for Instagram.
+- **The login** is an access token from Facebook Login for Business (it works
+  on `graph.facebook.com`) for an Instagram professional account, and that
+  account's id. si sends the token only to `graph.facebook.com` and to the
+  `rupload.facebook.com` address Instagram answers with.

@@ -3,6 +3,12 @@
 What changed in each release of si, newest first. Every release, with its
 binaries and the Mac app: https://github.com/felipeg48/simple-ideas/releases
 
+- **v6.4.0:** `si publish <video folder> --to instagram` posts a 9:16 video
+  as an Instagram Reel: the caption from an `instagram.txt`, or the
+  `youtube.txt` description, the MP4 sent from your computer (resumable
+  upload), a wait until Instagram has processed it, then the post and its
+  link. `si publish login instagram --user-id … --token …` checks the login
+  against Instagram before saving it. A dry run unless `--yes`.
 - **v6.3.1:** Lighter exports and films. si prefers
   `chrome-headless-shell` when it is installed (`si doctor` shows how): about
   half Chrome's memory, faster starts, and on macOS nothing is left behind in

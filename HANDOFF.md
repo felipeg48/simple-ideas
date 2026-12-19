@@ -3,7 +3,25 @@
 Read this, then `FEATURES.md`, `CLAUDE.md`, and `MEMORY.md`. This is a Go CLI (`si`) that turns
 Markdown/AsciiDoc into animated, self-contained HTML slide decks.
 
-**2026-12-19 si 6.3.1 released; NEXT: Instagram publishing (v6.4.0), then reels:**
+**2026-12-19 si 6.4.0: `si publish --to instagram` (Reels); NEXT: the founder's real login, then reels:**
+- `internal/publish/instagram.go`: REELS container (resumable) on
+  graph.facebook.com v27.0, bytes to the rupload address (host checked before
+  the token is attached), status polling, media_publish, permalink.
+  `ReadInstagramTxt`: `instagram.txt` CAPTION, else youtube.txt DESCRIPTION
+  (`readVideoTxt` is now shared with YouTube). Login `--user-id` + `--token`,
+  checked with content_publishing_limit, saved in publish.json.
+- Docs: RULES §27 "Publish to Instagram", docs/publish.md, help, manual,
+  privacy page, README, What's new, CHANGELOG.
+- Not checked on a real account yet: the founder runs
+  `! si publish login instagram --user-id … --token …`, then a dry run and
+  one `--yes` on a test Reel. Watch for: the `Authorization: OAuth` header on
+  graph.facebook.com (fallback: `access_token` query), the permissions.
+- Instagram Login tokens (`IGAA…`, video_url from a public URL) are not
+  supported; add a quick-tunnel path only if needed.
+- The youtube.txt descriptions carry `#Shorts`; give Reels their own
+  instagram.txt CAPTION.
+
+**Earlier, 2026-12-19 si 6.3.1 released:**
 - v6.3.1 = the memory fix below, plus RULES §print, agent-rules hint
   (`chrome-headless-shell --screenshot`), the site's What's new and the skill.
 - NEXT TASK: `si publish --to instagram` (Reels). The founder has a working

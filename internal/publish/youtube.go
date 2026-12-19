@@ -137,6 +137,7 @@ type Video struct {
 	Privacy     string    // public, unlisted or private (when PublishAt is zero)
 	Subtitles   string    // an .srt file, or ""
 	Language    string    // the subtitles' and video's language, "en"
+	Caption     string    // instagram.txt CAPTION (Instagram only)
 }
 
 // Publish uploads the video (resumable, one PUT), then its subtitles, and
@@ -262,6 +263,24 @@ func (y *YouTube) captions(ctx context.Context, id, file, lang string, dry io.Wr
 // and PUBLISH (a "2026-12-06 10:00" date in local time, or none: now).
 // Video and Subtitles come back as written; the caller resolves them.
 func ReadYouTubeTxt(r io.Reader) (v Video, err error) {
+	if v, err = readVideoTxt(r); err != nil {
+		return v, err
+	}
+	switch {
+	case v.Title == "":
+		return v, fmt.Errorf("no TITLE")
+	case len([]rune(v.Title)) > 100:
+		return v, fmt.Errorf("TITLE is %d characters; YouTube takes 100", len([]rune(v.Title)))
+	case len(v.Description) > 5000:
+		return v, fmt.Errorf("DESCRIPTION is %d bytes; YouTube takes 5000", len(v.Description))
+	case strings.ContainsAny(v.Title+v.Description, "<>"):
+		return v, fmt.Errorf("YouTube refuses < and > in a title or description")
+	}
+	return v, nil
+}
+
+// readVideoTxt reads the sections of a youtube.txt or instagram.txt.
+func readVideoTxt(r io.Reader) (v Video, err error) {
 	sections := map[string]*strings.Builder{}
 	var cur *strings.Builder
 	sc := bufio.NewScanner(r)
@@ -283,7 +302,7 @@ func ReadYouTubeTxt(r io.Reader) (v Video, err error) {
 		}
 		return ""
 	}
-	v.Title, v.Description = get("TITLE"), get("DESCRIPTION")
+	v.Title, v.Description, v.Caption = get("TITLE"), get("DESCRIPTION"), get("CAPTION")
 	for _, t := range strings.Split(get("TAGS"), ",") {
 		if t = strings.TrimSpace(t); t != "" {
 			v.Tags = append(v.Tags, t)
@@ -309,19 +328,9 @@ func ReadYouTubeTxt(r io.Reader) (v Video, err error) {
 			return v, fmt.Errorf("PUBLISH: %v", err)
 		}
 	}
-	switch {
-	case v.Title == "":
-		return v, fmt.Errorf("no TITLE")
-	case len([]rune(v.Title)) > 100:
-		return v, fmt.Errorf("TITLE is %d characters; YouTube takes 100", len([]rune(v.Title)))
-	case len(v.Description) > 5000:
-		return v, fmt.Errorf("DESCRIPTION is %d bytes; YouTube takes 5000", len(v.Description))
-	case strings.ContainsAny(v.Title+v.Description, "<>"):
-		return v, fmt.Errorf("YouTube refuses < and > in a title or description")
-	}
 	return v, nil
 }
 
-var youtubeSections = map[string]bool{"TITLE": true, "DESCRIPTION": true, "TAGS": true, "FILES": true, "PUBLISH": true}
+var youtubeSections = map[string]bool{"TITLE": true, "DESCRIPTION": true, "TAGS": true, "FILES": true, "PUBLISH": true, "CAPTION": true}
 
 var publishDate = regexp.MustCompile(`\d{4}-\d\d-\d\d(?: \d\d:\d\d)?`)

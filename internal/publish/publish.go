@@ -49,6 +49,10 @@ type Creds struct {
 		Secret   string `json:"client_secret,omitempty"`
 		Refresh  string `json:"refresh_token,omitempty"`
 	} `json:"youtube"`
+	Instagram struct {
+		Token  string `json:"token,omitempty"`   // Facebook Login for Business (graph.facebook.com)
+		UserID string `json:"user_id,omitempty"` // the Instagram professional account id
+	} `json:"instagram"`
 	SkillJar struct {
 		Key string `json:"key,omitempty"` // an API key (Skilljar dashboard: Organization › API Credentials)
 	} `json:"skilljar"`

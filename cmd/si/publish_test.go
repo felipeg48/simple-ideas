@@ -66,3 +66,27 @@ func TestArticleFor(t *testing.T) {
 		t.Errorf("relative image without --base-url should warn: %v", warns)
 	}
 }
+
+func TestPublishInstagramDryRun(t *testing.T) {
+	t.Setenv("SI_PUBLISH_CONFIG", filepath.Join(t.TempDir(), "publish.json"))
+	dir := t.TempDir()
+	os.WriteFile(filepath.Join(dir, "r.mp4"), []byte("mp4"), 0o644)
+	os.WriteFile(filepath.Join(dir, "youtube.txt"), []byte("TITLE\nT\n\nDESCRIPTION\nOne file in #si\n\nFILES\nVideo: r.mp4 (1080×1920)\n"), 0o644)
+	var out, errb bytes.Buffer
+	if code := run([]string{"publish", dir, "--to", "instagram"}, &out, &errb); code != 0 {
+		t.Fatalf("dry run: %d %s", code, errb.String())
+	}
+	for _, want := range []string{"Dry run", `"media_type": "REELS"`, `"caption": "One file in #si"`, "rupload.facebook.com", "/media_publish"} {
+		if !strings.Contains(out.String(), want) {
+			t.Errorf("dry run lacks %q:\n%s", want, out.String())
+		}
+	}
+	errb.Reset()
+	if code := run([]string{"publish", dir, "--to", "instagram", "--yes"}, &out, &errb); code != exitProblems || !strings.Contains(errb.String(), "si publish login instagram") {
+		t.Errorf("--yes without a login: %d %s", code, errb.String())
+	}
+	errb.Reset()
+	if code := run([]string{"publish", "login", "instagram", "--token", "x"}, &out, &errb); code != exitUsage || !strings.Contains(errb.String(), "--user-id") {
+		t.Errorf("login without --user-id: %d %s", code, errb.String())
+	}
+}

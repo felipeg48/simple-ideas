@@ -5,6 +5,14 @@ description: si 6 turns written books into chaptered audiobooks and records meet
 
 # What's new in si 6
 
+## Reels to Instagram (6.4.0)
+
+The video folder that goes to YouTube now goes to Instagram too.
+`si publish videos/one-file --to instagram` posts its 9:16 video as a Reel,
+captioned from an `instagram.txt` or the `youtube.txt` description. Like
+every `si publish`, it prints the requests first and sends nothing until you
+add `--yes`.
+
 ## Lighter exports and films (6.3.1)
 
 PDFs, pictures and videos use about half the memory. si picks

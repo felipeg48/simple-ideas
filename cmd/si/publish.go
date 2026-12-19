@@ -28,12 +28,12 @@ import (
 
 func runPublish(rest []string, o *options, stdout, stderr io.Writer) int {
 	if len(rest) == 0 {
-		return usageErr(stderr, "publish needs <file.md> --to linkedin|devto|hashnode|ghost|wordpress, <video folder> --to youtube, or login|logout <service>")
+		return usageErr(stderr, "publish needs <file.md> --to linkedin|devto|hashnode|ghost|wordpress, <video folder> --to youtube|instagram, or login|logout <service>")
 	}
 	switch rest[0] {
 	case "login":
 		if len(rest) != 2 {
-			return usageErr(stderr, "publish login needs linkedin, devto, hashnode, ghost, wordpress, skilljar or youtube")
+			return usageErr(stderr, "publish login needs linkedin, devto, hashnode, ghost, wordpress, skilljar, youtube or instagram")
 		}
 		return publishLogin(rest[1], o, stdout, stderr)
 	case "logout":
@@ -43,8 +43,11 @@ func runPublish(rest []string, o *options, stdout, stderr io.Writer) int {
 		return usageErr(stderr, "publish needs one <file.md>")
 	}
 	path := rest[0]
-	if o.to == "youtube" {
+	switch o.to {
+	case "youtube":
 		return publishYouTube(path, o, stdout, stderr)
+	case "instagram":
+		return publishInstagram(path, o, stdout, stderr)
 	}
 	if _, err := os.Stat(filepath.Join(path, deck.CourseFile)); err == nil { // a course: si publish course/ --to skilljar
 		return publishCourse(path, o, stdout, stderr)
@@ -417,6 +420,19 @@ func publishLogin(svc string, o *options, stdout, stderr io.Writer) int {
 			return exitProblems
 		}
 		c.YouTube.ClientID, c.YouTube.Secret = id, secret
+	case "instagram":
+		if o.token == "" || o.userID == "" {
+			fmt.Fprintln(stderr, "si: Instagram login needs --user-id <Instagram account id> and --token <access token> (Facebook Login for Business; see docs/publish.md)")
+			return exitUsage
+		}
+		g := publish.NewInstagram(o.token, o.userID)
+		used, total, err := g.Quota(ctx)
+		if err != nil {
+			fmt.Fprintf(stderr, "si: the token or account id did not work: %v\n", err)
+			return exitProblems
+		}
+		fmt.Fprintf(stdout, "Instagram answered: %d of %d posts used in the last 24 hours\n", used, total)
+		c.Instagram.Token, c.Instagram.UserID = o.token, o.userID
 	case "skilljar":
 		if o.token == "" {
 			fmt.Fprintln(stderr, "si: Skilljar login needs --token <API key> (Skilljar dashboard: Organization settings, API Credentials)")
@@ -424,7 +440,7 @@ func publishLogin(svc string, o *options, stdout, stderr io.Writer) int {
 		}
 		c.SkillJar.Key = o.token
 	default:
-		return usageErr(stderr, fmt.Sprintf("unknown service %q (use linkedin, devto, hashnode, ghost, wordpress, skilljar or youtube)", svc))
+		return usageErr(stderr, fmt.Sprintf("unknown service %q (use linkedin, devto, hashnode, ghost, wordpress, skilljar, youtube or instagram)", svc))
 	}
 	if err := publish.Save(c); err != nil {
 		fmt.Fprintf(stderr, "si: %v\n", err)
@@ -495,7 +511,7 @@ func publishLogout(rest []string, stdout, stderr io.Writer) int {
 	}
 	svcs := rest
 	if len(svcs) == 0 {
-		svcs = []string{"linkedin", "devto", "hashnode", "ghost", "wordpress", "skilljar", "youtube"}
+		svcs = []string{"linkedin", "devto", "hashnode", "ghost", "wordpress", "skilljar", "youtube", "instagram"}
 	}
 	for _, s := range svcs {
 		switch s {
@@ -513,6 +529,8 @@ func publishLogout(rest []string, stdout, stderr io.Writer) int {
 			c.YouTube = publish.Creds{}.YouTube
 		case "skilljar":
 			c.SkillJar = publish.Creds{}.SkillJar
+		case "instagram":
+			c.Instagram = publish.Creds{}.Instagram
 		default:
 			return usageErr(stderr, fmt.Sprintf("unknown service %q", s))
 		}
@@ -612,6 +630,71 @@ func publishYouTube(path string, o *options, stdout, stderr io.Writer) int {
 	if o.yes {
 		fmt.Fprintf(stdout, "uploaded to YouTube: https://youtu.be/%s (%s)\nStudio: https://studio.youtube.com/video/%s/edit\n", id, when, id)
 		fmt.Fprintln(stdout, "A Google Cloud project that has not passed YouTube's API audit can only upload private videos: if this one is locked private, see docs/publish.md.")
+	}
+	return exitOK
+}
+
+// publishInstagram is si publish <folder|instagram.txt|youtube.txt> --to
+// instagram: the Reel named under FILES, with the CAPTION (or the
+// youtube.txt DESCRIPTION). Instagram's API posts at once: PUBLISH is not
+// used. A dry run unless --yes.
+func publishInstagram(path string, o *options, stdout, stderr io.Writer) int {
+	txt := path
+	if st, err := os.Stat(path); err == nil && st.IsDir() {
+		txt = filepath.Join(path, "instagram.txt")
+		if _, err := os.Stat(txt); err != nil {
+			txt = filepath.Join(path, "youtube.txt")
+		}
+	}
+	f, err := os.Open(txt)
+	if err != nil {
+		fmt.Fprintf(stderr, "si: %v (si publish --to instagram takes a video folder with an instagram.txt or youtube.txt)\n", err)
+		return exitProblems
+	}
+	v, err := publish.ReadInstagramTxt(f)
+	f.Close()
+	if err != nil {
+		fmt.Fprintf(stderr, "si: %s: %v\n", txt, err)
+		return exitProblems
+	}
+	if v.File == "" {
+		fmt.Fprintf(stderr, "si: %s: FILES has no \"Video: name.mp4\" line\n", txt)
+		return exitProblems
+	}
+	v.File = filepath.Join(filepath.Dir(txt), v.File)
+	fmt.Fprintf(stdout, "Reel: %s, posted now (%d-character caption)\n\n", filepath.Base(v.File), len([]rune(v.Caption)))
+	creds, err := publish.Load()
+	if err != nil {
+		fmt.Fprintf(stderr, "si: %v\n", err)
+		return exitProblems
+	}
+	g := publish.NewInstagram(firstNonBlank(creds.Instagram.Token, "<not logged in>"), firstNonBlank(creds.Instagram.UserID, "ACCOUNT_ID"))
+	var dry io.Writer = stdout
+	ctx, cancel := context.WithTimeout(context.Background(), time.Hour)
+	defer cancel()
+	var bar io.Writer
+	if o.yes {
+		if creds.Instagram.Token == "" {
+			return needLogin(stderr, "instagram")
+		}
+		dry = nil
+		if st, _ := os.Stat(v.File); st != nil && ui.Terminal(stderr) {
+			fmt.Fprintf(stderr, "Uploading %s\n", filepath.Base(v.File))
+			p := &progress{w: stderr, total: st.Size()}
+			defer p.draw(true)
+			bar = p
+		}
+	} else {
+		fmt.Fprintln(stdout, "Dry run: nothing is sent. These are the requests si would make (add --yes to send them):")
+		fmt.Fprintln(stdout)
+	}
+	id, link, err := g.PublishReel(ctx, v.File, v.Caption, dry, bar)
+	if err != nil {
+		fmt.Fprintf(stderr, "si: %v\n", err)
+		return exitProblems
+	}
+	if o.yes {
+		fmt.Fprintf(stdout, "posted to Instagram: %s\n", firstNonBlank(link, "media id "+id))
 	}
 	return exitOK
 }

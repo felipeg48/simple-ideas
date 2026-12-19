@@ -51,6 +51,7 @@ draw their diagrams.
 | run `si voice install chatterbox`, then its first line | Python's package index, then Hugging Face | download requests for the engine and its model; your recordings never leave the computer |
 | run a sandbox lab or class | Docker registries | image pulls for the lab's box |
 | run `si publish --to youtube` | Google (the YouTube Data API) | the video, its title, description, tags and subtitles; the login (a refresh token) stays in `~/.si/publish.json` |
+| run `si publish --to instagram` | Meta (the Instagram Graph API) | the video and its caption; the login (an access token and account id) stays in `~/.si/publish.json` |
 | run `si selfupdate`, or open si Studio for the Mac | github.com (api.github.com for the Mac app) | a check for the latest release, then the download |
 
 Every one of these services has its own terms and privacy policy, and they

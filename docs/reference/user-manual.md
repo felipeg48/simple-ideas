@@ -965,6 +965,7 @@ si view <file>             # read a file in the terminal, like bat: an si file's
 si demo test shop.md       # run a web demo script against a web app as a test (report.html, --junit, --webhook URL)
 si demo run shop.md        # the same, filmed and narrated: shop.mp4 with chapters; --with captions,subtitles,clips,report,… for more
 si publish out/ --to youtube   # the video to your channel from a youtube.txt beside it (a dry run; --yes uploads)
+si publish out/ --to instagram # the same video as an Instagram Reel (an instagram.txt caption, else youtube.txt)
 si doctor                  # the optional programs (Chrome, ffmpeg, git…): found or not, how to install each
 SI_CHROME=/path/to/chrome si build talk.md --pdf   # use this browser (SI_FFMPEG likewise)
 si new <name>              # scaffold a deck (the showcase, every rule)

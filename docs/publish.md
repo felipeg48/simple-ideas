@@ -1,7 +1,7 @@
 # si publish
 
 `si publish` sends a deck or an article to LinkedIn, dev.to, Hashnode, Ghost or
-WordPress, a course to Skilljar, and a filmed video to YouTube. It is
+WordPress, a course to Skilljar, and a filmed video to YouTube or Instagram. It is
 always a **dry run** (it prints the exact requests, secrets masked) unless you
 add `--yes`. Logins live in your config dir (`~/Library/Application
 Support/si/publish.json` on macOS, `~/.config/si/publish.json` on Linux), file
@@ -18,8 +18,9 @@ si publish article.md --to ghost --yes             # a draft on your Ghost site;
 si publish article.md --to wordpress --yes         # a draft on your WordPress site
 si publish web-course --to skilljar --base-url https://files.example.com/web-course/   # a course; see below
 si publish videos/flash-cards --to youtube         # a video folder with youtube.txt; see below
-si publish login linkedin|devto|hashnode|ghost|wordpress|skilljar|youtube …   # see below
-si publish logout [linkedin|devto|hashnode|ghost|wordpress|skilljar|youtube]
+si publish videos/flash-cards --to instagram       # the same folder as a Reel; see below
+si publish login linkedin|devto|hashnode|ghost|wordpress|skilljar|youtube|instagram …   # see below
+si publish logout [linkedin|devto|hashnode|ghost|wordpress|skilljar|youtube|instagram]
 ```
 
 ## What is sent
@@ -211,6 +212,49 @@ the YouTube API Services Audit and Quota Extension Form. Until it passes, a
 video si uploads cannot be made public, not even in YouTube Studio, so upload
 public videos by hand in Studio. The default quota
 (10,000 units a day) covers about six uploads a day.
+
+## Instagram (Graph API v27.0, checked 2026-12-19)
+
+`si publish <folder> --to instagram` reads the folder's `instagram.txt`, or
+its `youtube.txt` (RULES §27, Publish to Instagram), and posts the video as a
+Reel in four steps:
+
+1. `POST /{account id}/media` with `media_type: REELS`, `upload_type:
+   resumable`, the caption and `share_to_feed: true`. Instagram answers with a
+   container id and an upload address on `rupload.facebook.com`. si refuses
+   any other host, so the token never goes anywhere else.
+2. `POST` the file to that address in one request, with the headers
+   `Authorization: OAuth <token>`, `offset: 0` and `file_size` (a progress bar
+   in a terminal).
+3. `GET /{container id}?fields=status_code,status` every 5 seconds until
+   `FINISHED` (`ERROR` or `EXPIRED` stop with Instagram's reason).
+4. `POST /{account id}/media_publish` with `creation_id`, then the post's
+   `permalink`.
+
+The login (`si publish login instagram --user-id ID --token TOKEN`) checks
+the pair with `GET /{account id}/content_publishing_limit` (it prints how many
+of the day's API posts are used) and only then saves it in `publish.json`.
+Never put the token in `si.conf` or a repository.
+
+Set up once, with the Facebook account that manages the Instagram account:
+
+1. The Instagram account is a professional account (Business or Creator)
+   linked to a Facebook Page.
+2. A Meta app (developers.facebook.com) with the Instagram API and **Facebook
+   Login for Business**; you are an admin of the app, so posting to your own
+   account needs no App Review.
+3. In the Graph API Explorer, a user token with `instagram_basic`,
+   `instagram_content_publish` and `pages_show_list` (plus
+   `pages_read_engagement`); `GET /me/accounts?fields=instagram_business_account`
+   gives the account id (`1784…`).
+4. Check the token's life with `GET /debug_token?input_token=…`:
+   `expires_at: 0` never expires (a Page token made from a long-lived user
+   token). A short-lived token stops after an hour or two; swap it for a
+   long-lived one before `si publish login instagram`.
+
+A token from **Instagram Login** (`IGAA…`, `graph.instagram.com`) cannot send
+a local file: Instagram fetches the video from a public URL instead. si does
+not support that kind yet.
 
 ## Tests
 

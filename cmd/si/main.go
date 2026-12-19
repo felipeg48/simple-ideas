@@ -58,7 +58,7 @@ import (
 	"github.com/felipeg48/simple-ideas/internal/ui"
 )
 
-const version = "6.3.1"
+const version = "6.4.0"
 
 // Exit codes.
 const (
@@ -192,8 +192,10 @@ Usage:
   si publish <video folder> --to youtube [--private] [--yes]
         a filmed video to your YouTube channel: title, description, tags, files and the
         publish date from the folder's youtube.txt; private until that date; the .srt as subtitles
-  si publish login linkedin|devto|hashnode|ghost|wordpress|skilljar|youtube [--token T] [--client-id ID --client-secret S] [--client-file F] [--url site] [--user name]
-  si publish logout [linkedin|devto|hashnode|ghost|wordpress|skilljar|youtube]
+  si publish <video folder> --to instagram [--yes]
+        the folder's 9:16 video as an Instagram Reel, captioned from its instagram.txt (or youtube.txt)
+  si publish login linkedin|devto|hashnode|ghost|wordpress|skilljar|youtube|instagram [--token T] [--user-id ID] [--client-id ID --client-secret S] [--client-file F] [--url site] [--user name]
+  si publish logout [linkedin|devto|hashnode|ghost|wordpress|skilljar|youtube|instagram]
         store or forget a login (in your config dir, mode 0600; see docs/publish.md)
   si qr <text|URL|-> [-o name[.png|.jpg|.svg|.pdf]] [--png --jpg --svg --pdf | --type png,svg] [--terminal]
         a QR code (default qr.png, 1024 px); --wifi SSID [--password P] [--security WPA|WEP]
@@ -575,7 +577,7 @@ type options struct {
 	fps                                                                    int        // si build infographic.md --gif --fps (15)
 	sizeSet, scaleSet                                                      bool       // --size, --scale given (an infographic's sizes; its GIF/MP4 width)
 	showID                                                                 string     // si code --id
-	url, token, clientID, clientSecret, user, clientFile                   string     // si publish
+	url, token, clientID, clientSecret, user, clientFile, userID           string     // si publish
 	canonical, baseURL                                                     string     // si publish
 	yes, copy, public, mp4                                                 bool       // si publish --yes/--copy/--public; --mp4
 	dissolve                                                               bool       // --mp4 --dissolve: stills that dissolve, not the filmed motion
@@ -670,6 +672,7 @@ func parseArgs(argv []string, stderr io.Writer) (*options, error) {
 	fl.StringVar(&o.url, "url", "", "")
 	fl.StringVar(&o.token, "token", "", "")
 	fl.StringVar(&o.user, "user", "", "")
+	fl.StringVar(&o.userID, "user-id", "", "")
 	fl.StringVar(&o.clientID, "client-id", "", "")
 	fl.StringVar(&o.clientSecret, "client-secret", "", "")
 	fl.StringVar(&o.clientFile, "client-file", "", "")
