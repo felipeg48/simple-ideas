@@ -3,9 +3,20 @@
 `si publish` sends a deck or an article to LinkedIn, dev.to, Hashnode, Ghost or
 WordPress, a course to Skilljar, and a filmed video to YouTube or Instagram. It is
 always a **dry run** (it prints the exact requests, secrets masked) unless you
-add `--yes`. Logins live in your config dir (`~/Library/Application
-Support/si/publish.json` on macOS, `~/.config/si/publish.json` on Linux), file
-mode 0600, never in the repo. Stdlib only, no SDKs.
+add `--yes`. Logins live in your own si.conf, `~/.si/si.conf`, as
+`publish.<service>.<field>:` lines beside your other settings (the file mode
+0600, never in the repo; a project si.conf with one is ignored with a
+warning). `si publish login` writes them, `si publish logout` removes them.
+A `publish.json` from si 6.4.0 or earlier is read once and moved into si.conf.
+Stdlib only, no SDKs.
+
+```
+# ~/.si/si.conf
+theme: slate
+publish.instagram.token: EAA…
+publish.instagram.user_id: 1784…
+publish.youtube.refresh_token: 1//…
+```
 
 ```bash
 si publish talk.md --to linkedin                  # dry run: a document post with the deck's PDF
@@ -192,7 +203,7 @@ The login (`si publish login youtube`) is the OAuth flow for installed apps:
 Google's consent page, the answer on `http://127.0.0.1:8723/callback`
 (`--port`), PKCE, `access_type=offline` and `prompt=consent` so a refresh
 token comes back. si stores the client id, secret and refresh token in
-`publish.json` and gets a fresh access token before each upload.
+si.conf (`publish.youtube.client_id:`, `client_secret:`, `refresh_token:`) and gets a fresh access token before each upload.
 
 Set up once, in the Google Cloud console, with the account that owns the
 channel:
@@ -233,8 +244,9 @@ Reel in four steps:
 
 The login (`si publish login instagram --user-id ID --token TOKEN`) checks
 the pair with `GET /{account id}/content_publishing_limit` (it prints how many
-of the day's API posts are used) and only then saves it in `publish.json`.
-Never put the token in `si.conf` or a repository.
+of the day's API posts are used) and only then saves it in `~/.si/si.conf` as
+`publish.instagram.token:` and `publish.instagram.user_id:`. Never put the
+token in a project's si.conf or a repository.
 
 Set up once, with the Facebook account that manages the Instagram account:
 

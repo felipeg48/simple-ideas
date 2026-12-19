@@ -175,6 +175,7 @@ type Config struct {
 	SpeakerVoices            map[string]string // voice.<Name>: one speaker's voice (auto-play of a talk with speakers:)
 	AutoplayDwell            float64           // autoplay.dwell: seconds on a slide with no Notes: (0 = 3)
 	ElevenLabsKey, OpenAIKey string            // voice.<engine>.key: kept from the user's si.conf only
+	Publish                  map[string]string // publish.<service>.<field>: si publish logins, keyed "<service>.<field>"; user si.conf only
 	Structure                *Structure        // structure: the project structure map (nil: today's flat build layout)
 	Path                     string            // the project si.conf Load read ("" when none)
 	Warnings                 []string          // unknown keys / bad values, for the caller to report
@@ -435,6 +436,12 @@ func (c *Config) parse(r io.Reader) {
 		case k == "voice.elevenlabs.key":
 			c.ElevenLabsKey = v
 			c.secretLines = append(c.secretLines, fmt.Sprintf("line %d: %s", ln, k))
+		case strings.HasPrefix(k, "publish.") && strings.Count(k, ".") == 2:
+			if c.Publish == nil {
+				c.Publish = map[string]string{}
+			}
+			c.Publish[strings.TrimPrefix(k, "publish.")] = v
+			c.secretLines = append(c.secretLines, fmt.Sprintf("line %d: %s", ln, k))
 		case k == "voice.openai.key":
 			c.OpenAIKey = v
 			c.secretLines = append(c.secretLines, fmt.Sprintf("line %d: %s", ln, k))
@@ -534,14 +541,16 @@ func Load(paths ...string) *Config {
 		if p == "" {
 			continue
 		}
-		before, eleven, openai, secret := len(c.secretLines), c.ElevenLabsKey, c.OpenAIKey, c.WebhookSecret
+		before, eleven, openai, secret, pub := len(c.secretLines), c.ElevenLabsKey, c.OpenAIKey, c.WebhookSecret, c.Publish
+		c.Publish = nil // a project's publish keys land in a map of their own, then are dropped
 		if !c.readFile(p) {
+			c.Publish = pub
 			continue
 		}
 		for _, l := range c.secretLines[before:] {
 			c.Warnings = append(c.Warnings, p+": "+l+" is ignored: a project si.conf goes to git, so API keys and secrets go only in your own "+UserPath()+" (si voice login; or SI_WEBHOOK_SECRET)")
 		}
-		c.secretLines, c.ElevenLabsKey, c.OpenAIKey, c.WebhookSecret, c.Path = c.secretLines[:before], eleven, openai, secret, p
+		c.secretLines, c.ElevenLabsKey, c.OpenAIKey, c.WebhookSecret, c.Publish, c.Path = c.secretLines[:before], eleven, openai, secret, pub, p
 		break
 	}
 	return c

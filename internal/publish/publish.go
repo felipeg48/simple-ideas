@@ -10,12 +10,15 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"github.com/felipeg48/simple-ideas/internal/config"
 	"github.com/felipeg48/simple-ideas/internal/home"
 	"io"
 	"net/http"
 	"os"
 	"path/filepath"
+	"reflect"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -58,32 +61,70 @@ type Creds struct {
 	} `json:"skilljar"`
 }
 
-// Path is the credentials file: $SI_PUBLISH_CONFIG, else ~/.si/publish.json.
+// Path is where the logins live: the user's own si.conf (~/.si/si.conf), as
+// publish.<service>.<field> lines; $SI_PUBLISH_CONFIG names another file.
 func Path() (string, error) {
 	if p := os.Getenv("SI_PUBLISH_CONFIG"); p != "" {
 		return p, nil
 	}
-	return home.Path("publish.json", home.Config), nil
+	if p := config.UserPath(); p != "" {
+		return p, nil
+	}
+	return "", fmt.Errorf("no user config folder on this computer")
 }
 
-// Load reads the stored logins; a missing file is no logins.
+// legacy is the publish.json logins lived in before si 6.4.1; Save moves
+// them into si.conf and removes it.
+func legacy() string {
+	if os.Getenv("SI_PUBLISH_CONFIG") != "" {
+		return ""
+	}
+	return home.Path("publish.json", home.Config)
+}
+
+// Load reads the stored logins: an old publish.json first, then the
+// publish.* lines of si.conf over it. No file is no logins.
 func Load() (Creds, error) {
 	var c Creds
+	if l := legacy(); l != "" {
+		if raw, err := os.ReadFile(l); err == nil {
+			if err := json.Unmarshal(raw, &c); err != nil {
+				return c, fmt.Errorf("%s: %v", l, err)
+			}
+		}
+	}
 	p, err := Path()
 	if err != nil {
 		return c, err
 	}
-	raw, err := os.ReadFile(p)
+	f, err := os.Open(p)
 	if os.IsNotExist(err) {
 		return c, nil
 	}
 	if err != nil {
 		return c, err
 	}
+	defer f.Close()
+	nested := map[string]map[string]any{}
+	for k, v := range config.Parse(f).Publish {
+		svc, field, _ := strings.Cut(k, ".")
+		if nested[svc] == nil {
+			nested[svc] = map[string]any{}
+		}
+		if n, err := strconv.ParseInt(v, 10, 64); err == nil && field == "expires" {
+			nested[svc][field] = n
+		} else {
+			nested[svc][field] = v
+		}
+	}
+	raw, _ := json.Marshal(nested)
 	return c, json.Unmarshal(raw, &c)
 }
 
-// Save writes the logins readable by the user only (file 0600, dir 0700).
+// Save writes every login as publish.<service>.<field> lines in si.conf,
+// keeping its other lines; the file is readable by the user only (0600, the
+// folder 0700). An emptied login's lines are removed. An old publish.json
+// is removed once its logins are in si.conf.
 func Save(c Creds) error {
 	p, err := Path()
 	if err != nil {
@@ -92,15 +133,61 @@ func Save(c Creds) error {
 	if err := os.MkdirAll(filepath.Dir(p), 0o700); err != nil {
 		return err
 	}
-	raw, _ := json.MarshalIndent(c, "", "  ")
-	tmp := p + ".tmp"
-	if err := os.WriteFile(tmp, raw, 0o600); err != nil {
+	if f, err := os.OpenFile(p, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600); err == nil {
+		f.Close() // a new file starts private, before any key is in it
+	}
+	if err := os.Chmod(p, 0o600); err != nil {
 		return err
 	}
-	if err := os.Chmod(tmp, 0o600); err != nil {
-		return err
+	raw, _ := json.Marshal(c)
+	var all map[string]map[string]any
+	dec := json.NewDecoder(bytes.NewReader(raw))
+	dec.UseNumber() // expires stays 1798000000, not 1.798e+09
+	dec.Decode(&all)
+	svcs := make([]string, 0, len(all))
+	for svc := range all {
+		svcs = append(svcs, svc)
 	}
-	return os.Rename(tmp, p)
+	sort.Strings(svcs)
+	for _, svc := range svcs {
+		for _, field := range credFields(svc) {
+			key := "publish." + svc + "." + field
+			v, ok := all[svc][field]
+			if !ok {
+				if err := config.UnsetKey(p, key); err != nil {
+					return err
+				}
+				continue
+			}
+			if err := config.SetKey(p, key, fmt.Sprint(v)); err != nil {
+				return err
+			}
+		}
+	}
+	if l := legacy(); l != "" {
+		if err := os.Remove(l); err != nil && !os.IsNotExist(err) {
+			return err
+		}
+	}
+	return nil
+}
+
+// credFields lists a service's json field names in Creds, so Save can drop
+// the lines of a field that is now empty.
+func credFields(svc string) []string {
+	t := reflect.TypeOf(Creds{})
+	for i := 0; i < t.NumField(); i++ {
+		f := t.Field(i)
+		if name, _, _ := strings.Cut(f.Tag.Get("json"), ","); name == svc {
+			var out []string
+			for j := 0; j < f.Type.NumField(); j++ {
+				n, _, _ := strings.Cut(f.Type.Field(j).Tag.Get("json"), ",")
+				out = append(out, n)
+			}
+			return out
+		}
+	}
+	return nil
 }
 
 var client = &http.Client{Timeout: 60 * time.Second}

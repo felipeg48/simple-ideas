@@ -125,3 +125,16 @@ func TestUnsetKeyAndMode(t *testing.T) {
 		t.Error("mask")
 	}
 }
+
+func TestPublishKeysUserOnly(t *testing.T) {
+	writeUser(t, "publish.instagram.token: EAA-user\npublish.instagram.user_id: 1784\n", 0o600)
+	proj := filepath.Join(t.TempDir(), "si.conf")
+	os.WriteFile(proj, []byte("publish.instagram.token: EAA-leaked\n"), 0o644)
+	c := Load(proj)
+	if c.Publish["instagram.token"] != "EAA-user" || c.Publish["instagram.user_id"] != "1784" {
+		t.Errorf("publish keys: %v", c.Publish)
+	}
+	if len(c.Warnings) != 1 || !strings.Contains(c.Warnings[0], "publish.instagram.token is ignored") || strings.Contains(c.Warnings[0], "leaked") {
+		t.Errorf("warnings: %v", c.Warnings)
+	}
+}

@@ -1035,7 +1035,7 @@ si publish videos/flash-cards --to youtube --private --yes # private, whatever P
   turned on, a Desktop app OAuth client whose JSON is in
   `~/.si/youtube-client.json` (or `--client-file`), the scopes
   `youtube.upload` and `youtube.force-ssl` (the subtitles need the second).
-  si keeps the refresh token in `~/.si/publish.json` (0600).
+  si keeps the refresh token in your `~/.si/si.conf` (0600).
 - **Until your project passes YouTube's API audit**, YouTube keeps every
   video it uploads private (locked); that is Google's rule, not si's.
 
@@ -1057,7 +1057,7 @@ Video: one-file-short.mp4
 ```
 
 ```bash
-si publish login instagram --user-id 1784… --token EAA…    # once: checked against Instagram, kept in ~/.si/publish.json
+si publish login instagram --user-id 1784… --token EAA…    # once: checked against Instagram, kept in ~/.si/si.conf
 si publish videos/one-file --to instagram                  # a dry run: the requests, the token masked
 si publish videos/one-file --to instagram --yes            # upload the MP4, wait for Instagram, post the Reel
 ```

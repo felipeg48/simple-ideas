@@ -15,7 +15,7 @@ import (
 // instructor demo; --yes without --base-url is refused.
 func TestPublishCourseSkillJarDryRun(t *testing.T) {
 	tmp := t.TempDir()
-	t.Setenv("SI_PUBLISH_CONFIG", filepath.Join(tmp, "publish.json"))
+	t.Setenv("SI_PUBLISH_CONFIG", filepath.Join(tmp, "si.conf"))
 	src := filepath.Join(tmp, "web101")
 	var stdout, stderr bytes.Buffer
 	if code := run([]string{"new", src, "--type", "course"}, &stdout, &stderr); code != 0 {
@@ -42,7 +42,7 @@ func TestPublishCourseSkillJarDryRun(t *testing.T) {
 	if code := run([]string{"publish", "login", "skilljar", "--token", "sk-secret"}, &stdout, &stderr); code != 0 {
 		t.Fatalf("login: %s", stderr.String())
 	}
-	if fi, err := os.Stat(filepath.Join(tmp, "publish.json")); err != nil || runtime.GOOS != "windows" && fi.Mode().Perm() != 0o600 {
+	if fi, err := os.Stat(filepath.Join(tmp, "si.conf")); err != nil || runtime.GOOS != "windows" && fi.Mode().Perm() != 0o600 {
 		t.Errorf("the login file has owner-only permissions on Unix: %v %v", fi, err)
 	}
 	stdout.Reset()

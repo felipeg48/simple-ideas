@@ -50,8 +50,8 @@ draw their diagrams.
 | run `si voice install kokoro` | Python's package index and GitHub | download requests for the voice and its models |
 | run `si voice install chatterbox`, then its first line | Python's package index, then Hugging Face | download requests for the engine and its model; your recordings never leave the computer |
 | run a sandbox lab or class | Docker registries | image pulls for the lab's box |
-| run `si publish --to youtube` | Google (the YouTube Data API) | the video, its title, description, tags and subtitles; the login (a refresh token) stays in `~/.si/publish.json` |
-| run `si publish --to instagram` | Meta (the Instagram Graph API) | the video and its caption; the login (an access token and account id) stays in `~/.si/publish.json` |
+| run `si publish --to youtube` | Google (the YouTube Data API) | the video, its title, description, tags and subtitles; the login (a refresh token) stays in your `~/.si/si.conf` |
+| run `si publish --to instagram` | Meta (the Instagram Graph API) | the video and its caption; the login (an access token and account id) stays in your `~/.si/si.conf` |
 | run `si selfupdate`, or open si Studio for the Mac | github.com (api.github.com for the Mac app) | a check for the latest release, then the download |
 
 Every one of these services has its own terms and privacy policy, and they
@@ -71,13 +71,14 @@ handling of your data is covered by the
   ratings, subscribers or analytics, and it never edits or deletes anything
   on your channel.
 - **What si stores.** Your Google OAuth client id and secret and a refresh
-  token, in `~/.si/publish.json` on your own computer (a file only you can
+  token, in your `~/.si/si.conf` on your own computer (a file only you can
   read, mode 0600). Nothing is stored anywhere else: there is no si server.
 - **Who it is shared with.** No one. The token is sent only to Google, to
   get a short-lived access token for the upload; the video and its details
   go only to YouTube.
 - **Delete it.** `si publish logout youtube` deletes the stored token and
-  client from your computer; deleting `~/.si/publish.json` does the same.
+  client from your computer; deleting the `publish.youtube.` lines of
+  `~/.si/si.conf` does the same.
 - **Revoke access.** Remove si's access to your Google account at any time
   on Google's security settings page:
   [myaccount.google.com/permissions](https://myaccount.google.com/permissions)

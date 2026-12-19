@@ -58,7 +58,7 @@ import (
 	"github.com/felipeg48/simple-ideas/internal/ui"
 )
 
-const version = "6.4.0"
+const version = "6.4.1"
 
 // Exit codes.
 const (
@@ -196,7 +196,7 @@ Usage:
         the folder's 9:16 video as an Instagram Reel, captioned from its instagram.txt (or youtube.txt)
   si publish login linkedin|devto|hashnode|ghost|wordpress|skilljar|youtube|instagram [--token T] [--user-id ID] [--client-id ID --client-secret S] [--client-file F] [--url site] [--user name]
   si publish logout [linkedin|devto|hashnode|ghost|wordpress|skilljar|youtube|instagram]
-        store or forget a login (in your config dir, mode 0600; see docs/publish.md)
+        store or forget a login (publish.<service>.* lines in ~/.si/si.conf, mode 0600; see docs/publish.md)
   si qr <text|URL|-> [-o name[.png|.jpg|.svg|.pdf]] [--png --jpg --svg --pdf | --type png,svg] [--terminal]
         a QR code (default qr.png, 1024 px); --wifi SSID [--password P] [--security WPA|WEP]
         and --vcard card.vcf encode a Wi-Fi network or a contact; --ec L|M|Q|H (default M,

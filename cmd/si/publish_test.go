@@ -11,7 +11,7 @@ import (
 )
 
 func TestPublishDryRun(t *testing.T) {
-	t.Setenv("SI_PUBLISH_CONFIG", filepath.Join(t.TempDir(), "publish.json"))
+	t.Setenv("SI_PUBLISH_CONFIG", filepath.Join(t.TempDir(), "si.conf"))
 	ex := filepath.Join("..", "..", "examples")
 	var out, errb bytes.Buffer
 	if code := run([]string{"publish", filepath.Join(ex, "showcase.md"), "--to", "linkedin"}, &out, &errb); code != 0 {
@@ -68,7 +68,7 @@ func TestArticleFor(t *testing.T) {
 }
 
 func TestPublishInstagramDryRun(t *testing.T) {
-	t.Setenv("SI_PUBLISH_CONFIG", filepath.Join(t.TempDir(), "publish.json"))
+	t.Setenv("SI_PUBLISH_CONFIG", filepath.Join(t.TempDir(), "si.conf"))
 	dir := t.TempDir()
 	os.WriteFile(filepath.Join(dir, "r.mp4"), []byte("mp4"), 0o644)
 	os.WriteFile(filepath.Join(dir, "youtube.txt"), []byte("TITLE\nT\n\nDESCRIPTION\nOne file in #si\n\nFILES\nVideo: r.mp4 (1080×1920)\n"), 0o644)

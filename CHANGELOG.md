@@ -3,6 +3,11 @@
 What changed in each release of si, newest first. Every release, with its
 binaries and the Mac app: https://github.com/felipeg48/simple-ideas/releases
 
+- **v6.4.1:** `si publish` logins live in your own `~/.si/si.conf` as
+  `publish.<service>.<field>:` lines (`publish.instagram.token:`, …), beside
+  your other settings and API keys; one config file for everything. A
+  `publish.json` from earlier versions is read and moved into si.conf on the
+  next login or logout. A project si.conf with one is ignored with a warning.
 - **v6.4.0:** `si publish <video folder> --to instagram` posts a 9:16 video
   as an Instagram Reel: the caption from an `instagram.txt`, or the
   `youtube.txt` description, the MP4 sent from your computer (resumable

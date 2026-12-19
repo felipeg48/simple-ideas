@@ -37,14 +37,15 @@ exception is `structure:`, an indented block of folders (§31).
 `~/.si/si.conf` (on every system; `$SI_HOME` moves the whole `~/.si`
 folder). It is read first, so the project's file wins key by key; put there
 what follows you from project to project (a theme you like, `voice:`).
-`~/.si` is si's own folder: your si.conf, logins (`publish.json`), the
+`~/.si` is si's own folder: your si.conf (logins included), the
 certificate authority (`ca/`), running sessions (`sessions/`), Kokoro
 (`kokoro/`) and caches (`cache/`). si before v2.43.0 kept them in the system's
 config and cache folders; they move into `~/.si` the first time they are
 used.
 
-It is also the only place for **API keys**: `voice.elevenlabs.key:` and
-`voice.openai.key:`. A project si.conf goes to git with the decks, so a key in
+It is also the only place for **API keys and logins**: `voice.elevenlabs.key:`,
+`voice.openai.key:` and the `publish.<service>.<field>:` lines that `si
+publish login` writes (`publish.instagram.token:`, `publish.youtube.refresh_token:`, …). A project si.conf goes to git with the decks, so a key in
 it is ignored, and `si check` warns with the file and line. Do not write them
 by hand: `si voice login openai` asks for the key without echo and writes it
 there with the file readable by you only (si warns when others can read it);
@@ -57,6 +58,7 @@ one.
 theme: slate
 voice: kokoro:bf_emma
 voice.openai.key: sk-…        # written by si voice login openai
+publish.instagram.token: EAA… # written by si publish login instagram
 ```
 
 Remappable **actions**: `overview`, `presenter`, `draw`, `timer`, `find`,

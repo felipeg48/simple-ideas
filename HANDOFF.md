@@ -3,6 +3,15 @@
 Read this, then `FEATURES.md`, `CLAUDE.md`, and `MEMORY.md`. This is a Go CLI (`si`) that turns
 Markdown/AsciiDoc into animated, self-contained HTML slide decks.
 
+**2026-12-19 si 6.4.1: logins in si.conf (the founder's rule: si.conf is the one config file):**
+- `si publish` logins are `publish.<service>.<field>:` lines in the user's
+  `~/.si/si.conf` (`internal/publish/publish.go` Load/Save through
+  `config.Parse`, `config.SetKey/UnsetKey`; `config.Config.Publish`, user file
+  only, a project si.conf line is ignored with a warning like voice keys).
+  An old `~/.si/publish.json` is read and deleted on the next Save.
+  `SI_PUBLISH_CONFIG` still names another file (tests).
+- Never add another config file for settings or keys; put them in si.conf.
+
 **2026-12-19 si 6.4.0: `si publish --to instagram` (Reels); NEXT: the founder's real login, then reels:**
 - `internal/publish/instagram.go`: REELS container (resumable) on
   graph.facebook.com v27.0, bytes to the rupload address (host checked before

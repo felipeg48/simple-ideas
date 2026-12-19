@@ -8,6 +8,7 @@ import (
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
+	"github.com/felipeg48/simple-ideas/internal/home"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -292,6 +293,47 @@ func TestStorePermissions(t *testing.T) {
 	got, err := Load()
 	if err != nil || got.DevTo.Key != "k" {
 		t.Errorf("load %v %v", got, err)
+	}
+	// the logins are si.conf lines next to the user's own settings
+	os.WriteFile(p, []byte("# mine\ntheme: slate\npublish.devto.key: k\n"), 0o600)
+	got.LinkedIn.Token, got.LinkedIn.Expires, got.LinkedIn.Person = "tok", 1798000000, "urn:li:person:x"
+	got.Instagram.Token, got.Instagram.UserID = "EAAx", "1784"
+	got.DevTo.Key = ""
+	if err := Save(got); err != nil {
+		t.Fatal(err)
+	}
+	raw, _ := os.ReadFile(p)
+	for _, want := range []string{"# mine\ntheme: slate\n", "publish.linkedin.expires: 1798000000\n", "publish.linkedin.person: urn:li:person:x\n", "publish.instagram.token: EAAx\n"} {
+		if !strings.Contains(string(raw), want) {
+			t.Errorf("si.conf lacks %q:\n%s", want, raw)
+		}
+	}
+	if strings.Contains(string(raw), "devto") {
+		t.Errorf("an emptied login stays:\n%s", raw)
+	}
+	if got, err = Load(); err != nil || got.LinkedIn.Expires != 1798000000 || got.Instagram.UserID != "1784" || got.LinkedIn.Person != "urn:li:person:x" {
+		t.Errorf("round trip %+v %v", got, err)
+	}
+}
+
+func TestLegacyPublishJSONMoves(t *testing.T) {
+	t.Setenv("SI_PUBLISH_CONFIG", "")
+	t.Setenv("SI_HOME", t.TempDir())
+	old := home.Path("publish.json", home.Config)
+	os.MkdirAll(filepath.Dir(old), 0o700)
+	os.WriteFile(old, []byte(`{"youtube":{"refresh_token":"R"}}`), 0o600)
+	c, err := Load()
+	if err != nil || c.YouTube.Refresh != "R" {
+		t.Fatalf("legacy load %+v %v", c, err)
+	}
+	if err := Save(c); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(old); !os.IsNotExist(err) {
+		t.Errorf("publish.json still there: %v", err)
+	}
+	if c, _ = Load(); c.YouTube.Refresh != "R" {
+		t.Errorf("after the move: %+v", c)
 	}
 }
 
