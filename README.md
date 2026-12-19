@@ -470,6 +470,7 @@ lists them all, found or not, with the command for your computer.
 | Program | Used for | macOS | Linux (Debian, Ubuntu) | Windows |
 |---|---|---|---|---|
 | Chrome or Chromium | `--pdf`, `--png`, `--svg`, `--handout`, `--mp4`, `si demo` | `brew install --cask google-chrome` | `sudo apt install chromium` | `winget install Google.Chrome` |
+| chrome-headless-shell (optional) | the same jobs as Chrome with about half the memory, and on macOS nothing left behind in WindowServer; si uses it instead of Chrome when found | `npx @puppeteer/browsers install chrome-headless-shell@stable --path ~/.si/chrome-headless-shell` | same | same |
 | ffmpeg | `--mp4`, `--narration`, `--autoplay` voices, `si code --gif`, `si demo run` | `brew install ffmpeg` | `sudo apt install ffmpeg` | `winget install Gyan.FFmpeg` |
 | git | the Studio's History | `xcode-select --install` | `sudo apt install git` | `winget install Git.Git` |
 | tmux | shell panes in `si --terminal` | `brew install tmux` | `sudo apt install tmux` | in WSL: `sudo apt install tmux` |

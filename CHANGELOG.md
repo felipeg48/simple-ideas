@@ -3,6 +3,12 @@
 What changed in each release of si, newest first. Every release, with its
 binaries and the Mac app: https://github.com/felipeg48/simple-ideas/releases
 
+- **Next release:** Lighter exports and films. si prefers
+  `chrome-headless-shell` when it is installed (`si doctor` shows how): about
+  half Chrome's memory, faster starts, and on macOS nothing is left behind in
+  WindowServer, where each full headless Chrome film kept about 400 MB until
+  logout. ffmpeg's x264 runs on at most 8 threads (870 MB to 540 MB at 1080p).
+  `SI_CHROME`, `SI_FFMPEG` and the like name the program to use.
 - **v6.3.0:** Professional slide objects: `process:` makes
   a connected numbered sequence, cards can span several grid cells, and
   `stagger:` or `cards: … · stagger=120ms` reveals objects on slide entry.

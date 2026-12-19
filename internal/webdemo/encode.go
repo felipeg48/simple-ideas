@@ -154,7 +154,7 @@ func outSize(k int) string {
 	return fmt.Sprintf("scale=trunc(iw/%d/2)*2:trunc(ih/%d/2)*2:flags=lanczos:out_range=tv,setsar=1,format=yuv420p", max(k, 1), max(k, 1))
 }
 
-var h264 = []string{"-c:v", "libx264", "-preset", "medium", "-crf", "20", "-r", fmt.Sprint(fps), "-movflags", "+faststart"}
+var h264 = []string{"-c:v", "libx264", "-preset", "medium", "-crf", "20", "-threads", "8", "-r", fmt.Sprint(fps), "-movflags", "+faststart"}
 
 // caption is one caption on screen: its words and when.
 type caption struct {
@@ -330,7 +330,7 @@ func allArgs(parts []part, tw, th int, tr Transition, meta, out string) []string
 	}
 	fmt.Fprintf(&g, "%sconcat=n=%d:v=1:a=1[v][a]", cat.String(), n)
 	a = append(a, "-i", meta, "-filter_complex", g.String(), "-map", "[v]", "-map", "[a]", "-map_metadata", fmt.Sprint(in), "-map_chapters", fmt.Sprint(in))
-	a = append(a, h264[:6]...) // codec, preset, crf
+	a = append(a, h264[:8]...) // codec, preset, crf
 	return append(append(a, aac...), "-r", fmt.Sprint(fps), "-movflags", "+faststart", out)
 }
 
@@ -389,7 +389,7 @@ func xfadeArgs(parts []part, tw, th int, tr Transition, meta, out string) []stri
 	}
 	fmt.Fprintf(&g, "[%s]null[v];%sconcat=n=%d:v=0:a=1[a]", last, cat.String(), n)
 	a = append(a, "-i", meta, "-filter_complex", g.String(), "-map", "[v]", "-map", "[a]", "-map_metadata", fmt.Sprint(in), "-map_chapters", fmt.Sprint(in))
-	a = append(a, h264[:6]...)
+	a = append(a, h264[:8]...)
 	return append(append(a, aac...), "-r", fmt.Sprint(fps), "-movflags", "+faststart", out)
 }
 

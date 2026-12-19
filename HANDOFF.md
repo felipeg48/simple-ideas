@@ -3,6 +3,37 @@
 Read this, then `FEATURES.md`, `CLAUDE.md`, and `MEMORY.md`. This is a Go CLI (`si`) that turns
 Markdown/AsciiDoc into animated, self-contained HTML slide decks.
 
+**2026-12-19 memory fix for headless Chrome and ffmpeg (unreleased):**
+The founder asked to fix the memory spikes before filming the YouTube
+reels. Measurements (founder Mac, 16 cores, 128 GB):
+- A full headless Chrome film of a 4-slide deck used about 1.2 GB of Chrome
+  memory. macOS WindowServer gained about 430 MB that it kept until logout.
+  `--disable-gpu` did not change that.
+- chrome-headless-shell used about 480 MB, added nothing to WindowServer,
+  and was 17% faster. The pictures were identical, 3D maps included.
+- x264 with automatic threads peaked at 870 MB at 1080p; capped at 8 threads
+  it peaked at 540 MB.
+- The old full `go test ./...` left WindowServer 3 GB larger and took 133 s.
+  It now adds 1 MB and takes 76 s, all green, with `go vet` clean.
+
+Changes:
+- `tools.Find("chrome")` prefers chrome-headless-shell, found by `findShell`
+  on PATH, in `~/.si/chrome-headless-shell`, or in Playwright or Puppeteer
+  caches, newest first. It is listed as a `chrome-shell` tool in `si doctor`.
+- `SI_<TOOL>` (for example `SI_CHROME`) names a binary explicitly.
+- x264 runs with `-threads 8` (`x264Threads`, `webdemo.h264`; the
+  `h264[:8]` slices now include threads).
+- The cmd/si `TestMain` pins `SI_CHROME` before it moves HOME. Without that,
+  the tests used full Chrome.
+- README, manual and CHANGELOG ("Next release") are updated.
+
+The founder's WindowServer is about 9 GB from earlier runs; only a
+logout frees it. Chrome-based tests are acceptable again with the shell.
+Next: the YouTube reels. The founder chose a `type: reel` built with si,
+the Kokoro voice, royalty-free music, 9:16 Shorts and 16:9 regular videos,
+and the style of the two reference reels in ~/Downloads ("Comment SAVE…",
+"Comment 3D…").
+
 **2026-12-19 status board refreshed:** The si Status Board
 (https://claude.ai/code/artifact/1dc6fd53-0b3f-4a86-a379-59db56d274da,
 version 71) was last updated at v5.15.0 on Dec 8. It now covers v5.15.1

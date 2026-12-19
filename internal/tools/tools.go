@@ -46,6 +46,17 @@ var All = []Tool{
 		URL: "https://www.google.com/chrome/",
 	},
 	{
+		Name: "chrome-shell", Label: "chrome-headless-shell (optional)",
+		For:   "the same exports and films with about half the memory, and nothing left behind in macOS WindowServer; si uses it instead of Chrome when found",
+		Bins:  []string{"chrome-headless-shell"},
+		Probe: findShell,
+		Install: map[string]string{
+			"mac": shellInstall, "windows": shellInstall, "debian": shellInstall,
+			"fedora": shellInstall, "arch": shellInstall, "other": shellInstall,
+		},
+		URL: "https://developer.chrome.com/blog/chrome-headless-shell",
+	},
+	{
 		Name: "ffmpeg", Label: "ffmpeg",
 		For:   "videos: --mp4, --narration, si code --gif and --mp4",
 		Bins:  []string{"ffmpeg"},
@@ -217,6 +228,20 @@ func Find(name string) string {
 	if !ok {
 		return ""
 	}
+	// SI_CHROME, SI_FFMPEG, …: an explicit binary wins over the search
+	if p := os.Getenv("SI_" + strings.ToUpper(name)); p != "" {
+		if st, err := os.Stat(p); err == nil && !st.IsDir() {
+			return p
+		}
+	}
+	// chrome-headless-shell, when installed, stands in for Chrome: about half
+	// the memory, faster starts, and on macOS nothing left behind in
+	// WindowServer (each full headless Chrome film kept ~400 MB there)
+	if name == "chrome" {
+		if p := findShell(); p != "" {
+			return p
+		}
+	}
 	if t.Probe != nil {
 		return t.Probe()
 	}
@@ -286,4 +311,66 @@ func Need(name, feature string) string {
 	}
 	return fmt.Sprintf("%s needs %s, which is not installed (or not on your PATH).\n  Install it:  %s\n  More:        %s\n  Then run the same command again. `si doctor` lists every optional tool.",
 		feature, t.Label, t.How(), t.URL)
+}
+
+// shellInstall puts chrome-headless-shell where findShell looks (needs Node).
+const shellInstall = "npx @puppeteer/browsers install chrome-headless-shell@stable --path ~/.si/chrome-headless-shell"
+
+// findShell finds chrome-headless-shell: on PATH, in ~/.si/chrome-headless-shell
+// (shellInstall), or in a Playwright or Puppeteer browser cache. The newest
+// build wins (cache folder names count up).
+func findShell() string {
+	exe := "chrome-headless-shell"
+	if runtime.GOOS == "windows" {
+		exe += ".exe"
+	}
+	if p, err := exec.LookPath(exe); err == nil {
+		return p
+	}
+	user, _ := os.UserHomeDir()
+	cache, _ := os.UserCacheDir()
+	var hits []string
+	for _, pat := range []string{
+		filepath.Join(home.Dir(), "chrome-headless-shell", "*", "*", exe),
+		filepath.Join(cache, "ms-playwright", "chromium_headless_shell-*", "*", exe),
+		filepath.Join(user, ".cache", "ms-playwright", "chromium_headless_shell-*", "*", exe),
+		filepath.Join(user, ".cache", "puppeteer", "chrome-headless-shell", "*", "*", exe),
+	} {
+		m, _ := filepath.Glob(pat)
+		hits = append(hits, m...)
+	}
+	best := ""
+	for _, h := range hits {
+		if st, err := os.Stat(h); err == nil && !st.IsDir() && newer(h, best) {
+			best = h
+		}
+	}
+	return best
+}
+
+// newer compares two found shells by the build number in their path
+// (chromium_headless_shell-1254, mac_arm-131.0.6778.85), longest digits first.
+func newer(a, b string) bool {
+	if b == "" {
+		return true
+	}
+	na, nb := buildNum(a), buildNum(b)
+	if len(na) != len(nb) {
+		return len(na) > len(nb)
+	}
+	return na > nb
+}
+
+// buildNum is the first run of digits and dots after the last "-" of the
+// path's grandparent folder: 1254, or 131.0.6778.85 padded to compare.
+func buildNum(p string) string {
+	d := filepath.Base(filepath.Dir(filepath.Dir(p)))
+	if i := strings.LastIndex(d, "-"); i >= 0 {
+		d = d[i+1:]
+	}
+	var parts []string
+	for _, f := range strings.Split(d, ".") {
+		parts = append(parts, fmt.Sprintf("%08s", f))
+	}
+	return strings.Join(parts, ".")
 }

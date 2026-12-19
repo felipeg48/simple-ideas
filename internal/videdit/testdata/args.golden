@@ -87,6 +87,8 @@ libx264
 medium
 -crf
 20
+-threads
+8
 -r
 30
 -movflags

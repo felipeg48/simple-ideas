@@ -432,7 +432,7 @@ func highlightArgs(cuts []cutOf, intro, outro *part, w, h int, out string) []str
 	card(outro)
 	fmt.Fprintf(&g, "%sconcat=n=%d:v=1:a=1[v][a]", cat.String(), n)
 	a = append(a, "-filter_complex", g.String(), "-map", "[v]", "-map", "[a]")
-	a = append(a, h264[:6]...)
+	a = append(a, h264[:8]...)
 	return append(append(a, aac...), "-r", fmt.Sprint(fps), "-movflags", "+faststart", out)
 }
 

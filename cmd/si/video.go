@@ -67,10 +67,15 @@ func frameRun(frames []videoFrame, dir string) (pattern string, n int, err error
 
 // ffmpegArgs encode an image sequence into an MP4 that plays everywhere
 // (H.264, even sizes for yuv420p, faststart for the web).
+// x264Threads caps libx264's threads: left alone it starts 1.5 per core,
+// each with frames of its own (870 MB at 1080p on 16 cores, 540 MB at 8,
+// about a second slower per 20 s of video).
+const x264Threads = "8"
+
 func ffmpegArgs(pattern, out string) []string {
 	return []string{"-y", "-hide_banner", "-loglevel", "error", "-framerate", fmt.Sprint(videoFPS), "-i", pattern,
 		"-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2,format=yuv420p",
-		"-c:v", "libx264", "-preset", "medium", "-crf", "20", "-r", fmt.Sprint(videoFPS), "-movflags", "+faststart", out}
+		"-c:v", "libx264", "-threads", x264Threads, "-preset", "medium", "-crf", "20", "-r", fmt.Sprint(videoFPS), "-movflags", "+faststart", out}
 }
 
 func encodeMP4(frames []videoFrame, out string) error {
