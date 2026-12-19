@@ -3,6 +3,16 @@
 Read this, then `FEATURES.md`, `CLAUDE.md`, and `MEMORY.md`. This is a Go CLI (`si`) that turns
 Markdown/AsciiDoc into animated, self-contained HTML slide decks.
 
+**2026-12-19 status board refreshed:** The si Status Board
+(https://claude.ai/code/artifact/1dc6fd53-0b3f-4a86-a379-59db56d274da,
+version 71) was last updated at v5.15.0 on Dec 8. It now covers v5.15.1
+through v6.3.0: eleven new chips and a "Since Dec 8: si 6" area. Overall it
+shows 221 done, 8 missing and 14 improve (97%). The new Improve items are the
+local full suite, which has not been green since the Chrome tests were
+paused; winget at 6.2.0 with the Linux install unconfirmed; and the slide
+rail's title cards. The native app's "Simple Ideas Launch Board" is a
+separate project and was not changed. No code, tests or browser were run.
+
 **2026-12-19 current state for the next agent:** `main` is synced with
 `origin/main` at `5a9ac86` before this handoff update; the only untracked
 items are the pre-existing `.serena/` and `si-docs-site/`. v6.3.0 is released
