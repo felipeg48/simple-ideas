@@ -3,6 +3,26 @@
 Read this, then `FEATURES.md`, `CLAUDE.md`, and `MEMORY.md`. This is a Go CLI (`si`) that turns
 Markdown/AsciiDoc into animated, self-contained HTML slide decks.
 
+**2026-12-18 v6.3.0 released; Linux upgrade fixed:** The founder asked to fix
+the missing v6.3.0 Debian package. Prepared commit `32f65e5` fixed the four
+CI blockers from the first presentation-controls commit: Studio help/catalog
+coverage, the authoring schema hash, the terminal Studio first-deck test, and
+the default-build golden. Release wording is current. Local gofmt, vet,
+focused tests, docs-site build, and diff checks passed without local Chrome
+or video. All four main CI jobs passed (Go, Windows, Studio, demos). Annotated
+tag `v6.3.0` was pushed; release, Mac desktop, Homebrew/Scoop, and tagged
+container workflows passed. The public release has 12 assets. The formerly
+missing `simple-ideas_6.3.0-1_amd64.deb` URL now returns HTTP 200 and
+19,819,612 bytes; a downloaded copy passed the published SHA256SUMS.txt
+(`345a695af3661eda49d9867318c8f97ea8a6bd04399936bf52304d720426249a`).
+`file` and `ar` recognize the package, with Debian control metadata for
+`simple-ideas` version `6.3.0-1` on `amd64`. Release notes include the
+corrected Linux install command. No local browser or recorder was launched.
+Next: the affected Linux user can remove the nine-byte failed download,
+download with `curl -fLO`, verify the checksum, and install with apt. Their
+actual machine install remains to be confirmed. The older Microsoft winget
+PR was last recorded on 6.2.0 and was not changed for this Linux fix.
+
 **2026-12-18 v6.3.0 release preparation:** The founder asked to fix the
 unavailable v6.3.0 package. The missing tag/release caused HTTP 404 and a
 nine-byte `.deb`. CI on the presentation-controls commit found four release
