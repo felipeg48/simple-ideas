@@ -3,7 +3,7 @@
 What changed in each release of si, newest first. Every release, with its
 binaries and the Mac app: https://github.com/felipeg48/simple-ideas/releases
 
-- **Next release (not tagged yet, under review):** `si`, `si --help` and
+- **v6.8.3:** `si`, `si --help` and
   `si help` print a short index: every command, grouped, with one line each
   (`si --web · si --terminal` among them); `si help <command>` has the rest
   and `si help all` the full reference. Help reads as sentences, not `;`
