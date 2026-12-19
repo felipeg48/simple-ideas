@@ -3,6 +3,8 @@ package main
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"fmt"
 	"io"
 	"mime"
@@ -576,17 +578,20 @@ func publishYouTube(path string, o *options, stdout, stderr io.Writer) int {
 	if v.Subtitles != "" {
 		v.Subtitles = filepath.Join(dir, v.Subtitles)
 	}
-	return sendYouTube(v, o, stdout, stderr)
+	code, _ := sendYouTube(v, o, stdout, stderr)
+	return code
 }
 
 // sendYouTube uploads v (a dry run unless --yes).
-func sendYouTube(v publish.Video, o *options, stdout, stderr io.Writer) int {
+// sendYouTube returns the video's link once it is up (even when a later
+// step, the subtitles or the thumbnail, failed), so the post records it.
+func sendYouTube(v publish.Video, o *options, stdout, stderr io.Writer) (int, string) {
 	switch {
 	case o.private:
 		v.Privacy, v.PublishAt = "private", time.Time{}
 	case !v.PublishAt.IsZero() && v.PublishAt.Before(time.Now()):
 		fmt.Fprintf(stderr, "si: the publish date %s is in the past; change it, or add --private\n", v.PublishAt.Format("2006-01-02 15:04"))
-		return exitProblems
+		return exitProblems, ""
 	}
 	when := "public now"
 	switch {
@@ -600,7 +605,7 @@ func sendYouTube(v publish.Video, o *options, stdout, stderr io.Writer) int {
 	creds, err := publish.Load()
 	if err != nil {
 		fmt.Fprintf(stderr, "si: %v\n", err)
-		return exitProblems
+		return exitProblems, ""
 	}
 	y := publish.NewYouTube("<not logged in>")
 	var dry io.Writer = stdout
@@ -615,11 +620,11 @@ func sendYouTube(v publish.Video, o *options, stdout, stderr io.Writer) int {
 	var bar io.Writer
 	if o.yes {
 		if creds.YouTube.Refresh == "" {
-			return needLogin(stderr, "youtube")
+			return needLogin(stderr, "youtube"), ""
 		}
 		if err := y.Refresh(ctx, creds.YouTube.ClientID, creds.YouTube.Secret, creds.YouTube.Refresh); err != nil {
 			fmt.Fprintf(stderr, "si: %v\n", err)
-			return exitProblems
+			return exitProblems, ""
 		}
 		if ui.Terminal(stderr) {
 			st, _ := os.Stat(v.File)
@@ -634,13 +639,19 @@ func sendYouTube(v publish.Video, o *options, stdout, stderr io.Writer) int {
 	id, err := y.Publish(ctx, v, dry, bar)
 	if err != nil {
 		fmt.Fprintf(stderr, "si: %v\n", err)
-		return exitProblems
+		if o.yes && id != "" {
+			return exitProblems, "https://youtu.be/" + id
+		}
+		return exitProblems, ""
 	}
 	if o.yes {
 		fmt.Fprintf(stdout, "uploaded to YouTube: https://youtu.be/%s (%s)\nStudio: https://studio.youtube.com/video/%s/edit\n", id, when, id)
 		fmt.Fprintln(stdout, "A Google Cloud project that has not passed YouTube's API audit can only upload private videos: if this one is locked private, see docs/publish.md.")
 	}
-	return exitOK
+	if !o.yes {
+		return exitOK, ""
+	}
+	return exitOK, "https://youtu.be/" + id
 }
 
 // publishInstagram is si publish <folder|instagram.txt|youtube.txt> --to
@@ -672,21 +683,26 @@ func publishInstagram(path string, o *options, stdout, stderr io.Writer) int {
 	}
 	v.File = filepath.Join(filepath.Dir(txt), v.File)
 	v.PublishAt = time.Time{} // --to instagram with a .txt: Instagram posts now
-	return sendInstagram(v, o, stdout, stderr)
+	code, _ := sendInstagram(v, o, stdout, stderr)
+	return code
 }
 
 // sendInstagram posts v as a Reel (a dry run unless --yes). A publish date
 // still ahead waits: si says so and posts nothing.
-func sendInstagram(v publish.Video, o *options, stdout, stderr io.Writer) int {
+// sendInstagram returns the Reel's link once it is posted.
+func sendInstagram(v publish.Video, o *options, stdout, stderr io.Writer) (int, string) {
 	if !v.PublishAt.IsZero() && v.PublishAt.After(time.Now()) {
 		fmt.Fprintf(stdout, "Instagram: not yet. Its API cannot schedule; on %s run: si publish <folder> --to instagram --yes\n", v.PublishAt.Format("Mon 2006-01-02 15:04"))
-		return exitOK
+		return exitOK, ""
+	}
+	if v.Thumbnail != "" {
+		fmt.Fprintln(stdout, "Instagram takes a cover only from a public address: pick it in the app (Edit › Cover) after posting.")
 	}
 	fmt.Fprintf(stdout, "Reel: %s, posted now (%d-character caption)\n\n", filepath.Base(v.File), len([]rune(v.Caption)))
 	creds, err := publish.Load()
 	if err != nil {
 		fmt.Fprintf(stderr, "si: %v\n", err)
-		return exitProblems
+		return exitProblems, ""
 	}
 	g := publish.NewInstagram(firstNonBlank(creds.Instagram.Token, "<not logged in>"), firstNonBlank(creds.Instagram.UserID, "ACCOUNT_ID"))
 	var dry io.Writer = stdout
@@ -695,7 +711,7 @@ func sendInstagram(v publish.Video, o *options, stdout, stderr io.Writer) int {
 	var bar io.Writer
 	if o.yes {
 		if creds.Instagram.Token == "" {
-			return needLogin(stderr, "instagram")
+			return needLogin(stderr, "instagram"), ""
 		}
 		dry = nil
 		if st, _ := os.Stat(v.File); st != nil && ui.Terminal(stderr) {
@@ -711,12 +727,15 @@ func sendInstagram(v publish.Video, o *options, stdout, stderr io.Writer) int {
 	id, link, err := g.PublishReel(ctx, v.File, v.Caption, dry, bar)
 	if err != nil {
 		fmt.Fprintf(stderr, "si: %v\n", err)
-		return exitProblems
+		return exitProblems, ""
 	}
 	if o.yes {
 		fmt.Fprintf(stdout, "posted to Instagram: %s\n", firstNonBlank(link, "media id "+id))
 	}
-	return exitOK
+	if !o.yes {
+		return exitOK, ""
+	}
+	return exitOK, firstNonBlank(link, id)
 }
 
 // findPost is the post a publish is about: path itself when it is a
@@ -778,16 +797,34 @@ func publishPost(path string, o *options, stdout, stderr io.Writer) int {
 			}
 		}
 		v := publish.Video{File: p.Video, Title: p.Title, Description: text, Caption: text,
-			Tags: p.Tags, PublishAt: p.PublishAt, Subtitles: p.Subtitles}
-		var code int
-		switch t {
-		case "youtube":
-			code = sendYouTube(v, o, stdout, stderr)
-		case "instagram":
-			if o.to != "" {
-				v.PublishAt = time.Time{} // named on the command line: now
+			Tags: p.Tags, PublishAt: p.PublishAt, Subtitles: p.Subtitles, Thumbnail: p.Thumbnail}
+		code, link := exitOK, ""
+		if posted := map[string]string{"youtube": d.Meta.YouTube, "instagram": d.Meta.Instagram}[t]; posted != "" && !o.again {
+			switch t { // already up: send only what is new
+			case "youtube":
+				code = youtubeFollowUp(path, d, posted, o, stdout, stderr)
+			case "instagram":
+				fmt.Fprintf(stdout, "Already posted: %s\nInstagram's API cannot change a posted Reel; --again posts it once more.\n", posted)
 			}
-			code = sendInstagram(v, o, stdout, stderr)
+		} else {
+			switch t {
+			case "youtube":
+				code, link = sendYouTube(v, o, stdout, stderr)
+			case "instagram":
+				if o.to != "" {
+					v.PublishAt = time.Time{} // named on the command line: now
+				}
+				code, link = sendInstagram(v, o, stdout, stderr)
+			}
+			if link != "" { // the post remembers it: the next run sends only what is new
+				if err := deck.SetPostKey(path, t, link); err != nil {
+					fmt.Fprintf(stderr, "si: %v\n", err)
+				} else if t == "youtube" && code == exitOK && p.Thumbnail != "" {
+					if sum, err := fileSum12(p.Thumbnail); err == nil {
+						deck.SetPostKey(path, "youtube-thumbnail", sum)
+					}
+				}
+			}
 		}
 		if code != exitOK {
 			failed = append(failed, t)
@@ -798,4 +835,67 @@ func publishPost(path string, o *options, stdout, stderr io.Writer) int {
 		return exitProblems
 	}
 	return exitOK
+}
+
+// youtubeFollowUp is si publish on a post already on YouTube: it sends what
+// is new since (today: a thumbnail added or changed) and nothing else.
+func youtubeFollowUp(path string, d *deck.Deck, link string, o *options, stdout, stderr io.Writer) int {
+	id := link[strings.LastIndexAny(link, "/=")+1:]
+	p := d.Post
+	sum := ""
+	if p.Thumbnail != "" {
+		var err error
+		if sum, err = fileSum12(p.Thumbnail); err != nil {
+			fmt.Fprintf(stderr, "si: %v\n", err)
+			return exitProblems
+		}
+	}
+	if sum == "" || sum == d.Meta.YouTubeThumb {
+		fmt.Fprintf(stdout, "Already on YouTube: %s\nNothing new to send (--again uploads the video once more).\n", link)
+		return exitOK
+	}
+	fmt.Fprintf(stdout, "Already on YouTube: %s\nNew since: the thumbnail %s\n\n", link, filepath.Base(p.Thumbnail))
+	y := publish.NewYouTube("<not logged in>")
+	var dry io.Writer = stdout
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
+	defer cancel()
+	if o.yes {
+		creds, err := publish.Load()
+		if err != nil {
+			fmt.Fprintf(stderr, "si: %v\n", err)
+			return exitProblems
+		}
+		if creds.YouTube.Refresh == "" {
+			return needLogin(stderr, "youtube")
+		}
+		if err := y.Refresh(ctx, creds.YouTube.ClientID, creds.YouTube.Secret, creds.YouTube.Refresh); err != nil {
+			fmt.Fprintf(stderr, "si: %v\n", err)
+			return exitProblems
+		}
+		dry = nil
+	} else {
+		fmt.Fprintln(stdout, "Dry run: nothing is sent. This is the request si would make (add --yes to send it):")
+		fmt.Fprintln(stdout)
+	}
+	if err := y.SetThumbnail(ctx, id, p.Thumbnail, dry); err != nil {
+		fmt.Fprintf(stderr, "si: the thumbnail: %v (custom thumbnails need a verified channel: youtube.com/verify)\n", err)
+		return exitProblems
+	}
+	if o.yes {
+		if err := deck.SetPostKey(path, "youtube-thumbnail", sum); err != nil {
+			fmt.Fprintf(stderr, "si: %v\n", err)
+		}
+		fmt.Fprintf(stdout, "thumbnail set: https://studio.youtube.com/video/%s/edit\n", id)
+	}
+	return exitOK
+}
+
+// fileSum12 is the first 12 letters of a file's SHA-256.
+func fileSum12(file string) (string, error) {
+	b, err := os.ReadFile(file)
+	if err != nil {
+		return "", err
+	}
+	h := sha256.Sum256(b)
+	return hex.EncodeToString(h[:])[:12], nil
 }

@@ -5,6 +5,13 @@ description: si 6 turns written books into chaptered audiobooks and records meet
 
 # What's new in si 6
 
+## Thumbnails, and a post that remembers (6.8.0)
+
+`thumbnail: cover.png` in a video's `post.md` sets its picture on YouTube.
+Forgot it? Add the line and run `si publish` again: the post knows the video
+is already up (si wrote its link into the file) and sends only the
+thumbnail.
+
 ## Music for your videos (6.7.0)
 
 `si music list` shows a small library of tracks that are free to use, with

@@ -3,6 +3,14 @@
 What changed in each release of si, newest first. Every release, with its
 binaries and the Mac app: https://github.com/felipeg48/simple-ideas/releases
 
+- **v6.8.0:** `thumbnail: cover.png` in a post sets the video's picture on
+  YouTube (`si publish` uploads it after the video; `si check` wants a .png
+  or .jpg of at most 2 MB). Instagram takes a cover only from a public
+  address, so si says to pick it in the app. A post remembers what is
+  posted: si writes `youtube:` and `instagram:` links (and the thumbnail's
+  fingerprint) into it, and running `si publish` again sends only what is
+  new, such as a thumbnail you forgot, never the video twice; `--again`
+  posts it once more.
 - **v6.7.1:** Videos fit the Instagram Reels spec: AAC audio at 128 kbps
   (was 160) and a keyframe every 2 seconds. `si publish --to instagram`
   sends the video again, up to 3 times, when Meta's upload server answers

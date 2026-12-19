@@ -196,6 +196,12 @@ first (the same checks as `si check`) and sends nothing when it has a
 problem. A platform that fails does not stop the next. Instagram cannot
 schedule, so a `publish:` date still ahead skips it with a reminder.
 
+After a platform takes the video, si writes its link into the post
+(`youtube:`, `instagram:`, and `youtube-thumbnail:`, the first 12 letters of
+the picture's SHA-256). A later run sends a posted platform only what is new:
+a thumbnail added or changed goes to `thumbnails/set` for the recorded video;
+nothing else is sent. `--again` uploads the video once more.
+
 ## YouTube (Data API v3, checked 2026-12-03)
 
 `si publish <folder> --to youtube` reads the folder's `youtube.txt` (RULES
@@ -209,6 +215,9 @@ schedule, so a `publish:` date still ahead skips it with a reminder.
    with a progress bar in a terminal).
 3. `POST /upload/youtube/v3/captions?uploadType=multipart&part=snippet`: the
    `.srt` from `Subtitles:`, language `en`.
+4. `POST /upload/youtube/v3/thumbnails/set?videoId=…`: a post's `thumbnail:`
+   picture (PNG or JPEG, at most 2 MB). YouTube refuses custom thumbnails
+   until the channel is verified (youtube.com/verify).
 
 The login (`si publish login youtube`) is the OAuth flow for installed apps:
 Google's consent page, the answer on `http://127.0.0.1:8723/callback`

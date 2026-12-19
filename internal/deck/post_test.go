@@ -49,6 +49,15 @@ func TestPost(t *testing.T) {
 			t.Errorf("problems lack %q:\n%s", want, all)
 		}
 	}
+	os.WriteFile(filepath.Join(dir, "cover.png"), []byte("png"), 0o644)
+	d = write("thumb.md", "---\ntype: post\nto: youtube\nvideo: v.mp4\nthumbnail: cover.png\n---\n\n# T\n\nText.\n")
+	if len(d.Problems) > 0 || filepath.Base(d.Post.Thumbnail) != "cover.png" {
+		t.Errorf("thumbnail: %v %q", d.Problems, d.Post.Thumbnail)
+	}
+	d = write("thumb2.md", "---\ntype: post\nto: youtube\nvideo: v.mp4\nthumbnail: cover.gif\n---\n\n# T\n\nText.\n")
+	if len(d.Problems) != 1 || !strings.Contains(d.Problems[0].Msg, "not a .png or .jpg") {
+		t.Errorf("a gif thumbnail: %v", d.Problems)
+	}
 	d = write("ig.md", "---\ntype: post\nto: instagram\nvideo: v.mp4\n---\n\n"+strings.Repeat("#tag ", 31)+"\n")
 	if len(d.Problems) != 1 || !strings.Contains(d.Problems[0].Msg, "31 hashtags") {
 		t.Errorf("hashtags: %v", d.Problems)
@@ -69,5 +78,22 @@ func TestMusicFile(t *testing.T) {
 		if _, _, _, err := d.MusicFile(); err == nil {
 			t.Errorf("%q passed", v)
 		}
+	}
+}
+
+func TestSetPostKey(t *testing.T) {
+	dir := t.TempDir()
+	md := filepath.Join(dir, "post.md")
+	os.WriteFile(md, []byte("---\ntype: post\nyoutube: old\n---\n\n# T\n"), 0o644)
+	SetPostKey(md, "youtube", "https://youtu.be/X")
+	SetPostKey(md, "instagram", "https://www.instagram.com/reel/Y/")
+	if b, _ := os.ReadFile(md); string(b) != "---\ntype: post\nyoutube: https://youtu.be/X\ninstagram: https://www.instagram.com/reel/Y/\n---\n\n# T\n" {
+		t.Errorf("md:\n%s", b)
+	}
+	ad := filepath.Join(dir, "post.adoc")
+	os.WriteFile(ad, []byte("= T\n:type: post\n\nText.\n"), 0o644)
+	SetPostKey(ad, "youtube", "https://youtu.be/X")
+	if b, _ := os.ReadFile(ad); string(b) != "= T\n:type: post\n:youtube: https://youtu.be/X\n\nText.\n" {
+		t.Errorf("adoc:\n%s", b)
 	}
 }

@@ -64,7 +64,9 @@ func TestYouTubePublish(t *testing.T) {
 	var meta map[string]any
 	var put int
 	var capSnippet map[string]any
-	var capFile string
+	var capFile, thumb string
+	png := filepath.Join(dir, "t.png")
+	os.WriteFile(png, []byte("PNGDATA"), 0o644)
 	var srv *httptest.Server
 	srv = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch {
@@ -86,6 +88,10 @@ func TestYouTubePublish(t *testing.T) {
 			b, _ := io.ReadAll(r.Body)
 			put = len(b)
 			io.WriteString(w, `{"id":"VID"}`)
+		case r.URL.Path == "/upload/youtube/v3/thumbnails/set":
+			b, _ := io.ReadAll(r.Body)
+			thumb = r.URL.Query().Get("videoId") + " " + r.Header.Get("Content-Type") + " " + string(b)
+			io.WriteString(w, `{}`)
 		case r.URL.Path == "/upload/youtube/v3/captions":
 			_, params, _ := mime.ParseMediaType(r.Header.Get("Content-Type"))
 			mr := multipart.NewReader(r.Body, params["boundary"])
@@ -113,7 +119,7 @@ func TestYouTubePublish(t *testing.T) {
 	}
 	at := time.Date(2026, 12, 6, 10, 0, 0, 0, time.UTC)
 	var bar bytes.Buffer
-	id, err := y.Publish(ctx, Video{File: video, Title: "T", Description: "D", Tags: []string{"a"}, PublishAt: at, Subtitles: srt}, nil, &bar)
+	id, err := y.Publish(ctx, Video{File: video, Title: "T", Description: "D", Tags: []string{"a"}, PublishAt: at, Subtitles: srt, Thumbnail: png}, nil, &bar)
 	if err != nil || id != "VID" {
 		t.Fatalf("publish: %q %v", id, err)
 	}
@@ -123,6 +129,9 @@ func TestYouTubePublish(t *testing.T) {
 	}
 	if put != 3000 || bar.Len() != 3000 {
 		t.Errorf("put %d bytes, progress saw %d", put, bar.Len())
+	}
+	if thumb != "VID image/png PNGDATA" {
+		t.Errorf("thumbnail %q", thumb)
 	}
 	if capSnippet["snippet"].(map[string]any)["videoId"] != "VID" || !strings.Contains(capFile, "Hi") {
 		t.Errorf("captions %v %q", capSnippet, capFile)

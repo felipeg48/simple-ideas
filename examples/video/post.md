@@ -2,6 +2,7 @@
 type: post
 to: youtube, instagram
 video: shop.mp4
+thumbnail: cover.png
 tags: online shop, next-day delivery, Northwind
 publish: 2027-01-12 09:00
 ---

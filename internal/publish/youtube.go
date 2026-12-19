@@ -14,6 +14,7 @@ import (
 	"net/textproto"
 	"net/url"
 	"os"
+	"path/filepath"
 	"regexp"
 	"strings"
 	"time"
@@ -138,6 +139,7 @@ type Video struct {
 	Subtitles   string    // an .srt file, or ""
 	Language    string    // the subtitles' and video's language, "en"
 	Caption     string    // instagram.txt CAPTION (Instagram only)
+	Thumbnail   string    // a .png or .jpg set as the video's picture (YouTube), or ""
 }
 
 // Publish uploads the video (resumable, one PUT), then its subtitles, and
@@ -188,7 +190,36 @@ func (y *YouTube) Publish(ctx context.Context, v Video, dry io.Writer, progress 
 			return id, fmt.Errorf("the video is up (https://youtu.be/%s), the subtitles failed: %v", id, err)
 		}
 	}
+	if v.Thumbnail != "" {
+		if err := y.SetThumbnail(ctx, id, v.Thumbnail, dry); err != nil {
+			return id, fmt.Errorf("the video is up (https://youtu.be/%s), the thumbnail failed: %v (custom thumbnails need a verified channel: youtube.com/verify)", id, err)
+		}
+	}
 	return id, nil
+}
+
+// SetThumbnail sets a picture as the video's thumbnail (thumbnails.set).
+func (y *YouTube) SetThumbnail(ctx context.Context, id, file string, dry io.Writer) error {
+	img, err := os.ReadFile(file)
+	if err != nil {
+		return err
+	}
+	req, err := http.NewRequest("POST", y.API+"/upload/youtube/v3/thumbnails/set?videoId="+url.QueryEscape(id), nil)
+	if err != nil {
+		return err
+	}
+	y.sign(req)
+	ct := "image/png"
+	if ext := strings.ToLower(filepath.Ext(file)); ext == ".jpg" || ext == ".jpeg" {
+		ct = "image/jpeg"
+	}
+	req.Header.Set("Content-Type", ct)
+	if dry != nil {
+		fmt.Fprintf(dry, "POST %s\n  Authorization: %s\n  Content-Type: %s\n  <%d bytes: %s>\n\n", req.URL, mask(req.Header.Get("Authorization")), ct, len(img), file)
+		return nil
+	}
+	_, _, err = do(ctx, req, img, nil, "")
+	return err
 }
 
 func (y *YouTube) sign(req *http.Request) { req.Header.Set("Authorization", "Bearer "+y.Token) }

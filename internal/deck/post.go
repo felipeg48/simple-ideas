@@ -1,6 +1,8 @@
 package deck
 
 import (
+	"fmt"
+	"os"
 	"path/filepath"
 	"regexp"
 	"strings"
@@ -24,6 +26,7 @@ type Post struct {
 	Parts     map[string]string // a platform's own text, by platform
 	Video     string
 	Subtitles string
+	Thumbnail string // a .png or .jpg, at most 2 MB (YouTube)
 	Tags      []string
 	PublishAt time.Time // zero: now
 }
@@ -67,6 +70,19 @@ func (d *Deck) buildPost(lines []srcLine) {
 	if d.Meta.Subtitles != "" {
 		if p.Subtitles = filepath.Join(dir, d.Meta.Subtitles); !exists(p.Subtitles) {
 			d.problem(file, 0, "subtitles: %s is not there", d.Meta.Subtitles)
+		}
+	}
+	if d.Meta.Thumbnail != "" {
+		p.Thumbnail = filepath.Join(dir, d.Meta.Thumbnail)
+		switch ext := strings.ToLower(filepath.Ext(p.Thumbnail)); {
+		case ext != ".png" && ext != ".jpg" && ext != ".jpeg":
+			d.problem(file, 0, "thumbnail: %s is not a .png or .jpg", d.Meta.Thumbnail)
+		case !exists(p.Thumbnail):
+			d.problem(file, 0, "thumbnail: %s is not there", d.Meta.Thumbnail)
+		default:
+			if st, err := os.Stat(p.Thumbnail); err == nil && st.Size() > 2<<20 {
+				d.problem(file, 0, "thumbnail: %s is %.1f MB; YouTube takes 2 MB", d.Meta.Thumbnail, float64(st.Size())/(1<<20))
+			}
 		}
 	}
 	for _, t := range strings.Split(d.Meta.Tags, ",") {
@@ -144,4 +160,49 @@ func (d *Deck) buildPost(lines []srcLine) {
 			}
 		}
 	}
+}
+
+// SetPostKey writes key: value into a post's front matter (Markdown) or
+// header (AsciiDoc :key: value), replacing the key's line or adding one;
+// si publish records there what it has posted.
+func SetPostKey(path, key, value string) error {
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		return err
+	}
+	lines := strings.Split(string(raw), "\n")
+	adoc := strings.EqualFold(filepath.Ext(path), ".adoc")
+	line := key + ": " + value
+	start, end := 1, -1 // the header's lines are [start, end)
+	if adoc {
+		line, start = ":"+key+": "+value, 0
+		for i, l := range lines {
+			if strings.TrimSpace(l) == "" && i > 0 {
+				end = i
+				break
+			}
+		}
+	} else if len(lines) > 0 && strings.TrimSpace(lines[0]) == "---" {
+		for i := 1; i < len(lines); i++ {
+			if strings.TrimSpace(lines[i]) == "---" {
+				end = i
+				break
+			}
+		}
+	}
+	if end < 0 {
+		return fmt.Errorf("%s: no front matter to record %s in", filepath.Base(path), key)
+	}
+	prefix := key + ":"
+	if adoc {
+		prefix = ":" + key + ":"
+	}
+	for i := start; i < end; i++ {
+		if strings.HasPrefix(strings.TrimSpace(lines[i]), prefix) {
+			lines[i] = line
+			return os.WriteFile(path, []byte(strings.Join(lines, "\n")), 0o644)
+		}
+	}
+	lines = append(lines[:end], append([]string{line}, lines[end:]...)...)
+	return os.WriteFile(path, []byte(strings.Join(lines, "\n")), 0o644)
 }

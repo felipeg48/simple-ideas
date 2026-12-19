@@ -1003,6 +1003,7 @@ type: post
 to: youtube, instagram
 video: flash-cards-short.mp4
 subtitles: flash-cards-short.srt
+thumbnail: cover.png
 tags: markdown, flash cards, study
 publish: 2026-12-09 10:00
 ---
@@ -1029,6 +1030,7 @@ simple-ideas.org
 | `subtitles:` | an `.srt` beside the post | none | YouTube's subtitles |
 | `tags:` | comma-separated words | none | YouTube's tags |
 | `publish:` | `2026-12-09 10:00` (local time) or a date | now | YouTube keeps it private until then; Instagram waits |
+| `thumbnail:` | a `.png` or `.jpg` beside the post, at most 2 MB | YouTube's pick | the video's picture on YouTube (1080×1920 for a Short; custom thumbnails need a verified channel). Instagram takes a cover only from a public address: pick it in the app |
 
 - **The `# Title`** is YouTube's title (100 characters at most). Instagram
   has no title.
@@ -1055,6 +1057,20 @@ platform that fails does not stop the others; si says which ones failed.
 Instagram's API cannot schedule: with a `publish:` date still ahead, si
 posts it to YouTube (scheduled) and tells you to run `--to instagram --yes`
 on the day.
+
+**The post remembers what is up.** After a platform takes the video, si
+writes its link into the front matter (`youtube: https://youtu.be/…`,
+`instagram: https://www.instagram.com/reel/…/`, and `youtube-thumbnail:`, a
+fingerprint of the picture it sent). Run `si publish` again and a platform
+already in the post gets only what is new: forgot the thumbnail, add
+`thumbnail:` and publish again, and si sets it on the YouTube video without
+uploading the video twice. Instagram's API cannot change a posted Reel, so
+si gives its link. `--again` posts the video once more, as new.
+
+```bash
+si publish videos/flash-cards --to youtube --yes   # the first time: the video, and the post records its link
+si publish videos/flash-cards --to youtube --yes   # later: only the new thumbnail
+```
 
 A folder written before posts existed, with a `youtube.txt` or an
 `instagram.txt`, still publishes with `--to youtube` or `--to instagram`.

@@ -3,6 +3,21 @@
 Read this, then `FEATURES.md`, `CLAUDE.md`, and `MEMORY.md`. This is a Go CLI (`si`) that turns
 Markdown/AsciiDoc into animated, self-contained HTML slide decks.
 
+**2026-12-19 si 6.8.0: thumbnails and posts that remember (the founder's idea):**
+- `thumbnail:` in a post (png/jpg ≤ 2 MB, `si check`) → YouTube
+  `thumbnails/set` after the upload (`YouTube.SetThumbnail`). Instagram can
+  take a cover only from a public URL: si says to pick it in the app.
+- After a platform takes the video, `publishPost` writes `youtube:` /
+  `instagram:` links (and `youtube-thumbnail:`, SHA-256 first 12) into the
+  post (`deck.SetPostKey`, Markdown front matter or AsciiDoc header). A later
+  run sends only what is new (`youtubeFollowUp`: a new/changed thumbnail);
+  `--again` uploads again. sendYouTube returns the link even when a later
+  step failed, so a half-done upload is still recorded.
+- The founder's posts are recorded in the two Downloads post.md files;
+  reel-00's YouTube thumbnail is the next `--yes` (reel-01 not on YouTube yet).
+- Shorts: any vertical/square upload ≤ 3 min is a Short; reel-00 came out
+  Public on YouTube even before the API audit.
+
 **2026-12-19 si 6.7.1: Instagram upload fix:**
 - The founder's first real `si publish --to instagram --yes` (reel-00) got
   `400 ProcessingFailedError` from rupload.facebook.com. Reports online: the

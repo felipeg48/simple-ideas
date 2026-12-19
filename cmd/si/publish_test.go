@@ -124,3 +124,32 @@ func TestPublishPost(t *testing.T) {
 		t.Errorf("a future date waits: %d\n%s", code, out.String())
 	}
 }
+
+func TestPublishPostSendsOnlyWhatIsNew(t *testing.T) {
+	t.Setenv("SI_PUBLISH_CONFIG", filepath.Join(t.TempDir(), "si.conf"))
+	dir := t.TempDir()
+	os.WriteFile(filepath.Join(dir, "r.mp4"), []byte("mp4"), 0o644)
+	os.WriteFile(filepath.Join(dir, "cover.png"), []byte("png"), 0o644)
+	post := filepath.Join(dir, "post.md")
+	os.WriteFile(post, []byte("---\ntype: post\nto: youtube, instagram\nvideo: r.mp4\nthumbnail: cover.png\nyoutube: https://youtu.be/VID123\ninstagram: https://www.instagram.com/reel/ABC/\n---\n\n# T\n\nText.\n"), 0o644)
+	var out, errb bytes.Buffer
+	if code := run([]string{"publish", dir}, &out, &errb); code != 0 {
+		t.Fatalf("follow-up dry run: %d %s", code, errb.String())
+	}
+	s := out.String()
+	if !strings.Contains(s, "thumbnails/set?videoId=VID123") || strings.Contains(s, "/upload/youtube/v3/videos") || strings.Contains(s, "/media_publish") || !strings.Contains(s, "Already posted: https://www.instagram.com/reel/ABC/") {
+		t.Errorf("a posted video sends only its new thumbnail:\n%s", s)
+	}
+	sum, _ := fileSum12(filepath.Join(dir, "cover.png"))
+	if err := deck.SetPostKey(post, "youtube-thumbnail", sum); err != nil {
+		t.Fatal(err)
+	}
+	out.Reset()
+	if code := run([]string{"publish", dir, "--to", "youtube"}, &out, &errb); code != 0 || !strings.Contains(out.String(), "Nothing new to send") || strings.Contains(out.String(), "thumbnails/set") {
+		t.Errorf("nothing new: %d\n%s", code, out.String())
+	}
+	out.Reset()
+	if code := run([]string{"publish", dir, "--to", "youtube", "--again"}, &out, &errb); code != 0 || !strings.Contains(out.String(), "/upload/youtube/v3/videos") {
+		t.Errorf("--again uploads the video: %d\n%s", code, out.String())
+	}
+}

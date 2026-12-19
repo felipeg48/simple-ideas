@@ -58,7 +58,7 @@ import (
 	"github.com/felipeg48/simple-ideas/internal/ui"
 )
 
-const version = "6.7.1"
+const version = "6.8.0"
 
 // Exit codes.
 const (
@@ -190,9 +190,11 @@ Usage:
   si publish <course> --to skilljar [--base-url URL] [--yes]
         a course (_course.md) to Skilljar: sections, HTML lessons, videos and SCORM lessons; the videos
         and packages go to <course>/.si/publish/skilljar/, which Skilljar fetches from --base-url
-  si publish <video folder|post.md> [--to youtube,instagram] [--private] [--yes]
+  si publish <video folder|post.md> [--to youtube,instagram] [--private] [--yes] [--again]
         a video to every platform its post.md names (type: post, to: youtube, instagram):
-        the title, the shared text plus each platform's own section, tags, subtitles, the date
+        the title, the shared text plus each platform's own section, tags, subtitles, the date,
+        thumbnail:; the post records each link, and a later run sends only what is new (a
+        thumbnail forgotten the first time); --again posts the video once more
   si publish <video folder> --to youtube [--private] [--yes]
         a filmed video to your YouTube channel: title, description, tags, files and the
         publish date from the folder's youtube.txt; private until that date; the .srt as subtitles
@@ -586,7 +588,7 @@ type options struct {
 	showID                                                                 string     // si code --id
 	url, token, clientID, clientSecret, user, clientFile, userID           string     // si publish
 	canonical, baseURL                                                     string     // si publish
-	yes, copy, public, mp4                                                 bool       // si publish --yes/--copy/--public; --mp4
+	yes, copy, public, mp4, again                                          bool       // si publish --yes/--copy/--public/--again; --mp4
 	dissolve                                                               bool       // --mp4 --dissolve: stills that dissolve, not the filmed motion
 	noLive                                                                 bool       // --mp4 --no-live: film a deck's cues without running its setup:/start:
 	narration                                                              string     // --mp4 --narration <dir|latest>: the teleprompter's recording paces and voices the video
@@ -703,6 +705,7 @@ func parseArgs(argv []string, stderr io.Writer) (*options, error) {
 	fl.StringVar(&o.canonical, "canonical", "", "")
 	fl.StringVar(&o.baseURL, "base-url", "", "")
 	fl.BoolVar(&o.yes, "yes", false, "")
+	fl.BoolVar(&o.again, "again", false, "")
 	fl.BoolVar(&o.copy, "copy", false, "")
 	fl.BoolVar(&o.public, "public", false, "")
 	fl.BoolVar(&o.mp4, "mp4", false, "")
