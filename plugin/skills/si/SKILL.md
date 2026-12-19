@@ -658,8 +658,8 @@ Not everything is a slide deck. Pick the type by what the reader does:
 
 1. `si check <dir>` reports no problems.
 2. Look at the result: `si build` and screenshot a few slides headless
-   (`chrome --headless=new --screenshot=out.png --window-size=1440,900
-   file://…/deck.html#3`), at a wide and a narrow size. A deck that passes
+   (`chrome-headless-shell --screenshot=out.png --window-size=1440,900
+   file://…/deck.html#3`; it uses half the memory of `chrome --headless=new`), at a wide and a narrow size. A deck that passes
    `si check` can still look wrong.
 3. Read the `Notes:` of every slide you touched aloud in your head: if a line
    tells the speaker what to do instead of saying something to the audience,

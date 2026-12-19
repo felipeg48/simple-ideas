@@ -5,6 +5,15 @@ description: si 6 turns written books into chaptered audiobooks and records meet
 
 # What's new in si 6
 
+## Lighter exports and films (6.3.1)
+
+PDFs, pictures and videos use about half the memory. si picks
+`chrome-headless-shell` when it is installed, which renders the same pages
+(3D maps included) faster, and on a Mac it no longer leaves about 400 MB per
+film inside WindowServer until you log out. Video encoding uses at most 8
+threads. `si doctor` shows how to install the shell; `SI_CHROME=/path` and
+`SI_FFMPEG=/path` name the programs to use.
+
 ## Professional slide objects (6.3.0)
 
 Numbered process rails, featured cards that span several grid cells, timed

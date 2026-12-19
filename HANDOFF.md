@@ -3,7 +3,27 @@
 Read this, then `FEATURES.md`, `CLAUDE.md`, and `MEMORY.md`. This is a Go CLI (`si`) that turns
 Markdown/AsciiDoc into animated, self-contained HTML slide decks.
 
-**2026-12-19 memory fix for headless Chrome and ffmpeg (unreleased):**
+**2026-12-19 si 6.3.1 released; NEXT: Instagram publishing (v6.4.0), then reels:**
+- v6.3.1 = the memory fix below, plus RULES §print, agent-rules hint
+  (`chrome-headless-shell --screenshot`), the site's What's new and the skill.
+- NEXT TASK: `si publish --to instagram` (Reels). The founder has a working
+  token on graph.facebook.com (Facebook Login for Business, v27.0;
+  `content_publishing_limit` answered), so use resumable upload: POST
+  `/{ig-id}/media` media_type=REELS upload_type=resumable, then POST the bytes
+  to the returned `rupload.facebook.com` uri (headers `Authorization: OAuth`,
+  `offset: 0`, `file_size`), poll `status_code`, then `/{ig-id}/media_publish`.
+  Only attach the token if the uri host is rupload.facebook.com. Login:
+  `si publish login instagram --user-id … --token …` into
+  `~/.si/publish.json` (0600; never si.conf, never printed), checked with
+  `content_publishing_limit`. Dry run unless `--yes`. An `IGAA…` token
+  (Instagram Login) needs `video_url` from a public URL instead (later; a
+  quick tunnel could serve it). Ask the founder for `expires_at` from
+  debug_token only if the token turns out short-lived.
+- Then the reels plan: analyse the two reference reels in ~/Downloads, Kokoro
+  voice, royalty-free music, `type: reel`, 5 Shorts at 9:16 and 16:9 for
+  regular videos (answered: yes).
+
+**2026-12-19 memory fix for headless Chrome and ffmpeg (v6.3.1):**
 The founder asked to fix the memory spikes before filming the YouTube
 reels. Measurements (founder Mac, 16 cores, 128 GB):
 - A full headless Chrome film of a 4-slide deck used about 1.2 GB of Chrome

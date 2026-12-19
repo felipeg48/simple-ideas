@@ -3,7 +3,7 @@
 What changed in each release of si, newest first. Every release, with its
 binaries and the Mac app: https://github.com/felipeg48/simple-ideas/releases
 
-- **Next release:** Lighter exports and films. si prefers
+- **v6.3.1:** Lighter exports and films. si prefers
   `chrome-headless-shell` when it is installed (`si doctor` shows how): about
   half Chrome's memory, faster starts, and on macOS nothing is left behind in
   WindowServer, where each full headless Chrome film kept about 400 MB until
