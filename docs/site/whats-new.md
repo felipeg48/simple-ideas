@@ -5,6 +5,19 @@ description: si 6 records meetings and talks with a live transcript, turns writt
 
 # What's new in si 6
 
+## See a course as Skilljar shows it (6.9.2)
+
+Before you publish a course to Skilljar, look at it the way your learners
+will:
+
+```bash
+si play --skilljar web-course/
+```
+
+The course page, the curriculum, every lesson with Previous and Next, videos
+that play and quizzes that count. Nothing in the course is written and
+nothing is sent.
+
 ## Themes for every subject, and pages arranged your way (6.9.1)
 
 Ten topic themes bring colour and one signature look each: a menu card for

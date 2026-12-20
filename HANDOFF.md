@@ -3,8 +3,7 @@
 Read this, then `FEATURES.md`, `CLAUDE.md`, and `MEMORY.md`. This is a Go CLI (`si`) that turns
 Markdown/AsciiDoc into animated, self-contained HTML slide decks.
 
-**2026-12-20 6.9.2 in progress (untagged; founder: another feature is coming
-before the tag): `si play --skilljar course/` (issue #49):** `cmd/si/skilljarplay.go`
+**2026-12-20 si 6.9.2 released (founder: "release it, tag it"): `si play --skilljar course/` (issue #49):** `cmd/si/skilljarplay.go`
 + `skilljarplay.html` (embedded). Builds with the same `skilljarCourse` as
 publish (now takes the files folder as a parameter) into a temp dir
 `g<gen>/files`, unzips each WEB_PACKAGE into `g<gen>/pkg/<name>/` (launch

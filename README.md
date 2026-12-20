@@ -258,7 +258,8 @@ Modules of readings, slides, videos, labs, instructor demos and quizzes, with
 progress kept in the learner's browser, Continue, and a certificate; one
 `si build` makes the website bundle, `--instructor` the teacher's edition,
 `--scorm` a package for any learning platform, `--pdf` a workbook, and
-`si publish --to skilljar` sends it to SkillJar.
+`si publish --to skilljar` sends it to SkillJar (preview it first, as
+learners will see it there, with `si play --skilljar course/`).
 [Courses →](https://simple-ideas.org/features/courses.html)
 
 ![A course lesson with its module menu](docs/screenshots/readme/course.jpg)

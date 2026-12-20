@@ -847,6 +847,7 @@ Points:
 - `--scorm` one SCO per lesson, `--scorm=single` one for the course
 - `--pdf` workbook; `--instructor --pdf` the guide with answers and runbooks
 - Skilljar fetches videos and packages from `--base-url`; dry run unless `--yes`
+- `si play --skilljar course/` previews it as Skilljar's learner view first (nothing written, nothing sent)
 - A quiz is a self-check: answers only as hashes, not a secure exam
 - RULES.md §28
 
@@ -988,6 +989,7 @@ si build book/ -o out/ --audio --voice kokoro:af_heart  # the written book as an
 si build book/ --audio --chapters 01..03  # selected chapters in one M4B; --split-chapters makes separate files
 si build course/ -o html/ --zip   # a course as a website bundle (+ zip); --instructor for the instructor's edition
 si build course/ -o html/ --scorm --pdf   # + <course>-scorm12.zip for an LMS and the learner workbook PDF
+si play --skilljar course/   # the course as Skilljar shows learners, before publishing (read-only)
 si publish course/ --to skilljar --base-url URL   # a dry run; --yes sends it (si publish login skilljar first)
 si new <name> --type website --kind resume   # a website made for one job: resume, portfolio, landing
 si publish talk.md --to linkedin   # a dry run of the post; --yes sends it (also devto, hashnode, ghost, wordpress)

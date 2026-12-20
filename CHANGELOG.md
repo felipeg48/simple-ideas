@@ -3,6 +3,16 @@
 What changed in each release of si, newest first. Every release, with its
 binaries and the Mac app: https://github.com/felipeg48/simple-ideas/releases
 
+- **v6.9.2:** `si play --skilljar course/` previews a course as Skilljar's
+  learner view shows it, before publishing: the course page with its
+  curriculum and Start course, then each lesson beside the curriculum with
+  progress and Previous / Next. HTML lessons appear as Skilljar gets them,
+  videos play, and SCORM lessons (slides, labs, quizzes) run and mark
+  themselves complete. It builds as `si publish --to skilljar` does, into a
+  temporary folder: nothing in the course is written and nothing is sent. A
+  change to the course refreshes the preview. CI is green again: the demo
+  scripts follow the new help, the New theme dialog fits with 38 starters,
+  and Class mode no longer stops on a course.
 - **v6.9.1:** Ten topic themes, each with colour, type and one signature
   look for a subject: Bistro (restaurants), Memoir (biography), Storefront
   (e-commerce), Pipeline (DevOps), Shipyard (containers), Schema (databases),
