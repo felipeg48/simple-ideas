@@ -80,6 +80,9 @@ func (a *api) listDecks() []deckInfo {
 				if idx := filepath.Join(dir, "index.md"); g.Item(idx) != nil {
 					home = idx
 				}
+				if g.IsBook() { // a book starts at its cover (si's generated index.html), with Cover, Contents and Index links
+					home = filepath.Join(dir, "index.md")
+				}
 				out = append(out, deckInfo{Path: nav, Title: g.Meta.Title, Files: []string{nav}, Kind: guideKind(g), URL: pageURL(a.rel(home)), Guide: nav})
 			}
 		}

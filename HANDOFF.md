@@ -16,6 +16,10 @@ yet tried on the real LinkedIn/Medium editors (the founder should).
 The founder decided (2026-12-20): no username/password automation.
 
 **2026-12-20 founder review fixes (untagged, part of 6.9.0):**
+- A book (its folder or _nav.md) previews its cover (`index.html`, with
+  Cover/Contents/Index links), not its first chapter (`studio/decks.go`); the
+  open file's own deck entry wins over a page that lists it
+  (`app.tsx`); the preview header says "Book", not "Book page".
 - Follow-up: typing still failed once a few shell tabs were open (each
   shell's `out` stream held one of the 6 connections; runbook Copy/Run use
   the same input POST). Now one stdlib WebSocket per shell

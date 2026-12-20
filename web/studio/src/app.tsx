@@ -218,7 +218,8 @@ export function App() {
 
   // the preview follows the deck that owns the open file
   useEffect(() => {
-    const d = active && decks.find((d) => d.files.includes(active));
+    // the file's own entry first (a book's _nav.md is the book, not a page that lists it among its files)
+    const d = active && (decks.find((d) => d.path === active) ?? decks.find((d) => d.files.includes(active)));
     if (d) setDeckPath(d.path);
     else if (!deckPath || !decks.some((d) => d.path === deckPath)) setDeckPath(decks[0]?.path ?? null);
   }, [active, decks]);
