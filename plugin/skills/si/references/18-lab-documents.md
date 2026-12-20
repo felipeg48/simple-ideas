@@ -81,8 +81,8 @@ title: Trace an Order Through the Hand-offs
   show no such links. Other links are ordinary links (`[Lab 2](lab-02.md)`
   becomes `lab-02.html`).
 - `si build` writes one HTML file per lab and lists it in `index.html` with a
-  `LAB` badge and its section count instead of slides and time. A slides PDF
-  (`--pdf`) is not made for labs; print the page instead.
+  `LAB` badge and its section count instead of slides and time. `--pdf`
+  prints the lab on A4 (6.9.3), as an article prints.
 - In Studio, labs show a lab icon in the tree and open in the preview like
   decks.
 

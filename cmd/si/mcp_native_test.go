@@ -4,10 +4,12 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestNativePreview(t *testing.T) {
@@ -202,5 +204,61 @@ func TestNativePreview(t *testing.T) {
 	res, err := tool.CallContext(ctx, json.RawMessage(`{"protocol_version":1,"path":"talk.md","request_id":"5"}`))
 	if err != nil || res.Structured.(map[string]any)["error"].(map[string]any)["code"] != "cancelled" {
 		t.Errorf("cancelled: %v %+v", err, res.Structured)
+	}
+}
+
+// A page of a book previews as si build <book> writes it (issue #47): the
+// book chrome and chapter number; _nav.md previews as the cover; unsaved
+// text still counts; a 30-chapter book stays well under a second.
+func TestNativePreviewBook(t *testing.T) {
+	root := t.TempDir()
+	book := filepath.Join(root, "book")
+	os.Mkdir(book, 0o700)
+	nav := "---\ntype: book\ntitle: The Long Book\n---\n\n"
+	for i := 1; i <= 30; i++ {
+		name := fmt.Sprintf("ch%02d.md", i)
+		nav += fmt.Sprintf("- [Chapter %d](%s)\n", i, name)
+		os.WriteFile(filepath.Join(book, name), []byte(fmt.Sprintf("# Chapter %d\n\nText of chapter %d.\n", i, i)), 0o600)
+	}
+	os.WriteFile(filepath.Join(book, "_nav.md"), []byte(nav), 0o600)
+	tool := nativePreviewTool(root)
+	call := func(s string) map[string]any {
+		t.Helper()
+		res, err := tool.CallContext(context.Background(), json.RawMessage(s))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return res.Structured.(map[string]any)
+	}
+	start := time.Now()
+	ch := call(`{"protocol_version":1,"path":"book/ch02.md","request_id":"1"}`)
+	if took := time.Since(start); took > time.Second {
+		t.Errorf("a 30-chapter book page took %v", took)
+	}
+	html, _ := ch["html"].(string)
+	if ch["ok"] != true || !strings.Contains(html, "data-si-doc") || !strings.Contains(html, "The Long Book") || !strings.Contains(html, "Text of chapter 2.") {
+		t.Fatalf("chapter preview: %v", ch["error"])
+	}
+	out := t.TempDir()
+	var log bytes.Buffer
+	if code := run([]string{"build", book, "-o", out, "--force", "--offline"}, &log, &log); code != exitOK {
+		t.Fatal(log.String())
+	}
+	if built, _ := os.ReadFile(filepath.Join(out, "ch02.html")); string(built) != html {
+		t.Error("the chapter differs from si build <book>")
+	}
+	if code := run([]string{"check", filepath.Join(book, "_nav.md")}, &log, &log); code != exitOK {
+		t.Errorf("si check book/_nav.md checks a deck, not the book: %s", log.String())
+	}
+	cover := call(`{"protocol_version":1,"path":"book/_nav.md","request_id":"2"}`)
+	if built, _ := os.ReadFile(filepath.Join(out, "index.html")); cover["ok"] != true || cover["html"] != string(built) {
+		t.Errorf("_nav.md is not the cover: %v", cover["error"])
+	}
+	unsaved := call(`{"protocol_version":2,"path":"book/ch03.md","source":"# Chapter 3\n\nNot saved yet.\n","request_id":"3"}`)
+	if h, _ := unsaved["html"].(string); unsaved["ok"] != true || !strings.Contains(h, "Not saved yet.") {
+		t.Errorf("unsaved chapter: %v", unsaved["error"])
+	}
+	if b, _ := unsaved["bundle"].(map[string]any); b == nil || b["page"] != "ch03.html" {
+		t.Errorf("bundle: %v", unsaved["bundle"])
 	}
 }

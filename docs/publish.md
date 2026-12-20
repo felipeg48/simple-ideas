@@ -29,7 +29,7 @@ si publish article.md --to devto --base-url https://me.dev/retry      # dry run;
 si publish article.md --to hashnode --canonical https://me.dev/retry --yes
 si publish article.md --to ghost --yes             # a draft on your Ghost site; --public publishes
 si publish article.md --to wordpress --yes         # a draft on your WordPress site
-si publish web-course --to skilljar --base-url https://files.example.com/web-course/   # a course; see below
+si publish web-course --to skilljar   # a course; see below
 si publish videos/flash-cards                      # a video folder's post.md: every platform in its to:
 si publish videos/flash-cards --to instagram --yes # only Instagram (a post, or an older instagram.txt / youtube.txt)
 si publish login linkedin|devto|hashnode|ghost|wordpress|skilljar|youtube|instagram …   # see below
@@ -165,8 +165,9 @@ A course folder (`_course.md`) goes to Skilljar:
 
 ```bash
 si publish login skilljar --token <API key>      # Skilljar dashboard: Organization settings, API Credentials
-si publish web-course --to skilljar --base-url https://files.example.com/web-course/   # dry run
-si publish web-course --to skilljar --base-url https://files.example.com/web-course/ --yes
+si publish web-course --to skilljar           # dry run
+si publish web-course --to skilljar --yes     # uploads the videos and packages
+si publish web-course --to skilljar --base-url https://files.example.com/web-course/ --yes   # or: Skilljar fetches them
 ```
 
 Built from Skilljar's public OpenAPI description
@@ -190,11 +191,18 @@ Built from Skilljar's public OpenAPI description
   `WEB_PACKAGE` lesson (`POST /web-packages` with `content_url` and
   `web_package: {title, redirect_on_completion, sync_completion}`, then
   `content_web_package_id`): a SCORM 1.2 zip of that one page.
-- **The API takes no file uploads**: Skilljar fetches each video and package
-  from `content_url`. si writes them into `<course>/.si/publish/skilljar/`
-  (in a dry run too); put that folder online and pass its address as
-  `--base-url`. `--yes` refuses to run without it when the course has a video
-  or a package.
+- **Uploads (6.9.3, the default).** si writes each video and package into
+  `<course>/.si/publish/skilljar/` (in a dry run too) and uploads it: `POST
+  /assets` as `multipart/form-data` with `file` and `asset.name`,
+  `asset.sync_completion`, `asset.aspect_ratio` (the spec: "Accepts a file
+  or remote file URL"). `POST /web-packages` takes only a URL, so a package
+  is uploaded as an asset first; si waits for `GET /assets/{id}` to give its
+  signed `download_url` (valid one hour) and makes the web package from it.
+  Nothing has to be online. The multipart field names follow the spec's
+  Django REST framework conventions and are not yet checked on a real
+  account.
+- **`--base-url`**: Skilljar fetches each video and package from
+  `content_url` instead; put that folder online at that address first.
 - Ids are kept in `<course>/.si/publish/skilljar.json` (the course, each
   lesson, each asset or package with its file's SHA-256), so a re-publish
   updates in place and fetches only the files that changed. Instructor demos

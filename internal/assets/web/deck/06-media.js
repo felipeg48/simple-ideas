@@ -77,9 +77,11 @@
   }
 
   /* ---------- print: every slide in its final state ---------- */
-  function printAll() { buildStop(); slideStop(); txStop(); slides.forEach(function (s) { apply(s, maxStep(s)); }); }
+  /* data-si-print stops every transition first: WebKit's print path (a native
+     app's NSPrintOperation) takes the page mid-transition otherwise (#48) */
+  function printAll() { root.setAttribute('data-si-print', ''); buildStop(); slideStop(); txStop(); slides.forEach(function (s) { apply(s, maxStep(s)); }); }
   window.addEventListener('beforeprint', printAll);
-  window.addEventListener('afterprint', function () { go(cur, step, true); });
+  window.addEventListener('afterprint', function () { root.removeAttribute('data-si-print'); go(cur, step, true); });
   /* si build --pdf loads the deck at #print; headless Chrome's --print-to-pdf
      does not reliably fire beforeprint, so force every canvas to its final
      state here too. */

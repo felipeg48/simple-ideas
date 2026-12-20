@@ -22,12 +22,13 @@ import (
 // Skilljar course. Modules become sections; a reading without a quiz is an
 // HTML lesson; a video is an asset; slides, labs, quizzes (and a reading with
 // a quiz) are SCORM 1.2 web packages, one per lesson; instructor demos are
-// never published. Skilljar fetches videos and packages from a URL, so si
-// writes them into <course>/.si/publish/skilljar/ and you put that folder
-// online at --base-url first. The ids go to <course>/.si/publish/skilljar.json
+// never published. si writes videos and packages into
+// <course>/.si/publish/skilljar/ and uploads them through the API (#50), or,
+// with --base-url, Skilljar fetches them from where you put that folder
+// online. The ids go to <course>/.si/publish/skilljar.json
 // so the next publish updates the course in place.
 
-// sjFiles is the folder of files to put online; sjIDs the ids file.
+// sjFiles is the folder of the files to upload (or put online); sjIDs the ids file.
 func sjFiles(dir string) string { return filepath.Join(dir, ".si", "publish", "skilljar") }
 func sjIDs(dir string) string   { return filepath.Join(dir, ".si", "publish", "skilljar.json") }
 
@@ -47,12 +48,18 @@ func skilljarCourse(g *deck.Guide, base, files string, stderr io.Writer) (publis
 	for _, p := range pages {
 		byFile[p.File] = p
 	}
-	base = strings.TrimRight(firstNonBlank(base, "<--base-url>"), "/")
+	base = strings.TrimRight(base, "/") // "": si uploads the files (#50)
 	var wrote []string
+	var file string // the file put wrote last
 	put := func(name string, data []byte) (string, string, error) {
 		sum := sha256.Sum256(data)
 		wrote = append(wrote, name)
-		return base + "/" + name, hex.EncodeToString(sum[:]), os.WriteFile(filepath.Join(files, name), data, 0o644)
+		file = filepath.Join(files, name)
+		u := ""
+		if base != "" {
+			u = base + "/" + name
+		}
+		return u, hex.EncodeToString(sum[:]), os.WriteFile(file, data, 0o644)
 	}
 	learner := g.ForAudience(false)
 	for i, m := range learner.Items {
@@ -77,6 +84,7 @@ func skilljarCourse(g *deck.Guide, base, files string, stderr io.Writer) (publis
 				if l.URL, l.Hash, err = put(flat+filepath.Ext(it.Video), data); err != nil {
 					return c, nil, err
 				}
+				l.File = file
 			case !ok:
 				continue
 			case it.Kind == "reading" && !strings.Contains(p.Result.Body(), `class="si-quiz"`):
@@ -90,6 +98,7 @@ func skilljarCourse(g *deck.Guide, base, files string, stderr io.Writer) (publis
 				if l.URL, l.Hash, err = put(flat+"-scorm12.zip", data); err != nil {
 					return c, nil, err
 				}
+				l.File = file
 			}
 			c.Lessons = append(c.Lessons, l)
 		}
@@ -175,17 +184,15 @@ func publishCourse(dir string, o *options, stdout, stderr io.Writer) int {
 		return exitProblems
 	}
 	if len(wrote) > 0 {
-		fmt.Fprintf(stdout, "Wrote %d file(s) for Skilljar to fetch into %s:\n", len(wrote), deck.Rel(sjFiles(g.Dir)))
+		what := "for Skilljar to fetch from --base-url"
+		if o.baseURL == "" {
+			what = "to upload to Skilljar"
+		}
+		fmt.Fprintf(stdout, "Wrote %d file(s) %s into %s:\n", len(wrote), what, deck.Rel(sjFiles(g.Dir)))
 		for _, w := range wrote {
 			fmt.Fprintf(stdout, "  %s\n", w)
 		}
-		if o.baseURL == "" {
-			fmt.Fprintln(stdout, "Put that folder online and pass its address as --base-url (Skilljar's API takes a URL, not an upload).")
-		}
 		fmt.Fprintln(stdout)
-		if o.yes && o.baseURL == "" {
-			return usageErr(stderr, "--to skilljar with videos or packages needs --base-url <where the files above are online>")
-		}
 	}
 	ids, err := publish.LoadSJIDs(sjIDs(g.Dir))
 	if err != nil {
@@ -199,7 +206,11 @@ func publishCourse(dir string, o *options, stdout, stderr io.Writer) int {
 		fmt.Fprintln(stdout, "Dry run: nothing is sent. These are the requests si would make (add --yes to send them):")
 		fmt.Fprintln(stdout)
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
+	limit := 10 * time.Minute
+	if o.baseURL == "" && len(wrote) > 0 {
+		limit = 3 * time.Hour // uploads: a course's videos can be gigabytes
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), limit)
 	defer cancel()
 	id, err := publish.NewSkillJar(firstNonBlank(creds.SkillJar.Key, "<not logged in>")).Publish(ctx, c, ids, dry)
 	if o.yes && ids.Course != "" { // even after an error: what was created is updated next time, not created twice

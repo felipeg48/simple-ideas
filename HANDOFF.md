@@ -3,6 +3,29 @@
 Read this, then `FEATURES.md`, `CLAUDE.md`, and `MEMORY.md`. This is a Go CLI (`si`) that turns
 Markdown/AsciiDoc into animated, self-contained HTML slide decks.
 
+**2026-12-20 issues #47, #48, #50 done, unreleased (founder: "this will be 6.9.3"; no tag until "tag it"):**
+- #50 `si publish --to skilljar` without `--base-url` uploads: `internal/publish/skilljar.go`
+  `content` / `upload` (multipart `file` + `asset.name`/`asset.sync_completion`/`asset.aspect_ratio`,
+  streamed with exact Content-Length, `uploadClient` no timeout, publish ctx 3 h) / `downloadURL`
+  (polls `GET /assets/{id}` for the signed `download_url`; a SCORM zip is an asset first, its web
+  package made from that URL since `/web-packages` takes only `content_url`). Public v1 spec
+  (`/docs/schema.yml`) says assets_create "accepts a file or remote file URL"; the dashboard's
+  private signed-S3 API in the issue was not used. Field names NOT verified on a real account.
+  `SJLesson.File`; `skilljarCourse` leaves `URL` empty without a base.
+- #48 `docPDF` (`cmd/si/playpdf.go`, A4 via CDP printToPDF, book margins, page numbers, page colour
+  to the edge) for `printsAsDoc` kinds (article, lab, page, quiz, task…) in single/folder builds and
+  every guide/site page (`buildGuide`, `pdfs/<rel>.pdf`); others print "skipped (pdf: …)". In a
+  structured build only with a real `--pdf` (`options.userPDF`), not a map's `deck:pdf`. WebKit deck
+  print: layout.css print `.si-slide` is `width:99.9%;aspect-ratio` (100vh is the window in WebKit;
+  exact 100% spilled a blank page), html/body `print-color-adjust:exact`, and `printAll` sets
+  `data-si-print` which turns transitions off (WebKit printed steps mid-transition). Checked with a
+  headless NSPrintOperation Swift script: 37 pages = Chrome's 37, final steps.
+- #47 `nativeGuidePage` (`cmd/si/mcp_native.go`): a page in a `_nav.md`/`_site.md` folder (not a
+  course) renders via `render.RenderGuide`, byte-identical to `si build <folder>`; `_nav.md` → cover
+  or first page; all guide pages checked by `nativeUnsafeReference`. `guideAt` treats
+  `_nav.md`/`_site.md`/`_course.md` as its folder (`si check|build book/_nav.md`).
+- Docs: RULES §28 + print, docs/publish.md, docs/native-preview.md, manual, help, CHANGELOG 6.9.3.
+
 **2026-12-20 si 6.9.2 released (founder: "release it, tag it"): `si play --skilljar course/` (issue #49):** `cmd/si/skilljarplay.go`
 + `skilljarplay.html` (embedded). Builds with the same `skilljarCourse` as
 publish (now takes the files folder as a parameter) into a temp dir

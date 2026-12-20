@@ -231,7 +231,7 @@ var Features = []feature{
 			{"`--pdf`", "the learner workbook; with `--instructor` the instructor guide"},
 			{"`si publish --to skilljar`", "sections, HTML, video and SCORM lessons, updated in place"},
 		},
-		Commands: "si new web-course --type course\nsi serve web-course/ --open        # the learner's course\nsi serve web-course/ --class --addr 0.0.0.0:8000   # a class: the live class view\nsi play web-course/                # the instructor's\nsi build web-course/ -o html/ --zip\nsi build web-course/ -o teach/ --instructor\nsi build web-course/ -o html/ --scorm --pdf\nsi publish web-course/ --to skilljar --base-url https://files.example.com/web-course/",
+		Commands: "si new web-course --type course\nsi serve web-course/ --open        # the learner's course\nsi serve web-course/ --class --addr 0.0.0.0:8000   # a class: the live class view\nsi play web-course/                # the instructor's\nsi build web-course/ -o html/ --zip\nsi build web-course/ -o teach/ --instructor\nsi build web-course/ -o html/ --scorm --pdf\nsi publish web-course/ --to skilljar --yes",
 		Rules:    []string{"28", "20"}},
 	{Slug: "flashcards", Title: "Flash cards",
 		Lede: "A page of cards to study with spaced repetition, the same cards turning on a slide, printed double-sided, or filmed as a reel.",

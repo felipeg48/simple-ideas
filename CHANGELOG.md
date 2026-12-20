@@ -3,6 +3,17 @@
 What changed in each release of si, newest first. Every release, with its
 binaries and the Mac app: https://github.com/felipeg48/simple-ideas/releases
 
+- **v6.9.3** (unreleased): `si publish --to skilljar` uploads a course's
+  videos and SCORM packages itself, so `--base-url` is optional: a video
+  becomes an asset, and a package is uploaded as an asset whose signed link
+  makes its web package; no file has to be online anywhere (#50).
+  `--pdf` now prints articles, labs and guide and site pages on A4 with the
+  book's margins and page numbers, and a folder build names any kind it
+  skips (#48). A deck printed by WebKit (a native app's print panel) gives
+  one slide per page in its final step, as Chrome does. The native preview
+  shows a book, guide or site page as the folder build does (chrome,
+  numbering, cross-references), `_nav.md` previews as the cover, and
+  `si check book/_nav.md` checks the book (#47).
 - **v6.9.2:** `si play --skilljar course/` previews a course as Skilljar's
   learner view shows it, before publishing: the course page with its
   curriculum and Start course, then each lesson beside the curriculum with

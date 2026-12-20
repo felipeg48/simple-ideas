@@ -391,10 +391,12 @@ body.si-ui .si-autoplay .si-autoplay-bar,.si-autoplay-bar:hover,.si-autoplay-bar
 }
 
 /* print: one slide per page, every step and the final canvas state shown */
+:root[data-si-print] *,:root[data-si-print] *::before,:root[data-si-print] *::after{transition:none!important}
 @media print{
-  html,body{height:auto;overflow:visible;background:var(--si-bg)}
+  html,body{height:auto;overflow:visible;background:var(--si-bg);-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .si-deck{position:static;overflow:visible}
-  .si-slide{position:relative;inset:auto;width:100vw;height:100vh;visibility:visible;opacity:1;transform:none;transition:none;break-after:page;break-inside:avoid;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  /* the width of the page and the deck's aspect: one slide per page in Chrome (its @page) and in WebKit's print path, where vh is the window, not the paper (#48) */
+  .si-slide{position:relative;inset:auto;width:99.9%;height:auto;aspect-ratio:var(--_aspect,16/9);visibility:visible;opacity:1;transform:none;transition:none;break-after:page;break-inside:avoid;-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .si-slide:last-child{break-after:auto}
   .si-inner{overflow:hidden;font-size:calc(var(--_u) * 1.7 * var(--si-scale))}
   .si-step,:is(.si-steps-focus,.si-steps-deal)>.si-step{opacity:1;transform:none;filter:none}

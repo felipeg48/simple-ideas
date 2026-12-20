@@ -12,7 +12,7 @@ import (
 // TestPublishCourseSkillJarDryRun: a dry run writes the files Skilljar
 // fetches (one SCORM package per slides, lab and quiz lesson, the video),
 // prints the requests, sends nothing, saves no ids and never publishes an
-// instructor demo; --yes without --base-url is refused.
+// instructor demo; without --base-url the files are uploaded.
 func TestPublishCourseSkillJarDryRun(t *testing.T) {
 	tmp := t.TempDir()
 	t.Setenv("SI_PUBLISH_CONFIG", filepath.Join(tmp, "si.conf"))
@@ -47,8 +47,10 @@ func TestPublishCourseSkillJarDryRun(t *testing.T) {
 	}
 	stdout.Reset()
 	stderr.Reset()
-	if code := run([]string{"publish", src, "--to", "skilljar", "--yes"}, &stdout, &stderr); code == 0 || !strings.Contains(stderr.String(), "--base-url") {
-		t.Errorf("--yes without --base-url: %d %s", code, stderr.String())
+	// without --base-url the files are uploaded (#50): a video as an asset, a
+	// package as an asset whose signed download URL makes the web package
+	if code := run([]string{"publish", src, "--to", "skilljar"}, &stdout, &stderr); code != 0 || !strings.Contains(stdout.String(), "-scorm12.zip (") || !strings.Contains(stdout.String(), "uploaded)") || !strings.Contains(stdout.String(), "GET https://api.skilljar.com/v1/assets/") || !strings.Contains(stdout.String(), `"content_url": "<the asset's signed download URL>"`) {
+		t.Errorf("upload dry run: %d %s %s", code, stdout.String(), stderr.String())
 	}
 	if strings.Contains(stdout.String()+stderr.String(), "sk-secret") {
 		t.Error("the key is never printed")

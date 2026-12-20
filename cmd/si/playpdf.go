@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/base64"
 	"fmt"
 	"io"
 	"os"
@@ -9,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/felipeg48/simple-ideas/internal/cdp"
 	"github.com/felipeg48/simple-ideas/internal/deck"
 	"github.com/felipeg48/simple-ideas/internal/serve"
 )
@@ -49,6 +51,58 @@ func pdfNeeds(src string) (dir string, stale []*deck.Deck, fresh int) {
 // printsAsSlides is si build --pdf's test for the slides PDF (main.go).
 func printsAsSlides(d *deck.Deck) bool {
 	return (!d.IsDoc() || d.IsArchitecture() || d.IsStatus() || d.Meta.Type == "flashcard" || d.IsGreeting() || d.Meta.Type == "screenplay" || d.Meta.Type == "playscript") && !d.IsInfographic() && !d.IsTimeline()
+}
+
+// printsAsDoc reports whether d prints as an A4 document (docPDF): the
+// document kinds that have no print path of their own.
+func printsAsDoc(d *deck.Deck) bool {
+	return d.IsDoc() && !printsAsSlides(d) && !d.IsMindmap() && !d.IsDiagram() && !d.IsTimeline() && !d.IsInfographic()
+}
+
+// docPDF prints a document page (an article, a guide or site page) on A4 in
+// light mode, as a book's chapters print: the book's margins and the page
+// number at the foot.
+func docPDF(chrome, htmlPath, pdfPath string) error {
+	abs, err := filepath.Abs(htmlPath)
+	if err != nil {
+		return err
+	}
+	if p, err := filepath.Abs(pdfPath); err == nil {
+		pdfPath = p
+	}
+	c, err := cdp.Launch(chrome, 1200, 900, "--allow-file-access-from-files")
+	if err != nil {
+		return err
+	}
+	defer c.Close()
+	if _, err := c.OpenPage("", 1200, 900); err != nil {
+		return err
+	}
+	c.Call("Emulation.setEmulatedMedia", map[string]any{"features": []map[string]string{{"name": "prefers-color-scheme", "value": "light"}}}, nil)
+	if err := c.Call("Page.navigate", map[string]any{"url": fileURL(abs) + "#print"}, nil); err != nil {
+		return err
+	}
+	waitLoaded(c)
+	c.Eval(`document.fonts.ready.then(function(){return 1})`)
+	// the page colour to the paper's edge, as the book's PDF does
+	c.Eval(`(function(){var d=document,s=d.createElement('style');s.textContent='@page{background:'+getComputedStyle(d.body).backgroundColor+'}html,body{background:transparent!important}';d.head.appendChild(s)})()`)
+	time.Sleep(300 * time.Millisecond)
+	const mm = 1 / 25.4 // inches
+	var r struct{ Data string }
+	if err := c.Call("Page.printToPDF", map[string]any{
+		"printBackground": true, "paperWidth": 210 * mm, "paperHeight": 297 * mm,
+		"marginTop": 22 * mm, "marginBottom": 24 * mm, "marginLeft": 20 * mm, "marginRight": 20 * mm,
+		"displayHeaderFooter": true, "headerTemplate": "<span></span>",
+		"footerTemplate":          `<div style="width:100%;text-align:center;font:9pt sans-serif;color:#777"><span class="pageNumber"></span></div>`,
+		"generateDocumentOutline": true, "generateTaggedPDF": true,
+	}, &r); err != nil {
+		return err
+	}
+	pdf, err := base64.StdEncoding.DecodeString(r.Data)
+	if err != nil {
+		return err
+	}
+	return os.WriteFile(pdfPath, pdf, 0o644)
 }
 
 func newerThan(files []string, t time.Time) bool {

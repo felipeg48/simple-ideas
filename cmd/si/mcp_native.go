@@ -16,6 +16,7 @@ import (
 	"sync"
 	"sync/atomic"
 
+	"github.com/felipeg48/simple-ideas/internal/config"
 	"github.com/felipeg48/simple-ideas/internal/deck"
 	"github.com/felipeg48/simple-ideas/internal/mcp"
 	"github.com/felipeg48/simple-ideas/internal/render"
@@ -247,6 +248,18 @@ func nativePreviewTool(root string) mcp.Tool {
 				mcpMu.Unlock()
 			}()
 			deck.Offline = true
+			if g := deck.FindGuide(copyPath, snapshot); g != nil && !g.IsCourse() {
+				if r, ok := nativeGuidePage(g, copyPath, snapshot, rel, a.ProtocolVersion == NativeBundleProtocol, seq); ok {
+					if r.code == "" && latest.Load() != seq {
+						return answer(false, "", nil, "superseded", "a newer preview request superseded this one")
+					}
+					bundle = r.bundle
+					if r.code != "" {
+						return answer(false, "", r.diagnostics, r.code, r.message)
+					}
+					return answer(true, r.html, r.diagnostics, "", "preview ready")
+				}
+			}
 			d, err := deck.Parse(copyPath)
 			if err != nil {
 				return answer(false, "", []map[string]any{{"file": filepath.ToSlash(rel), "line": 0, "severity": "error", "message": err.Error()}}, "invalid_document", err.Error())
@@ -314,6 +327,112 @@ func nativePreviewTool(root string) mcp.Tool {
 		return tool.CallContext(context.Background(), raw)
 	}
 	return tool
+}
+
+// nativeGuideResult is the preview of a page of a book, guide or site.
+type nativeGuideResult struct {
+	html, code, message string
+	diagnostics         []map[string]any
+	bundle              map[string]any
+}
+
+// nativeGuidePage previews file as si build <guide folder> writes it: the
+// guide's chrome, contents, numbering and cross-references (issue #47). The
+// guide's own file (_nav.md, _site.md) previews as the cover or first page.
+// ok is false when file is not a page of g (an orphan): the caller renders it
+// alone. The whole guide is rendered (numbers and links need every page) but
+// only the one page is written.
+func nativeGuidePage(g *deck.Guide, file, snapshot, rel string, wantBundle bool, seq uint64) (nativeGuideResult, bool) {
+	target, want := file, ""
+	if b := filepath.Base(file); b == deck.NavFile || b == deck.SiteFile {
+		if g.IsBook() {
+			want = "index.html" // the cover
+		} else {
+			target = g.Home()
+		}
+	}
+	for _, f := range append([]string{filepath.Join(g.Dir, deck.NavFile), filepath.Join(g.Dir, deck.SiteFile)}, append(g.Pages, g.Unlisted()...)...) {
+		if f == file {
+			continue // checked by the caller
+		}
+		if finding, err := nativeUnsafeReference(snapshot, f); err != nil || finding != nil { // every page is rendered: none may reach outside
+			r := nativeGuideResult{code: "outside_workspace", message: "a page of the guide references a file outside the selected workspace", diagnostics: []map[string]any{}}
+			if finding != nil {
+				r.diagnostics = append(r.diagnostics, finding)
+			} else {
+				r.code, r.message = "snapshot_error", err.Error()
+			}
+			return r, true
+		}
+	}
+	pages, probs, warns := render.RenderGuide(g, render.Options{Media: render.MediaInline, Config: config.Load(filepath.Join(g.Dir, "si.conf"))})
+	var page *render.GuidePage
+	for i := range pages {
+		if (want != "" && pages[i].Rel == want) || (want == "" && pages[i].File == target) {
+			page = &pages[i]
+		}
+	}
+	if page == nil {
+		return nativeGuideResult{}, false
+	}
+	r := nativeGuideResult{diagnostics: []map[string]any{}}
+	add := func(ps []deck.Problem, severity string) {
+		for _, p := range ps {
+			f := p.File
+			if !filepath.IsAbs(f) {
+				f, _ = filepath.Abs(f)
+			}
+			rp, e := filepath.Rel(snapshot, f)
+			if e != nil || rp == ".." || strings.HasPrefix(rp, ".."+string(filepath.Separator)) {
+				rp = rel
+			}
+			r.diagnostics = append(r.diagnostics, map[string]any{"file": filepath.ToSlash(rp), "line": p.Line, "severity": severity, "message": p.Msg})
+		}
+	}
+	add(probs, "error")
+	add(warns, "warning")
+	if len(probs) > 0 {
+		r.code, r.message = "invalid_document", "document has errors"
+		return r, true
+	}
+	r.html = string(page.Result.HTML)
+	if !wantBundle {
+		return r, true
+	}
+	out, err := os.MkdirTemp("", "si-native-guide-")
+	if err == nil {
+		dest := filepath.Join(out, filepath.FromSlash(page.Rel))
+		err = os.MkdirAll(filepath.Dir(dest), 0o755)
+		for _, m := range page.Result.Media {
+			if err == nil {
+				err = copyFile(m.Src, filepath.Join(filepath.Dir(dest), filepath.FromSlash(m.Rel)))
+			}
+		}
+		if err == nil && render.UsesShared(page.Result.HTML) {
+			err = render.WriteShared(out)
+		}
+		if err == nil {
+			err = os.WriteFile(dest, page.Result.HTML, 0o644)
+		}
+	}
+	id := fmt.Sprintf("b%d-%d", os.Getpid(), seq)
+	var dir string
+	var files []map[string]any
+	if err == nil {
+		dir, err = publishNativeBundle(out, id)
+	}
+	if err == nil {
+		if files, err = nativeManifest(dir); err != nil {
+			releaseNativeBundles([]string{id})
+		}
+	}
+	if err != nil {
+		os.RemoveAll(out)
+		r.code, r.message = "internal", err.Error()
+		return r, true
+	}
+	r.bundle = map[string]any{"id": id, "dir": dir, "page": page.Rel, "files": files}
+	return r, true
 }
 
 var nativeRefPatterns = []*regexp.Regexp{

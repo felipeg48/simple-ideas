@@ -84,7 +84,14 @@
   :root { --si-figure-max: 52cqb; }
   ```
 - **Print** (browser print, or print to PDF): one slide per page at the deck
-  `aspect`, every step revealed, canvases in their final state. `si build --pdf`
+  `aspect`, every step revealed, canvases in their final state. The same holds
+  in WebKit's print path (a native app's `NSPrintOperation`, 6.9.3): set the
+  paper to the deck's size (16:9 is 13.333 × 7.5 in) or any landscape paper,
+  margins 0, and print; load the page with `#print` to settle every step
+  before printing. Documents (articles, labs, guide and site pages) get
+  `si build --pdf` too (6.9.3): `pdfs/<name>.pdf` on A4 with the book's
+  margins and page numbers; a folder build names each kind it skips.
+  `si build --pdf`
   writes a `<name>.pdf` next to each deck using headless Chrome (needs Chrome or
   Chromium installed; without it, HTML is still written). si prefers
   `chrome-headless-shell` when it is installed (about half the memory, and on

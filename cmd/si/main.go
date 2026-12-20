@@ -213,7 +213,7 @@ Usage:
         you read it and press Publish (si never sends your password or posts)
   si publish <course> --to skilljar [--base-url URL] [--yes]
         a course (_course.md) to Skilljar: sections, HTML lessons, videos and SCORM lessons; the videos
-        and packages go to <course>/.si/publish/skilljar/, which Skilljar fetches from --base-url
+        and packages go to <course>/.si/publish/skilljar/ and are uploaded (or fetched from --base-url)
   si publish <video folder|post.md> [--to youtube,instagram] [--private] [--yes] [--again]
         a video to every platform its post.md names (type: post, to: youtube, instagram):
         the title, the shared text plus each platform's own section, tags, subtitles, the date,
@@ -641,6 +641,7 @@ type options struct {
 	trustedSandbox                                                         bool       // si play --trusted-sandbox: a lab's box may run privileged on a host without sysbox
 	structure                                                              bool       // si new --structure: the project structure map and its folders
 	staged                                                                 bool       // a structured build's inner pass (writes the flat layout to staging)
+	userPDF                                                                bool       // a structured build: --pdf was given, not only a map's deck:pdf
 	srcDirs                                                                []string   // more folders of sources (a project structure's folders)
 	collect                                                                *collected // what the inner pass copied and inlined, for the structure
 	with                                                                   string     // si build edit.md --with captions,vertical (a video edit's variants)
@@ -1587,6 +1588,21 @@ func build(src string, o *options, stdout, stderr io.Writer) int {
 					fmt.Fprintf(stdout, "  %-28s (pdf)\n", rel)
 				}
 			}
+			if chrome != "" && o.pdf && (!o.staged || o.userPDF) && entry.PDF == "" && printsAsDoc(d) { // an article, a lab, a page: A4, as a book's chapters print (#48)
+				rel := filepath.Join("pdfs", d.Name+".pdf")
+				if err := os.MkdirAll(filepath.Join(out, "pdfs"), 0o755); err != nil {
+					fmt.Fprintf(stderr, "si: %v\n", err)
+					failed = true
+				} else if err := docPDF(chrome, dest, filepath.Join(out, rel)); err != nil {
+					fmt.Fprintf(stderr, "si: pdf %s: %v\n", d.Name, err)
+					failed = true
+				} else {
+					entry.PDF = filepath.ToSlash(rel)
+					fmt.Fprintf(stdout, "  %-28s (pdf)\n", rel)
+				}
+			} else if chrome != "" && o.pdf && !o.staged && entry.PDF == "" && !d.IsMindmap() && !d.IsDiagram() && !d.IsTimeline() && !d.IsInfographic() {
+				fmt.Fprintf(stdout, "  %-28s skipped (pdf: a %s has no PDF)\n", d.Name, d.Meta.Type)
+			}
 			if chrome != "" && o.handout != "" && !d.IsDoc() {
 				mode := string(o.handout)
 				if mode == "deck" {
@@ -1812,6 +1828,10 @@ func check(src string, budget config.Budget, stdout, stderr io.Writer) int {
 
 // guideAt reports whether path is a guide folder (it holds a _nav.md).
 func guideAt(path string) (*deck.Guide, bool) {
+	switch filepath.Base(path) { // the guide's own file stands for its folder
+	case deck.NavFile, deck.SiteFile, deck.CourseFile:
+		path = filepath.Dir(path)
+	}
 	if !deck.IsGuideDir(path) {
 		return nil, false
 	}
@@ -2795,6 +2815,32 @@ func buildGuide(g *deck.Guide, out string, o *options, css []render.Stylesheet, 
 	}
 	if len(pages) == 0 {
 		return "", false
+	}
+	if o.pdf && (!o.staged || o.userPDF) && !g.IsBook() && !g.IsCourse() { // a guide or site: every page on A4, as an article prints (#48)
+		if chrome = findChrome(); chrome == "" {
+			fmt.Fprintf(stderr, "si: %s\n", tools.Need("chrome", "--pdf"))
+		}
+		for _, p := range pages {
+			if chrome == "" {
+				break
+			}
+			if !printsAsDoc(p.Deck) {
+				fmt.Fprintf(stdout, "  %-40s skipped (pdf: a %s page has no A4 PDF)\n", p.Rel, p.Deck.Meta.Type)
+				continue
+			}
+			rel := filepath.Join("pdfs", strings.TrimSuffix(filepath.FromSlash(p.Rel), ".html")+".pdf")
+			pdf := filepath.Join(out, rel)
+			if err := os.MkdirAll(filepath.Dir(pdf), 0o755); err != nil {
+				fmt.Fprintf(stderr, "si: %v\n", err)
+				ok = false
+			} else if err := docPDF(chrome, filepath.Join(out, filepath.FromSlash(p.Rel)), pdf); err != nil {
+				fmt.Fprintf(stderr, "si: pdf %s: %v\n", p.Rel, err)
+				ok = false
+			} else {
+				fmt.Fprintf(stdout, "  %-40s (pdf)\n", filepath.ToSlash(filepath.Join(filepath.Base(out), rel)))
+			}
+		}
+		chrome = ""
 	}
 	if chrome != "" { // a book: the one-file edition printed to PDF
 		err := fmt.Errorf("no book")

@@ -1609,7 +1609,14 @@ fence options go in the same brackets (`[source,go,window=mac,numbers]`);
   :root { --si-figure-max: 52cqb; }
   ```
 - **Print** (browser print, or print to PDF): one slide per page at the deck
-  `aspect`, every step revealed, canvases in their final state. `si build --pdf`
+  `aspect`, every step revealed, canvases in their final state. The same holds
+  in WebKit's print path (a native app's `NSPrintOperation`, 6.9.3): set the
+  paper to the deck's size (16:9 is 13.333 × 7.5 in) or any landscape paper,
+  margins 0, and print; load the page with `#print` to settle every step
+  before printing. Documents (articles, labs, guide and site pages) get
+  `si build --pdf` too (6.9.3): `pdfs/<name>.pdf` on A4 with the book's
+  margins and page numbers; a folder build names each kind it skips.
+  `si build --pdf`
   writes a `<name>.pdf` next to each deck using headless Chrome (needs Chrome or
   Chromium installed; without it, HTML is still written). si prefers
   `chrome-headless-shell` when it is installed (about half the memory, and on
@@ -2604,8 +2611,8 @@ title: Trace an Order Through the Hand-offs
   show no such links. Other links are ordinary links (`[Lab 2](lab-02.md)`
   becomes `lab-02.html`).
 - `si build` writes one HTML file per lab and lists it in `index.html` with a
-  `LAB` badge and its section count instead of slides and time. A slides PDF
-  (`--pdf`) is not made for labs; print the page instead.
+  `LAB` badge and its section count instead of slides and time. `--pdf`
+  prints the lab on A4 (6.9.3), as an article prints.
 - In Studio, labs show a lab icon in the tree and open in the preview like
   decks.
 
@@ -5649,17 +5656,21 @@ and the lab solutions.
 
 ```text
 si publish login skilljar --token <API key>
-si publish web-course --to skilljar --base-url https://files.example.com/web-course/
-si publish web-course --to skilljar --base-url https://files.example.com/web-course/ --yes
+si publish web-course --to skilljar          # a dry run
+si publish web-course --to skilljar --yes    # uploads the videos and packages, creates the course
+si publish web-course --to skilljar --base-url https://files.example.com/web-course/ --yes   # or: Skilljar fetches them
 ```
 
 The learner build becomes a Skilljar course: each module a section, each
 reading an HTML lesson, each video an asset lesson, and each slides, lab or
 quiz lesson (and a reading with a quiz in it) a SCORM 1.2 web-package lesson
-of its own. Instructor demos are never published. Skilljar's API takes no
-uploads: it fetches videos and packages from a URL, so si writes them into
-`web-course/.si/publish/skilljar/` and you put that folder online at
-`--base-url` before `--yes`. Without `--yes` it is a dry run that prints
+of its own. Instructor demos are never published. si writes the videos and
+packages into `web-course/.si/publish/skilljar/` and uploads them through
+Skilljar's API (6.9.3): a video becomes an asset; a SCORM package is uploaded
+as an asset too, and its web package is made from that asset's signed
+download link, so no file has to be online anywhere. With `--base-url`,
+Skilljar fetches them instead from where you put that folder online (the
+earlier way, still supported). Without `--yes` it is a dry run that prints
 every request (the key masked). The ids land in
 `web-course/.si/publish/skilljar.json`, so the next publish updates the same
 course in place: lessons patched and reordered, only changed files fetched

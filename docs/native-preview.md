@@ -71,6 +71,34 @@ escape the workspace in the selected source and included documents.
 For a live, keyed review link over files the app sends (comments back as
 events), see the [native review host protocol](native-review.md).
 
+## Books, guides and sites (6.9.3)
+
+A file inside a folder with `_nav.md` or `_site.md` previews as `si build
+<folder>` writes it: the book, guide or site chrome, the contents, chapter
+numbers and cross-references. The answer is byte for byte that page of the
+folder build (`data-si-doc` is the page kind; a book chapter carries its
+number and the book navigation). Previewing `_nav.md` or `_site.md` itself
+returns the book's cover (`index.html`) or the guide's first page; a bundle's
+`page` names that page (`ch03.html`, `index.html`). Unsaved `source` works as
+for any page: it replaces that file in the snapshot before the folder
+renders. The whole folder is rendered (numbering and links need every page)
+but only the one page is written: a 30-chapter book answers well under a
+second. Every page of the folder is checked for references outside the
+workspace, not only the selected one. A course folder (`_course.md`) still
+previews page by page. `si check book/_nav.md` checks the whole book.
+
+## Printing a built page yourself
+
+A sandboxed client that cannot start Chrome can print si's HTML with WebKit
+(`NSPrintOperation`, `WKWebView.printOperation(with:)`):
+
+- **Decks:** set the paper to the deck's size (16:9: 13.333 × 7.5 in; 4:3:
+  10 × 7.5 in) or any landscape paper, all margins 0, horizontal pagination
+  fit; load the page with `#print` (or rely on `beforeprint`) so every slide
+  is in its final step. One slide per page, as Chrome prints it.
+- **Documents** (articles, labs, guide and site pages): A4 or Letter portrait
+  with about 20 mm margins; the page's print styles hide the navigation.
+
 ## Asset bundles (protocol 2)
 
 Canonical build HTML links copied files by relative URL: a video, a raw

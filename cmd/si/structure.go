@@ -188,6 +188,7 @@ func buildStructured(src string, st *config.Structure, o *options, stdout, stder
 	defer os.RemoveAll(stage)
 	inner := *o
 	inner.output, inner.staged, inner.srcDirs = stage, true, sourceDirs(src, st)
+	inner.userPDF = o.pdf // a map's deck:pdf turns --pdf on for decks only, not for documents
 	inner.collect = &collected{files: map[string]bool{}}
 	// the formats the map asks for are built as if their flags were given
 	for _, k := range config.PageKinds {

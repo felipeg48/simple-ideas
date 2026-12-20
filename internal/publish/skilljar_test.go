@@ -5,11 +5,14 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 // TestSkillJarPublish: a first publish creates the course, a section, an HTML
@@ -99,5 +102,64 @@ func TestSkillJarPublish(t *testing.T) {
 	}
 	if len(steps) != 0 || !strings.Contains(dry.String(), "POST "+srv.URL+"/courses") || strings.Contains(dry.String(), "c2sta2V5") {
 		t.Errorf("dry run: %v\n%s", steps, dry.String())
+	}
+}
+
+// TestSkillJarUpload: without a URL a video is uploaded as an asset
+// (multipart: the file and asset.name), and a SCORM zip is uploaded as an
+// asset whose signed download URL, once processed, makes the web package (#50).
+func TestSkillJarUpload(t *testing.T) {
+	sjPoll = time.Millisecond
+	dir := t.TempDir()
+	os.WriteFile(filepath.Join(dir, "v.mp4"), []byte("VIDEO"), 0o644)
+	os.WriteFile(filepath.Join(dir, "q.zip"), []byte("ZIP"), 0o644)
+	var steps []string
+	got := map[string]string{} // uploaded file name -> its bytes and name field
+	gets := 0
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		steps = append(steps, r.Method+" "+r.URL.Path)
+		switch {
+		case r.Method == "POST" && r.URL.Path == "/assets" && strings.HasPrefix(r.Header.Get("Content-Type"), "multipart/form-data"):
+			if r.ContentLength <= 0 {
+				t.Error("an upload has its Content-Length")
+			}
+			f, h, err := r.FormFile("file")
+			if err != nil {
+				t.Fatal(err)
+			}
+			b, _ := io.ReadAll(f)
+			got[h.Filename] = string(b) + " " + r.FormValue("asset.name")
+			fmt.Fprintf(w, `{"id":"a-%s"}`, h.Filename)
+		case r.Method == "GET" && r.URL.Path == "/assets/a-q.zip":
+			if gets++; gets < 3 { // processing
+				w.Write([]byte(`{"id":"a-q.zip"}`))
+				return
+			}
+			w.Write([]byte(`{"id":"a-q.zip","download_url":"https://signed.example/q.zip?sig=1"}`))
+		case r.Method == "POST" && r.URL.Path == "/web-packages":
+			var b map[string]any
+			json.NewDecoder(r.Body).Decode(&b)
+			if b["content_url"] != "https://signed.example/q.zip?sig=1" {
+				t.Errorf("web package from %v", b["content_url"])
+			}
+			w.Write([]byte(`{"id":"wp1"}`))
+		default:
+			w.Write([]byte(`{"id":"x"}`))
+		}
+	}))
+	defer srv.Close()
+	ids := &SJIDs{}
+	_, err := (&SkillJar{API: srv.URL, Key: "k"}).Publish(context.Background(), SJCourse{Title: "T", Lessons: []SJLesson{
+		{Key: "v", Title: "Watch", Type: "ASSET", File: filepath.Join(dir, "v.mp4"), Hash: "h1"},
+		{Key: "q", Title: "Quiz", Type: "WEB_PACKAGE", File: filepath.Join(dir, "q.zip"), Hash: "h2"},
+	}}, ids, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got["v.mp4"] != "VIDEO Watch" || got["q.zip"] != "ZIP Quiz" {
+		t.Errorf("uploads: %v", got)
+	}
+	if ids.Contents["v"] != "h1 a-v.mp4" || ids.Contents["q"] != "h2 wp1" {
+		t.Errorf("ids: %+v (steps %v)", ids.Contents, steps)
 	}
 }

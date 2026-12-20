@@ -1,24 +1,32 @@
 package publish
 
 import (
+	"bytes"
 	"context"
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"io"
+	"mime/multipart"
 	"net/http"
 	"os"
 	"path/filepath"
 	"sort"
+	"strings"
+	"time"
 )
 
 // SkillJar publishes a course through Skilljar's REST API
 // (https://api.skilljar.com/docs/, spec at /docs/schema.yml): HTTP Basic
 // with the API key as the user name and no password. Lessons are one flat,
-// ordered list per course; a module is a lesson of type SECTION. The API
-// takes no file uploads: a video (an asset) and a SCORM zip (a web package)
-// are fetched by Skilljar from a content_url, so the files must be online
-// first (si publish --base-url).
+// ordered list per course; a module is a lesson of type SECTION. A video (an
+// asset) and a SCORM zip (a web package) either are fetched by Skilljar from
+// a content_url (si publish --base-url: the files are online first), or are
+// uploaded (#50): a video as a new asset (POST /assets, multipart, which the
+// spec says "accepts a file or remote file URL"); a zip, whose web package
+// takes only a URL, is uploaded as an asset first and its web package made
+// from that asset's signed download URL (valid one hour; Skilljar fetches it
+// at once and re-hosts it). Nothing needs a public host.
 type SkillJar struct{ API, Key string }
 
 // NewSkillJar is a client for the real Skilljar API.
@@ -41,7 +49,8 @@ type SJLesson struct {
 	Title   string
 	Type    string // SECTION, HTML, ASSET (a video), WEB_PACKAGE (a SCORM zip)
 	HTML    string // HTML: content_html
-	URL     string // ASSET, WEB_PACKAGE: where Skilljar fetches the file
+	URL     string // ASSET, WEB_PACKAGE: where Skilljar fetches the file; "" uploads File
+	File    string // ASSET, WEB_PACKAGE: the local file
 	Hash    string // ASSET, WEB_PACKAGE: the file's SHA-256; the same hash reuses the uploaded one
 	Seconds int    // time_seconds
 }
@@ -161,15 +170,10 @@ func (s *SkillJar) Publish(ctx context.Context, c SJCourse, ids *SJIDs, dry io.W
 				fmt.Sscan(v, &prevHash, &id)
 			}
 			if prevHash != l.Hash || id == "" { // a new or changed file: Skilljar fetches it again
-				path, body, fake := "/assets", map[string]any{"content_url": l.URL, "asset": map[string]any{"name": l.Title, "aspect_ratio": "16:9", "sync_completion": true}}, `{"id":"<new asset id>"}`
-				if l.Type == "WEB_PACKAGE" {
-					path, body, fake = "/web-packages", map[string]any{"content_url": l.URL, "web_package": map[string]any{"title": l.Title, "redirect_on_completion": true, "sync_completion": true}}, `{"id":"<new web package id>"}`
-				}
-				r, err := s.req(ctx, "POST", path, body, dry, fake)
-				if err != nil {
+				var err error
+				if id, err = s.content(ctx, l, dry); err != nil {
 					return ids.Course, err
 				}
-				id = idOf(r)
 				ids.Contents[l.Key] = l.Hash + " " + id
 			}
 			if l.Type == "ASSET" {
@@ -207,4 +211,130 @@ func (s *SkillJar) Publish(ctx context.Context, c SJCourse, ids *SJIDs, dry io.W
 		delete(ids.Contents, key)
 	}
 	return ids.Course, nil
+}
+
+// content makes the asset (a video) or web package (a SCORM zip) of a lesson
+// and returns its id: fetched from l.URL, or uploaded from l.File.
+func (s *SkillJar) content(ctx context.Context, l SJLesson, dry io.Writer) (string, error) {
+	contentURL := l.URL
+	if contentURL == "" {
+		aid, err := s.upload(ctx, l.File, l.Title, l.Type == "ASSET", dry)
+		if err != nil || l.Type == "ASSET" {
+			return aid, err
+		}
+		if contentURL, err = s.downloadURL(ctx, aid, dry); err != nil {
+			return "", err
+		}
+	}
+	path, body, fake := "/assets", map[string]any{"content_url": contentURL, "asset": map[string]any{"name": l.Title, "aspect_ratio": "16:9", "sync_completion": true}}, `{"id":"<new asset id>"}`
+	if l.Type == "WEB_PACKAGE" {
+		path, body, fake = "/web-packages", map[string]any{"content_url": contentURL, "web_package": map[string]any{"title": l.Title, "redirect_on_completion": true, "sync_completion": true}}, `{"id":"<new web package id>"}`
+	}
+	r, err := s.req(ctx, "POST", path, body, dry, fake)
+	if err != nil {
+		return "", err
+	}
+	return idOf(r), nil
+}
+
+// uploadClient has no overall timeout: a video can take many minutes; the
+// publish's context bounds it.
+var uploadClient = &http.Client{}
+
+// upload sends a local file as a new asset (multipart/form-data: the file,
+// and the asset's fields as asset.name and so on, the nested form of the
+// API's Django REST framework) and returns its id. The file is streamed,
+// not read into memory, with its exact Content-Length.
+func (s *SkillJar) upload(ctx context.Context, file, name string, video bool, dry io.Writer) (string, error) {
+	f, err := os.Open(file)
+	if err != nil {
+		return "", err
+	}
+	defer f.Close()
+	st, err := f.Stat()
+	if err != nil {
+		return "", err
+	}
+	var head, tail bytes.Buffer
+	sw := &switchWriter{w: &head}
+	mw := multipart.NewWriter(sw)
+	fields := [][2]string{{"asset.name", name}, {"asset.sync_completion", "true"}}
+	if video {
+		fields = append(fields, [2]string{"asset.aspect_ratio", "16:9"})
+	}
+	for _, kv := range fields {
+		mw.WriteField(kv[0], kv[1])
+	}
+	if _, err := mw.CreateFormFile("file", filepath.Base(file)); err != nil {
+		return "", err
+	}
+	sw.w = &tail
+	mw.Close()
+	if dry != nil {
+		fmt.Fprintf(dry, "POST %s/assets\n  Authorization: %s\n  Content-Type: multipart/form-data\n", s.API, mask("Basic "+base64.StdEncoding.EncodeToString([]byte(s.Key+":"))))
+		for _, kv := range fields {
+			fmt.Fprintf(dry, "  %s: %s\n", kv[0], kv[1])
+		}
+		fmt.Fprintf(dry, "  file: %s (%d KB, uploaded)\n\n", filepath.Base(file), st.Size()/1024)
+		return "<new asset id>", nil
+	}
+	req, err := http.NewRequestWithContext(ctx, "POST", s.API+"/assets", io.MultiReader(bytes.NewReader(head.Bytes()), f, bytes.NewReader(tail.Bytes())))
+	if err != nil {
+		return "", err
+	}
+	req.ContentLength = int64(head.Len()) + st.Size() + int64(tail.Len())
+	req.Header.Set("Content-Type", mw.FormDataContentType())
+	req.Header.Set("Accept", "application/json")
+	req.Header.Set("Authorization", "Basic "+base64.StdEncoding.EncodeToString([]byte(s.Key+":")))
+	resp, err := uploadClient.Do(req)
+	if err != nil {
+		return "", err
+	}
+	defer resp.Body.Close()
+	out, _ := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
+	if resp.StatusCode < 200 || resp.StatusCode > 299 {
+		msg := strings.TrimSpace(string(out))
+		if len(msg) > 400 {
+			msg = msg[:400] + "…"
+		}
+		return "", fmt.Errorf("skilljar: upload %s: %s: %s", filepath.Base(file), resp.Status, msg)
+	}
+	var r map[string]any
+	json.Unmarshal(out, &r)
+	if id := idOf(r); id != "" {
+		return id, nil
+	}
+	return "", fmt.Errorf("skilljar: upload %s: no asset id in the answer", filepath.Base(file))
+}
+
+// switchWriter lets one multipart writer write its head and its closing
+// boundary into two buffers, with the file streamed between them.
+type switchWriter struct{ w io.Writer }
+
+func (s *switchWriter) Write(p []byte) (int, error) { return s.w.Write(p) }
+
+// sjPoll is how often and how long downloadURL waits for an upload to be processed.
+var sjPoll, sjPollFor = 3 * time.Second, 15 * time.Minute
+
+// downloadURL is the signed download URL of an uploaded asset, once Skilljar
+// has processed it (the create answer leaves it out until then).
+func (s *SkillJar) downloadURL(ctx context.Context, id string, dry io.Writer) (string, error) {
+	deadline := time.Now().Add(sjPollFor)
+	for {
+		r, err := s.req(ctx, "GET", "/assets/"+id, nil, dry, `{"download_url":"<the asset's signed download URL>"}`)
+		if err != nil {
+			return "", err
+		}
+		if u, _ := r["download_url"].(string); u != "" {
+			return u, nil
+		}
+		if time.Now().After(deadline) {
+			return "", fmt.Errorf("skilljar: asset %s has no download URL after %v; try the publish again", id, sjPollFor)
+		}
+		select {
+		case <-ctx.Done():
+			return "", ctx.Err()
+		case <-time.After(sjPoll):
+		}
+	}
 }

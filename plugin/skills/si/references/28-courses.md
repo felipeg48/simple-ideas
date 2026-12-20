@@ -512,17 +512,21 @@ and the lab solutions.
 
 ```text
 si publish login skilljar --token <API key>
-si publish web-course --to skilljar --base-url https://files.example.com/web-course/
-si publish web-course --to skilljar --base-url https://files.example.com/web-course/ --yes
+si publish web-course --to skilljar          # a dry run
+si publish web-course --to skilljar --yes    # uploads the videos and packages, creates the course
+si publish web-course --to skilljar --base-url https://files.example.com/web-course/ --yes   # or: Skilljar fetches them
 ```
 
 The learner build becomes a Skilljar course: each module a section, each
 reading an HTML lesson, each video an asset lesson, and each slides, lab or
 quiz lesson (and a reading with a quiz in it) a SCORM 1.2 web-package lesson
-of its own. Instructor demos are never published. Skilljar's API takes no
-uploads: it fetches videos and packages from a URL, so si writes them into
-`web-course/.si/publish/skilljar/` and you put that folder online at
-`--base-url` before `--yes`. Without `--yes` it is a dry run that prints
+of its own. Instructor demos are never published. si writes the videos and
+packages into `web-course/.si/publish/skilljar/` and uploads them through
+Skilljar's API (6.9.3): a video becomes an asset; a SCORM package is uploaded
+as an asset too, and its web package is made from that asset's signed
+download link, so no file has to be online anywhere. With `--base-url`,
+Skilljar fetches them instead from where you put that folder online (the
+earlier way, still supported). Without `--yes` it is a dry run that prints
 every request (the key masked). The ids land in
 `web-course/.si/publish/skilljar.json`, so the next publish updates the same
 course in place: lessons patched and reordered, only changed files fetched
