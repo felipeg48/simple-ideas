@@ -70,14 +70,14 @@ func (dr *deckRenderer) page(slides string, problems []deck.Problem, opt Options
 		b.WriteString("</head>\n<body>\n")
 	}
 	b.WriteString(dr.handoutHead(d))
-	if m.Rail == "on" {
-		b.WriteString(dr.rail())
-	}
 	ratio := strings.Replace(aspect, ":", "/", 1)
 	fmt.Fprintf(&b, "<main class=\"si-deck\" aria-label=\"%s\" style=\"--_aspect:%s\" data-si-tx=\"none\">\n", html.EscapeString(plain(d.Title())), ratio)
 	slides, shared := shareMedia(slides)
 	b.WriteString(slides)
 	b.WriteString("</main>\n" + shared)
+	if m.Rail == "on" { // after the deck: the runtime's slide copies never come first in the document
+		b.WriteString(dr.rail())
+	}
 	b.WriteString(chromeHTML)
 	dr.problemsBanner(&b, problems)
 	plan := make([]float64, len(d.Slides))
@@ -218,9 +218,10 @@ func (dr *deckRenderer) page(slides string, problems []deck.Problem, opt Options
 	return b.Bytes()
 }
 
-// rail gives a wide-screen deck a persistent slide navigator. The miniature
-// title cards are DOM text, so they remain accessible and never duplicate
-// slide SVG ids or media. The runtime highlights the active button.
+// rail gives a wide-screen deck a persistent slide navigator: a button per
+// slide with its number and title. The runtime adds a copy of each slide at
+// its last step (ids renamed, frames and media left out) and highlights the
+// active button.
 func (dr *deckRenderer) rail() string {
 	var b strings.Builder
 	b.WriteString(`<nav class="si-rail" aria-label="Slides"><div class="si-rail-list">`)

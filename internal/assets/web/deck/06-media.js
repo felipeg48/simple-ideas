@@ -259,7 +259,38 @@
     if (mq.addEventListener) mq.addEventListener('change', function () { if (!root.getAttribute('data-si-mode')) renderMermaid(true); });
   }
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { fit(slides[cur]); });
-  window.addEventListener('load', function () { renderMermaid(false); fit(slides[cur]); });
+  window.addEventListener('load', function () { renderMermaid(false); fit(slides[cur]); railThumbs(); });
+  /* rail: each button gets a copy of its slide at its last step, laid out by
+     the overview's tile rules (container units, nothing scaled). Made after
+     load, so feature scripts have found the deck's own elements; ids are
+     renamed so a copy never shadows them; frames and media stay out. */
+  function railThumbs() {
+    if (!rail || !document.body.classList.contains('si-has-rail')) return;
+    each(rail.querySelectorAll('[data-si-rail-target]'), function (b) {
+      var i = b.getAttribute('data-si-rail-target'), s = slides[+i];
+      if (!s || b.querySelector('.si-rail-thumb')) return;
+      var c = s.cloneNode(true), p = 'si-rail' + i + '-', ids = [];
+      c.classList.remove('si-current');
+      c.removeAttribute('id');
+      each(c.querySelectorAll('iframe,video,audio,script,.si-codewin-ctrl'), function (e) { e.remove(); });
+      each(c.querySelectorAll('[id]'), function (e) { ids.push(e.id); e.id = p + e.id; });
+      if (ids.length) {
+        var re = new RegExp('#(' + ids.map(function (x) { return x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }).join('|') + ')(?![\\w-])', 'g');
+        each(c.querySelectorAll('*'), function (e) {
+          each(e.attributes, function (a) { if (a.value.indexOf('#') >= 0) a.value = a.value.replace(re, '#' + p + '$1'); });
+          if (e.tagName.toLowerCase() === 'style') e.textContent = e.textContent.replace(re, '#' + p + '$1');
+        });
+      }
+      apply(c, maxStep(c));
+      var t = document.createElement('span');
+      t.className = 'si-rail-thumb si-overview';
+      t.setAttribute('aria-hidden', 'true');
+      t.style.setProperty('--_aspect', deck.style.getPropertyValue('--_aspect'));
+      t.inert = true;
+      t.appendChild(c);
+      b.insertBefore(t, b.firstChild);
+    });
+  }
   fromHash(true);
   if (role === 'thumb') go(cur, 'end', true);
   /* remote clicker: big Next and Prev for a phone, where the deck is, what

@@ -22,6 +22,11 @@ body.si-has-rail .si-deck{left:var(--si-rail-width)}
 .si-rail-num{display:block;color:var(--si-accent);font:.7em/1.3 var(--si-font-mono)}
 .si-rail-preview{display:flex;align-items:center;min-height:4.2em;overflow:hidden;overflow-wrap:anywhere;font-weight:700;line-height:1.1}
 .si-rail-reset{flex:none;margin-top:auto}
+.si-rail-thumb{display:block;margin-bottom:.35em;pointer-events:none}
+.si-rail-thumb .si-slide{border-radius:.35em;cursor:inherit}
+.si-rail-thumb :is(.si-footer,.si-footer-band,.si-watermark){display:none}
+.si-rail-thumb~.si-rail-num{display:inline;margin-right:.4em}
+.si-rail-thumb~.si-rail-preview{display:inline;min-height:0;font-weight:600;font-size:.9em}
 body.si-has-rail:has(.si-deck.si-overview) .si-rail{display:none}
 body.si-has-rail:has(.si-deck.si-overview) .si-deck{left:0}
 @media (max-width:900px),(orientation:portrait){body.si-has-rail .si-rail{display:none}body.si-has-rail .si-deck{left:0}}

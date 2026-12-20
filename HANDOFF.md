@@ -3,6 +3,23 @@
 Read this, then `FEATURES.md`, `CLAUDE.md`, and `MEMORY.md`. This is a Go CLI (`si`) that turns
 Markdown/AsciiDoc into animated, self-contained HTML slide decks.
 
+**2026-12-19 6.8.4 candidate (untagged, founder reviewing): S6-1..S6-3:**
+- S6-3: `rail: on` now shows a picture of each slide. `railThumbs()` in
+  `web/deck/06-media.js` runs on load: clones each slide, applies its last
+  step, renames ids (`si-rail<N>-…`, `#id` refs in attributes and `<style>`
+  rewritten), drops iframes/video/audio/scripts, and puts it in a
+  `.si-rail-thumb.si-overview` span, so the overview tile CSS lays it out in
+  container units (no transform). Slide chrome (footer, footer band,
+  watermark) is hidden in thumbs. The rail now comes after `</main>` so
+  `document.querySelector('.si-slide')` finds the deck's slide, not a copy.
+  Checked headless at 1440×900 light/dark (showcase with rail, 37 thumbs, no
+  duplicate ids) and hidden at 400×800. Known limit: Mermaid fences show
+  their source in thumbs (rendered after the copy).
+- S6-1: full local `go test ./...` green (80 s) with the Chrome tests.
+- S6-2: winget PR #490119 (6.2.0) passed all 10 checks and waits for a
+  moderator; left as is (refreshing restarts validation). Once merged, send
+  new versions as update PRs.
+
 **2026-12-19 si 6.8.3: help reviewed and approved by the founder:**
 - `si`, `--help`, `si help`: `helpIndex` lists every topic grouped
   (`helpGroups`) with its command heads and a one-line `helpSummaries`
