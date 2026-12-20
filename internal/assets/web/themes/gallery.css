@@ -1,0 +1,21 @@
+/* gallery: a lean si theme (v6.9.1) made for page-layout: focus, white walls and one light sans.
+ * ThemeCSS emits this inside @layer si.theme after the theme's tokens, only
+ * for pages and decks that use it; its url() fonts (latin subsets, SIL Open
+ * Font License, see fonts/OFL.txt) become data URIs then. si's own looks
+ * follow in the same layer, so rules are prefixed html. */
+@font-face{font-family:"Inter Tight";font-style:normal;font-weight:300 600;font-display:swap;src:url("fonts/inter-tight-normal-300-600.woff2") format("woff2")}
+@font-face{font-family:"Geist Mono";font-style:normal;font-weight:400 500;font-display:swap;src:url("fonts/geist-mono-normal-400-500.woff2") format("woff2")}
+
+html .si-doc-body pre,html .si-slide pre.si-code{box-shadow:none;border:1px solid var(--si-line)}
+html .si-table-wrap th{background:transparent;color:var(--si-muted);font-weight:500;font-size:.82em;letter-spacing:.04em}
+html .si-doc-body blockquote{border-left-width:1px;font-style:normal}
+html .si-doc-title{font-size:clamp(2.6rem,1.4rem + 4vw,5rem);line-height:1;font-weight:300}
+html .si-doc-head{border-bottom:0}
+html .si-doc-body h2:not(.si-script-act){font-size:1.9em;font-weight:300;border-top:1px solid var(--si-fg);padding-top:.8em;margin-top:2.4em}
+html .si-doc-body h3{font-weight:500}
+html .si-doc-body a{text-decoration-thickness:1px;text-underline-offset:.25em}
+html .si-kicker{font-family:var(--si-font-mono);text-transform:uppercase;letter-spacing:.12em;color:var(--si-muted)}
+html .si-slide:is(.si-title,.si-closing){--si-slide-bg:linear-gradient(var(--si-fg),var(--si-fg)) 6cqi calc(100% - 6cqi)/10cqi 1px no-repeat}
+html :is(.si-title,.si-closing) h1.si-heading{font-weight:300;letter-spacing:-.05em}
+html :is(.si-title,.si-closing) h1.si-heading::after{background:var(--si-fg);height:1px;width:2em}
+html .si-content h2.si-heading::after{height:1px;background:var(--si-fg)}

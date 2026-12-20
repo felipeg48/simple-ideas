@@ -317,6 +317,7 @@ var Hooks = []Hook{
 	{`.si-toc-h2`, "lab: a table of contents entry for an h2; the current one has aria-current"},
 	{`.si-toc-h3`, "lab: a table of contents entry for an h3 (indented)"},
 	{`.si-doc-body`, "lab: the guide itself (readable measure)"},
+	{`.si-doc-card`, "page-layout: cards: one section of a document as a card (doc.js wraps each h2 and what follows)"},
 	{`.si-doc-pager`, "lab: previous / next lab links at the end of the guide (si build of a folder with several labs)"},
 	{`.si-doc[data-si-doc]`, "document: its type on the page body (lab, article, guide); a book page also has data-si-book (chapter, cover, contents, index, book)"},
 	{`.si-lede`, "article, guide page: the description: line under the title"},
@@ -755,6 +756,7 @@ var Hooks = []Hook{
 type Theme struct {
 	Label  string
 	About  string
+	Page   string // the page-layout it is made for ("" = classic); a page's own page-layout: wins
 	Extras []string
 	Base   map[string]string
 	Light  map[string]string

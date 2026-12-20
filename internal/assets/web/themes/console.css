@@ -1,0 +1,23 @@
+/* console: a lean si theme (v6.9.1) made for page-layout: dock, a terminal session.
+ * ThemeCSS emits this inside @layer si.theme after the theme's tokens, only
+ * for pages and decks that use it; its url() fonts (latin subsets, SIL Open
+ * Font License, see fonts/OFL.txt) become data URIs then. si's own looks
+ * follow in the same layer, so rules are prefixed html. */
+@font-face{font-family:"Geist";font-style:normal;font-weight:400 600;font-display:swap;src:url("fonts/geist-normal-400-600.woff2") format("woff2")}
+@font-face{font-family:"Geist Mono";font-style:normal;font-weight:400 500;font-display:swap;src:url("fonts/geist-mono-normal-400-500.woff2") format("woff2")}
+
+html .si-doc-body pre,html .si-slide pre.si-code{box-shadow:none;border:1px solid var(--si-line)}
+html .si-table-wrap th{background:transparent;color:var(--si-muted);font-weight:500;font-size:.82em;letter-spacing:.04em}
+html .si-doc-body blockquote{border-left-width:1px;font-style:normal}
+html .si-doc-title::before,html :is(.si-title,.si-closing) h1.si-heading::before{content:"$\00a0";color:var(--si-muted)}
+html .si-doc-title{font-size:clamp(1.8rem,1rem + 2.4vw,3rem)}
+html .si-doc-body h2:not(.si-script-act){border-top:0}
+html .si-doc-body h2:not(.si-script-act)::before{content:"\203A\00a0";color:var(--si-muted)}
+html .si-doc-body h3::before{content:"\00B7\00a0";color:var(--si-muted)}
+html .si-doc[data-si-page="dock"] .si-doc-toc{font-family:var(--si-font-mono);border-radius:.6rem}
+html .si-doc[data-si-page="dock"] .si-doc-toc a{border-radius:.35rem;font-size:.84em}
+html .si-doc[data-si-page="dock"] .si-doc-toc a[aria-current]::before{content:"\25CF\00a0"}
+html .si-doc-body pre,html .si-slide pre.si-code{background:var(--si-surface-2)}
+html .si-kicker{font-family:var(--si-font-mono);color:var(--si-muted)}
+html .si-kicker::before{content:"#\00a0"}
+html :is(.si-title,.si-closing) h1.si-heading::after{content:"";display:inline-block;width:.5em;height:.08em;margin:0 0 0 .1em;background:var(--si-fg);border-radius:0;vertical-align:baseline}

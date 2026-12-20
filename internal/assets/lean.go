@@ -56,7 +56,12 @@ func leanTheme(label, about string, extras []string, base map[string]string, lig
 
 // LeanThemes are the lean themes' names, in gallery order.
 var LeanThemes = []string{"blueprint", "cyanotype", "monograph", "swiss", "ledger", "folio", "specification",
-	"memo", "atelier", "plain", "index", "wayfinding", "notebook"}
+	"memo", "atelier", "plain", "index", "wayfinding", "notebook",
+	"gallery", "dossier", "editorial", "stack", "console", "margin"}
+
+// leanPages are the page layouts the 6.9.1 lean themes are made for (a
+// page's own page-layout:, or si.conf's, still wins).
+var leanPages = map[string]string{"gallery": "focus", "dossier": "split", "editorial": "magazine", "stack": "cards", "console": "dock", "margin": "focus"}
 
 func init() {
 	cyanotypeNight := leanPal{"#0f2b47", "#eaf1f8", "#a6bbd0", "#13324f", "#183a5a", "#3b5876", "#c5d6e7"}
@@ -117,11 +122,40 @@ func init() {
 			leanBase(literata, literata, plexMono, "--si-heading-weight", "500", "--si-heading-tracking", "-0.01em", "--si-prose-leading", "1.75"),
 			leanPal{"#fdfdfd", "#1b1b1b", "#6a6a6a", "#ffffff", "#f3f3f3", "#dcdcdc", "#454545"},
 			leanPal{"#151515", "#e8e8e6", "#9b9b98", "#1c1c1c", "#222222", "#333333", "#c6c6c3"}),
+		"gallery": leanTheme("Gallery", "white walls and one large light sans; the contents wait as ticks at the edge (page-layout: focus)", nil,
+			leanBase(interTight, interTight, geistMono, "--si-heading-weight", "300", "--si-heading-tracking", "-0.045em", "--si-prose-leading", "1.7", "--si-prose-size", "1.06rem"),
+			leanPal{"#ffffff", "#0a0a0a", "#6b6b6b", "#ffffff", "#f4f4f4", "#e6e6e6", "#474747"},
+			leanPal{"#0a0a0a", "#f5f5f5", "#9a9a9a", "#121212", "#181818", "#262626", "#cfcfcf"}),
+		"dossier": leanTheme("Dossier", "a case file: a grey folder panel with a tab, condensed headings, mono labels (page-layout: split)", nil,
+			leanBase(plexSans, plexCond, plexMono, "--si-heading-weight", "500", "--si-heading-tracking", "0", "--si-radius", ".2em"),
+			leanPal{"#fbfbfa", "#161616", "#656563", "#ffffff", "#efefed", "#d9d9d6", "#474745"},
+			leanPal{"#121212", "#ececea", "#9b9b98", "#191919", "#1f1f1e", "#313130", "#c8c8c5"}),
+		"editorial": leanTheme("Editorial", "a feature story: a huge light italic serif title, big pull quotes, wide pictures (page-layout: magazine)", nil,
+			leanBase(interTight, newsreader, plexMono, "--si-heading-weight", "300", "--si-heading-tracking", "-0.03em", "--si-prose-size", "1.08rem", "--si-prose-leading", "1.7"),
+			leanPal{"#fdfdfc", "#111111", "#666664", "#ffffff", "#f3f3f1", "#e2e2df", "#464644"},
+			leanPal{"#0f0f0f", "#efefec", "#9c9c98", "#161616", "#1c1c1b", "#2d2d2b", "#cacac6"}),
+		"stack": leanTheme("Stack", "every section a card with its big number in the corner, a pill bar of sections on top (page-layout: cards)", nil,
+			leanBase(geist, geist, geistMono, "--si-heading-weight", "600", "--si-heading-tracking", "-0.03em", "--si-radius", ".9em"),
+			leanPal{"#f4f4f5", "#09090b", "#63636b", "#ffffff", "#f4f4f5", "#e4e4e7", "#3f3f46"},
+			leanPal{"#09090b", "#f4f4f5", "#a1a1aa", "#131316", "#18181b", "#27272a", "#d4d4d8"}),
+		"console": leanTheme("Console", "a terminal session: mono headings with prompts, a floating tab bar at the bottom (page-layout: dock)", nil,
+			leanBase(geist, geistMono, geistMono, "--si-heading-weight", "500", "--si-heading-tracking", "-0.02em", "--si-radius", ".35em"),
+			leanPal{"#fafafa", "#0d0d0d", "#626262", "#ffffff", "#f1f1f1", "#dedede", "#444444"},
+			leanPal{"#0b0b0b", "#e9e9e9", "#9a9a9a", "#111111", "#171717", "#2a2a2a", "#c6c6c6"}),
+		"margin": leanTheme("Margin", "a scholar's page: a serif column, small caps, hanging section numbers, the contents tucked away (page-layout: focus)", nil,
+			leanBase(sourceSerif, sourceSerif, plexMono, "--si-heading-weight", "600", "--si-heading-tracking", "-0.01em", "--si-prose-size", "1.1rem", "--si-prose-leading", "1.65"),
+			leanPal{"#fcfcfb", "#191919", "#686866", "#ffffff", "#f2f2f0", "#dededb", "#474745"},
+			leanPal{"#141414", "#eaeae7", "#9d9d99", "#1b1b1b", "#212120", "#333331", "#c6c6c2"}),
 	} {
 		Themes[name] = th
 	}
 	for k, v := range map[string]string{"--si-ok": "#a7f3c0", "--si-warn": "#ffd58a", "--si-crit": "#ffc2c2"} {
 		Themes["cyanotype"].Light[k] = v // status colours that read on blue paper
+	}
+	for name, page := range leanPages {
+		th := Themes[name]
+		th.Page = page
+		Themes[name] = th
 	}
 	themeAliases["spec"] = "specification"
 	themeAliases["blue-print"] = "blueprint"

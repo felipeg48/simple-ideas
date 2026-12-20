@@ -2148,6 +2148,29 @@ build shown (ANSI colours) and exits: for scripts, READMEs and checks.
   (`theatre`: curtains, gold character names) and `campus` (`classroom`:
   highlighter by day, chalkboard at night). A slide's own `background:` still
   wins over a theme's title look.
+- **Page layouts** (6.9.1) arrange a document page (an article, a guide or
+  book page, a lab, a page): `page-layout:` in its front matter, in a guide's
+  `_nav.md`, or as the default in `si.conf`. `classic` (the default) keeps the
+  contents beside the text; `focus` is one reading column with the contents
+  tucked into the right edge as small ticks (and a guide's pages into a tab on
+  the left) that open when pointed at or reached with Tab; `split` fixes the
+  title, lede and contents in a left panel and scrolls the text on the right;
+  `magazine` opens on a big cover, puts the contents in one strip and lets
+  pictures, tables and code run wider than the text; `cards` makes each section
+  a card under a bar of section links that stays on top; `dock` floats the
+  contents as a bar at the bottom that hides while you read down and comes back
+  when you scroll up. Phones get the stacked page in every layout. Six lean
+  themes are made for one and use it unless the page says otherwise:
+  `gallery` and `margin` (focus), `dossier` (split), `editorial` (magazine),
+  `stack` (cards) and `console` (dock).
+
+  ```markdown
+  ---
+  title: One retry fixed nine in ten night-time declines
+  type: article
+  page-layout: focus
+  ---
+  ```
 
   ```markdown
   ---

@@ -1,0 +1,24 @@
+/* editorial: a lean si theme (v6.9.1) made for page-layout: magazine, a feature story.
+ * ThemeCSS emits this inside @layer si.theme after the theme's tokens, only
+ * for pages and decks that use it; its url() fonts (latin subsets, SIL Open
+ * Font License, see fonts/OFL.txt) become data URIs then. si's own looks
+ * follow in the same layer, so rules are prefixed html. */
+@font-face{font-family:"Inter Tight";font-style:normal;font-weight:300 600;font-display:swap;src:url("fonts/inter-tight-normal-300-600.woff2") format("woff2")}
+@font-face{font-family:"Newsreader";font-style:italic;font-weight:300 500;font-display:swap;src:url("fonts/newsreader-italic-300-500.woff2") format("woff2")}
+@font-face{font-family:"Newsreader";font-style:normal;font-weight:300 500;font-display:swap;src:url("fonts/newsreader-normal-300-500.woff2") format("woff2")}
+@font-face{font-family:"IBM Plex Mono";font-style:normal;font-weight:400;font-display:swap;src:url("fonts/plex-mono-normal-400.woff2") format("woff2")}
+@font-face{font-family:"IBM Plex Mono";font-style:normal;font-weight:500;font-display:swap;src:url("fonts/plex-mono-normal-500.woff2") format("woff2")}
+
+html .si-doc-body pre,html .si-slide pre.si-code{box-shadow:none;border:1px solid var(--si-line)}
+html .si-table-wrap th{background:transparent;color:var(--si-muted);font-weight:500;font-size:.82em;letter-spacing:.04em}
+html .si-doc-body blockquote{border-left-width:1px;font-style:normal}
+html .si-doc-title,html :is(.si-title,.si-closing) h1.si-heading{font-style:italic;font-weight:300}
+html .si-doc-head{border-bottom:1px solid var(--si-fg)}
+html .si-doc-body h2:not(.si-script-act){border-top:0;font-style:italic;font-weight:300;font-size:1.8em}
+html .si-doc-body>p:first-of-type::first-letter{float:left;font-family:var(--si-font-heading);font-size:4.2em;line-height:.8;padding:.05em .1em 0 0;font-weight:400}
+html .si-doc-body>blockquote{font-family:var(--si-font-heading);font-style:italic;font-weight:300}
+html .si-doc-body>blockquote::before{content:"\201C";display:block;font-size:2.4em;line-height:.6;color:var(--si-muted)}
+html .si-doc-body figure figcaption,html .si-doc-body .si-caption{font-family:var(--si-font-mono);font-size:.78em;color:var(--si-muted)}
+html .si-kicker{font-family:var(--si-font-mono);text-transform:uppercase;letter-spacing:.14em;color:var(--si-muted)}
+html .si-slide:is(.si-title,.si-closing){--si-slide-bg:linear-gradient(var(--si-fg),var(--si-fg)) 50% 18cqb/60cqi 1px no-repeat,linear-gradient(var(--si-fg),var(--si-fg)) 50% calc(100% - 18cqb)/60cqi 1px no-repeat}
+html .si-content h2.si-heading{font-style:italic;font-weight:300}

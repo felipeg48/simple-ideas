@@ -203,7 +203,8 @@ func TestNewThemesContrast(t *testing.T) {
 	}
 	for _, name := range []string{"twilight", "forest", "sunrise", "slate", "neon", "newsprint", "osstend", "osseva",
 		"blueprint", "cyanotype", "monograph", "swiss", "ledger", "folio", "specification", "memo", "atelier", "plain", "index", "wayfinding", "notebook",
-		"bistro", "memoir", "storefront", "pipeline", "shipyard", "schema", "syntax", "quarterly", "playbill", "campus"} {
+		"bistro", "memoir", "storefront", "pipeline", "shipyard", "schema", "syntax", "quarterly", "playbill", "campus",
+		"gallery", "dossier", "editorial", "stack", "console", "margin"} {
 		th, ok := Themes[name]
 		if !ok {
 			t.Fatalf("theme %s missing", name)

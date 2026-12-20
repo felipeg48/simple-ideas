@@ -47,11 +47,38 @@
     toggleMode();
   });
 
+  /* ---------- page-layout: (RULES §15): cards wrap each section; dock hides while reading down ---------- */
+  var page = document.body.getAttribute('data-si-page') || '';
+  var strip = /^(dock|cards|magazine)$/.test(page); /* the contents as one row: never folded */
+  if (page === 'cards') {
+    var body = document.querySelector('.si-doc-body'), card = null;
+    if (body) Array.prototype.slice.call(body.children).forEach(function (el) {
+      if (el.tagName === 'H2') { card = document.createElement('section'); card.className = 'si-doc-card'; body.insertBefore(card, el); }
+      if (card) card.appendChild(el);
+    });
+  }
+  if (page === 'dock') {
+    var lastY = window.scrollY, dockQ = false;
+    window.addEventListener('scroll', function () {
+      if (dockQ) return;
+      dockQ = true;
+      requestAnimationFrame(function () {
+        dockQ = false;
+        var y = window.scrollY, nearEnd = y + window.innerHeight > document.documentElement.scrollHeight - 80;
+        if (Math.abs(y - lastY) < 6) return;
+        if (y > lastY && y > 200 && !nearEnd) document.body.setAttribute('data-si-dock', 'away');
+        else document.body.removeAttribute('data-si-dock');
+        lastY = y;
+      });
+    }, { passive: true });
+  }
+
   /* ---------- table of contents: folded on narrow screens, the section in view highlighted ---------- */
   var toc = document.querySelector('.si-doc-toc');
   if (toc) {
     var det = toc.querySelector('details');
-    if (det && window.matchMedia && window.matchMedia('(width < 56rem)').matches) det.open = false;
+    if (det && !strip && window.matchMedia && window.matchMedia('(width < 56rem)').matches) det.open = false;
+    if (det && strip) det.open = true;
     var links = {};
     Array.prototype.forEach.call(toc.querySelectorAll('a[href^="#"]'), function (a) { links[decodeURIComponent(a.hash.slice(1))] = a; });
     var heads = Array.prototype.filter.call(document.querySelectorAll('.si-doc-body h2[id], .si-doc-body h3[id]'), function (h) { return links[h.id]; });
@@ -63,6 +90,10 @@
       if (current) links[current.id].removeAttribute('aria-current');
       current = pick;
       links[pick.id].setAttribute('aria-current', 'true');
+      if (strip) { /* keep the current section's link in view along the strip */
+        var bar = toc, l = links[pick.id];
+        if (bar.scrollWidth > bar.clientWidth) bar.scrollLeft = Math.max(0, l.offsetLeft - bar.clientWidth / 2 + l.offsetWidth / 2);
+      }
     };
     var queued = false;
     window.addEventListener('scroll', function () {

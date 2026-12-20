@@ -1,0 +1,24 @@
+/* margin: a lean si theme (v6.9.1) made for page-layout: focus, a scholar's page.
+ * ThemeCSS emits this inside @layer si.theme after the theme's tokens, only
+ * for pages and decks that use it; its url() fonts (latin subsets, SIL Open
+ * Font License, see fonts/OFL.txt) become data URIs then. si's own looks
+ * follow in the same layer, so rules are prefixed html. */
+@font-face{font-family:"Source Serif 4";font-style:italic;font-weight:400;font-display:swap;src:url("fonts/source-serif-4-italic-400.woff2") format("woff2")}
+@font-face{font-family:"Source Serif 4";font-style:normal;font-weight:400 600;font-display:swap;src:url("fonts/source-serif-4-normal-400-600.woff2") format("woff2")}
+@font-face{font-family:"IBM Plex Mono";font-style:normal;font-weight:400;font-display:swap;src:url("fonts/plex-mono-normal-400.woff2") format("woff2")}
+@font-face{font-family:"IBM Plex Mono";font-style:normal;font-weight:500;font-display:swap;src:url("fonts/plex-mono-normal-500.woff2") format("woff2")}
+
+html .si-doc-body pre,html .si-slide pre.si-code{box-shadow:none;border:1px solid var(--si-line)}
+html .si-table-wrap th{background:transparent;color:var(--si-muted);font-weight:500;font-size:.82em;letter-spacing:.04em}
+html .si-doc-body blockquote{border-left-width:1px;font-style:normal}
+html .si-doc-body{counter-reset:mrg}
+html .si-doc-body h2:not(.si-script-act){counter-increment:mrg;border-top:0;position:relative}
+html .si-doc-body h2:not(.si-script-act)::before{content:counter(mrg);color:var(--si-muted);font-weight:400;margin-right:.6em}
+@media (width >= 64rem){html .si-doc-body h2:not(.si-script-act)::before{position:absolute;right:100%;margin-right:1.2em}}
+html .si-doc-body h3{font-variant:all-small-caps;letter-spacing:.06em;font-weight:600}
+html .si-doc-body>h2+p::first-letter,html .si-doc-body>p:first-child::first-letter{float:left;font-size:3.1em;line-height:.85;padding:.05em .08em 0 0}
+html .si-doc-body blockquote{border-left:0;font-style:italic;padding-left:2em}
+html .si-table-wrap table{border-top:1px solid var(--si-fg);border-bottom:1px solid var(--si-fg)}
+html .si-table-wrap th{font-variant:all-small-caps;text-transform:none;letter-spacing:.06em;color:var(--si-fg)}
+html .si-kicker{font-variant:all-small-caps;letter-spacing:.12em;color:var(--si-muted)}
+html :is(.si-title,.si-closing) .si-sub{font-style:italic}

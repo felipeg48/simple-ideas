@@ -3,6 +3,23 @@
 Read this, then `FEATURES.md`, `CLAUDE.md`, and `MEMORY.md`. This is a Go CLI (`si`) that turns
 Markdown/AsciiDoc into animated, self-contained HTML slide decks.
 
+**2026-12-20 6.9.1 in progress (untagged): page layouts + six lean themes:**
+`page-layout:` (front matter, `_nav.md`, si.conf; `deck.PageLayouts`
+classic|focus|split|magazine|cards|dock) → `data-si-page` on a document's
+body (`render/document.go pageLayout()`: page > si.conf > the theme's
+`Theme.Page` > classic). Mechanics unlayered in `web/doc.css` (block before
+`@layer si.theme`), wide screens only (≥ 64rem), phones keep the stacked
+page; a guide's nav becomes a left-edge tab in every arranged layout.
+`doc.js`: cards wraps each h2 section in `.si-doc-card` (contract hook),
+dock sets `data-si-dock="away"` while scrolling down, strips never fold.
+Six lean themes made for one (`leanPages` in lean.go): gallery, margin
+(focus), dossier (split), editorial (magazine), stack (cards), console
+(dock). RULES §15 "Page layouts", example `examples/article/retry.md`
+(page-layout: focus), docs site Themes page section, Studio catalog values.
+Checked headless at 1440 and 400 (no horizontal scroll). Gotchas: the
+base `.si-doc-toc{top:1.5rem}` must be reset (`top:auto`) for fixed bars;
+flex columns need `min-width:0` children.
+
 **2026-12-20 6.9.1 in progress (untagged): ten topic themes built:**
 `internal/assets/topic.go` (tokens, `TopicThemes`, aliases restaurant,
 biography, shop, devops, containers, database, code, report, theatre,

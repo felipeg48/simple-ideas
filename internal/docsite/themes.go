@@ -72,6 +72,19 @@ own and adds nothing), so a page stays one self-contained file.
 	for _, n := range assets.LeanThemes {
 		one(n)
 	}
+	b.WriteString(tick.Replace(`## Page layouts
+
+A document page (an article, a guide or book page, a lab) can also change how
+it is arranged, with any theme: §page-layout: focus§ (one column, the contents
+tucked into the edge until you point at it), §split§ (title and contents fixed
+on the left), §magazine§ (a big cover, wide pictures), §cards§ (each section a
+card under a bar of section links) or §dock§ (the contents a floating bar that
+hides while you read down). Set it in the front matter, in a guide's
+§_nav.md§ or in §si.conf§. The last six lean themes above are made for one:
+Gallery and Margin use focus, Dossier split, Editorial magazine, Stack cards
+and Console dock, unless the page asks for another.
+
+`))
 	b.WriteString(tick.Replace(`## Topic themes
 
 Colour, type and one signature look for a subject: a restaurant menu, a

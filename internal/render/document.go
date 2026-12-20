@@ -470,6 +470,9 @@ func (dr *deckRenderer) docPage(body string, toc []tocEntry, problems []deck.Pro
 	dr.timelineCSS(&b)
 	dr.userAndMode(&b, modeAttr)
 	bodyAttrs := fmt.Sprintf(` data-si-doc="%s"`, html.EscapeString(kind))
+	if pl := dr.pageLayout(); pl != "" && pl != "classic" {
+		bodyAttrs += fmt.Sprintf(` data-si-page="%s"`, html.EscapeString(pl))
+	}
 	if kind == "playscript" {
 		format := m.ScriptFormat
 		if format == "" {
@@ -802,4 +805,16 @@ const T2SMark = "window.SI_T2S = {"
 func t2sScript(m deck.Meta, server bool) string {
 	cfg, _ := json.Marshal(map[string]any{"highlight": m.T2SHighlight, "rate": m.T2SRate, "voice": m.T2SVoice, "engine": m.Voice, "server": server})
 	return "<script>\n" + T2SMark + string(cfg[1:]) + ";\n" + assets.T2SJS + "</script>\n"
+}
+
+// pageLayout is how the page is arranged (RULES §15 page-layout:): the page's
+// own page-layout:, else si.conf's, else the one its theme is made for.
+func (dr *deckRenderer) pageLayout() string {
+	if v := dr.d.Meta.PageLayout; v != "" {
+		return v
+	}
+	if dr.opt.Config != nil && dr.opt.Config.PageLayout != "" {
+		return dr.opt.Config.PageLayout
+	}
+	return assets.Themes[dr.themeName].Page
 }

@@ -1,0 +1,25 @@
+/* dossier: a lean si theme (v6.9.1) made for page-layout: split, a case file.
+ * ThemeCSS emits this inside @layer si.theme after the theme's tokens, only
+ * for pages and decks that use it; its url() fonts (latin subsets, SIL Open
+ * Font License, see fonts/OFL.txt) become data URIs then. si's own looks
+ * follow in the same layer, so rules are prefixed html. */
+@font-face{font-family:"IBM Plex Sans";font-style:normal;font-weight:300 500;font-display:swap;src:url("fonts/plex-sans-normal-300-500.woff2") format("woff2")}
+@font-face{font-family:"IBM Plex Sans Condensed";font-style:normal;font-weight:400;font-display:swap;src:url("fonts/plex-sans-condensed-normal-400.woff2") format("woff2")}
+@font-face{font-family:"IBM Plex Sans Condensed";font-style:normal;font-weight:500;font-display:swap;src:url("fonts/plex-sans-condensed-normal-500.woff2") format("woff2")}
+@font-face{font-family:"IBM Plex Mono";font-style:normal;font-weight:400;font-display:swap;src:url("fonts/plex-mono-normal-400.woff2") format("woff2")}
+@font-face{font-family:"IBM Plex Mono";font-style:normal;font-weight:500;font-display:swap;src:url("fonts/plex-mono-normal-500.woff2") format("woff2")}
+
+html .si-doc-body pre,html .si-slide pre.si-code{box-shadow:none;border:1px solid var(--si-line)}
+html .si-table-wrap th{background:transparent;color:var(--si-muted);font-weight:500;font-size:.82em;letter-spacing:.04em}
+html .si-doc-body blockquote{border-left-width:1px;font-style:normal}
+html .si-doc[data-si-page="split"]>.si-doc-head::before{content:"FILE";align-self:flex-start;margin:-.4rem 0 1.4rem;padding:.3em .9em;font:500 .72rem var(--si-font-mono);letter-spacing:.14em;background:var(--si-fg);color:var(--si-bg);border-radius:.2em .2em 0 0}
+html .si-doc-title{text-transform:uppercase;letter-spacing:.01em}
+html .si-doc-meta{font-family:var(--si-font-mono)}
+html .si-doc-body{counter-reset:dos}
+html .si-doc-body h2:not(.si-script-act){counter-increment:dos;border-top:0;border-bottom:1px solid var(--si-fg);padding-bottom:.25em;text-transform:uppercase;letter-spacing:.02em}
+html .si-doc-body h2:not(.si-script-act)::before{content:"\00a7" counter(dos) "\00a0\00a0";font-family:var(--si-font-mono);font-weight:400;color:var(--si-muted)}
+html .si-table-wrap th{font-family:var(--si-font-mono);text-transform:uppercase}
+html .si-kicker{font-family:var(--si-font-mono);text-transform:uppercase;letter-spacing:.14em}
+html .si-slide:is(.si-title,.si-closing){--si-slide-bg:linear-gradient(var(--si-surface-2),var(--si-surface-2)) 0 0/100% 100% no-repeat}
+html :is(.si-title,.si-closing) h1.si-heading{text-transform:uppercase}
+html :is(.si-title,.si-closing) h1.si-heading::before{content:"FILE";display:block;width:fit-content;margin:0 auto .6em;padding:.2em .8em;font:500 .22em var(--si-font-mono);letter-spacing:.14em;background:var(--si-fg);color:var(--si-bg)}

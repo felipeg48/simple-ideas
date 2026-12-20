@@ -145,6 +145,8 @@ func Catalog() AuthoringCatalog {
 			vals = []string{"flat", "fold"}
 		case "script-format":
 			vals = []string{"modern", "traditional"}
+		case "page-layout":
+			vals = deck.PageLayouts
 		case "instructor-demos":
 			vals = []string{"hide", "show-placeholder"}
 		case "number":

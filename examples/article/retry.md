@@ -5,6 +5,7 @@ description: Order #4711 failed at 21:03 and was paid at 21:05. Behind those two
 author: Jonas Berg · Payments team
 date: 5 November 2026
 theme: studio
+page-layout: focus
 footer: Northwind Logistics engineering
 year: 2026
 copyright: Northwind Logistics

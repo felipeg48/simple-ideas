@@ -149,6 +149,7 @@ type Config struct {
 	Theme                    string            // default theme, or ""
 	PrivateThemes            string            // private-themes: the private built-in themes switched on
 	Fonts                    string            // default fonts: (a deck's own fonts: wins)
+	PageLayout               string            // default page-layout: for documents (a page's own wins)
 	Nav                      string            // nav: the default layout of a guide, book, site or course navigator (a _nav.md, _site.md or _course.md nav: wins)
 	FontsSubset              string            // default fonts-subset:
 	Keys                     map[string]string // action -> key
@@ -342,6 +343,8 @@ func (c *Config) parse(r io.Reader) {
 			assets.EnablePrivateThemes(v)
 		case k == "fonts":
 			c.Fonts = v
+		case k == "page-layout":
+			c.PageLayout = v
 		case k == "nav":
 			c.Nav = v
 		case k == "fonts-subset":
