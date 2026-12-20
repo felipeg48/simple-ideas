@@ -3,6 +3,22 @@
 What changed in each release of si, newest first. Every release, with its
 binaries and the Mac app: https://github.com/felipeg48/simple-ideas/releases
 
+- **v6.9.1:** Ten topic themes, each with colour, type and one signature
+  look for a subject: Bistro (restaurants), Memoir (biography), Storefront
+  (e-commerce), Pipeline (DevOps), Shipyard (containers), Schema (databases),
+  Syntax (code), Quarterly (reports), Playbill (theatre and scripts) and
+  Campus (classrooms); the topic works as a name too (`theme: restaurant`).
+  Page layouts arrange a document page: `page-layout: focus` (contents
+  tucked into the edge), `split` (title and contents fixed on the left),
+  `magazine` (a big cover, wide pictures), `cards` (each section a card) or
+  `dock` (a floating contents bar that hides while you read). Six lean themes
+  are made for them: Gallery, Margin, Dossier, Editorial, Stack and Console.
+  Community themes: `theme: community:bistro` uses one from
+  github.com/felipeg48/simple-ideas-themes (`@v1.0.0` pins it), `si theme
+  list --community` lists them and `si theme import community:<name>` keeps a
+  copy; `si theme export` now writes a theme's looks and fonts too. Fixed: a
+  theme's slide background never showed (Blueprint's grid, Notebook's margin
+  line).
 - **v6.9.0:** `si record` (also `si meeting record`) records the
   microphone in a terminal screen: a big clock, a level meter, pause and
   resume (each pause starts a new part), marks and typed notes, a file

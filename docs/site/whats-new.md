@@ -5,6 +5,25 @@ description: si 6 records meetings and talks with a live transcript, turns writt
 
 # What's new in si 6
 
+## Themes for every subject, and pages arranged your way (6.9.1)
+
+Ten topic themes bring colour and one signature look each: a menu card for
+a restaurant, a framed memoir, a shop window, a delivery pipeline, a
+container yard, a database on grid paper, a code editor, a board report, a
+theatre programme and a classroom. Name the theme or the topic:
+
+```markdown
+---
+title: Spring menu
+theme: restaurant
+---
+```
+
+A document page can now be arranged five new ways with `page-layout:`:
+`focus`, `split`, `magazine`, `cards` and `dock`, and six lean themes are
+made for them. Themes people share live in the community repository; use
+one with `theme: community:bistro`.
+
 ## Record meetings and talks (6.9.0)
 
 `si record` turns the terminal into a recorder: a big clock, a level meter,

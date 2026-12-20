@@ -3,6 +3,11 @@
 Read this, then `FEATURES.md`, `CLAUDE.md`, and `MEMORY.md`. This is a Go CLI (`si`) that turns
 Markdown/AsciiDoc into animated, self-contained HTML slide decks.
 
+**2026-12-20 si 6.9.1 released (founder: "tag it"):** topic themes, page
+layouts + six lean themes, community themes (entries below, now tagged).
+Next ideas: more community themes; page-layout pictures on the docs site;
+the mlx-whisper "exit 0, no file" error message.
+
 **2026-12-20 6.9.1 in progress (untagged): community themes live:**
 https://github.com/felipeg48/simple-ideas-themes (public, tag v1.0.0, CI
 `check.yml` downloads the latest si release and runs `si theme check` on
