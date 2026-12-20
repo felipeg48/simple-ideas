@@ -59,7 +59,7 @@ export function Preview(p: { deck: DeckInfo | null; slide: number | null; total:
           ))}
         </div>
         <span class="ptool-info">
-          {p.deck ? <>{p.slide ? <>Slide <b>{p.slide}</b> / {p.total}</> : <>{p.deck.title}{!isSlides(p.deck.kind) && <span class="zoom"> · {p.deck.path === p.deck.guide ? kindLabel[p.deck.kind].replace(/ page$/, "") : kindLabel[p.deck.kind]}</span>}</>}{pr.w ? <span class="zoom"> · {Math.round(scale * 100)}%</span> : null}</> : null}
+          {p.deck ? <>{p.slide ? <>Slide <b>{p.slide}</b> / {p.total}</> : <>{p.deck.title}{!isSlides(p.deck.kind) && <span class="zoom"> · {(kindLabel[p.deck.kind] ?? "").replace(p.deck.path === p.deck.guide ? / page$/ : /$^/, "")}</span>}</>}{pr.w ? <span class="zoom"> · {Math.round(scale * 100)}%</span> : null}</> : null}
         </span>
         {p.inspector && p.deck && isSlides(p.deck.kind) && (
           <button class={"icon-btn" + (p.inspector.on ? " on" : "")} aria-pressed={p.inspector.on} onClick={p.inspector.toggle}

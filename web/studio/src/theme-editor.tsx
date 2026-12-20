@@ -339,7 +339,12 @@ export function NewThemeDialog(p: { ok(path: string): void; onClose(): void }) {
       <div class="dialog dialog-wide" role="dialog" aria-modal="true" aria-label="New theme">
         <form onSubmit={submit} onKeyDown={(e) => e.key === "Escape" && p.onClose()}>
           <h2>New theme</h2>
-          <div class="starter-grid" role="radiogroup" aria-label="Start from">
+          <div class="starter-grid thx-grid" role="radiogroup" aria-label="Start from">
+            <button type="button" role="radio" aria-checked={fromLogo} class={"starter thx-start" + (fromLogo ? " on" : "")} onClick={() => { setFrom("logo"); setErr(""); }}>
+              <span class="thx-swatches" aria-hidden="true">{(found?.palette ?? []).slice(0, 4).map((c) => <i style={{ background: c.hex }} />)}{!found && <i class="thx-logo-ico" />}</span>
+              <b>From a logo…</b>
+              <span>Its colours, light and dark, every pair readable</span>
+            </button>
             {themes.map((t) => (
               <button type="button" role="radio" aria-checked={t.name === from} class={"starter thx-start" + (t.name === from ? " on" : "")} onClick={() => setFrom(t.name)}>
                 <span class="thx-swatches" aria-hidden="true">
@@ -350,11 +355,6 @@ export function NewThemeDialog(p: { ok(path: string): void; onClose(): void }) {
                 <span>{t.about}</span>
               </button>
             ))}
-            <button type="button" role="radio" aria-checked={fromLogo} class={"starter thx-start" + (fromLogo ? " on" : "")} onClick={() => { setFrom("logo"); setErr(""); }}>
-              <span class="thx-swatches" aria-hidden="true">{(found?.palette ?? []).slice(0, 4).map((c) => <i style={{ background: c.hex }} />)}{!found && <i class="thx-logo-ico" />}</span>
-              <b>From a logo…</b>
-              <span>Its colours, light and dark, every pair readable</span>
-            </button>
           </div>
           {fromLogo && <LogoPicker found={found} busy={busy} pick={(l) => void pick(l)} err={setErr} />}
           <label class="starter-name">

@@ -11,15 +11,15 @@ setup: rm -rf talk
 
 # How a deck looks
 
-Nine built-in themes, each in light and dark, and a theme made from your own
+Thirty-eight built-in themes, each in light and dark, and a theme made from your own
 logo. A theme changes colours, type and shapes, never the layout, so the same
 talk reads well in all of them.
 
-## Nine themes, light and dark
+## Thirty-eight themes, light and dark
 
 What it does: one line in the file changes the whole look, and every theme comes in light and dark.
 
-Say: si comes with nine themes. Each one is a single word.
+Say: si comes with thirty-eight themes. Each one is a single word.
 - terminal "si" · window=mac theme=night backdrop=graphite
 - start "si new talk" as scaffold
 - stop scaffold · wait
@@ -31,7 +31,7 @@ Say: si comes with nine themes. Each one is a single word.
 - terminal "si"
 - run "si theme list" · wait
 - expect output "newsprint"
-- note "Nine looks" at line "NAME"
+- note "Thirty-eight looks" at line "wayfinding"
 - wait 2s
 
 Say: Here is the talk in the default theme, Studio.

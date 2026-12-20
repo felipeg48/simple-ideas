@@ -3,6 +3,17 @@
 Read this, then `FEATURES.md`, `CLAUDE.md`, and `MEMORY.md`. This is a Go CLI (`si`) that turns
 Markdown/AsciiDoc into animated, self-contained HTML slide decks.
 
+**2026-12-20 CI green again (red since cc2b2b9, the 6.8.3 help index):**
+demos expected the old full `si --help` (now `si help build|new`, the new
+first line) and the themes demo's `NAME` header (38 themes scroll it off:
+note at "wayfinding"); the New theme dialog with 38 starters pushed "From a
+logo…" and Create off-screen (logo first, `.thx-grid` scrolls, dialog
+max-height); examples/si.conf `budget.page: 1100 KB` (the showcase is 1033
+KB with Record in the runtime); Class mode crashed on `kindLabel[kind]`
+undefined for a course (preview.tsx). Full `npm run e2e` and every
+docs/demos script pass locally. Release 6.9.1 files, Homebrew, Scoop and
+the container image are all at 6.9.1.
+
 **2026-12-20 si 6.9.1 released (founder: "tag it"):** topic themes, page
 layouts + six lean themes, community themes (entries below, now tagged).
 Next ideas: more community themes; page-layout pictures on the docs site;

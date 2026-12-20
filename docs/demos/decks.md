@@ -27,17 +27,17 @@ What it does: every command and its options, one keystroke away.
 Say: Everything starts from one command. Ask it for help.
 - terminal "si" · window=mac theme=night backdrop=graphite
 - run "si --help | head -26" · wait
-- expect output "markdown in, animated fluid HTML slide decks out"
+- expect output "Markdown in, decks, documents and videos out"
 
 Say: Play serves a deck with live reload. Build writes one HTML file you can share.
-- note "Live reload" at line "si play <dir|file.md>"
+- note "Live reload" at line "Present with live reload"
 - wait 2s
-- run "si --help | grep -A1 'si \[build\]'" · wait
+- run "si help build | grep -A1 'si \[build\]'" · wait
 - note "One file per deck" at line "si [build]"
 - wait 2s
 
 Say: And new starts a talk, an article, a guide, a book, or a mind map.
-- run "clear; si --help | grep -A4 'si new <name>'" · wait
+- run "clear; si help new | grep -A4 'si new <name>'" · wait
 - expect output "deck|article|guide|book"
 - note "One command, many kinds" at line "si new <name>"
 

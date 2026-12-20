@@ -758,6 +758,9 @@ button.link { color: var(--blue); text-decoration: underline; text-underline-off
 .thx-swatches i { width: 16px; height: 16px; border-radius: 4px; border: 1px solid var(--line-2); display: inline-block; }
 .thx-swatches i:nth-child(5) { margin-left: 6px; }
 .thx-start { text-align: left; grid-template-columns: minmax(0, 1fr); }
+/* 38 built-ins and counting: the starters scroll in their own box, so the logo picker and the name stay in view */
+.thx-grid { max-height: min(30vh, 19rem); overflow: auto; overscroll-behavior: contain; padding: 2px; }
+.dialog:has(.thx-grid) { max-height: calc(100dvh - 2rem); overflow: auto; }
 .thx-logo { display: grid; gap: 10px; margin: 0 0 14px; padding: 12px; border: 1px solid var(--line-2); border-radius: 10px; }
 .thx-logo-pick { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
 .thx-logo-pick label { display: grid; gap: 4px; font-size: 12px; color: var(--mute); min-width: 0; }
