@@ -81,6 +81,10 @@ Usage:
         Notes: read aloud with the deck's voice, an advance at each [CLICK]
         --pdf keeps pdfs/<name>.pdf beside each deck: missing or older than the deck (or its
         includes), it is built in the background with a progress line; the index links every PDF
+  si play --skilljar <course> [--addr 127.0.0.1:7070] [--no-open]
+        preview a course (_course.md) as Skilljar's learner view shows it: course page,
+        curriculum, lessons, videos, SCORM quizzes; built as si publish --to skilljar builds it,
+        in a temp folder (nothing in the course is written, nothing is sent)
   si serve <dir|file.md> [--addr 127.0.0.1:7070] [--open] [--css <dir|file.css>]...
         serve everything for readers, live: decks, articles, guides (with their
         navigation) and labs; like play, without the terminal drawer
@@ -616,6 +620,7 @@ type options struct {
 	canonical, baseURL                                                     string     // si publish
 	yes, copy, assist, public, mp4, again                                  bool       // si publish --yes/--copy/--assist/--public/--again; --mp4
 	community                                                              bool       // si theme list --community
+	skilljar                                                               bool       // si play --skilljar: the course as Skilljar's learner view
 	dissolve                                                               bool       // --mp4 --dissolve: stills that dissolve, not the filmed motion
 	noLive                                                                 bool       // --mp4 --no-live: film a deck's cues without running its setup:/start:
 	narration                                                              string     // --mp4 --narration <dir|latest>: the teleprompter's recording paces and voices the video
@@ -736,6 +741,7 @@ func parseArgs(argv []string, stderr io.Writer) (*options, error) {
 	fl.BoolVar(&o.copy, "copy", false, "")
 	fl.BoolVar(&o.assist, "assist", false, "")
 	fl.BoolVar(&o.community, "community", false, "")
+	fl.BoolVar(&o.skilljar, "skilljar", false, "")
 	fl.BoolVar(&o.public, "public", false, "")
 	fl.BoolVar(&o.mp4, "mp4", false, "")
 	fl.StringVar(&o.narration, "narration", "", "")
@@ -1872,6 +1878,9 @@ func checkGuides(guides []*deck.Guide, prior, warned, decks int, stdout, stderr 
 }
 
 func play(src string, o *options, stdout, stderr io.Writer) int {
+	if o.skilljar { // si play --skilljar course/ (skilljarplay.go)
+		return playSkilljar(src, o, stdout, stderr)
+	}
 	if o.terminal && !o.class { // --terminal --class: the server, and the class view in the terminal
 		return playTerminal(src, o, stdout, stderr)
 	}

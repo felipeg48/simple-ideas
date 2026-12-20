@@ -210,6 +210,11 @@ processing; it does not say whether a `SECTION` must come first or whether
 lessons). Old assets and packages are left in Skilljar after a changed file
 is fetched again (the API refuses to delete one still in use).
 
+Preview before publishing: `si play --skilljar web-course/` serves the same
+build as Skilljar's learner view (course page, curriculum, HTML, video and
+SCORM lessons, progress, previous and next), from a temporary folder: the
+course is never written to and nothing is sent.
+
 ## Posts (`type: post`)
 
 A video folder's `post.md` (or `post.adoc`, RULES §27, Publish a video)

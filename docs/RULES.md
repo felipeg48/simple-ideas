@@ -5666,6 +5666,22 @@ course in place: lessons patched and reordered, only changed files fetched
 again, removed lessons deleted. Publish the course to your domain in the
 Skilljar dashboard. See `docs/publish.md`.
 
+**Preview it first** (6.9.2): `si play --skilljar web-course/` shows the course
+as Skilljar's learner view does, before anything is published: the course
+page with its curriculum and Start course, then each lesson in a player
+with the curriculum, progress and Previous / Next beside it. HTML lessons
+show their content the way Skilljar gets it (without si's styles, so you
+see what learners will see), videos play, and SCORM lessons run against a
+SCORM 1.2 runtime in the page, so a quiz or a deck marks itself complete.
+It builds exactly as `si publish --to skilljar` does, but into a temporary
+folder: nothing in the course is written, nothing is sent, no login is
+needed. A change to the course rebuilds it and the page follows. Progress
+is kept in the browser.
+
+```bash
+si play --skilljar web-course/
+```
+
 ## 29. Timelines
 
 A timeline is a one-page infographic: eras with their colours, dated

@@ -3,6 +3,20 @@
 Read this, then `FEATURES.md`, `CLAUDE.md`, and `MEMORY.md`. This is a Go CLI (`si`) that turns
 Markdown/AsciiDoc into animated, self-contained HTML slide decks.
 
+**2026-12-20 6.9.2 in progress (untagged; founder: another feature is coming
+before the tag): `si play --skilljar course/` (issue #49):** `cmd/si/skilljarplay.go`
++ `skilljarplay.html` (embedded). Builds with the same `skilljarCourse` as
+publish (now takes the files folder as a parameter) into a temp dir
+`g<gen>/files`, unzips each WEB_PACKAGE into `g<gen>/pkg/<name>/` (launch
+page from imsmanifest, zip-slip refused), serves `/` (course page + learner
+view, hash routes), `/_sj/course.json`, `/_sj/gen` (the page polls 1.5 s),
+`/_sj/…` files. A 1 s mtime walk rebuilds on change. The page defines a
+SCORM 1.2 `window.API` (course.js finds it); completed/passed marks the
+lesson; HTML lessons complete when opened, videos at 90 %. Never writes in
+the course (`TestSkilljarPreview` hashes the folder). Finding worth fixing
+in publish: HTML lessons carry si's `#` heading anchors and unstyled inline
+SVGs, which look broken in the raw view Skilljar shows.
+
 **2026-12-20 CI green again (red since cc2b2b9, the 6.8.3 help index):**
 demos expected the old full `si --help` (now `si help build|new`, the new
 first line) and the themes demo's `NAME` header (38 themes scroll it off:

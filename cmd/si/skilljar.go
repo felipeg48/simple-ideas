@@ -32,10 +32,10 @@ func sjFiles(dir string) string { return filepath.Join(dir, ".si", "publish", "s
 func sjIDs(dir string) string   { return filepath.Join(dir, ".si", "publish", "skilljar.json") }
 
 // skilljarCourse turns a course into what Skilljar gets, writing the videos
-// and packages into sjFiles(g.Dir). base is the URL that folder is served at.
-func skilljarCourse(g *deck.Guide, base string, stderr io.Writer) (publish.SJCourse, []string, error) {
+// and packages into files (sjFiles(g.Dir) to publish; a temp folder for si
+// play --skilljar). base is the URL that folder is served at.
+func skilljarCourse(g *deck.Guide, base, files string, stderr io.Writer) (publish.SJCourse, []string, error) {
 	c := publish.SJCourse{Title: g.Meta.Title, Description: firstNonBlank(g.Meta.Description, g.Meta.Title), Duration: strings.TrimSpace(g.Meta.Duration)}
-	files := sjFiles(g.Dir)
 	if err := os.MkdirAll(files, 0o755); err != nil {
 		return c, nil, err
 	}
@@ -169,7 +169,7 @@ func publishCourse(dir string, o *options, stdout, stderr io.Writer) int {
 	if o.yes && creds.SkillJar.Key == "" {
 		return needLogin(stderr, "skilljar")
 	}
-	c, wrote, err := skilljarCourse(g, o.baseURL, stderr)
+	c, wrote, err := skilljarCourse(g, o.baseURL, sjFiles(g.Dir), stderr)
 	if err != nil {
 		fmt.Fprintf(stderr, "si: %v\n", err)
 		return exitProblems
