@@ -97,6 +97,24 @@ topic itself is an alias (§theme: restaurant§ is Bistro).
 	for _, n := range assets.TopicThemes {
 		one(n)
 	}
+	b.WriteString(tick.Replace(`## Community themes
+
+Themes people share live in [simple-ideas-themes](https://github.com/felipeg48/simple-ideas-themes),
+one folder per theme. Use one by name, pinned to a version if you like:
+
+§§§markdown
+---
+title: Launch review
+theme: community:bistro@v1.0.0
+---
+§§§
+
+§si theme list --community§ lists them; §si theme import community:bistro§
+keeps a copy in your project, fonts included. To share yours, export it
+(§si theme export mytheme.css -o themes/mytheme/theme.css§), check it with
+§si theme check§ and open a pull request.
+
+`))
 	b.WriteString(tick.Replace(`## Make your own
 
 ### In the Studio

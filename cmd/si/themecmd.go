@@ -1,7 +1,10 @@
 package main
 
 import (
+	"encoding/json"
 	"fmt"
+	"github.com/felipeg48/simple-ideas/internal/assets"
+	"github.com/felipeg48/simple-ideas/internal/brand"
 	"io"
 	"net/http"
 	"os"
@@ -20,6 +23,9 @@ func themeCmd(rest []string, o *options, stdout, stderr io.Writer) int {
 	if len(rest) == 0 || rest[0] == "list" {
 		if len(rest) > 1 {
 			return usageErr(stderr, "theme list takes no arguments")
+		}
+		if o.community {
+			return listCommunityThemes(stdout, stderr)
 		}
 		listThemes(stdout)
 		return exitOK
@@ -94,9 +100,20 @@ func themeExport(src string, o *options, stdout, stderr io.Writer) int {
 		f = themefile.Parse(render.InlineURLs(filepath.Dir(src), string(raw)))
 	}
 	var out []byte
+	looks, files := "", map[string][]byte(nil)
+	if _, ok := themefile.Builtin(src); ok {
+		looks, files = assets.ThemeLooks(src) // the theme's own looks and fonts, beside its tokens
+	}
 	switch o.format {
 	case "", "css":
 		out = []byte(f.String())
+		if looks != "" {
+			if o.output == "" || o.output == "-" {
+				looks = render.InlineFiles(looks, files) // one self-contained file on stdout
+				files = nil
+			}
+			out = append(append(out, "\n/* looks */\n"...), looks...)
+		}
 	case "dtcg", "json", "tokens":
 		js, unmapped := f.DTCG()
 		out = js
@@ -114,6 +131,17 @@ func themeExport(src string, o *options, stdout, stderr io.Writer) int {
 		fmt.Fprintf(stderr, "si: %v\n", err)
 		return exitProblems
 	}
+	for rel, data := range files { // fonts/… beside the file, as its url()s say
+		dst := filepath.Join(filepath.Dir(o.output), filepath.FromSlash(rel))
+		err := os.MkdirAll(filepath.Dir(dst), 0o755)
+		if err == nil {
+			err = os.WriteFile(dst, data, 0o644)
+		}
+		if err != nil {
+			fmt.Fprintf(stderr, "si: %v\n", err)
+			return exitProblems
+		}
+	}
 	fmt.Fprintf(stdout, "si: %s -> %s\n", src, o.output)
 	return exitOK
 }
@@ -126,8 +154,13 @@ var slugRE = regexp.MustCompile(`[^a-z0-9]+`)
 func themeImport(src string, o *options, stdout, stderr io.Writer) int {
 	var raw []byte
 	var err error
+	if strings.HasPrefix(src, "community:") { // si theme import community:bistro
+		src = brand.CommunityTheme(src)
+	}
 	if strings.HasPrefix(src, "https://") || strings.HasPrefix(src, "http://") {
-		raw, err = fetchSmall(src)
+		if raw, err = fetchSmall(src); err == nil {
+			raw = []byte(render.InlineRemoteURLs(src, string(raw))) // its fonts come along
+		}
 	} else {
 		raw, err = os.ReadFile(src)
 	}
@@ -265,4 +298,32 @@ func fetchSmall(url string) ([]byte, error) {
 		return nil, fmt.Errorf("%s: HTTP %d", url, resp.StatusCode)
 	}
 	return io.ReadAll(io.LimitReader(resp.Body, 2<<20))
+}
+
+// listCommunityThemes prints the community themes repo's index.json.
+func listCommunityThemes(stdout, stderr io.Writer) int {
+	raw, err := fetchSmall(brand.CommunityIndex)
+	if err != nil {
+		fmt.Fprintf(stderr, "si: the community themes list: %v\n", err)
+		return exitProblems
+	}
+	var idx struct {
+		Themes []struct {
+			Name, Label, About, Author string
+			Layout                     string `json:"page-layout"`
+		}
+	}
+	if err := json.Unmarshal(raw, &idx); err != nil {
+		fmt.Fprintf(stderr, "si: the community themes list: %v\n", err)
+		return exitProblems
+	}
+	for _, t := range idx.Themes {
+		about := t.About
+		if t.Layout != "" && t.Layout != "classic" {
+			about += " (page-layout: " + t.Layout + ")"
+		}
+		fmt.Fprintf(stdout, "  %-14s %-14s %s · by %s\n", t.Name, t.Label, about, t.Author)
+	}
+	fmt.Fprintf(stdout, "\n%d community themes from %s\nUse one with theme: community:<name> (community:<name>@<tag> pins it), or keep a copy with si theme import community:<name>.\n", len(idx.Themes), brand.Themes)
+	return exitOK
 }

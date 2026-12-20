@@ -8,6 +8,7 @@ import (
 	"net/url"
 	"runtime"
 	"runtime/debug"
+	"strings"
 )
 
 const (
@@ -15,8 +16,11 @@ const (
 	Tagline = "Write Markdown or AsciiDoc, present anything."
 	About   = "si turns plain text into decks, articles, tutorials and guides, books, mind maps and code shows. " +
 		"It runs in the browser, the terminal and the desktop, and builds self-contained pages."
-	Site      = "https://simple-ideas.org/" // the docs site; a domain change happens here only
-	Repo      = "https://github.com/felipeg48/simple-ideas"
+	Site = "https://simple-ideas.org/" // the docs site; a domain change happens here only
+	Repo = "https://github.com/felipeg48/simple-ideas"
+	// Themes is the community themes repo: one folder per theme
+	// (themes/<name>/theme.css, its fonts beside it), listed in index.json.
+	Themes    = "https://github.com/felipeg48/simple-ideas-themes"
 	Copyright = "© 2026 Felipe Gutierrez"
 	License   = "Apache License 2.0"
 )
@@ -109,3 +113,16 @@ func OS() string {
 	}
 	return "other"
 }
+
+// CommunityTheme is the address of a community theme's file: theme:
+// community:<name>, or community:<name>@<tag or commit> to pin it.
+func CommunityTheme(spec string) string {
+	name, ref, _ := strings.Cut(strings.TrimPrefix(spec, "community:"), "@")
+	if ref == "" {
+		ref = "main"
+	}
+	return "https://raw.githubusercontent.com/felipeg48/simple-ideas-themes/" + ref + "/themes/" + strings.ToLower(strings.TrimSpace(name)) + "/theme.css"
+}
+
+// CommunityIndex lists the community themes (index.json, newest main).
+const CommunityIndex = "https://raw.githubusercontent.com/felipeg48/simple-ideas-themes/main/index.json"

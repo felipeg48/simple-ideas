@@ -57,6 +57,21 @@
   theme: blueprint
   ---
   ```
+- **Community themes** (6.9.1) live in a shared repository,
+  https://github.com/felipeg48/simple-ideas-themes, one folder per theme.
+  `theme: community:bistro` uses one (si fetches it at build, keeps it an
+  hour and inlines its fonts, so the page stays one file);
+  `theme: community:bistro@v1.0.0` pins a tag or commit. `si theme list
+  --community` lists them, `si theme import community:bistro` keeps a copy in
+  `themes/` with its fonts. A theme's own README says when it is made for a
+  `page-layout:`.
+
+  ```markdown
+  ---
+  title: Launch review
+  theme: community:bistro@v1.0.0
+  ---
+  ```
 - `theme:` (or `--theme`) can instead be a path ending in `.css`: the file's
   contents become the `si.theme` layer, so you ship a whole palette from one
   file. Define the `--si-*` tokens (see `si --export css-rules`); resolved

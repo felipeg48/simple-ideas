@@ -842,7 +842,7 @@ func validateMeta(key, val string) string {
 	switch key {
 	case "theme":
 		lower := strings.ToLower(val)
-		if strings.HasSuffix(lower, ".css") || strings.HasPrefix(lower, "http://") || strings.HasPrefix(lower, "https://") {
+		if strings.HasSuffix(lower, ".css") || strings.HasPrefix(lower, "http://") || strings.HasPrefix(lower, "https://") || strings.HasPrefix(lower, "community:") {
 			return "" // a theme CSS file path or URL; resolved at render time
 		}
 		if _, ok := assets.Themes[assets.CanonicalTheme(val)]; ok {

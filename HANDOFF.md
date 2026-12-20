@@ -3,6 +3,22 @@
 Read this, then `FEATURES.md`, `CLAUDE.md`, and `MEMORY.md`. This is a Go CLI (`si`) that turns
 Markdown/AsciiDoc into animated, self-contained HTML slide decks.
 
+**2026-12-20 6.9.1 in progress (untagged): community themes live:**
+https://github.com/felipeg48/simple-ideas-themes (public, tag v1.0.0, CI
+`check.yml` downloads the latest si release and runs `si theme check` on
+every theme + checks index.json against themes/). Seeded with the 16 6.9.1
+designs (`si theme export <name> -o themes/<name>/theme.css`, now writing
+tokens + looks + fonts/ beside the file; inlined when printing to stdout:
+`assets.ThemeLooks`, `render.InlineFiles`). si: `theme: community:<name>`
+or `community:<name>@<ref>` → `brand.CommunityTheme` raw URL; remote themes
+get their relative url()s fetched and inlined (`inlineRemoteURLs`, 24 files
+× 3 MiB, hour cache via `fetchCached`); `si theme list --community` reads
+`brand.CommunityIndex`; `si theme import community:<name>` keeps a copy
+with fonts. RULES §15, docs site Themes page, README updated. Checked live:
+list, a pinned build (fonts inline), import.
+Apple app hint written (not committed there):
+~/Progs/AI/simple-ideas-apple/docs/hints/recording-and-memory-from-si-cli.md
+
 **2026-12-20 6.9.1 in progress (untagged): page layouts + six lean themes:**
 `page-layout:` (front matter, `_nav.md`, si.conf; `deck.PageLayouts`
 classic|focus|split|magazine|cards|dock) → `data-si-page` on a document's

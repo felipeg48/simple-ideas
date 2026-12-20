@@ -349,14 +349,15 @@ Usage:
   si report [--feature] [--open]
         print (or open) a new GitHub issue for a problem, or with --feature for an idea,
         with the version and OS filled in
-  si theme list
-        list the built-in themes (name, display name, aliases) for --theme / theme:
+  si theme list [--community]
+        list the built-in themes (name, display name, aliases) for --theme / theme:;
+        --community lists the shared themes of the community repo (theme: community:<name>)
   si theme check <file.css>       (also: si check <file.css>)
         a theme file's unknown tokens, wrong values and WCAG contrast in light and dark
   si theme export <name|file.css> [--format css|dtcg] [-o <file>]
-        a theme as one shareable file (a built-in in full; url()s inlined), or as
-        W3C Design Tokens JSON with --format dtcg
-  si theme import <file.css|file.tokens.json|https://…> [-o <dir>] [--use]
+        a theme as one shareable file: its tokens and looks, with -o its fonts in fonts/
+        beside it (inlined on stdout), or as W3C Design Tokens JSON with --format dtcg
+  si theme import <file.css|file.tokens.json|https://…|community:<name>> [-o <dir>] [--use]
         check a theme and copy it into themes/ (or <dir>); --use also writes theme: into si.conf
   si theme from <logo.png|jpg|gif|svg> [-o <dir|file.css>] [--name N] [--accent '#hex'] [--use]
         a theme from a logo's colours, light and dark, every pair WCAG AA; themes/<name>.css
@@ -614,6 +615,7 @@ type options struct {
 	url, token, clientID, clientSecret, user, clientFile, userID           string     // si publish
 	canonical, baseURL                                                     string     // si publish
 	yes, copy, assist, public, mp4, again                                  bool       // si publish --yes/--copy/--assist/--public/--again; --mp4
+	community                                                              bool       // si theme list --community
 	dissolve                                                               bool       // --mp4 --dissolve: stills that dissolve, not the filmed motion
 	noLive                                                                 bool       // --mp4 --no-live: film a deck's cues without running its setup:/start:
 	narration                                                              string     // --mp4 --narration <dir|latest>: the teleprompter's recording paces and voices the video
@@ -733,6 +735,7 @@ func parseArgs(argv []string, stderr io.Writer) (*options, error) {
 	fl.BoolVar(&o.again, "again", false, "")
 	fl.BoolVar(&o.copy, "copy", false, "")
 	fl.BoolVar(&o.assist, "assist", false, "")
+	fl.BoolVar(&o.community, "community", false, "")
 	fl.BoolVar(&o.public, "public", false, "")
 	fl.BoolVar(&o.mp4, "mp4", false, "")
 	fl.StringVar(&o.narration, "narration", "", "")

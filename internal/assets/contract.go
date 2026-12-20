@@ -1192,6 +1192,38 @@ func themeExtra(name string) string {
 	})
 }
 
+// ThemeLooks returns a built-in theme's looks (its web/themes stylesheets,
+// in order) with their url("fonts/...") references as written, and those
+// files by the same relative path: what `si theme export` writes beside a
+// theme file. Token-only themes give "" and nil.
+func ThemeLooks(name string) (css string, files map[string][]byte) {
+	th, ok := Themes[CanonicalTheme(name)]
+	if !ok {
+		return "", nil
+	}
+	extras := th.Extras
+	if extras == nil {
+		extras = []string{CanonicalTheme(name)}
+	}
+	var b strings.Builder
+	for _, x := range extras {
+		raw, err := themesFS.ReadFile("web/themes/" + x + ".css")
+		if err != nil {
+			continue
+		}
+		b.Write(raw)
+		for _, m := range themeURLRE.FindAllStringSubmatch(string(raw), -1) {
+			if data, err := themesFS.ReadFile("web/themes/" + m[1]); err == nil {
+				if files == nil {
+					files = map[string][]byte{}
+				}
+				files[m[1]] = data
+			}
+		}
+	}
+	return b.String(), files
+}
+
 // ThemeSample returns a theme's own gallery deck (web/themes/<name>.sample.md),
 // written by `si --export themes` in place of the generic sample; "" if none.
 func ThemeSample(name string) string {

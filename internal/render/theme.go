@@ -5,10 +5,14 @@ package render
 
 import (
 	"crypto/sha256"
+	"encoding/base64"
 	"fmt"
+	"github.com/felipeg48/simple-ideas/internal/brand"
 	"io"
 	"net/http"
+	neturl "net/url"
 	"os"
+	"path"
 	"path/filepath"
 	"strings"
 	"time"
@@ -99,12 +103,16 @@ func ThemeLayer(theme, dir string) (name, css string, err error) {
 	if theme == "" {
 		theme = "studio"
 	}
+	if strings.HasPrefix(theme, "community:") { // the community themes repo (brand.Themes)
+		theme = brand.CommunityTheme(theme)
+	}
 	var raw string
 	switch {
 	case strings.HasPrefix(theme, "http://") || strings.HasPrefix(theme, "https://"):
 		if raw, err = fetchThemeCSS(theme); err != nil {
 			return "studio", assets.ThemeCSS("studio"), fmt.Errorf("theme: cannot fetch %s: %v", theme, err)
 		}
+		raw = inlineRemoteURLs(theme, raw)
 	case strings.HasSuffix(strings.ToLower(theme), ".css"):
 		p := ThemePath(theme, dir)
 		b, rerr := os.ReadFile(p)
@@ -158,18 +166,23 @@ func ThemePath(theme, dir string) string {
 // fetch error a fresh-enough cache is reused if present, otherwise the error is
 // returned. The response is capped so a huge/garbage URL cannot blow up memory.
 func fetchThemeCSS(url string) (string, error) {
+	b, err := fetchCached(url, 2<<20)
+	return string(b), err
+}
+
+// fetchCached is fetchThemeCSS for any file a theme needs (its fonts too), at
+// most limit bytes.
+func fetchCached(url string, limit int64) ([]byte, error) {
 	sum := sha256.Sum256([]byte(url))
-	cache := filepath.Join(os.TempDir(), "si-theme-cache", fmt.Sprintf("%x.css", sum[:8]))
+	cache := filepath.Join(os.TempDir(), "si-theme-cache", fmt.Sprintf("%x%s", sum[:8], path.Ext(url)))
 	if fi, err := os.Stat(cache); err == nil && time.Since(fi.ModTime()) < time.Hour {
 		if b, err := os.ReadFile(cache); err == nil {
-			return string(b), nil
+			return b, nil
 		}
 	}
-	readCache := func() (string, bool) {
-		if b, err := os.ReadFile(cache); err == nil {
-			return string(b), true
-		}
-		return "", false
+	readCache := func() ([]byte, bool) {
+		b, err := os.ReadFile(cache)
+		return b, err == nil
 	}
 	client := &http.Client{Timeout: 10 * time.Second}
 	resp, err := client.Get(url)
@@ -177,20 +190,68 @@ func fetchThemeCSS(url string) (string, error) {
 		if b, ok := readCache(); ok {
 			return b, nil // stale cache beats a hard failure
 		}
-		return "", err
+		return nil, err
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
 		if b, ok := readCache(); ok {
 			return b, nil
 		}
-		return "", fmt.Errorf("HTTP %d", resp.StatusCode)
+		return nil, fmt.Errorf("HTTP %d", resp.StatusCode)
 	}
-	body, err := io.ReadAll(io.LimitReader(resp.Body, 2<<20)) // 2 MiB cap
+	body, err := io.ReadAll(io.LimitReader(resp.Body, limit))
 	if err != nil {
-		return "", err
+		return nil, err
 	}
 	_ = os.MkdirAll(filepath.Dir(cache), 0o755)
 	_ = os.WriteFile(cache, body, 0o644)
-	return string(body), nil
+	return body, nil
+}
+
+var themeFileMIME = map[string]string{".woff2": "font/woff2", ".woff": "font/woff", ".ttf": "font/ttf", ".otf": "font/otf",
+	".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".svg": "image/svg+xml", ".webp": "image/webp"}
+
+// InlineFiles inlines css's relative url()s found in files (by their relative
+// path) as data URIs: `si theme export` printing a theme with its fonts.
+func InlineFiles(css string, files map[string][]byte) string {
+	return cssURLRE.ReplaceAllStringFunc(css, func(u string) string {
+		m := cssURLRE.FindStringSubmatch(u)
+		data, ok := files[cleanSrc(m[2])]
+		mt := themeFileMIME[strings.ToLower(path.Ext(m[2]))]
+		if !ok || mt == "" {
+			return u
+		}
+		return `url("data:` + mt + ";base64," + base64.StdEncoding.EncodeToString(data) + `")`
+	})
+}
+
+// InlineRemoteURLs is inlineRemoteURLs for `si theme import` of a URL.
+func InlineRemoteURLs(base, css string) string { return inlineRemoteURLs(base, css) }
+
+// inlineRemoteURLs inlines the relative url()s of a theme fetched from base
+// (its fonts and pictures beside it), so the built page stays one file. At
+// most 24 files of 3 MiB each; one that fails stays a url().
+func inlineRemoteURLs(base, css string) string {
+	u, err := neturl.Parse(base)
+	if err != nil {
+		return css
+	}
+	n := 0
+	return cssURLRE.ReplaceAllStringFunc(css, func(s string) string {
+		m := cssURLRE.FindStringSubmatch(s)
+		mt := themeFileMIME[strings.ToLower(path.Ext(m[2]))]
+		if isExternal(m[2]) || strings.HasPrefix(m[2], "#") || mt == "" || n >= 24 {
+			return s
+		}
+		ref, err := neturl.Parse(cleanSrc(m[2]))
+		if err != nil {
+			return s
+		}
+		data, err := fetchCached(u.ResolveReference(ref).String(), 3<<20)
+		if err != nil {
+			return s
+		}
+		n++
+		return `url("data:` + mt + ";base64," + base64.StdEncoding.EncodeToString(data) + `")`
+	})
 }

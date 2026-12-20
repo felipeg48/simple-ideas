@@ -181,7 +181,7 @@ si's own end-to-end tests too). Click a picture to watch it on the site.
 | [![A deck from the command line to the room](docs/screenshots/readme/demo-decks.jpg)](https://simple-ideas.org/features/decks.html) | [![Presenting: overview, search, a break, light and dark](docs/screenshots/readme/demo-presenting.jpg)](https://simple-ideas.org/features/decks.html#while-you-present) | [![The Studio: live preview, problems as you type, a theme from a logo](docs/screenshots/readme/demo-studio.jpg)](https://simple-ideas.org/features/studio.html) |
 | **Decks:** new, play, check, build, PDF | **Presenting:** keys, overview, find | **Studio:** write, check, theme |
 | [![Nine themes and a theme from a logo](docs/screenshots/readme/demo-themes.jpg)](https://simple-ideas.org/themes.html) | [![Mind maps in 2D and 3D](docs/screenshots/readme/demo-mindmaps.jpg)](https://simple-ideas.org/features/mindmaps.html) | [![si in the terminal](docs/screenshots/readme/demo-terminal.jpg)](https://simple-ideas.org/features/terminal.html) |
-| **Themes:** nine, and your logo's | **Mind maps:** a list, 2D, 3D | **Terminal:** slides and the Studio |
+| **Themes:** 38, community ones, and your logo's | **Mind maps:** a list, 2D, 3D | **Terminal:** slides and the Studio |
 
 ## Features
 
@@ -445,10 +445,15 @@ and `music:` films as a Short or a Reel ([examples/reel](examples/reel/)). [Web 
 
 ## Themes
 
-Nine built-in themes, each in light and dark. `theme: twilight` in front
-matter, or your own: a CSS file of `--si-*` tokens, made in the Studio's Theme
-view or straight from your logo with `si theme from logo.svg`. Click one to see it on
-[simple-ideas.org](https://simple-ideas.org/themes.html).
+Thirty-eight built-in themes, each in light and dark: colour themes, lean
+themes (thin lines and real type), topic themes for a subject (a restaurant, a
+memoir, a shop, DevOps, containers, databases, code, reports, theatre, a
+classroom) and lean themes made for a page layout (`page-layout: focus`,
+`split`, `magazine`, `cards`, `dock`). `theme: twilight` in front matter, a
+shared one from the [community themes](https://github.com/felipeg48/simple-ideas-themes)
+(`theme: community:bistro`), or your own: a CSS file of `--si-*` tokens, made in
+the Studio's Theme view or straight from your logo with `si theme from logo.svg`.
+Click one to see it on [simple-ideas.org](https://simple-ideas.org/themes.html).
 
 <table>
 <tr>
