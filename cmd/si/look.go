@@ -290,6 +290,9 @@ func monitor(srv *serve.Server, logs *recent, quit func(), done <-chan struct{},
 	draw := func() {
 		st := srv.Stats() // the web monitor's numbers too
 		st.Keys = "q quit · m hide · p codes · w web · o open"
+		if srv.Mon.Web == "" { // si --web: no web monitor or phone codes
+			st.Keys, st.Cmd = "q quit · m hide · o open", "si --web"
+		}
 		if view == "mon" {
 			show(ui.Monitor(uiView, st, true))
 		}
@@ -334,9 +337,9 @@ func monitor(srv *serve.Server, logs *recent, quit func(), done <-chan struct{},
 					quit()
 				case k == 'o' || k == 'O':
 					openBrowser(srv.Mon.Open)
-				case k == 'w' || k == 'W':
+				case (k == 'w' || k == 'W') && srv.Mon.Web != "":
 					openBrowser(srv.Mon.Web)
-				case k == 'p' || k == 'P':
+				case (k == 'p' || k == 'P') && srv.Mon.Web != "":
 					back = view
 					enter("qr")
 					show(codes(srv, srv.Mon.Phone))

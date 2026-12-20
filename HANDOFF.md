@@ -3,6 +3,35 @@
 Read this, then `FEATURES.md`, `CLAUDE.md`, and `MEMORY.md`. This is a Go CLI (`si`) that turns
 Markdown/AsciiDoc into animated, self-contained HTML slide decks.
 
+**2026-12-20 founder review fixes (untagged, part of 6.9.0):**
+- Root cause of "cannot type in the terminal" and "Window does nothing" in
+  the Studio's Play tab: Chrome's 6 HTTP/1.1 connections per host were all
+  held by streams (Studio SSE, its preview deck's 2 SSE, the Play tab's 2,
+  the drawer's output), so the drawer's input POST and web.js queued
+  forever. Fix: a deck page opens one stream (`/_si/events?page=` also
+  carries the terminal teleprompter's position commands, `serve.events`),
+  and every page (deck runtime `liveStreamJS`, Studio `app.tsx`) closes its
+  stream while hidden; a `gen` event on connect makes it refresh/reload on
+  return if anything changed. `/_si/position/events` stays for the TUI.
+- Window button in the drawer's tool bar (term.js `data-act="web"`, only
+  where the deck runtime has browser windows) and in Lab mode's bar.
+- Record in the deck bar (`deck/05-record.js`: ● Record, ❚❚/▶, Stop; marks
+  from `announce`); the teleprompter's Record/❚❚ send `rec`/`rec-pause`
+  over the channel; the deck posts `{type:'rec'}`; the teleprompter's
+  Transcript tab (4) polls `GET /_si/record/live`. Live pump moved to
+  `meeting.Live` (used by `serve/record.go` and `studio/meetinglive.go`);
+  `serve.Server.Transcribe` set by si play and the Studio.
+- Book/guide/site folder click previews it (`Navigator.onPreview`).
+- `si --web` in a terminal: m monitor, o open, q quit (`monitor()` from
+  look.go; `Studio.Server()`; `ui.Stats.Cmd`).
+- `si record`: r records (start/resume/more after stop), status on its own
+  line so the key bar stays after stop, Esc no longer quits.
+- Bug: `fmt.Sscan` read "08"/"09" as bad octal → 0 (live transcript times
+  0:00, transcript-page time buttons); now strconv (meeting/page.go,
+  render/transcript.go), tests added. Rule: never Sscan zero-padded ints.
+- Not done: mlx-whisper that exits 0 without writing (missing model under a
+  sandboxed HOME) gives an unclear "no such file" error.
+
 **2026-12-20 6.9.0 in progress (untagged): si record + transcript/notes pages built:**
 - `si record` / `si meeting record` (`cmd/si/record.go`): ffmpeg capture in
   `internal/meeting/capture.go` (avfoundation `:default`, dshow first device,

@@ -27,3 +27,11 @@ func TestNotesMarkdown(t *testing.T) {
 		t.Errorf("one board expected:\n%s", got)
 	}
 }
+
+func TestTrSecondsLeadingZero(t *testing.T) {
+	for in, want := range map[string]int{"1:08": 68, "09:09": 549, "1:08:09": 4089} {
+		if got := trSeconds(in); got != want {
+			t.Errorf("trSeconds(%q) = %d, want %d", in, got, want)
+		}
+	}
+}

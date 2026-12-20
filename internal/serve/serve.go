@@ -34,7 +34,11 @@ import (
 
 // Server renders the decks under Root (a directory or one .md file).
 type Server struct {
-	pos         *positions // where each deck open in a browser is (position.go)
+	pos *positions // where each deck open in a browser is (position.go)
+	gen int        // Broadcast count, sent on connect (guarded by mu)
+	// Transcribe, when set, makes Record's live transcript (record.go): a
+	// 16 kHz WAV in, WebVTT out (the local mlx-whisper or whisper.cpp).
+	Transcribe  func(wav, lang string) ([]byte, error)
 	Root        string     // directory or deck file
 	CSSPaths    []string   // user CSS files or directories (--css)
 	Theme       string     // --theme override; empty keeps each deck's theme: front matter
@@ -423,6 +427,10 @@ func (s *Server) index(w http.ResponseWriter) {
 
 // events is the server-sent events endpoint: one `reload` event per change.
 // The page names its role (?role=deck, teleprompter, tp…) for the monitor.
+// With ?page=/talk.html it also carries the terminal teleprompter's commands
+// for that page (the position stream's events), so a deck page holds one
+// stream, not two: browsers allow six connections per host, and the Studio,
+// its preview, a Play tab and the terminal drawer share them.
 func (s *Server) events(w http.ResponseWriter, r *http.Request) {
 	s.eventsAs(w, r, pageRole(r.URL.Query().Get("role")))
 }
@@ -445,7 +453,24 @@ func (s *Server) eventsAs(w http.ResponseWriter, r *http.Request, role string) {
 		delete(s.clients, ch)
 		s.mu.Unlock()
 	}()
-	fmt.Fprint(w, "retry: 1000\n: connected\n\n")
+	var pos chan posEvent // nil (never ready) without ?page=
+	if page := r.URL.Query().Get("page"); page != "" && s.pos != nil && role != "audience" && role != "review" {
+		pos = make(chan posEvent, 16)
+		s.pos.mu.Lock()
+		s.pos.subs[pos] = page
+		s.pos.mu.Unlock()
+		defer func() {
+			s.pos.mu.Lock()
+			delete(s.pos.subs, pos)
+			s.pos.mu.Unlock()
+		}()
+	}
+	s.mu.Lock()
+	gen := s.gen
+	s.mu.Unlock()
+	// gen: the changes so far; a page that closed its stream while hidden
+	// reloads when it comes back to a different number
+	fmt.Fprintf(w, "retry: 1000\n: connected\nevent: gen\ndata: %d\n\n", gen)
 	fl.Flush()
 	for {
 		select {
@@ -453,6 +478,9 @@ func (s *Server) eventsAs(w http.ResponseWriter, r *http.Request, role string) {
 			return
 		case <-ch:
 			fmt.Fprint(w, "event: reload\ndata: changed\n\n")
+			fl.Flush()
+		case e := <-pos:
+			fmt.Fprintf(w, "event: %s\ndata: %s\n\n", e.kind, e.data)
 			fl.Flush()
 		}
 	}
@@ -462,6 +490,7 @@ func (s *Server) eventsAs(w http.ResponseWriter, r *http.Request, role string) {
 func (s *Server) Broadcast() {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	s.gen++
 	for ch := range s.clients {
 		select {
 		case ch <- struct{}{}:

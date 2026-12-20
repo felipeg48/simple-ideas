@@ -253,6 +253,7 @@
     '<button class="si-term-act" data-act="files" title="Viewer: a new tab with a folder\'s files, to read and edit"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></svg></button>' +
     '<button class="si-term-act" data-act="open" title="Go to file (' + (/Mac|iP/.test(navigator.platform) ? '⌘P' : 'Ctrl+P') + ')"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h4"/><path d="M14 3v5h5v3"/><circle cx="16.5" cy="16.5" r="3"/><path d="M18.7 18.7L21 21"/></svg></button>' +
     '<button class="si-term-act" data-act="search" title="Search in files (' + (/Mac|iP/.test(navigator.platform) ? '⌘⇧F' : 'Ctrl+Shift+F') + ')"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6"/><path d="M15.5 15.5L20 20"/></svg></button>' +
+    '<button class="si-term-act" data-act="web" title="Browser window over the slides (w outside the terminal)" aria-label="Browser window"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="15" rx="2"/><path d="M3 9h18M6 6.8h.01M8.5 6.8h.01"/></svg></button>' +
     '</div></div>';
   document.body.appendChild(root);
   var tabsEl = root.querySelector('.si-term-tabs');
@@ -1578,6 +1579,10 @@
   buildSearch();
   root.querySelector('[data-act="open"]').addEventListener('click', quickOpen);
   root.querySelector('[data-act="search"]').addEventListener('click', function () { openSearch(true); });
+  /* browser windows come from the deck runtime (si play); a lab page has none */
+  var webBtn = root.querySelector('[data-act="web"]');
+  if (window.SI && SI.run && document.querySelector('[data-si-action="browser"]')) webBtn.addEventListener('click', function () { SI.run('browser'); });
+  else webBtn.remove();
   root.querySelector('[data-act="files"]').addEventListener('click', function () { show(true); newViewer(); });
   var rbBtn = root.querySelector('[data-act="runbook"]');
   if (rbBtn) rbBtn.addEventListener('click', toggleRunbook);

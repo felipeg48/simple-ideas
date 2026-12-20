@@ -13,6 +13,14 @@ si --web . --addr 127.0.0.1:8080 --no-open
 `--no-open` prints the URL instead of opening a browser. The URL carries a
 per-launch token; keep it private.
 
+In a terminal, `si --web` takes si play's keys: **m** shows the monitor (CPU,
+memory, open pages, watched files), **o** opens the Studio again, **q** quits.
+Without a terminal (a script, the desktop app, a container) Ctrl+C stops it.
+
+The Studio, its preview, a Play tab and the terminal drawer share the six
+connections a browser allows per host: each page keeps one live stream, and a
+hidden tab closes its stream until it is shown again (then catches up).
+
 ## Why it is a documented exception to the project rules
 
 - **Rule #7 (Go stdlib + goldmark only):** the editor front-end is built with

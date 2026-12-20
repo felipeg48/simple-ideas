@@ -42,6 +42,7 @@ const paths: Record<string, JSX.Element> = {
   warn: <><path d="M8 2.5 14 13H2z" /><path d="M8 6.5v3M8 11.2v.3" /></>,
   ok: <><circle cx="8" cy="8" r="5.5" /><path d="m5.5 8 1.8 1.8L10.8 6" /></>,
   external: <path d="M9 2.5h4.5V7M13.5 2.5 8 8M11.5 9.5v3.5h-9v-9H6" />,
+  window: <><rect x="2" y="2.5" width="12" height="11" rx="1.5" /><path d="M2 5.5h12M4 4h.01M5.8 4h.01" /></>,
   close: <path d="m4.5 4.5 7 7M11.5 4.5l-7 7" />,
   copy: <><rect x="5.5" y="5.5" width="8" height="8" rx="1.3" /><path d="M10.5 5.5v-2a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2" /></>,
   trash: <path d="M3 4.5h10M6.5 4.5v-2h3v2M4.5 4.5l.6 8.2a1 1 0 0 0 1 .8h3.8a1 1 0 0 0 1-.8l.6-8.2M6.8 7v4M9.2 7v4" />,
@@ -149,6 +150,8 @@ interface Props {
   onDelete(path: string, dir: boolean): Promise<void>;
   onRunbook(path: string): Promise<void>;
   onStarter(kind: Kind, path: string, title: string): Promise<void>;
+  /** a book, guide or site folder was picked: preview it */
+  onPreview(deckPath: string): void;
 }
 
 export function Navigator(p: Props) {
@@ -207,7 +210,13 @@ export function Navigator(p: Props) {
     return (
       <li key={n.path} role="treeitem" aria-expanded={isDir ? expanded : undefined} aria-selected={on}>
         <div class={"row" + (on ? " on" : "")} style={{ "--depth": depth }} onContextMenu={(e) => openMenu(e, n)}>
-          <button class="row-main" title={n.path} onClick={() => (isDir ? toggle(n.path) : p.onOpen(n))}
+          <button class="row-main" title={n.path} onClick={() => {
+            if (!isDir) return p.onOpen(n);
+            toggle(n.path);
+            // a folder si reads as a book, guide or site shows in the Preview (its nav file's entry)
+            const g = n.guide && p.decks.find((d) => d.guide && d.path === d.guide && parentOf(d.path) === n.path);
+            if (g) p.onPreview(g.path);
+          }}
             onKeyDown={(e) => {
               if (e.key === "ContextMenu" || (e.shiftKey && e.key === "F10")) openMenu(e as unknown as MouseEvent, n);
               if (isDir && e.key === "ArrowRight" && !expanded) toggle(n.path);

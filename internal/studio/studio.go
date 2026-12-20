@@ -47,6 +47,7 @@ func New(dir string, opt Options) (*Studio, error) {
 		return nil, err
 	}
 	srv.Dev, srv.Terminal, srv.Title = true, true, opt.Title
+	srv.Transcribe = opt.Transcribe // Record in the deck bar and teleprompter: the live transcript
 
 	mux := http.NewServeMux()
 	cls := &classes{runs: map[string]*classRun{}}
@@ -89,6 +90,9 @@ func New(dir string, opt Options) (*Studio, error) {
 func (s *Studio) Handler() http.Handler { return s.h }
 
 func (s *Studio) Watch(stop <-chan struct{}) { s.srv.Watch(stop) }
+
+// Server is the si play server inside the Studio (si --web's terminal monitor reads its Stats).
+func (s *Studio) Server() *serve.Server { return s.srv }
 
 // Close ends any running terminal sessions and classes.
 func (s *Studio) Close() {

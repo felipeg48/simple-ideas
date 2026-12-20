@@ -23,3 +23,12 @@ func TestTranscriptPage(t *testing.T) {
 		t.Errorf("notes page:\n%s", n)
 	}
 }
+
+// TestSecondsLeadingZero: "08" and "09" once read as 0 (fmt.Sscan octal).
+func TestSecondsLeadingZero(t *testing.T) {
+	for in, want := range map[string]float64{"00:00:08.740": 8.74, "00:09.500": 9.5, "08:09": 489, "01:09:08": 4148} {
+		if got, ok := seconds(in); !ok || got < want-0.001 || got > want+0.001 {
+			t.Errorf("seconds(%q) = %v, %v; want %v", in, got, ok, want)
+		}
+	}
+}

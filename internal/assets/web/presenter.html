@@ -39,6 +39,9 @@ body{overflow:hidden;height:100%}
 .pv-tab[aria-pressed="true"]{color:var(--si-on-accent);background:var(--si-accent)}
 .pv-points{flex:1 1 auto;overflow-y:auto;padding:1.2rem 1.4rem 10vh;font-size:calc(clamp(1.15rem,1.2vw + .5rem,2.4rem) * var(--pv-size));line-height:1.55}
 .pv-points[hidden]{display:none}
+.pv-tr{flex:1 1 auto;overflow-y:auto;padding:1rem 1.2rem;display:flex;flex-direction:column;gap:.5rem;font-size:calc(1.05rem * var(--pv-size))}
+.pv-tr p{margin:0;line-height:1.45}.pv-tr time{font:600 .8em ui-monospace,Menlo,monospace;opacity:.6;margin-right:.6em}
+.pv-tr .pv-tr-wait{opacity:.6;font-style:italic}
 .pv-qa{flex:1 1 auto;overflow-y:auto;padding:1rem 1.2rem;display:flex;flex-direction:column;gap:.7rem;font-size:calc(1.05rem * var(--pv-size))}
 .pv-qa[hidden]{display:none}
 .pv-q{border:1px solid var(--si-line);border-radius:.6rem;padding:.7rem .9rem;background:var(--si-bg)}
@@ -153,7 +156,7 @@ body{overflow:hidden;height:100%}
       <span class="pace" id="lastpace"></span>
       <span>clock <strong id="clock"></strong></span>
     </span></div>
-  <div class="pv-prompt" id="prompt"><div class="pv-prompt-head"><div class="pv-tabs"><button class="pv-tab" id="tab-tele" aria-pressed="true" title="Verbatim script (1)">Teleprompter</button><button class="pv-tab" id="tab-notes" aria-pressed="false" title="Talking points (2)">Speaker Notes</button><button class="pv-tab" id="tab-qa" aria-pressed="false" title="Questions from the room (3)" hidden>Q&amp;A</button></div><span id="nmins"></span><span id="scrollstate"></span></div><div class="pv-handover" id="handover" role="status"></div><div class="pv-notes" id="notes"></div><div class="pv-points" id="points" hidden></div><div class="pv-qa" id="qa" hidden></div></div>
+  <div class="pv-prompt" id="prompt"><div class="pv-prompt-head"><div class="pv-tabs"><button class="pv-tab" id="tab-tele" aria-pressed="true" title="Verbatim script (1)">Teleprompter</button><button class="pv-tab" id="tab-notes" aria-pressed="false" title="Talking points (2)">Speaker Notes</button><button class="pv-tab" id="tab-qa" aria-pressed="false" title="Questions from the room (3)" hidden>Q&amp;A</button><button class="pv-tab" id="tab-tr" aria-pressed="false" title="What you said, transcribed on this computer while you record (4)" hidden>Transcript</button></div><span id="nmins"></span><span id="scrollstate"></span></div><div class="pv-handover" id="handover" role="status"></div><div class="pv-notes" id="notes"></div><div class="pv-points" id="points" hidden></div><div class="pv-qa" id="qa" hidden></div><div class="pv-tr" id="tr" hidden aria-live="polite"></div></div>
   <div class="pv-side">
     <div><div class="pv-label">Now</div><div class="pv-screen" id="cur"></div></div>
     <div><div class="pv-label" id="label">Next</div><div class="pv-screen" id="next"></div></div>
@@ -169,7 +172,7 @@ body{overflow:hidden;height:100%}
     <select id="speaker" title="Whose script (s)" aria-label="Speaker" hidden></select>
     <span class="sep"></span>
     <button id="timer" title="Pause or resume the timer (t)">Pause</button><button id="reset" title="Reset the timer (0)">Reset</button>
-    <button id="rec" aria-pressed="false" title="Record your voice with the slide timings (Shift+R); saved beside the talk in recordings/" hidden>● Record</button>
+    <button id="rec" aria-pressed="false" title="Record your voice with the slide timings (Shift+R); saved beside the talk in recordings/" hidden>● Record</button><button id="recp" title="Pause the recording" aria-label="Pause the recording" hidden>❚❚</button>
     <span class="pv-keys">&larr; &rarr; space: navigate · 1/2 tabs · &uarr; &darr;: scroll · a auto · +/- speed · k fit time · f focus · [ ] size · m mirror · x notes only · s speaker</span>
   </div>
 </div>
@@ -320,10 +323,11 @@ body{overflow:hidden;height:100%}
   /* ---------- prompt tabs: teleprompter (verbatim) vs speaker notes (points) ---------- */
   var tab = load('tab', 'tele'); // 'tele' or 'notes'
   function showTab(t) {
-    if (t === 'qa' && $('tab-qa').hidden) t = 'tele';
-    tab = t; save('tab', tab === 'qa' ? 'tele' : tab);
+    if ((t === 'qa' && $('tab-qa').hidden) || (t === 'tr' && $('tab-tr').hidden)) t = 'tele';
+    tab = t; save('tab', tab === 'qa' || tab === 'tr' ? 'tele' : tab);
     var tele = tab === 'tele';
-    notes.hidden = !tele; points.hidden = tab !== 'notes'; $('qa').hidden = tab !== 'qa';
+    notes.hidden = !tele; points.hidden = tab !== 'notes'; $('qa').hidden = tab !== 'qa'; $('tr').hidden = tab !== 'tr';
+    $('tab-tr').setAttribute('aria-pressed', tab === 'tr');
     prompt.classList.toggle('points', !tele);
     $('tab-tele').setAttribute('aria-pressed', tele);
     $('tab-notes').setAttribute('aria-pressed', tab === 'notes');
@@ -410,48 +414,54 @@ body{overflow:hidden;height:100%}
   function now() { return pausedAt || Date.now(); }
   function fmt(ms) { var neg = ms < 0, s = Math.floor(Math.abs(ms) / 1000); return (neg ? '-' : '') + pad(Math.floor(s / 60)) + ':' + pad(s % 60); }
   function pad(x) { return (x < 10 ? '0' : '') + x; }
-  /* ---------- Record your talk (si play): the microphone in chunks, a mark per view ---------- */
-  var rec = null, recT0 = 0, recQ = Promise.resolve(), recView = null;
-  function recPost(p, body, type) { return fetch('/_si/record/' + p, { method: 'POST', headers: { 'Content-Type': type || 'application/json' }, body: body }); }
-  function recT() { return Math.round((Date.now() - recT0) / 10) / 100; } /* audio time: the talk timer may be paused */
-  function recMark(i, k) {
-    if (!rec) return;
-    recView = [i, k];
-    recQ = recQ.then(function () { return recPost('mark', JSON.stringify({ t: recT(), slide: i, step: k })); }).catch(function () {});
-  }
-  function recStart() {
-    var types = [['audio/webm;codecs=opus', 'webm'], ['audio/mp4', 'm4a'], ['audio/ogg;codecs=opus', 'ogg']], pick = null;
-    for (var i = 0; i < types.length; i++) if (window.MediaRecorder && MediaRecorder.isTypeSupported(types[i][0])) { pick = types[i]; break; }
-    if (!pick || !navigator.mediaDevices) { $('rec').title = 'This browser cannot record audio here'; return; }
-    navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
-      return recPost('start', JSON.stringify({ path: D.path, ext: pick[1] })).then(function (r) {
-        if (!r.ok) throw new Error('start ' + r.status);
-        rec = new MediaRecorder(stream, { mimeType: pick[0] });
-        rec.ondataavailable = function (e) { if (e.data && e.data.size) recQ = recQ.then(function () { return recPost('chunk', e.data, 'application/octet-stream'); }).catch(function () {}); };
-        rec.onstop = function () {
-          var t = recT();
-          stream.getTracks().forEach(function (tr) { tr.stop(); });
-          setTimeout(function () { recQ = recQ.then(function () { return recPost('stop', JSON.stringify({ t: t })); }).then(function (r) { return r.json(); }).then(function (m) { $('rec').title = 'Saved in ' + m.dir; }).catch(function () {}); }, 50);
-          rec = null; $('rec').setAttribute('aria-pressed', 'false'); $('rec').textContent = '● Record';
-        };
-        recT0 = Date.now(); rec.start(2000);
-        $('rec').setAttribute('aria-pressed', 'true');
-        if (cur >= 0) recMark(cur, curStep);
+  /* ---------- Record your talk (si play): the deck records (05-record.js); this
+     window's Record and Pause drive it over the channel, and while it records
+     the Transcript tab shows what the local transcriber heard ---------- */
+  var recInfo = { state: 'off', t: 0, at: 0 }, trN = 0, trPoll = 0;
+  function recToggle() { send('rec'); }
+  function trLoad() {
+    fetch('/_si/record/live?after=' + trN).then(function (r) { return r.json(); }).then(function (v) {
+      var box = $('tr');
+      if (!trN && (v.lines || []).length) box.innerHTML = '';
+      (v.lines || []).forEach(function (l) {
+        var p = document.createElement('p'), tm = document.createElement('time'), s = Math.floor(l.at);
+        tm.textContent = Math.floor(s / 60) + ':' + pad(s % 60);
+        p.appendChild(tm); p.appendChild(document.createTextNode(l.text)); box.appendChild(p);
       });
-    }).catch(function (e) { $('rec').title = 'Could not record: ' + e.message; });
+      if ((v.lines || []).length) box.scrollTop = box.scrollHeight;
+      trN = v.total || trN;
+      if (recInfo.state === 'off' && v.done) { clearInterval(trPoll); trPoll = 0; }
+    }).catch(function () {});
   }
-  function recToggle() { if (rec) rec.stop(); else recStart(); }
+  function recShow(m) {
+    var was = recInfo.state;
+    recInfo = { state: m.state, t: m.t || 0, at: Date.now() };
+    $('rec').hidden = false;
+    $('rec').setAttribute('aria-pressed', m.state === 'off' ? 'false' : 'true');
+    if (m.msg) $('rec').title = m.msg;
+    $('recp').hidden = m.state === 'off';
+    $('recp').textContent = m.state === 'paused' ? '▶' : '❚❚';
+    $('recp').title = m.state === 'paused' ? 'Resume the recording' : 'Pause the recording';
+    $('recp').setAttribute('aria-label', $('recp').title);
+    if (m.state === 'off') $('rec').textContent = '● Record';
+    if (m.live && m.state !== 'off' && !D.relay) {
+      if (was === 'off') { trN = 0; $('tr').innerHTML = '<p class="pv-tr-wait">Listening… the first lines come about 20 seconds after you speak.</p>'; }
+      $('tab-tr').hidden = false;
+      if (!trPoll) trPoll = setInterval(trLoad, 3000);
+    }
+  }
   /* si play: the teleprompter counts on the monitor (role), a remote one reloads with the deck */
   try {
     var stream = window.SI_STREAM || (window.opener && window.opener.SI_STREAM);
     if (D.path && stream) stream(window, D.relay ? 'tp' : 'teleprompter').addEventListener('reload', function () { if (D.relay) location.reload(); });
   } catch (e) {}
-  if (D.path && !D.relay) fetch('/_si/record').then(function (r) { if (r.ok) $('rec').hidden = false; }).catch(function () {});
   $('rec').onclick = recToggle;
+  $('recp').onclick = function () { send('rec-pause'); };
+  $('tab-tr').onclick = function () { showTab('tr'); };
 
   var mineMs = 0, lastTick = Date.now();
   function tick() {
-    if (rec) $('rec').textContent = 'Stop ' + fmt(Date.now() - recT0);
+    if (recInfo.state !== 'off') $('rec').textContent = 'Stop ' + fmt((recInfo.t + (recInfo.state === 'rec' ? (Date.now() - recInfo.at) / 1000 : 0)) * 1000);
     /* your own clock (speakers:): the time while it is your turn, against your planned minutes */
     var t0 = Date.now();
     if (!pausedAt && me && speaking === me) mineMs += t0 - lastTick;
@@ -494,6 +504,7 @@ body{overflow:hidden;height:100%}
     var m = e.data || {};
     if (m.type === 'questions') { qaShow(m.list); return; }
     if (m.type === 'cloud') { cloudWords(m); return; }
+    if (m.type === 'rec' && (!m.name || m.name === D.name)) { recShow(m); return; }
     if (m.type !== 'state' || (m.name && m.name !== D.name)) return;
     plan = m.plan || plan; total = m.total || 0;
     document.documentElement.setAttribute('data-si-mode', m.dark ? 'dark' : 'light');
@@ -505,7 +516,6 @@ body{overflow:hidden;height:100%}
     $('next').innerHTML = m.next || '';
     $('label').textContent = m.label;
     curStep = m.k || 0;
-    if (rec && (!recView || recView[0] !== m.i || recView[1] !== curStep)) recMark(m.i, curStep);
     if (m.i !== cur) {
       if (cur >= 0) { spent[cur] = (spent[cur] || 0) + (now() - slideStart); save('rehearse-' + D.name, spent); }
       cur = m.i; slideStart = now();
@@ -559,6 +569,7 @@ body{overflow:hidden;height:100%}
       case 's': if (speakers.length) { var ix = [''].concat(speakers).indexOf(me); pickSpeaker([''].concat(speakers)[(ix + 1) % (speakers.length + 1)]); } break;
       case 'r': activePane().scrollTop = 0; break;
       case 'R': if (!$('rec').hidden) recToggle(); break;
+      case '4': if (!$('tab-tr').hidden) showTab('tr'); break;
       case '1': showTab('tele'); break;
       case '2': showTab('notes'); break;
       case '3': showTab('qa'); break;

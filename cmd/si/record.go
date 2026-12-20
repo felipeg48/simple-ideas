@@ -27,8 +27,9 @@ const recordUsage = `Usage: si record [folder] [--title TEXT] [--notes] [--ai 'c
 Records the microphone in the terminal into recordings/ (or folder):
 one folder per recording, YYYY-MM-DD-HHMMSS-<title>, with the audio in
 parts (a pause ends one, resume starts the next), session.json (marks and
-notes) and live.txt (the live transcript). Keys: space pause/resume, s stop,
-m mark, n note, p play, tab switch pane, enter open, q quit.
+notes) and live.txt (the live transcript). Keys: r record (start, resume,
+more after a stop), space pause/resume, s stop, m mark, n note, p play,
+tab switch pane, enter open, q quit.
 
 --notes     after you quit, transcribe locally and write transcript.md
             (type: transcript) beside the audio

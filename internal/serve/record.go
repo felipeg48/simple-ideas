@@ -5,6 +5,8 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"github.com/felipeg48/simple-ideas/internal/meeting"
+	"strconv"
 
 	"io"
 	"net/http"
@@ -47,6 +49,7 @@ type recorder struct {
 	size  int64
 	marks []Mark
 	meta  map[string]any
+	live  *meeting.Live // the live transcript (nil without a local transcriber)
 }
 
 var recExtRE = regexp.MustCompile(`^(webm|m4a|ogg)$`)
@@ -57,13 +60,13 @@ func (s *Server) recordStatus(w http.ResponseWriter, r *http.Request) {
 	s.rec.mu.Lock()
 	on := s.rec.dir != ""
 	s.rec.mu.Unlock()
-	writeJSONTo(w, map[string]any{"ok": true, "recording": on})
+	writeJSONTo(w, map[string]any{"ok": true, "recording": on, "live": s.Transcribe != nil})
 }
 
 // recordStart is POST /_si/record/start {path, ext}: path is the deck page
 // (/talk.html), ext the audio container the browser records.
 func (s *Server) recordStart(w http.ResponseWriter, r *http.Request) {
-	var v struct{ Path, Ext string }
+	var v struct{ Path, Ext, Lang string }
 	if json.NewDecoder(io.LimitReader(r.Body, 2048)).Decode(&v) != nil || !recExtRE.MatchString(v.Ext) {
 		http.Error(w, "want {path, ext}", http.StatusBadRequest)
 		return
@@ -91,6 +94,15 @@ func (s *Server) recordStart(w http.ResponseWriter, r *http.Request) {
 	rel, _ := filepath.Rel(s.dir, src)
 	s.rec.dir, s.rec.audio, s.rec.size = dir, filepath.Join(dir, "audio."+v.Ext), 0
 	s.rec.marks = nil
+	s.rec.live = nil
+	if s.Transcribe != nil {
+		pieces, err := os.MkdirTemp("", "si-record-live-") // never the recording folder: a crash would leave a piece there
+		if err != nil {
+			pieces = os.TempDir()
+		}
+		s.rec.live = &meeting.Live{File: s.rec.audio, Dir: pieces, FFmpeg: tools.Find("ffmpeg"), Lang: v.Lang,
+			Out: filepath.Join(dir, "live.txt"), Transcribe: s.Transcribe}
+	}
 	s.rec.meta = map[string]any{"deck": filepath.ToSlash(rel), "sha256": hex.EncodeToString(sum[:]), "started": now.Format(time.RFC3339), "audio": "audio." + v.Ext}
 	writeJSONTo(w, map[string]any{"dir": filepath.ToSlash(strings.TrimPrefix(dir, s.dir+string(filepath.Separator)))})
 }
@@ -122,6 +134,9 @@ func (s *Server) recordChunk(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.rec.size += int64(len(b))
+	if t, err := strconv.ParseFloat(r.URL.Query().Get("t"), 64); err == nil && s.rec.live != nil {
+		s.rec.live.Feed(t, false)
+	}
 	w.WriteHeader(http.StatusNoContent)
 }
 
@@ -163,6 +178,9 @@ func (s *Server) recordStop(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.rec.meta["seconds"] = v.T
+	if s.rec.live != nil {
+		s.rec.live.Feed(v.T, true) // the rest; live.txt follows when it is transcribed
+	}
 	s.rec.meta["ended"] = time.Now().Format(time.RFC3339)
 	s.rec.writeTimeline()
 	b, _ := json.MarshalIndent(s.rec.meta, "", "  ")
@@ -175,6 +193,26 @@ func (s *Server) recordStop(w http.ResponseWriter, r *http.Request) {
 	}
 	s.rec.dir = ""
 	writeJSONTo(w, map[string]any{"dir": filepath.ToSlash(rel), "marks": len(s.rec.marks)})
+}
+
+// recordLive is GET /_si/record/live?after=N: the live transcript's lines
+// (of the recording running now, or the last one while it finishes).
+func (s *Server) recordLive(w http.ResponseWriter, r *http.Request) {
+	s.rec.mu.Lock()
+	l := s.rec.live
+	on := s.rec.dir != ""
+	s.rec.mu.Unlock()
+	if l == nil {
+		writeJSONTo(w, map[string]any{"lines": []any{}, "total": 0, "done": true, "recording": on})
+		return
+	}
+	after, _ := strconv.Atoi(r.URL.Query().Get("after"))
+	lines, total, done, lerr := l.Lines(after)
+	out := []map[string]any{}
+	for _, x := range lines {
+		out = append(out, map[string]any{"at": x.At, "text": x.Text})
+	}
+	writeJSONTo(w, map[string]any{"lines": out, "total": total, "done": done, "error": lerr, "recording": on})
 }
 
 // toM4A writes the recording as AAC in an .m4a. It writes to a temporary
@@ -207,4 +245,5 @@ func (s *Server) recordRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /_si/record/chunk", localOnly(s.recordChunk))
 	mux.HandleFunc("POST /_si/record/mark", localOnly(s.recordMark))
 	mux.HandleFunc("POST /_si/record/stop", localOnly(s.recordStop))
+	mux.HandleFunc("GET /_si/record/live", localOnly(s.recordLive))
 }

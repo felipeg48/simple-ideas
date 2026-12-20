@@ -41,12 +41,13 @@ si record --devices                          # then --device 2 or --device "USB"
 
 | Key | Does |
 |---|---|
+| r · enter | start recording (r also resumes after a pause, and records more after a stop: a new part) |
 | space | pause, resume (a pause ends a part; resume starts the next) |
-| s | stop |
+| s | stop (the key bar stays: r records more, p plays, q quits) |
 | m · n | mark this moment · type a note at it |
 | p | play the selected audio file, or the last part (p again stops) |
 | tab · enter · ← | switch pane · open a folder · go up |
-| q | quit (asks first while recording) |
+| q | quit (asks first while recording; Esc never quits) |
 
 The folder holds `recording.ogg`, `recording-2.ogg`, … (a crash keeps every
 finished part), `session.json` (title, length, marks, notes), `live.txt` and,

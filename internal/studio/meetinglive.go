@@ -1,7 +1,6 @@
 package studio
 
 import (
-	"fmt"
 	"io"
 	"net/http"
 	"os"
@@ -27,18 +26,10 @@ import (
 var liveIDRE = regexp.MustCompile(`^[0-9a-f]{16}$`)
 
 type liveSession struct {
-	mu       sync.Mutex
-	dir      string
-	file     string
-	ext      string
-	recorded float64 // seconds the browser has recorded (pauses left out)
-	next     float64 // where the next piece starts
-	final    bool
-	busy     bool
-	done     bool // final and every piece transcribed
-	lines    []meeting.LiveLine
-	err      string
-	touched  time.Time
+	*meeting.Live
+	dir     string
+	ext     string
+	touched time.Time
 }
 
 type liveHub struct {
@@ -64,7 +55,8 @@ func (a *api) liveSession(id string, create bool, ext string) *liveSession {
 		if err != nil {
 			return nil
 		}
-		s = &liveSession{dir: dir, file: filepath.Join(dir, "live"+ext), ext: ext}
+		ff, _ := exec.LookPath("ffmpeg")
+		s = &liveSession{dir: dir, ext: ext, Live: &meeting.Live{File: filepath.Join(dir, "live"+ext), Dir: dir, FFmpeg: ff, Transcribe: a.transcribe}}
 		a.live.sessions[id] = s
 	}
 	if s != nil {
@@ -101,13 +93,12 @@ func (a *api) meetingLive(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		after, _ := strconv.Atoi(r.URL.Query().Get("after"))
-		s.mu.Lock()
+		lines, total, done, lerr := s.Lines(after)
 		var out []map[string]any
-		for i := max(0, after); i < len(s.lines); i++ {
-			out = append(out, map[string]any{"at": s.lines[i].At, "text": s.lines[i].Text})
+		for _, l := range lines {
+			out = append(out, map[string]any{"at": l.At, "text": l.Text})
 		}
-		res := map[string]any{"lines": out, "total": len(s.lines), "done": s.done, "error": s.err}
-		s.mu.Unlock()
+		res := map[string]any{"lines": out, "total": total, "done": done, "error": lerr}
 		writeJSON(w, http.StatusOK, res)
 	case http.MethodPost:
 		if a.transcribe == nil {
@@ -129,7 +120,7 @@ func (a *api) meetingLive(w http.ResponseWriter, r *http.Request) {
 			fail(w, http.StatusInternalServerError, "cannot keep the live audio")
 			return
 		}
-		f, err := os.OpenFile(s.file, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0600)
+		f, err := os.OpenFile(s.File, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0600)
 		if err != nil {
 			fail(w, http.StatusInternalServerError, "cannot keep the live audio")
 			return
@@ -141,93 +132,12 @@ func (a *api) meetingLive(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		t, _ := strconv.ParseFloat(r.URL.Query().Get("t"), 64)
-		lang := r.URL.Query().Get("lang")
-		s.mu.Lock()
-		s.recorded = max(s.recorded, t)
-		s.final = s.final || r.URL.Query().Get("final") == "1"
-		start := !s.busy
-		s.busy = true
-		s.mu.Unlock()
-		if start {
-			go a.livePump(s, lang)
+		if lang := r.URL.Query().Get("lang"); lang != "" {
+			s.Lang = lang // set before the first Feed starts the pump
 		}
+		s.Feed(t, r.URL.Query().Get("final") == "1")
 		w.WriteHeader(http.StatusNoContent)
 	}
-}
-
-// livePump transcribes every whole 20-second piece, and the rest at the end.
-// ponytail: each cut decodes the file from its start (a growing WebM has no
-// index to seek by); fine for meetings of a few hours, keep a decoded WAV
-// beside it if that ever gets slow.
-func (a *api) livePump(s *liveSession, lang string) {
-	for {
-		s.mu.Lock()
-		from, ready := s.next, s.recorded-s.next >= meeting.ChunkSeconds
-		last := s.final && s.recorded-s.next > 0.5
-		if !ready && !last {
-			s.busy = false
-			s.done = s.final
-			s.mu.Unlock()
-			return
-		}
-		n := float64(meeting.ChunkSeconds)
-		if !ready {
-			n = s.recorded - s.next
-		}
-		s.next += n
-		s.mu.Unlock()
-		lines, err := a.livePiece(s, from, n, lang)
-		s.mu.Lock()
-		s.lines = append(s.lines, lines...)
-		if err != nil {
-			s.err = err.Error()
-		}
-		s.mu.Unlock()
-	}
-}
-
-func (a *api) livePiece(s *liveSession, from, n float64, lang string) ([]meeting.LiveLine, error) {
-	ff, err := exec.LookPath("ffmpeg")
-	if err != nil {
-		return nil, fmt.Errorf("the live transcript needs ffmpeg")
-	}
-	wav := filepath.Join(s.dir, fmt.Sprintf("piece-%d.wav", int(from)))
-	defer os.Remove(wav)
-	if out, err := exec.Command(ff, "-nostdin", "-hide_banner", "-loglevel", "error", "-y", "-i", s.file,
-		"-ss", strconv.FormatFloat(from, 'f', 2, 64), "-t", strconv.FormatFloat(n, 'f', 2, 64),
-		"-vn", "-ac", "1", "-ar", "16000", "-c:a", "pcm_s16le", wav).CombinedOutput(); err != nil {
-		return nil, fmt.Errorf("cutting the audio: %s", strings.TrimSpace(string(out)))
-	}
-	vtt, err := a.transcribe(wav, lang)
-	if err != nil {
-		return nil, err
-	}
-	t, err := meeting.Parse("live.vtt", vtt)
-	if err != nil {
-		return nil, nil // nothing said
-	}
-	var lines []meeting.LiveLine
-	for _, sg := range t.Segments {
-		if txt := strings.Join(strings.Fields(sg.Text), " "); txt != "" {
-			lines = append(lines, meeting.LiveLine{At: from + liveSeconds(sg.Start), Text: txt})
-		}
-	}
-	return lines, nil
-}
-
-func liveSeconds(v string) float64 {
-	var h, m int
-	var s float64
-	p := strings.Split(v, ":")
-	if len(p) == 3 {
-		h, _ = strconv.Atoi(p[0])
-		p = p[1:]
-	}
-	if len(p) == 2 {
-		m, _ = strconv.Atoi(p[0])
-		s, _ = strconv.ParseFloat(p[1], 64)
-	}
-	return float64(h*3600+m*60) + s
 }
 
 // liveSave writes a session's lines to live.txt in dir and forgets it.
@@ -243,15 +153,7 @@ func (a *api) liveSave(id, dir string) {
 		return
 	}
 	defer os.RemoveAll(s.dir)
-	s.mu.Lock()
-	lines := s.lines
-	s.mu.Unlock()
-	if len(lines) == 0 {
-		return
+	if text := s.Text(); text != "" {
+		os.WriteFile(filepath.Join(dir, "live.txt"), []byte(text), 0600)
 	}
-	var b strings.Builder
-	for _, l := range lines {
-		fmt.Fprintf(&b, "[%s] %s\n", meeting.Clock(l.At), l.Text)
-	}
-	os.WriteFile(filepath.Join(dir, "live.txt"), []byte(b.String()), 0600)
 }

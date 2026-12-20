@@ -37,6 +37,9 @@ export function ModeView(p: { mode: Mode; deck: DeckInfo | null; decks: DeckInfo
     if (p.mode !== "lab") return;
     try { (deckFrame.current?.contentWindow as any)?.SI?.run("terminal"); setTermOpen(true); } catch { /* not loaded */ }
   };
+  const browserWin = () => {
+    try { (deckFrame.current?.contentWindow as any)?.SI?.run("browser"); } catch { /* not loaded */ }
+  };
   const toggleTerm = () => {
     try { (deckFrame.current?.contentWindow as any)?.SI?.run("terminal"); setTermOpen((o) => !o); } catch { /* ignore */ }
   };
@@ -46,6 +49,7 @@ export function ModeView(p: { mode: Mode; deck: DeckInfo | null; decks: DeckInfo
         <span class="mode-title"><Icon name="deck" class="k-deck" />{p.deck.title}</span>
         <span class="spacer" />
         {p.mode === "lab" && <button class="btn" onClick={toggleTerm}><Icon name="terminal" />{termOpen ? "Hide terminal" : "Show terminal"}</button>}
+        {p.mode === "lab" && <button class="btn" title="A browser window over the slides" onClick={browserWin}><Icon name="window" />Window</button>}
         {p.mode !== "present" && <button class="btn" onClick={tpWindow}><Icon name="external" />Teleprompter window</button>}
         {p.mode === "present" && <>
           <button class="btn" onClick={tpWindow}><Icon name="mic" />Open the teleprompter</button>

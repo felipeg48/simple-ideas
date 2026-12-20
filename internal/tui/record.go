@@ -157,7 +157,7 @@ func (m *recordModel) key(msg tea.KeyPressMsg) tea.Cmd {
 		m.endPlay()
 		m.rec.Stop()
 		return tea.Quit
-	case "q", "esc":
+	case "q": // not esc: a stray esc must never end a recording session
 		if m.rec.Recording() {
 			m.overlay = "quit"
 			return nil
@@ -170,6 +170,10 @@ func (m *recordModel) key(msg tea.KeyPressMsg) tea.Cmd {
 		}
 		if m.focus == 0 {
 			m.open()
+		}
+	case "r": // record: start, resume after a pause, or more after a stop (a new part)
+		if !m.rec.Recording() {
+			return m.start()
 		}
 	case "space", " ":
 		if !m.started {
@@ -366,7 +370,7 @@ func (m *recordModel) render() string {
 		top = m.meterPanel(r, s)
 	}
 	// files and preview fill the rest
-	bodyH := m.h - 2 - len(top)
+	bodyH := m.h - 3 - len(top) // header, status line, key bar
 	fw := min(40, max(26, m.w/3))
 	files := m.filesPane(r, fw, bodyH)
 	var prev []string
@@ -381,7 +385,7 @@ func (m *recordModel) render() string {
 	for i := range files {
 		lines = append(lines, files[i]+prev[i])
 	}
-	lines = append(lines, m.keyBar())
+	lines = append(lines, m.statusLine(), m.keyBar())
 	out := strings.Join(lines, "\n")
 	if m.overlay != "" {
 		out = m.overlayOn(out)
@@ -402,7 +406,7 @@ func (m *recordModel) consent(r *textRenderer) []string {
 		st.Render("Saves to    ") + mu.Render(m.rec.Dir),
 		"",
 		st.Render("Tell everyone who can be heard that this is being recorded."),
-		mu.Render("Audio stays on this computer. Press enter or space to start."),
+		mu.Render("Audio stays on this computer. Press r (or enter) to start."),
 	}
 	return r.box("si record", body, w, m.pal.Accent)
 }
@@ -664,17 +668,28 @@ func (m *recordModel) pane(r *textRenderer, title string, lines []string, w, h i
 	return r.box(title, lines, w-4, border)
 }
 
-func (m *recordModel) keyBar() string {
-	if m.status != "" {
-		return ansi.Truncate(" "+lipgloss.NewStyle().Foreground(m.pal.Accent2).Render(m.status), m.w, "…")
+// statusLine is the last thing that happened (a mark, a stop, an error);
+// the key bar stays below it.
+func (m *recordModel) statusLine() string {
+	if m.status == "" {
+		return ""
 	}
+	return ansi.Truncate(" "+lipgloss.NewStyle().Foreground(m.pal.Accent2).Render(m.status), m.w, "…")
+}
+
+func (m *recordModel) keyBar() string {
 	cap := lipgloss.NewStyle().Background(m.pal.Surface).Foreground(m.pal.FG).Bold(true)
 	mu := lipgloss.NewStyle().Foreground(m.pal.Muted)
-	keys := [][2]string{{"space", "pause"}, {"s", "stop"}, {"m", "mark"}, {"n", "note"}, {"p", "play"}, {"tab", "pane"}, {"enter", "open"}, {"q", "quit"}}
-	if !m.started {
-		keys = [][2]string{{"enter", "start"}, {"p", "play"}, {"tab", "pane"}, {"q", "quit"}}
-	} else if !m.rec.Recording() {
-		keys[0][1] = "resume"
+	var keys [][2]string
+	switch {
+	case !m.started:
+		keys = [][2]string{{"r", "record"}, {"p", "play"}, {"tab", "pane"}, {"q", "quit"}}
+	case m.stopped:
+		keys = [][2]string{{"r", "record more"}, {"p", "play"}, {"tab", "pane"}, {"enter", "open"}, {"q", "quit"}}
+	case m.rec.Recording():
+		keys = [][2]string{{"space", "pause"}, {"s", "stop"}, {"m", "mark"}, {"n", "note"}, {"p", "play"}, {"tab", "pane"}, {"enter", "open"}, {"q", "quit"}}
+	default: // paused
+		keys = [][2]string{{"r", "resume"}, {"s", "stop"}, {"m", "mark"}, {"n", "note"}, {"p", "play"}, {"tab", "pane"}, {"enter", "open"}, {"q", "quit"}}
 	}
 	var b strings.Builder
 	for _, k := range keys {

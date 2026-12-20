@@ -1141,7 +1141,7 @@ si play talk.md --audience
   is) and on a deck build (every slide and step, `--dwell 2` for a teaser)
   writes video that plays anywhere, with the transitions and morphs as they
   move, made with ffmpeg if it is installed.
-- **Record your talk:** **● Record** in the teleprompter (under `si play`)
+- **Record your talk:** **● Record** in the deck bar or the teleprompter (under `si play`; ❚❚ pauses; with a local transcriber the teleprompter's Transcript tab shows the words as you speak)
   records your voice with every slide change (and saves it as `voice.m4a`
   when ffmpeg is installed); `si build talk.md --narration
   latest` turns it into the video, paced and voiced as you gave it, and `si

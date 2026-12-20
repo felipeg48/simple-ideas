@@ -313,20 +313,29 @@ func (dr *deckRenderer) mermaidScript(b *bytes.Buffer) {
 
 // reload adds the si play reload client (hot reload with --dev).
 func (dr *deckRenderer) reload(b *bytes.Buffer) {
+	if dr.opt.Dev || dr.opt.LiveReload {
+		b.WriteString(PositionJS) // first: the reload client reads SI_POS
+	}
 	if dr.opt.Dev {
 		b.WriteString(DevReloadJS)
 	} else if dr.opt.LiveReload {
 		b.WriteString(LiveReloadJS)
-	}
-	if dr.opt.Dev || dr.opt.LiveReload {
-		b.WriteString(PositionJS)
 	}
 }
 
 // PositionJS passes a terminal teleprompter's commands (next, prev, go) to the
 // deck: si play / si serve only, like the reload client, never in a built deck.
 // SI_STREAM opens a teleprompter window's reload stream (its role on the monitor).
-const PositionJS = `<script>window.SI_LIVE=true;window.SI_STREAM=function(w,role){return new w.EventSource('/_si/events?role='+role)};(function(){if(!window.EventSource||/[?&]si-view=/.test(location.search))return;var es=new EventSource('/_si/position/events?page='+encodeURIComponent(location.pathname));es.addEventListener('cmd',function(e){try{if(window.SI&&SI.cmd)SI.cmd(JSON.parse(e.data))}catch(x){}});})();</script>` + "\n"
+const PositionJS = `<script>window.SI_LIVE=true;window.SI_POS=true;window.SI_STREAM=function(w,role){return new w.EventSource('/_si/events?role='+role)};</script>` + "\n"
+
+// liveStreamJS opens the page's one stream to si play: reloads, and with
+// PositionJS (window.SI_POS) the terminal teleprompter's commands for this
+// page on the same connection (browsers allow six per host). A hidden tab
+// closes it and opens it again when shown, so a Studio tab behind a Play tab
+// leaves the connections to the page in front.
+const liveStreamJS = `var es,pos=window.SI_POS&&!/[?&]si-view=/.test(location.search),url='/_si/events?role='+role+(pos?'&page='+encodeURIComponent(location.pathname):'');` +
+	`var gen=null;function live(){es=new EventSource(url);es.addEventListener('reload',onReload);es.addEventListener('gen',function(e){if(gen!==null&&gen!==e.data)onReload();gen=e.data});if(pos)es.addEventListener('cmd',function(e){try{if(window.SI&&SI.cmd)SI.cmd(JSON.parse(e.data))}catch(x){}})}` +
+	`document.addEventListener('visibilitychange',function(){if(document.hidden){if(es){es.close();es=null}}else if(!es)live()});if(!document.hidden)live();`
 
 const chromeHTML = `<nav class="si-bar" aria-label="Deck controls">
 <span class="si-controls">
@@ -416,7 +425,7 @@ const pageRoleJS = `var q=location.search,m=/[?&]role=(tp|draw|clicker|audience)
 
 // LiveReloadJS reloads the page when si play reports a change; the URL hash
 // keeps the slide and step.
-const LiveReloadJS = `<script>(function(){if(!window.EventSource||/[?&]si-view=thumb/.test(location.search))return;` + pageRoleJS + `var es=new EventSource('/_si/events?role='+role);es.addEventListener('reload',function(){location.reload()});})();</script>` + "\n"
+const LiveReloadJS = `<script>(function(){if(!window.EventSource||/[?&]si-view=thumb/.test(location.search))return;` + pageRoleJS + `function onReload(){location.reload()}` + liveStreamJS + `})();</script>` + "\n"
 
 // DevReloadJS is the si play --dev hot-reload client: on a change it fetches the
 // re-rendered deck and morphs the slides in place (when the slide count is
@@ -426,8 +435,8 @@ const LiveReloadJS = `<script>(function(){if(!window.EventSource||/[?&]si-view=t
 const DevReloadJS = `<script>(function(){
   if(!window.EventSource||/[?&]si-view=thumb/.test(location.search))return;
   ` + pageRoleJS + `
-  var es=new EventSource('/_si/events?role='+role);
-  es.addEventListener('reload',hot);
+  var onReload=hot;
+  ` + liveStreamJS + `
   function overlay(msg){
     var o=document.getElementById('si-dev-error');
     if(!msg){if(o)o.remove();return;}

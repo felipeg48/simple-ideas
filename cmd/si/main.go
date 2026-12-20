@@ -1877,6 +1877,7 @@ func play(src string, o *options, stdout, stderr io.Writer) int {
 		return exitProblems
 	}
 	srv.Dev = o.dev
+	srv.Transcribe = liveTranscriber()                       // Record's live transcript, when a local engine is installed
 	srv.CleanPrompt = os.Getenv("SI_TERM_PROMPT") == "clean" // si demo's own si play (webdemo.playProgram)
 	srv.Autoplay = o.autoplay != ""
 	srv.Instructor = !o.serveMode || o.instructor // a course: si play is the instructor's, si serve the learner's
@@ -2450,13 +2451,28 @@ func web(dir string, o *options, stdout, stderr io.Writer) int {
 	}
 	pr.Break()
 	pr.Item(ui.Info, "open", url, "")
-	pr.Hint("Ctrl+C stops")
+	keys := printer(stdout, stderr) != nil && !containerStudio && ui.Terminal(os.Stdin) // si play's keys: m monitor, o open, q quit
+	if keys {
+		pr.Hint("m monitor · o open · q quit")
+	} else {
+		pr.Hint("Ctrl+C stops")
+	}
 	pr.End()
 	stop := make(chan struct{})
 	go st.Watch(stop)
 	hs := &http.Server{Handler: st.Handler(), ReadHeaderTimeout: 10 * time.Second}
 	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer cancel()
+	if keys {
+		logs := &recent{out: log.Writer()} // the reload and warning lines, for the monitor too
+		log.SetOutput(logs)
+		defer log.SetOutput(logs.out)
+		srv := st.Server()
+		srv.Mon = serve.MonitorInfo{Target: shown(dir), Open: url, Start: time.Now(), Log: logs.snapshot,
+			Links: []render.RemoteLink{{Name: "This machine", URL: url}}}
+		restore := monitor(srv, logs, cancel, ctx.Done(), stdout)
+		defer func() { cancel(); restore() }()
+	}
 	go func() {
 		<-ctx.Done()
 		close(stop)

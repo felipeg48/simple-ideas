@@ -171,17 +171,31 @@ export function App() {
     void refresh();
   }, []);
 
-  // live: any workspace change refreshes tree, checks and clean buffers
+  // live: any workspace change refreshes tree, checks and clean buffers. A
+  // hidden Studio tab closes its stream (browsers allow six connections per
+  // host, and a Play tab with the terminal drawer needs them) and refreshes
+  // when shown again if anything changed meanwhile (the gen event).
   useEffect(() => {
-    const es = new EventSource("/_si/events");
+    let es: EventSource | null = null, gen: string | null = null;
     let t: ReturnType<typeof setTimeout> | undefined;
-    es.addEventListener("reload", () => {
+    const changed = () => {
       clearTimeout(t);
       t = setTimeout(() => { void refresh(); setReload((n) => n + 1); }, 120);
-    });
-    es.onerror = () => setOffline(true);
-    es.onopen = () => setOffline((was) => { if (was) void refresh(); return false; });
-    return () => { clearTimeout(t); es.close(); };
+    };
+    const live = () => {
+      es = new EventSource("/_si/events");
+      es.addEventListener("reload", changed);
+      es.addEventListener("gen", (e) => { const g = (e as MessageEvent).data; if (gen !== null && gen !== g) changed(); gen = g; });
+      es.onerror = () => setOffline(true);
+      es.onopen = () => setOffline((was) => { if (was) void refresh(); return false; });
+    };
+    const vis = () => {
+      if (document.hidden) { es?.close(); es = null; }
+      else if (!es) live();
+    };
+    document.addEventListener("visibilitychange", vis);
+    if (!document.hidden) live();
+    return () => { clearTimeout(t); es?.close(); document.removeEventListener("visibilitychange", vis); };
   }, []);
 
   useEffect(() => persist(scoped("si-studio-tabs"), { tabs, active }), [tabs, active]);
@@ -465,7 +479,7 @@ export function App() {
       {/* Write stays mounted while another mode shows, so open files keep their state */}
       <div class={"body" + (view === "focus" ? " focus" : "") + (navOpen ? " nav-open" : "")} style={{ "--cols": cols }} hidden={mode !== "write"}>
         <Navigator tree={tree} decks={decks} active={active} dirty={dirty} onOpen={(n) => open(n.path)}
-          onCreate={onCreate} onRename={onRename} onDelete={onDelete} onRunbook={onRunbook} onStarter={onStarter} />
+          onCreate={onCreate} onRename={onRename} onDelete={onDelete} onRunbook={onRunbook} onStarter={onStarter} onPreview={setDeckPath} />
         <Split label="Resize navigator" now={layout.nav} min={180} max={480} onMove={(dx) => setLayout((l) => ({ ...l, nav: Math.min(480, Math.max(180, l.nav + dx)) }))} />
         <div class={"work" + (problemsOpen ? " with-problems" : "")}>
           {view === "board" && <Storyboard check={check} current={slide} title={deck?.title ?? ""} url={deck && isSlides(deck.kind) ? pageURL(deck) : null} onGo={(f, l) => { setView("edit"); open(f, l); }} />}

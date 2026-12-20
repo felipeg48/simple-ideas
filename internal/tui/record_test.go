@@ -1,6 +1,7 @@
 package tui
 
 import (
+	tea "charm.land/bubbletea/v2"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -42,7 +43,13 @@ func TestRecordViews(t *testing.T) {
 	m.hist = []float64{-40, -30, -20, -10, -25, -90}
 	m.rec.MarkAt(1, "pricing question")
 	rec2 := ansi.Strip(m.render())
-	m.rec.Stop()
+	m.key(tea.KeyPressMsg{Code: 's', Text: "s"})
+	stopped := ansi.Strip(m.render())
+	for _, want := range []string{"Stopped:", "record more", "quit"} { // the key bar stays after a stop
+		if !strings.Contains(stopped, want) {
+			t.Errorf("stopped view lacks %q", want)
+		}
+	}
 	for _, want := range []string{"REC", "notes 1", "Desk Mic", "dB", "pause", "mark", "Words appear"} {
 		if !strings.Contains(rec2, want) {
 			t.Errorf("recording view lacks %q", want)

@@ -46,6 +46,7 @@
           body: JSON.stringify({ page: location.pathname, i: cur, k: step, steps: maxStep(slides[cur]), n: n }) });
       } catch (e) {}
     }
+    recMark(); /* Record your talk (05-record.js): a mark per view */
     if (!chans.length || cur < 0 || role) return; /* only the deck itself speaks for the deck */
     var s = slides[cur], max = maxStep(s), nx = null, label = 'End of deck';
     if (step < max) { nx = snapshot(s, step + 1); label = 'Next step ' + (step + 1) + '/' + max; }
@@ -74,7 +75,9 @@
     else if (m.cmd === 'prev') backward();
     else if (m.cmd === 'first') go(0, 0);
     else if (m.cmd === 'last') go(n - 1, 'end');
-    else if (m.cmd === 'hello') { announce(); replayRoom(); }
+    else if (m.cmd === 'hello') { announce(); replayRoom(); if (recBtn) recSay(); }
+    else if (m.cmd === 'rec') { if (recBtn) recToggle(); }
+    else if (m.cmd === 'rec-pause') recPause();
     else if (m.cmd === 'go' && typeof m.i === 'number') go(m.i, 0);
   }
   chans.forEach(function (c) { c.onmessage = onMsg; });

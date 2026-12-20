@@ -7,9 +7,17 @@ import (
 	"time"
 )
 
+func name(s Stats) string {
+	if s.Cmd != "" {
+		return s.Cmd
+	}
+	return "si play"
+}
+
 // Stats is what the si play monitor shows, gathered once a second.
 type Stats struct {
 	Target                     string // what is served: examples/
+	Cmd                        string // the title: "si play" when empty, "si --web" for the Studio
 	Up                         time.Duration
 	CPU                        float64        // percent of one core, since the last sample
 	Mem                        uint64         // bytes: the Go runtime's memory from the OS (MemStats.Sys)
@@ -172,7 +180,7 @@ func Monitor(v View, s Stats, color bool) string {
 	switch v {
 	case Badges:
 		b := func(col, s string) string { return badge(color, col, " "+s+" ") }
-		add(" "+b(magenta, "si play")+" "+p.c(dim, s.Target+" · up "+clock(s.Up)), "",
+		add(" "+b(magenta, name(s))+" "+p.c(dim, s.Target+" · up "+clock(s.Up)), "",
 			" "+b(blue, "CPU")+" "+p.c(blue, spark(s.CPUHist, 10, 12))+" "+p.c(bold, fmt.Sprintf("%.1f%%", s.CPU))+
 				"     "+b(cyan, "MEM")+" "+p.c(cyan, spark(s.MemHist, 1, 12))+" "+p.c(bold, mb(s.Mem))+
 				"     "+b(yellow, "SHELLS")+" "+p.c(bold, fmt.Sprint(s.Shells)), "",
@@ -199,7 +207,7 @@ func Monitor(v View, s Stats, color bool) string {
 		}
 		add("", p.c(dim, " "+s.Keys))
 	case Checklist:
-		add("🎬  "+p.c(bold, "si play")+"  "+p.c(dim, s.Target+" · running "+fmt.Sprint(int(s.Up.Minutes()))+" min"), "",
+		add("🎬  "+p.c(bold, name(s))+"  "+p.c(dim, s.Target+" · running "+fmt.Sprint(int(s.Up.Minutes()))+" min"), "",
 			"🔥  CPU     "+p.c(green, "▕"+bar(s.CPU/100, 16)+"▏")+" "+p.c(bold, fmt.Sprintf("%.1f%%", s.CPU)),
 			"🧠  Memory  "+p.c(cyan, "▕"+bar(float64(s.Mem)/memScale, 16)+"▏")+" "+p.c(bold, mb(s.Mem)),
 			"💻  Shells  "+p.c(bold, fmt.Sprint(s.Shells))+" running", "",
@@ -228,7 +236,7 @@ func Monitor(v View, s Stats, color bool) string {
 		const w = 74 // inside the box
 		row := func(s string) string { return p.c(dim, "│") + Pad("  "+s, w) + p.c(dim, "│") }
 		two := func(l, r string) string { return row(Pad(l, 36) + r) }
-		head := " " + p.c(bold, "si play") + " " + p.c(dim, "· "+s.Target+" · up "+clock(s.Up)+" ")
+		head := " " + p.c(bold, name(s)) + " " + p.c(dim, "· "+s.Target+" · up "+clock(s.Up)+" ")
 		add(p.c(dim, "╭─")+head+p.c(dim, strings.Repeat("─", max(0, w-1-Width(head)))+"╮"), row(""),
 			two(p.c(dim, "SERVER"), p.c(dim, "PRESENTING")))
 		var right []string
@@ -275,7 +283,7 @@ func Monitor(v View, s Stats, color bool) string {
 		foot := " " + s.Keys + " "
 		add(p.c(dim, "╰─"+foot+strings.Repeat("─", max(0, w-1-Width(foot)))+"╯"))
 	default:
-		head := p.c(bold, "si play") + "  " + p.c(dim, s.Target+" · up "+clock(s.Up))
+		head := p.c(bold, name(s)) + "  " + p.c(dim, s.Target+" · up "+clock(s.Up))
 		add(Pad(head, 64)+p.c(dim, s.Keys), "",
 			p.c(dim, "  cpu   ")+p.c(green, bar(s.CPU/100, 16))+"  "+Pad(p.c(bold, fmt.Sprintf("%.1f%%", s.CPU)), 9)+
 				p.c(dim, "memory ")+p.c(cyan, bar(float64(s.Mem)/memScale, 16))+"  "+p.c(bold, mb(s.Mem)),

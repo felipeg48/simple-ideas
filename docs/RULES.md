@@ -875,7 +875,7 @@ static HTML (`file://`), and either window drives both. It has two tabs:
 | Clocks | time on this slide against its `(N min)` (amber when over, red at 1.5×), total against the deck plan, ahead/behind pace, wall clock |
 | Rehearsal | the time you spent on each slide is recorded per run; next to the slide clock it shows `last M:SS` — your previous run's time for this slide, to pace against; and the whole talk against it: `vs last run 0:40 behind` (works without any `(N min)` plan) |
 | Timer | `t` pause/resume, `0` reset (promotes this run to the `last` reference and starts fresh) |
-| Record | **● Record** (Shift+R) under `si play`: records your voice from the microphone with every slide and step change; Stop saves `recordings/<talk>-<date-time>/` beside the talk (`audio.webm`, `timeline.json`, `meta.json`, and `voice.m4a`, the same audio as a file every player opens, when ffmpeg is installed). It feeds `--mp4 --narration` and `si rehearse` |
+| Record | **● Record** in the deck bar under `si play` (and in the Studio's Play, Rehearse, Present and Lab views), or in the teleprompter (Shift+R): records your voice from the microphone with every slide and step change; **❚❚** pauses and resumes (the pause is left out of the audio clock); Stop saves `recordings/<talk>-<date-time>/` beside the talk (`audio.webm`, `timeline.json`, `meta.json`, and `voice.m4a`, the same audio as a file every player opens, when ffmpeg is installed). With mlx-whisper or whisper.cpp installed, the teleprompter's **Transcript** tab (4) shows what you said about 20 seconds behind, made on this computer, and the folder gets `live.txt`. It feeds `--mp4 --narration` and `si rehearse` |
 | Navigation | → ← Space PgDn PgUp Home End, buttons |
 
 Settings (tab, size, speed, fit time, focus, mirror, notes only) are remembered per browser. The buttons speak English or Spanish: si.conf `ui.lang: es` (§16), or a deck with `lang: es`.
@@ -8118,12 +8118,13 @@ si record --devices                          # then --device 2 or --device "USB"
 
 | Key | Does |
 |---|---|
+| r · enter | start recording (r also resumes after a pause, and records more after a stop: a new part) |
 | space | pause, resume (a pause ends a part; resume starts the next) |
-| s | stop |
+| s | stop (the key bar stays: r records more, p plays, q quits) |
 | m · n | mark this moment · type a note at it |
 | p | play the selected audio file, or the last part (p again stops) |
 | tab · enter · ← | switch pane · open a folder · go up |
-| q | quit (asks first while recording) |
+| q | quit (asks first while recording; Esc never quits) |
 
 The folder holds `recording.ogg`, `recording-2.ogg`, … (a crash keeps every
 finished part), `session.json` (title, length, marks, notes), `live.txt` and,

@@ -5,6 +5,7 @@ import (
 	"html"
 	"path/filepath"
 	"regexp"
+	"strconv"
 	"strings"
 
 	"github.com/felipeg48/simple-ideas/internal/deck"
@@ -25,14 +26,14 @@ var (
 )
 
 func trSeconds(v string) int {
-	var h, m, s int
+	var h int
 	p := strings.Split(v, ":")
 	if len(p) == 3 {
-		fmt.Sscan(p[0], &h)
+		h, _ = strconv.Atoi(p[0]) // not fmt.Sscan: it reads "08" as a bad octal number
 		p = p[1:]
 	}
-	fmt.Sscan(p[0], &m)
-	fmt.Sscan(p[1], &s)
+	m, _ := strconv.Atoi(p[0])
+	s, _ := strconv.Atoi(p[1])
 	return h*3600 + m*60 + s
 }
 

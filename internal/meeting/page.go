@@ -3,6 +3,7 @@ package meeting
 import (
 	"fmt"
 	"regexp"
+	"strconv"
 	"strings"
 )
 
@@ -131,13 +132,12 @@ func seconds(v string) (float64, bool) {
 	if m == nil {
 		return 0, false
 	}
-	var h, mi, s int
-	fmt.Sscan(m[2], &mi)
-	fmt.Sscan(m[3], &s)
-	if m[1] != "" {
-		fmt.Sscan(m[1], &h)
-	}
-	return float64(h*3600 + mi*60 + s), true
+	// strconv, not fmt.Sscan: Sscan reads "08" as a bad octal number (0)
+	h, _ := strconv.Atoi(m[1])
+	mi, _ := strconv.Atoi(m[2])
+	s, _ := strconv.Atoi(m[3])
+	f, _ := strconv.ParseFloat("0."+m[4], 64)
+	return float64(h*3600+mi*60+s) + f, true
 }
 
 func oneLine(s string) string { return strings.Join(strings.Fields(s), " ") }
