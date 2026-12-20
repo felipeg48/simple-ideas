@@ -1,9 +1,52 @@
 ---
 title: What's new in si 6
-description: si 6 turns written books into chaptered audiobooks and records meetings that become cited notes and actions. si 5 writes design specs; si 4 taught classes; si 3 finished web demos.
+description: si 6 records meetings and talks with a live transcript, turns written books into chaptered audiobooks and meetings into cited notes and actions. si 5 writes design specs; si 4 taught classes; si 3 finished web demos.
 ---
 
 # What's new in si 6
+
+## Record meetings and talks (6.9.0)
+
+`si record` turns the terminal into a recorder: a big clock, a level meter,
+pause and resume, marks (`m`) and typed notes (`n`), your folder's files with
+a preview, and the words you say appearing about 20 seconds later, made on
+your own computer. `--notes` writes a transcript page when you quit:
+
+```markdown
+---
+type: transcript
+audio: recording.ogg
+---
+
+## Decisions
+
+- Launch in February · [0:42]
+
+## Transcript
+
+[0:00] **Ana:** Let's start with the launch date.
+```
+
+Every time is a button that plays the recording from there. `type: notes`
+draws a list as sticky notes (`- Call the bakery · yellow`).
+
+Presenting? **● Record** sits in the deck bar under `si play` and in the
+Studio, with pause and stop, and the teleprompter's **Transcript** tab shows
+what you said.
+
+## Thirteen lean themes (6.9.0)
+
+Thin lines, greys and black, real type: Blueprint, Cyanotype, Monograph,
+Swiss, Ledger, Folio, Specification, Memo, Atelier, Plain, Index, Wayfinding
+and Notebook, for decks, articles, guides and books alike. `theme: folio`
+and the fonts come inside the page.
+
+## Fill in LinkedIn articles and Medium posts (6.9.0)
+
+`si publish post.md --to medium` (or `--to linkedin --assist`) opens a
+window you log in to once, types the title, pastes the article with its
+headings and lists, and leaves **Publish** to you. si never asks for your
+password.
 
 ## Help that is easy to read (6.8.1 to 6.8.3)
 

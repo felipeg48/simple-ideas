@@ -3,6 +3,15 @@
 Read this, then `FEATURES.md`, `CLAUDE.md`, and `MEMORY.md`. This is a Go CLI (`si`) that turns
 Markdown/AsciiDoc into animated, self-contained HTML slide decks.
 
+**2026-12-20 si 6.9.0 released (founder: "tag it"):** everything below
+marked untagged/6.9.0, plus the 6.8.4 candidate (S6-1..S6-3, rail
+thumbnails), folded in: 6.8.4 was never tagged. Next: 6.9.1 = ten topic
+themes with signature looks (bistro, memoir, storefront, pipeline,
+shipyard, schema, syntax, quarterly, playbill, campus; existing OFL fonts
+only) + the community themes repo felipeg48/simple-ideas-themes (one folder
+per theme, README index; si lists and fetches them pinned, see the spec
+docs/superpowers/specs/2026-12-19-si-record.md "6.9.1").
+
 **2026-12-20 post assist (untagged, 6.9.0):** `si publish article.md --to
 linkedin --assist` and `--to medium` (always assist): `cmd/si/assist.go`, a
 visible Chrome (`cdp.LaunchWindow`, kept profile `~/.si/assist/<site>`, the

@@ -3,6 +3,28 @@
 What changed in each release of si, newest first. Every release, with its
 binaries and the Mac app: https://github.com/felipeg48/simple-ideas/releases
 
+- **v6.9.0:** `si record` (also `si meeting record`) records the
+  microphone in a terminal screen: a big clock, a level meter, pause and
+  resume (each pause starts a new part), marks and typed notes, a file
+  browser with a preview and `p` to play, and a live transcript about 20
+  seconds behind when mlx-whisper or whisper.cpp is installed. `--notes`
+  writes a transcript page after you quit, and `--ai` fills its summary,
+  decisions and actions. Two new page types: `type: transcript` (times
+  become buttons that play the audio from there, dates get calendar
+  files) and `type: notes` (sticky notes in colours). Thirteen lean themes
+  for documents and decks (Blueprint, Cyanotype, Monograph, Swiss, Ledger,
+  Folio, Specification, Memo, Atelier, Plain, Index, Wayfinding, Notebook)
+  with their open-licensed fonts inlined; `si help --format html` uses
+  Wayfinding. Under `si play` and in the Studio, the deck bar has ● Record,
+  pause and stop, and the teleprompter shows the live transcript. The
+  Studio's Record meeting dialog shows it too. The terminal drawer talks
+  over one WebSocket per shell, so typing and runbook Copy/Run no longer
+  stall when several tabs are open. The drawer and Lab mode have a Window
+  button. A book's folder previews its cover. `si --web` in a terminal
+  takes `m` (monitor), `o` and `q`. `si publish --assist` (LinkedIn
+  articles, Medium) opens a window you log in to, fills in the article and
+  leaves Publish to you. `rail: on` shows a picture of each slide. Fixed:
+  times with 08 or 09 seconds read as 0.
 - **v6.8.3:** `si`, `si --help` and
   `si help` print a short index: every command, grouped, with one line each
   (`si --web · si --terminal` among them); `si help <command>` has the rest
