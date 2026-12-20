@@ -19,6 +19,24 @@ you record, so a crashed tab or a closed laptop loses at most the last
 second: open the dialog again and it offers the recording back. **Save to
 workspace** puts it in its own private folder.
 
+### In the terminal
+
+`si record` (or `si meeting record`) records from the terminal: ● REC the
+whole time, the elapsed time in big digits, the microphone's level and its
+recent history, a **live transcript** that fills in a few seconds behind
+you (transcribed on your computer), and the current folder's files beside a
+preview. Space pauses and resumes, `m` marks a moment, `n` types a note at
+it, `p` plays, `s` stops.
+
+```bash
+si record --title "Weekly sync" --notes
+```
+
+`--notes` writes a transcript page after you quit (`type: transcript`): a
+time on any line plays the recording from there, and a `## Dates` list
+offers calendar files. Your typed notes become a board of sticky notes
+(`type: notes`). Both are in `examples/meeting/`.
+
 ```sh
 si --web ~/work                                   # saves in ~/work/meetings
 si --web ~/course --recordings ~/course/sessions  # one folder for every session

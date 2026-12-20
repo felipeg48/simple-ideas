@@ -8,7 +8,7 @@ import (
 )
 
 var (
-	recordingFolder = regexp.MustCompile(`^\d{4}-\d{2}-\d{2}-\d{6}-[0-9a-f]{8}$`)
+	recordingFolder = regexp.MustCompile(`^\d{4}-\d{2}-\d{2}-\d{6}-[0-9a-z][0-9a-z-]*$`)
 	recordingPart   = regexp.MustCompile(`^recording(?:-(\d+))?\.(?:webm|m4a|ogg)$`)
 )
 

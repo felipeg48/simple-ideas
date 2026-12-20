@@ -3,6 +3,32 @@
 Read this, then `FEATURES.md`, `CLAUDE.md`, and `MEMORY.md`. This is a Go CLI (`si`) that turns
 Markdown/AsciiDoc into animated, self-contained HTML slide decks.
 
+**2026-12-20 6.9.0 in progress (untagged): si record + transcript/notes pages built:**
+- `si record` / `si meeting record` (`cmd/si/record.go`): ffmpeg capture in
+  `internal/meeting/capture.go` (avfoundation `:default`, dshow first device,
+  pulse/alsa; Opus parts `recording[-N].ogg`; level from astats on stderr;
+  `q` on stdin stops cleanly; `session.json` with marks/notes written at
+  once). Live transcript: a second ffmpeg output of 20 s 16 kHz WAV pieces
+  (tmp), each run through `meetingRunTranscriber` (auto engine), lines in the
+  TUI and `live.txt`. TUI `internal/tui/record.go` (consent card, ● REC,
+  block-digit clock, meter + sparkline, files / live transcript / preview).
+  `--notes` transcribes the whole recording after quit, joins parts into
+  `recording-all.ogg` (concat copy) and writes `transcript.md`; `--ai` via
+  the extracted `meetingDraft`. Tests use a lavfi tone (`goos "lavfi"`), never
+  the microphone. Folder regex widened to `YYYY-MM-DD-HHMMSS-<slug>`.
+- `type: transcript` (time buttons play `audio:`, current line marked,
+  `## Dates` → .ics) and `type: notes` (alias sticky; board of notes,
+  `· colour`, `· tag`): `internal/render/transcript.go`, `web/transcript.css|js`.
+  RULES §45, features/meetings.md, README; `examples/meeting/` (monograph /
+  notebook lean themes, synthesized 30 s `pilot.ogg`).
+- `si help meeting` fixed (the build incremental text moved under build).
+- Docs site Themes page: lean themes in their own section (56e5d6f).
+- NOT DONE: live transcript in the Studio web recorder (founder asked
+  2026-12-20; reuse the 20 s piece idea server-side: the browser already
+  sends parts; add a transcribe-on-chunk endpoint + SSE lines in the dialog).
+  Untested on a real microphone by me (no mic capture on the founder's Mac
+  without asking): founder should try `si record`.
+
 **2026-12-19 6.9.0 in progress (untagged): lean themes built; si record next:**
 - 13 lean themes (founder approved all from the design page): tokens in
   `internal/assets/lean.go`, looks + @font-face in `web/themes/<name>.css`,

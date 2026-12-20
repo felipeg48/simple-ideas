@@ -201,6 +201,8 @@ type Hook struct {
 // Hooks lists every stable `.si-*` class and attribute hook. A test fails if
 // the built-in CSS uses a `.si-*` class that is not listed here.
 var Hooks = []Hook{
+	{`.si-tr-player, .si-tr-time, .si-tr-now, .si-tr-ics`, "transcript pages: the audio bar, a time that plays from there, the line being heard, a date's calendar button"},
+	{`.si-notes, .si-note`, "sticky notes: the board and one note (data-color, --_tilt)"},
 	{`.si-script, .si-script-turn, .si-script-character, .si-script-parenthetical, .si-script-dialogue, .si-script-action, .si-script-direction, .si-script-transition, .si-script-act, .si-script-scene`, "screenplay and playscript: semantic manuscript blocks and speaker turns"},
 	{`:root[data-si-theme="studio"]`, "the deck theme from front matter (studio, paper, mono, slate, …)"},
 	{`:root[data-si-mode="dark"]`, "explicit dark mode (d toggles); without the attribute prefers-color-scheme decides"},

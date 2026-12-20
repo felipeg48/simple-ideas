@@ -50,6 +50,9 @@ func Document(d *deck.Deck, opt Options) Result {
 	if d.IsStatus() {
 		body.WriteString(dr.statusBody(sl))
 	}
+	if d.Meta.Type == "transcript" && len(d.Slides) > 0 {
+		body.WriteString(dr.transcriptPlayer(d.Meta, &slideCtx{s: d.Slides[0]}))
+	}
 	for _, s := range d.Slides { // one part per run of lines of one file
 		if d.IsStatus() || d.Meta.Type == "screenplay" || d.Meta.Type == "playscript" {
 			break // statusBody drew the board from d.Status
@@ -57,6 +60,15 @@ func Document(d *deck.Deck, opt Options) Result {
 		if d.Meta.Type == "quiz" {
 			q := *s
 			q.Body = quizPage(s.Body, d.Meta.Pass)
+			s = &q
+		}
+		if d.Meta.Type == "transcript" || d.Meta.Type == "notes" {
+			q := *s
+			if d.Meta.Type == "notes" {
+				q.Body = dr.notesMarkdown(s.Body)
+			} else {
+				q.Body = transcriptMarkdown(s.Body)
+			}
 			s = &q
 		}
 		if d.Meta.Type == "flashcard" {
@@ -439,6 +451,9 @@ func (dr *deckRenderer) docPage(body string, toc []tocEntry, problems []deck.Pro
 		mmCSS += scriptFontsCSS() + assets.ScriptCSS
 	}
 	mmCSS += dr.greetingCSS()
+	if kind == "transcript" || kind == "notes" {
+		mmCSS += assets.TranscriptCSS
+	}
 	designFonts := ""
 	if dr.designEmbed && !dr.d.IsDesign() { // an embedded design page: its look, the host's fonts
 		mmCSS += assets.DesignCSS
@@ -533,7 +548,7 @@ func (dr *deckRenderer) docPage(body string, toc []tocEntry, problems []deck.Pro
 			h2s++
 		}
 	}
-	if len(toc) > 0 && kind != "status" && kind != "architecture" && kind != "design" && kind != "task" && kind != "flashcard" && kind != "screenplay" && kind != "playscript" && (kind != "article" || h2s >= 3) {
+	if len(toc) > 0 && kind != "status" && kind != "architecture" && kind != "design" && kind != "task" && kind != "flashcard" && kind != "notes" && kind != "screenplay" && kind != "playscript" && (kind != "article" || h2s >= 3) {
 		var t strings.Builder
 		t.WriteString("<nav class=\"si-doc-toc\" aria-label=\"On this page\"><details open><summary>On this page</summary>\n<ol>\n")
 		for _, e := range toc {
@@ -627,7 +642,7 @@ func (dr *deckRenderer) docPage(body string, toc []tocEntry, problems []deck.Pro
 		b.WriteString(modeBtn + "</div></header>\n<div class=\"si-doc-layout\">\n")
 		if kind == "design" {
 			b.WriteString("<main class=\"si-doc-body si-design\">\n" + body + dr.pager() + "</main>\n" + tocHTML + "</div>\n")
-		} else if kind == "article" || kind == "architecture" || kind == "status" || kind == "task" || kind == "flashcard" {
+		} else if kind == "article" || kind == "architecture" || kind == "status" || kind == "task" || kind == "flashcard" || kind == "transcript" || kind == "notes" {
 			b.WriteString("<main class=\"si-doc-body\">\n" + body + dr.pager() + "</main>\n" + tocHTML + "</div>\n")
 		} else {
 			b.WriteString(tocHTML + "<main class=\"si-doc-body\">\n" + body + dr.pager() + "</main>\n</div>\n")
@@ -658,6 +673,9 @@ func (dr *deckRenderer) docPage(body string, toc []tocEntry, problems []deck.Pro
 	}
 	if dr.flashcard {
 		b.WriteString("<script>\n" + assets.FlashcardJS + "</script>\n")
+	}
+	if kind == "transcript" {
+		b.WriteString("<script>\n" + assets.TranscriptJS + "</script>\n")
 	}
 	if g != nil && g.IsCourse() {
 		if w := dr.webhookConfig(g); w != "" { // before course.js, which reports to it

@@ -97,6 +97,9 @@ Usage:
         write one self-contained HTML file per deck plus index.html; a project whose si.conf has a
         structure: block (folders, each with the kinds that go there: deck, deck:pdf, html/:zip, ...)
         builds each kind into its folder, links rewritten, bundles zipped last (RULES.md, Project structure)
+        si build and si dist are incremental: a second run keeps what did not change (an unchanged
+        guide is not built again; a page's PDF, video, pictures and voice are kept) and shows a
+        progress bar on a terminal; --force builds everything again
         --pdf also renders each deck to pdfs/<name>.pdf and adds a PDF badge to the index tiles
         (a book: book.pdf, paginated, contents with page numbers)
         --audio makes a chapter-indexed M4B audiobook from a book's written content (needs ffmpeg)
@@ -153,15 +156,19 @@ Usage:
         --token <T> the operator token (else $SI_OPERATOR_TOKEN or si ops login)
   si health [url]
         exit 0 when the address answers (default http://127.0.0.1:7070/_si/health; the image's HEALTHCHECK)
+  si record [folder] [--title TEXT] [--notes] [--ai 'command'|--ai openai:MODEL] [--device N|NAME] [--lang CODE] [--no-live]
+        record the microphone in the terminal (default recordings/): ● REC, the level, a live transcript,
+        marks and notes, the folder's files (si meeting record is the same command)
+        --notes write a type: transcript page after you quit
+        --ai <command> fill that page's summary, decisions and actions
+        --devices list the microphones
+        --no-live no live transcript
   si meeting list [folder]   Studio recordings (default ./meetings): parts, size, transcripts
   si meeting import <file.txt|srt|vtt> [-o folder]
   si meeting transcribe <audio|video|recording folder> [-o folder] [--engine auto|mlx-whisper|whisper-cpp] [--model MODEL]
   si meeting speaker <folder> <segment-id> <name|unknown>
   si meeting draft <folder> [--ai 'command'|--ai openai:MODEL]; si meeting review|approve <folder>
         transcribe locally, draft source-linked notes, then review and approve follow-up documents
-        si build and si dist are incremental: a second run keeps what did not change (an unchanged
-        guide is not built again; a page's PDF, video, pictures and voice are kept) and shows a
-        progress bar on a terminal; --force builds everything again
   si [build] <map.md> [--svg] [--png [--scale 2]] [--pdf] [--mp4]
         mind map pages: every map as <name>-<id>.svg / .png (2D, theme and watermark
         baked in), pdfs/<name>.pdf with one page per map (map › links work), and
@@ -808,6 +815,9 @@ func main() {
 
 func run(argv []string, stdout, stderr io.Writer) int {
 	render.SIVersion = version // course result events carry it
+	if len(argv) > 0 && (argv[0] == "record" || len(argv) > 1 && argv[0] == "meeting" && argv[1] == "record") {
+		return runRecord(argv[1+boolInt(argv[0] == "meeting"):], stdout, stderr)
+	}
 	if len(argv) > 0 && argv[0] == "meeting" {
 		return runMeeting(argv[1:], stdout, stderr)
 	}

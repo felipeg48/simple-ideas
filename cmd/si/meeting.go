@@ -19,7 +19,7 @@ import (
 
 func runMeeting(args []string, stdout, stderr io.Writer) int {
 	if len(args) == 0 || args[0] == "help" || args[0] == "--help" {
-		fmt.Fprintln(stdout, "Usage: si meeting list [folder]\n       si meeting import <file.txt|srt|vtt> [-o folder]\n       si meeting transcribe <audio|video|recording folder> [-o folder] [--engine auto|mlx-whisper|whisper-cpp] [--model MODEL] [--language CODE]\n       si meeting speaker <folder> <segment-id> <name|unknown>\n       si meeting draft <folder> [--ai 'command' | --ai openai:MODEL]\n       si meeting review <folder>\n       si meeting approve <folder>\n\nlist shows Studio recordings (default ./meetings, or the si --web --recordings folder); a recording folder is transcribed with its parts joined in order. Import and transcription stay local. MLX uses a cached model; whisper.cpp needs a local --model file. Speaker attribution is manual. --ai sends the transcript prompt to a named command, or to OpenAI when set to openai:MODEL (key from si voice login openai or OPENAI_API_KEY). Review and edit draft.json before approve.")
+		fmt.Fprintln(stdout, "Usage: si meeting record [folder] [options]   (si record --help)\n       si meeting list [folder]\n       si meeting import <file.txt|srt|vtt> [-o folder]\n       si meeting transcribe <audio|video|recording folder> [-o folder] [--engine auto|mlx-whisper|whisper-cpp] [--model MODEL] [--language CODE]\n       si meeting speaker <folder> <segment-id> <name|unknown>\n       si meeting draft <folder> [--ai 'command' | --ai openai:MODEL]\n       si meeting review <folder>\n       si meeting approve <folder>\n\nlist shows Studio recordings (default ./meetings, or the si --web --recordings folder); a recording folder is transcribed with its parts joined in order. Import and transcription stay local. MLX uses a cached model; whisper.cpp needs a local --model file. Speaker attribution is manual. --ai sends the transcript prompt to a named command, or to OpenAI when set to openai:MODEL (key from si voice login openai or OPENAI_API_KEY). Review and edit draft.json before approve.")
 		return exitOK
 	}
 	var err error
@@ -101,33 +101,7 @@ func runMeeting(args []string, stdout, stderr io.Writer) int {
 			fmt.Fprint(stdout, meeting.Prompt(t))
 			break
 		}
-		var output []byte
-		if model, ok := strings.CutPrefix(agent, "openai:"); ok {
-			output, err = meetingOpenAI(context.Background(), model, meeting.Prompt(t))
-		} else {
-			output, err = meetingAgent(agent, meeting.Prompt(t))
-		}
-		if err != nil {
-			break
-		}
-		var d meeting.Draft
-		dec := json.NewDecoder(bytes.NewReader(meetingUnfence(output)))
-		dec.DisallowUnknownFields()
-		if e = dec.Decode(&d); e != nil {
-			err = fmt.Errorf("AI output is not draft JSON: %w", e)
-			break
-		}
-		if e = dec.Decode(new(any)); e != io.EOF {
-			err = errors.New("AI output has content after JSON")
-			break
-		}
-		d.Normalize(t)
-		if e = d.Validate(t); e != nil {
-			err = e
-			break
-		}
-		data, _ := json.MarshalIndent(d, "", "  ")
-		if err = meetingWriteNew(filepath.Join(folder, "draft.json"), append(data, '\n')); err != nil {
+		if _, err = meetingDraft(folder, agent, t); err != nil {
 			break
 		}
 		fmt.Fprintf(stdout, "Draft saved in %s. Edit draft.json, then run: si meeting review %s\n", folder, folder)
@@ -370,4 +344,34 @@ func meetingList(root string, stdout io.Writer) error {
 		fmt.Fprintf(stdout, "No recordings in %s\n", root)
 	}
 	return nil
+}
+
+// meetingDraft asks the agent (a command, or openai:MODEL) for the draft of
+// a transcript and saves it as draft.json in folder.
+func meetingDraft(folder, agent string, t meeting.Transcript) (meeting.Draft, error) {
+	var output []byte
+	var err error
+	if model, ok := strings.CutPrefix(agent, "openai:"); ok {
+		output, err = meetingOpenAI(context.Background(), model, meeting.Prompt(t))
+	} else {
+		output, err = meetingAgent(agent, meeting.Prompt(t))
+	}
+	if err != nil {
+		return meeting.Draft{}, err
+	}
+	var d meeting.Draft
+	dec := json.NewDecoder(bytes.NewReader(meetingUnfence(output)))
+	dec.DisallowUnknownFields()
+	if err = dec.Decode(&d); err != nil {
+		return d, fmt.Errorf("AI output is not draft JSON: %w", err)
+	}
+	if err = dec.Decode(new(any)); err != io.EOF {
+		return d, errors.New("AI output has content after JSON")
+	}
+	d.Normalize(t)
+	if err = d.Validate(t); err != nil {
+		return d, err
+	}
+	data, _ := json.MarshalIndent(d, "", "  ")
+	return d, meetingWriteNew(filepath.Join(folder, "draft.json"), append(data, '\n'))
 }

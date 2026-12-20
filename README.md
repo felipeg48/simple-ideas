@@ -97,6 +97,11 @@ book's written content into a chapter-indexed M4B. Use `--chapters` for one
 chapter or a range, `--split-chapters` for separate files, and `--voice` to
 choose the narrator. It does not need `Notes:` or the HTML Listen feature.
 
+**Recording in the terminal (6.9).** `si record` records the microphone
+with ● REC, a level meter, a live transcript, marks and typed notes beside
+your folder's files; `--notes` turns it into a transcript page whose times
+play the audio, and your notes into a board of sticky notes.
+
 **Meetings (6.0).** Record a meeting in the Studio (consent first; the
 microphone only; every second kept in the browser until you save it), add
 parts after a break, keep a whole course of sessions in one `--recordings`

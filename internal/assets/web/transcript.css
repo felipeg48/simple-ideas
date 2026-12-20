@@ -1,0 +1,29 @@
+/* Transcript pages and sticky notes (render/transcript.go, RULES §45). */
+/* a transcript page reads like an article: one column, contents on the right */
+.si-doc[data-si-doc="transcript"] :is(.si-doc-head-in,.si-doc-layout,.si-doc-foot){width:min(100% - 2 * var(--_gut),62rem)}
+.si-doc[data-si-doc="transcript"] .si-doc-layout{grid-template-columns:minmax(0,1fr) minmax(10rem,13rem)}
+@media (width < 72rem){.si-doc[data-si-doc="transcript"] .si-doc-layout{grid-template-columns:minmax(0,1fr)}
+  .si-doc[data-si-doc="transcript"] .si-doc-toc{order:-1;position:static;max-height:none;overflow:visible}}
+.si-tr-player{position:sticky;top:0;z-index:3;padding-block:.6em;margin-block-end:1em;background:var(--si-bg);border-block-end:1px solid var(--si-line)}
+.si-tr-player audio{inline-size:100%;display:block}
+.si-tr-time{font:500 .82em/1 var(--si-font-mono);color:var(--si-accent);background:color-mix(in srgb,var(--si-accent) 9%,transparent);
+  border:1px solid color-mix(in srgb,var(--si-accent) 30%,transparent);border-radius:var(--si-radius,.3em);padding:.2em .45em;
+  margin-inline-end:.35em;cursor:pointer;vertical-align:.08em;font-variant-numeric:tabular-nums}
+.si-tr-time:hover,.si-tr-time:focus-visible{background:var(--si-accent);color:var(--si-on-accent,var(--si-bg))}
+.si-doc-body p:has(>.si-tr-time:first-child){padding-inline-start:.6em;border-inline-start:2px solid transparent;transition:border-color .2s,background-color .2s}
+.si-doc-body p.si-tr-now{border-inline-start-color:var(--si-accent);background:color-mix(in srgb,var(--si-accent) 7%,transparent)}
+.si-tr-ics{font:inherit;font-size:.78em;margin-inline-start:.6em;padding:.1em .5em;border:1px solid var(--si-line);border-radius:var(--si-radius,.3em);background:var(--si-surface);color:var(--si-muted);cursor:pointer}
+.si-tr-ics:hover{color:var(--si-fg);border-color:var(--si-fg)}
+
+.si-notes{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,13em),1fr));gap:1.1em;margin-block:1em 2em}
+.si-note{--_c:#f7d74a;margin:0;padding:1em 1.1em .8em;min-block-size:7.5em;display:flex;flex-direction:column;justify-content:space-between;gap:.6em;
+  background:color-mix(in oklab,var(--_c) 30%,var(--si-surface,var(--si-bg)));color:var(--si-fg);
+  border:1px solid color-mix(in oklab,var(--_c) 45%,var(--si-line));border-radius:var(--si-radius,.25em);
+  box-shadow:var(--si-shadow,0 .15em .5em rgb(0 0 0 / .12));rotate:var(--_tilt,0deg);transition:rotate .2s,translate .2s;overflow-wrap:anywhere}
+.si-note:hover{rotate:0deg;translate:0 -.15em}
+.si-note p{margin:0;line-height:1.45}
+.si-note figcaption{font:500 .75em/1.2 var(--si-font-mono);color:var(--si-muted);letter-spacing:.04em}
+.si-note[data-color="pink"]{--_c:#f49ac1}.si-note[data-color="blue"]{--_c:#8cc3f2}.si-note[data-color="green"]{--_c:#9ad79a}
+.si-note[data-color="orange"]{--_c:#f6b26b}.si-note[data-color="purple"]{--_c:#c3a5ef}.si-note[data-color="grey"]{--_c:#b8bcc2}
+@media (prefers-reduced-motion:reduce){.si-note{rotate:0deg;transition:none}}
+@media print{.si-tr-player,.si-tr-ics{display:none}.si-note{break-inside:avoid;box-shadow:none;rotate:0deg}}

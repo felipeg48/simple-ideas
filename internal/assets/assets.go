@@ -121,6 +121,16 @@ var SpaceGrotesk []byte
 //go:embed web/fonts/jetbrains-mono.woff2
 var JetBrainsMono []byte
 
+// TranscriptCSS and TranscriptJS are transcript pages and sticky notes
+// (RULES §45): the audio bar, the time buttons, the board of notes; the
+// script plays from a time and marks the line being heard.
+//
+//go:embed web/transcript.css
+var TranscriptCSS string
+
+//go:embed web/transcript.js
+var TranscriptJS string
+
 // FlashcardCSS and FlashcardJS are flash cards (RULES §41): the looks and
 // the turn, and the study page (spaced repetition, grid, pomodoro). Only
 // pages with a card carry them; a slide turns its cards by build steps.

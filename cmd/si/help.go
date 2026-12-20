@@ -70,6 +70,7 @@ var helpSummaries = map[string]string{
 	"voice":       "Install, try and choose narration voices.",
 	"music":       "Free music for narrated videos.",
 	"meeting":     "Record, transcribe and review meetings.",
+	"record":      "Record the microphone in the terminal, with a live transcript.",
 	"rehearse":    "See where a recorded talk ran long or rushed.",
 	"lab":         "Run a hands-on lab for one learner.",
 	"class":       "Run a lab for a whole class.",
@@ -103,7 +104,7 @@ var helpGroups = []struct {
 	Topics []string
 }{
 	{"Make and present", []string{"new", "play", "build", "studio", "check", "view", "serve", "theme", "mindmap", "code", "qr", "new-canvas"}},
-	{"Videos and voice", []string{"voice", "music", "demo", "rehearse", "meeting"}},
+	{"Videos and voice", []string{"voice", "music", "demo", "rehearse", "record", "meeting"}},
 	{"Share", []string{"publish", "dist", "export"}},
 	{"Labs and classes", []string{"lab", "class", "sandbox", "ops", "health"}},
 	{"Study and tasks", []string{"task", "flashcard"}},
