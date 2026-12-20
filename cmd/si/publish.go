@@ -67,6 +67,9 @@ func runPublish(rest []string, o *options, stdout, stderr io.Writer) int {
 		fmt.Fprintf(stderr, "si: %s has problems; run si check %s first\n", path, path)
 		return exitProblems
 	}
+	if o.assist || o.to == "medium" { // no API for these editors: a window si fills and the person publishes (assist.go)
+		return publishAssist(d, o.to, o, stdout, stderr)
+	}
 	creds, err := publish.Load()
 	if err != nil {
 		fmt.Fprintf(stderr, "si: %v\n", err)

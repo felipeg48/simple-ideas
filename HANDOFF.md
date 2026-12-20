@@ -3,6 +3,18 @@
 Read this, then `FEATURES.md`, `CLAUDE.md`, and `MEMORY.md`. This is a Go CLI (`si`) that turns
 Markdown/AsciiDoc into animated, self-contained HTML slide decks.
 
+**2026-12-20 post assist (untagged, 6.9.0):** `si publish article.md --to
+linkedin --assist` and `--to medium` (always assist): `cmd/si/assist.go`, a
+visible Chrome (`cdp.LaunchWindow`, kept profile `~/.si/assist/<site>`, the
+person logs in, si never sees a password), waits for the editor (finds the
+largest editable box; a title/headline-labelled one is the title, else the
+title is typed as the first line), pastes the HTML with a real paste
+(clipboard write + DevTools ⌘V/Ctrl+V with commands:["paste"]), falls back
+to a paste event, then insertHTML, then "paste it yourself". Never presses
+Publish. Tested headless on two local fake editors (`TestAssistFill`); not
+yet tried on the real LinkedIn/Medium editors (the founder should).
+The founder decided (2026-12-20): no username/password automation.
+
 **2026-12-20 founder review fixes (untagged, part of 6.9.0):**
 - Follow-up: typing still failed once a few shell tabs were open (each
   shell's `out` stream held one of the 6 connections; runbook Copy/Run use

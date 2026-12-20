@@ -53,6 +53,20 @@ type Client struct {
 // Launch starts headless Chrome with the DevTools pipe, a window of w×h CSS
 // pixels and extra flags, without opening a page.
 func Launch(chrome string, w, h int, extra ...string) (*Client, error) {
+	return launch(chrome, w, h, true, extra...)
+}
+
+// LaunchWindow starts a Chrome window people see and use (si publish
+// --assist), on the given profile folder, which it keeps: a login made in
+// the window is there next time.
+func LaunchWindow(chrome, profile string, w, h int, extra ...string) (*Client, error) {
+	return launch(chrome, w, h, false, append(extra, "--user-data-dir="+profile)...)
+}
+
+// Wait returns when Chrome has ended (a person closed its window).
+func (c *Client) Wait() { c.cmd.Wait() }
+
+func launch(chrome string, w, h int, headless bool, extra ...string) (*Client, error) {
 	toChrome, cw, err := os.Pipe() // Chrome reads its fd 3
 	if err != nil {
 		return nil, err
@@ -61,11 +75,14 @@ func Launch(chrome string, w, h int, extra ...string) (*Client, error) {
 	if err != nil {
 		return nil, err
 	}
-	args := append([]string{"--headless=new", "--use-mock-keychain", "--password-store=basic", "--remote-debugging-pipe", "--hide-scrollbars", "--no-first-run", "--no-default-browser-check",
-		// a page not in front (a popup like the teleprompter, a tab behind)
-		// must keep drawing and ticking, or a filmed window freezes
-		"--disable-renderer-backgrounding", "--disable-backgrounding-occluded-windows", "--disable-background-timer-throttling",
-		fmt.Sprintf("--window-size=%d,%d", w, h)}, extra...)
+	args := []string{"--remote-debugging-pipe", "--no-first-run", "--no-default-browser-check", fmt.Sprintf("--window-size=%d,%d", w, h)}
+	if headless {
+		args = append(args, "--headless=new", "--use-mock-keychain", "--password-store=basic", "--hide-scrollbars",
+			// a page not in front (a popup like the teleprompter, a tab behind)
+			// must keep drawing and ticking, or a filmed window freezes
+			"--disable-renderer-backgrounding", "--disable-backgrounding-occluded-windows", "--disable-background-timer-throttling")
+	}
+	args = append(args, extra...)
 	profile := profileDir(extra) // its own profile: two Chromes never share one
 	if profile != "" {
 		args = append(args, "--user-data-dir="+profile)

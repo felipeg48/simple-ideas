@@ -203,6 +203,10 @@ Usage:
   si publish <file.md> --to linkedin|devto|hashnode|ghost|wordpress [--url URL] [--base-url URL] [--canonical URL] [--public] [--copy] [--yes]
         a deck to LinkedIn as a document post (its PDF), an article as a LinkedIn link
         post or to dev.to / Hashnode; a dry run that prints the requests unless --yes
+  si publish <article.md> --to linkedin|medium --assist [--base-url URL]
+        post assist, for editors with no API (LinkedIn articles, Medium): a Chrome window
+        you log in to once (kept in ~/.si/assist/), si fills the title and the article,
+        you read it and press Publish (si never sends your password or posts)
   si publish <course> --to skilljar [--base-url URL] [--yes]
         a course (_course.md) to Skilljar: sections, HTML lessons, videos and SCORM lessons; the videos
         and packages go to <course>/.si/publish/skilljar/, which Skilljar fetches from --base-url
@@ -609,7 +613,7 @@ type options struct {
 	showID                                                                 string     // si code --id
 	url, token, clientID, clientSecret, user, clientFile, userID           string     // si publish
 	canonical, baseURL                                                     string     // si publish
-	yes, copy, public, mp4, again                                          bool       // si publish --yes/--copy/--public/--again; --mp4
+	yes, copy, assist, public, mp4, again                                  bool       // si publish --yes/--copy/--assist/--public/--again; --mp4
 	dissolve                                                               bool       // --mp4 --dissolve: stills that dissolve, not the filmed motion
 	noLive                                                                 bool       // --mp4 --no-live: film a deck's cues without running its setup:/start:
 	narration                                                              string     // --mp4 --narration <dir|latest>: the teleprompter's recording paces and voices the video
@@ -728,6 +732,7 @@ func parseArgs(argv []string, stderr io.Writer) (*options, error) {
 	fl.BoolVar(&o.yes, "yes", false, "")
 	fl.BoolVar(&o.again, "again", false, "")
 	fl.BoolVar(&o.copy, "copy", false, "")
+	fl.BoolVar(&o.assist, "assist", false, "")
 	fl.BoolVar(&o.public, "public", false, "")
 	fl.BoolVar(&o.mp4, "mp4", false, "")
 	fl.StringVar(&o.narration, "narration", "", "")

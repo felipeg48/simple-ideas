@@ -23,6 +23,8 @@ si publish talk.md --to linkedin                  # dry run: a document post wit
 si publish talk.md --to linkedin --yes            # send it (renders the PDF with headless Chrome first)
 si publish article.md --to linkedin --url https://me.dev/retry --yes   # a link post
 si publish article.md --to linkedin --copy        # the article as rich text on the clipboard (macOS)
+si publish article.md --to linkedin --assist      # post assist: a window with the article editor filled in
+si publish article.md --to medium                 # Medium is always post assist (no API for new accounts)
 si publish article.md --to devto --base-url https://me.dev/retry      # dry run; a draft unless --public
 si publish article.md --to hashnode --canonical https://me.dev/retry --yes
 si publish article.md --to ghost --yes             # a draft on your Ghost site; --public publishes
@@ -87,8 +89,31 @@ a `PUT` of the bytes) and the post's `content.article.thumbnail` is its
   `https://www.linkedin.com/feed/update/<id>/`.
 - `commentary` uses LinkedIn's "little" text format: si escapes
   `| { } @ [ ] ( ) < > * _ ~ \` so the text shows as written (hashtags stay).
-- There is no API for LinkedIn articles (newsletters); `--copy` puts the
-  article on the clipboard as rich text to paste into the editor.
+- There is no API for LinkedIn articles (newsletters); `--assist` fills the
+  editor for you (below), `--copy` puts the article on the clipboard as rich
+  text to paste into it yourself.
+
+## Post assist (`--assist`: LinkedIn articles, Medium)
+
+For editors with no API for standard members, si does the typing and you do
+the publishing:
+
+1. si opens a Chrome window on its own profile, `~/.si/assist/<site>`, and
+   the editor (linkedin.com/article/new, medium.com/new-story).
+2. You log in there if it asks: only the first time, the window keeps its
+   login. si never sees, asks for or stores your password.
+3. si types the title and pastes the article as rich text (headings, bold,
+   lists, links, code; a real paste, so the editor takes it as yours).
+   Pictures online (or made absolute with `--base-url`) go in with it; local
+   ones are listed for you to add.
+4. You read it, add a cover or tags, and press **Publish**. si never does,
+   and stops when you close the window.
+
+Logging in by script, with a stored password, is what gets accounts
+restricted (both sites' terms forbid automated use), breaks on two-factor
+checks and keeps a secret si should not hold; assist avoids all three. The
+paste replaces what your clipboard held. If an editor changes and refuses
+the paste, si says so and the article is on the clipboard to paste by hand.
 
 ## dev.to (Forem API)
 
