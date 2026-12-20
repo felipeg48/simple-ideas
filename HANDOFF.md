@@ -3,6 +3,17 @@
 Read this, then `FEATURES.md`, `CLAUDE.md`, and `MEMORY.md`. This is a Go CLI (`si`) that turns
 Markdown/AsciiDoc into animated, self-contained HTML slide decks.
 
+**2026-12-20 si 6.9.4 released (founder: "tag it at 6.9.4"): issue #51.** Direct multipart upload hit
+Skilljar's nginx 413 on a 15 MB video. The public v1 API has no signed-upload endpoint (checked
+schema.yml); the dashboard's `s3_sign_put_url` needs a browser session, so not used. Now
+`publishCourse` (cmd/si/skilljar.go), when `sjTunnel()` (cloudflared found) and no --base-url,
+serves `.si/publish/skilljar/` via `tunnelTo(sjFileServer(dir, key))` (random 128-bit path, files
+only), `waitReachable` checks through `freshDNS` (1.1.1.1: macOS caches the tunnel name's early
+NXDOMAIN), sets each lesson URL, `SkillJar.WaitFetch` polls `processed()` until download_url.
+`Publish` now sends every file before `POST /courses` (no orphan course); ids saved when only
+contents exist. Multipart upload stays as the no-cloudflared fallback with a 413 hint. Live tunnel
+checked with 20 MB; not yet run against a real Skilljar account.
+
 **2026-12-20 si 6.9.3 released (founder: "tag it"): issues #47, #48, #50 (#50 open until checked on a real Skilljar account):**
 - #50 `si publish --to skilljar` without `--base-url` uploads: `internal/publish/skilljar.go`
   `content` / `upload` (multipart `file` + `asset.name`/`asset.sync_completion`/`asset.aspect_ratio`,

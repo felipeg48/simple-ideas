@@ -18,7 +18,7 @@ import (
 // TestSkillJarPublish: a first publish creates the course, a section, an HTML
 // lesson, a video (an asset from its URL) and a SCORM lesson (a web package);
 // a second publish patches them in place, fetches only the changed package
-// again and deletes the lesson that is gone.
+// again and deletes the lesson that is gone. Files go first, the course after.
 func TestSkillJarPublish(t *testing.T) {
 	var steps []string
 	bodies := map[string]map[string]any{}
@@ -56,8 +56,8 @@ func TestSkillJarPublish(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := "POST /courses,POST /lessons,POST /lessons,POST /assets,POST /lessons,POST /web-packages,POST /lessons"
-	if id != "id1" || strings.Join(steps, ",") != want {
+	want := "POST /assets,POST /web-packages,POST /courses,POST /lessons,POST /lessons,POST /lessons,POST /lessons" // files first: a failed one leaves no empty course (#51)
+	if id != "id3" || strings.Join(steps, ",") != want {
 		t.Fatalf("first publish: %s %v", id, steps)
 	}
 	if c := bodies["POST /courses"]; c["title"] != "Web 101" || c["short_description"] != "A first page." || c["manual_course_time"] != "1h" || c["enforce_sequential_navigation"] != false {
@@ -66,10 +66,10 @@ func TestSkillJarPublish(t *testing.T) {
 	if w := bodies["POST /web-packages"]; w["content_url"] != "https://files.example/quiz.zip" {
 		t.Errorf("web package: %v", w)
 	}
-	if l := bodies["POST /lessons"]; l["type"] != "WEB_PACKAGE" || l["content_web_package_id"] != "id6" || l["course_id"] != "id1" || l["order"] != float64(4) {
+	if l := bodies["POST /lessons"]; l["type"] != "WEB_PACKAGE" || l["content_web_package_id"] != "id2" || l["course_id"] != "id3" || l["order"] != float64(4) {
 		t.Errorf("the last lesson: %v", l)
 	}
-	if ids.Lessons["01/video.mp4"] != "id5" || ids.Contents["01/video.mp4"] != "v1 id4" {
+	if ids.Lessons["01/video.mp4"] != "id6" || ids.Contents["01/video.mp4"] != "v1 id1" {
 		t.Errorf("ids: %+v", ids)
 	}
 	path := filepath.Join(t.TempDir(), ".si", "publish", "skilljar.json")
@@ -77,7 +77,7 @@ func TestSkillJarPublish(t *testing.T) {
 		t.Fatal(err)
 	}
 	again, err := LoadSJIDs(path)
-	if err != nil || again.Course != "id1" {
+	if err != nil || again.Course != "id3" {
 		t.Fatalf("reload: %v %+v", err, again)
 	}
 
@@ -87,7 +87,7 @@ func TestSkillJarPublish(t *testing.T) {
 	if _, err := sj.Publish(context.Background(), course, again, nil); err != nil {
 		t.Fatal(err)
 	}
-	want = "PATCH /courses/id1,PATCH /lessons/id2,PATCH /lessons/id5,POST /web-packages,PATCH /lessons/id7,DELETE /lessons/id3"
+	want = "POST /web-packages,PATCH /courses/id3,PATCH /lessons/id4,PATCH /lessons/id6,PATCH /lessons/id7,DELETE /lessons/id5"
 	if strings.Join(steps, ",") != want {
 		t.Errorf("second publish:\n got %v\nwant %s", steps, want)
 	}
@@ -161,5 +161,42 @@ func TestSkillJarUpload(t *testing.T) {
 	}
 	if ids.Contents["v"] != "h1 a-v.mp4" || ids.Contents["q"] != "h2 wp1" {
 		t.Errorf("ids: %+v (steps %v)", ids.Contents, steps)
+	}
+}
+
+// TestSkillJarFailedFileNoCourse: a video Skilljar refuses stops the publish
+// before any course exists; with WaitFetch a pulled file is waited for (#51).
+func TestSkillJarFailedFileNoCourse(t *testing.T) {
+	sjPoll = time.Millisecond
+	var steps []string
+	gets := 0
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		steps = append(steps, r.Method+" "+r.URL.Path)
+		switch {
+		case r.Method == "POST" && r.URL.Path == "/assets":
+			w.Write([]byte(`{"id":"a1"}`))
+		case r.Method == "GET" && r.URL.Path == "/assets/a1":
+			if gets++; gets < 2 {
+				w.Write([]byte(`{"id":"a1"}`))
+				return
+			}
+			w.Write([]byte(`{"id":"a1","download_url":"https://x/a1"}`))
+		case r.URL.Path == "/web-packages":
+			http.Error(w, "bad zip", http.StatusBadRequest)
+		default:
+			w.Write([]byte(`{"id":"x"}`))
+		}
+	}))
+	defer srv.Close()
+	ids := &SJIDs{}
+	_, err := (&SkillJar{API: srv.URL, Key: "k", WaitFetch: true}).Publish(context.Background(), SJCourse{Title: "T", Lessons: []SJLesson{
+		{Key: "v", Title: "Watch", Type: "ASSET", URL: "https://tunnel.example/t/v.mp4", Hash: "h1"},
+		{Key: "q", Title: "Quiz", Type: "WEB_PACKAGE", URL: "https://tunnel.example/t/q.zip", Hash: "h2"},
+	}}, ids, nil)
+	if err == nil || ids.Course != "" || strings.Contains(strings.Join(steps, ","), "/courses") {
+		t.Fatalf("a failed file: err %v, course %q, steps %v", err, ids.Course, steps)
+	}
+	if gets != 2 || ids.Contents["v"] != "h1 a1" {
+		t.Errorf("the video was waited for and kept: gets %d, %+v", gets, ids.Contents)
 	}
 }

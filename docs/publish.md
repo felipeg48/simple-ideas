@@ -191,7 +191,19 @@ Built from Skilljar's public OpenAPI description
   `WEB_PACKAGE` lesson (`POST /web-packages` with `content_url` and
   `web_package: {title, redirect_on_completion, sync_completion}`, then
   `content_web_package_id`): a SCORM 1.2 zip of that one page.
-- **Uploads (6.9.3, the default).** si writes each video and package into
+- **A temporary tunnel (6.9.4, the default with `cloudflared`).** Skilljar's
+  upload endpoint sits behind an nginx body limit that refuses real videos
+  (413, issue #51), and the dashboard's signed S3 upload is a private API
+  that needs a browser session. So si serves `<course>/.si/publish/skilljar/`
+  on a loopback port behind a Cloudflare quick tunnel, under a random
+  128-bit path (files only, no listing, GET and HEAD), creates each asset and
+  web package from that `content_url`, polls `GET /assets/{id}` or
+  `GET /web-packages/{id}` until its `download_url` is set (Skilljar has the
+  file), and only then closes the tunnel.
+- **Files first, then the course.** Every video and package is sent before
+  `POST /courses`, so a failed file leaves no empty course; the ids of those
+  already made are saved and reused on the next run.
+- **Uploads (6.9.3, without `cloudflared`).** si writes each video and package into
   `<course>/.si/publish/skilljar/` (in a dry run too) and uploads it: `POST
   /assets` as `multipart/form-data` with `file` and `asset.name`,
   `asset.sync_completion`, `asset.aspect_ratio` (the spec: "Accepts a file

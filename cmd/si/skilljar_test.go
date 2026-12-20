@@ -7,6 +7,8 @@ import (
 	"runtime"
 	"strings"
 	"testing"
+
+	"github.com/felipeg48/simple-ideas/internal/tools"
 )
 
 // TestPublishCourseSkillJarDryRun: a dry run writes the files Skilljar
@@ -47,10 +49,19 @@ func TestPublishCourseSkillJarDryRun(t *testing.T) {
 	}
 	stdout.Reset()
 	stderr.Reset()
-	// without --base-url the files are uploaded (#50): a video as an asset, a
-	// package as an asset whose signed download URL makes the web package
-	if code := run([]string{"publish", src, "--to", "skilljar"}, &stdout, &stderr); code != 0 || !strings.Contains(stdout.String(), "-scorm12.zip (") || !strings.Contains(stdout.String(), "uploaded)") || !strings.Contains(stdout.String(), "GET https://api.skilljar.com/v1/assets/") || !strings.Contains(stdout.String(), `"content_url": "<the asset's signed download URL>"`) {
+	// without --base-url and without cloudflared the files are uploaded (#50)
+	sjTunnel = func() bool { return false }
+	// (a video as an asset, a package as an asset whose signed download URL
+	// makes the web package)
+	defer func() { sjTunnel = func() bool { return tools.Find("cloudflared") != "" } }()
+	if code := run([]string{"publish", src, "--to", "skilljar"}, &stdout, &stderr); code != 0 || !strings.Contains(stdout.String(), "-scorm12.zip (") || !strings.Contains(stdout.String(), "uploaded)") || !strings.Contains(stdout.String(), "GET https://api.skilljar.com/v1/assets/") || !strings.Contains(stdout.String(), `"content_url": "<the signed download URL>"`) {
 		t.Errorf("upload dry run: %d %s %s", code, stdout.String(), stderr.String())
+	}
+	// with cloudflared Skilljar fetches them through a temporary tunnel (#51)
+	sjTunnel = func() bool { return true }
+	stdout.Reset()
+	if code := run([]string{"publish", src, "--to", "skilljar"}, &stdout, &stderr); code != 0 || !strings.Contains(stdout.String(), `"content_url": "https://<a temporary tunnel>.trycloudflare.com/<random key>/01-web-journey-scorm12.zip"`) || strings.Contains(stdout.String(), "uploaded)") {
+		t.Errorf("tunnel dry run: %d %s", code, stdout.String())
 	}
 	if strings.Contains(stdout.String()+stderr.String(), "sk-secret") {
 		t.Error("the key is never printed")

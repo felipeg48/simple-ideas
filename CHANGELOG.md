@@ -3,6 +3,13 @@
 What changed in each release of si, newest first. Every release, with its
 binaries and the Mac app: https://github.com/felipeg48/simple-ideas/releases
 
+- **v6.9.4:** `si publish --to skilljar` publishes courses with real-sized
+  videos: Skilljar's upload endpoint refused them (413), so with
+  `cloudflared` installed si now serves the files to Skilljar through a
+  temporary tunnel under a random path and waits until Skilljar has each
+  one. Files are sent before the course is created, so a failure no longer
+  leaves an empty course in Skilljar, and a re-run reuses what was sent
+  (#51).
 - **v6.9.3:** `si publish --to skilljar` uploads a course's
   videos and SCORM packages itself, so `--base-url` is optional: a video
   becomes an asset, and a package is uploaded as an asset whose signed link

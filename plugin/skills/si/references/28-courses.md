@@ -521,10 +521,15 @@ The learner build becomes a Skilljar course: each module a section, each
 reading an HTML lesson, each video an asset lesson, and each slides, lab or
 quiz lesson (and a reading with a quiz in it) a SCORM 1.2 web-package lesson
 of its own. Instructor demos are never published. si writes the videos and
-packages into `web-course/.si/publish/skilljar/` and uploads them through
-Skilljar's API (6.9.3): a video becomes an asset; a SCORM package is uploaded
-as an asset too, and its web package is made from that asset's signed
-download link, so no file has to be online anywhere. With `--base-url`,
+packages into `web-course/.si/publish/skilljar/` and gets them to Skilljar
+itself, so no file has to be online anywhere. With `cloudflared` installed
+(6.9.4), si serves that folder through a temporary Cloudflare quick tunnel
+under a random path, Skilljar fetches each file (any size: videos up to
+4.2 GB), si waits until Skilljar has every one and closes the tunnel.
+Without `cloudflared`, si uploads them through the API (6.9.3), which
+Skilljar's server limits to small files. The files go first: if one fails,
+no empty course is left behind, and the ones already sent are reused on
+the next run. With `--base-url`,
 Skilljar fetches them instead from where you put that folder online (the
 earlier way, still supported). Without `--yes` it is a dry run that prints
 every request (the key masked). The ids land in

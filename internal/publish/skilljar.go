@@ -27,7 +27,13 @@ import (
 // takes only a URL, is uploaded as an asset first and its web package made
 // from that asset's signed download URL (valid one hour; Skilljar fetches it
 // at once and re-hosts it). Nothing needs a public host.
-type SkillJar struct{ API, Key string }
+type SkillJar struct {
+	API, Key string
+	// WaitFetch waits, after each video or package made from a URL, until
+	// Skilljar has fetched and processed it (its download_url is set): the
+	// URL is a temporary tunnel that closes when si ends (#51).
+	WaitFetch bool
+}
 
 // NewSkillJar is a client for the real Skilljar API.
 func NewSkillJar(key string) *SkillJar {
@@ -142,6 +148,25 @@ func (s *SkillJar) Publish(ctx context.Context, c SJCourse, ids *SJIDs, dry io.W
 		}
 		course["manual_course_time"], course["display_manual_course_time"] = d, true
 	}
+	// The videos and packages first: a file that fails leaves no empty course
+	// behind, and the ones already made are kept in ids.Contents (#51).
+	for _, l := range c.Lessons {
+		if l.Type != "ASSET" && l.Type != "WEB_PACKAGE" {
+			continue
+		}
+		var prevHash, id string
+		if v := ids.Contents[l.Key]; v != "" {
+			fmt.Sscan(v, &prevHash, &id)
+		}
+		if prevHash == l.Hash && id != "" {
+			continue
+		}
+		id, err := s.content(ctx, l, dry)
+		if err != nil {
+			return ids.Course, err
+		}
+		ids.Contents[l.Key] = l.Hash + " " + id
+	}
 	if ids.Course == "" {
 		r, err := s.req(ctx, "POST", "/courses", course, dry, `{"id":"<new course id>"}`)
 		if err != nil {
@@ -164,18 +189,8 @@ func (s *SkillJar) Publish(ctx context.Context, c SJCourse, ids *SJIDs, dry io.W
 		case "HTML":
 			lesson["content_html"] = l.HTML
 		case "ASSET", "WEB_PACKAGE":
-			id := ""
-			var prevHash string
-			if v := ids.Contents[l.Key]; v != "" {
-				fmt.Sscan(v, &prevHash, &id)
-			}
-			if prevHash != l.Hash || id == "" { // a new or changed file: Skilljar fetches it again
-				var err error
-				if id, err = s.content(ctx, l, dry); err != nil {
-					return ids.Course, err
-				}
-				ids.Contents[l.Key] = l.Hash + " " + id
-			}
+			var hash, id string
+			fmt.Sscan(ids.Contents[l.Key], &hash, &id)
 			if l.Type == "ASSET" {
 				lesson["content_asset_id"] = id
 			} else {
@@ -234,7 +249,13 @@ func (s *SkillJar) content(ctx context.Context, l SJLesson, dry io.Writer) (stri
 	if err != nil {
 		return "", err
 	}
-	return idOf(r), nil
+	id := idOf(r)
+	if s.WaitFetch && l.URL != "" { // the file is served only while si runs: wait until Skilljar has it
+		if _, err := s.processed(ctx, path, id, dry); err != nil {
+			return "", err
+		}
+	}
+	return id, nil
 }
 
 // uploadClient has no overall timeout: a video can take many minutes; the
@@ -297,6 +318,9 @@ func (s *SkillJar) upload(ctx context.Context, file, name string, video bool, dr
 		if len(msg) > 400 {
 			msg = msg[:400] + "…"
 		}
+		if resp.StatusCode == http.StatusRequestEntityTooLarge {
+			return "", fmt.Errorf("skilljar: %s (%d MB) is larger than Skilljar's upload endpoint takes (413); install cloudflared and si serves the files to Skilljar through a temporary tunnel, or pass --base-url", filepath.Base(file), st.Size()>>20)
+		}
 		return "", fmt.Errorf("skilljar: upload %s: %s: %s", filepath.Base(file), resp.Status, msg)
 	}
 	var r map[string]any
@@ -314,14 +338,21 @@ type switchWriter struct{ w io.Writer }
 func (s *switchWriter) Write(p []byte) (int, error) { return s.w.Write(p) }
 
 // sjPoll is how often and how long downloadURL waits for an upload to be processed.
-var sjPoll, sjPollFor = 3 * time.Second, 15 * time.Minute
+var sjPoll, sjPollFor = 3 * time.Second, 30 * time.Minute
 
 // downloadURL is the signed download URL of an uploaded asset, once Skilljar
 // has processed it (the create answer leaves it out until then).
 func (s *SkillJar) downloadURL(ctx context.Context, id string, dry io.Writer) (string, error) {
+	return s.processed(ctx, "/assets", id, dry)
+}
+
+// processed waits until the asset or web package (path "/assets" or
+// "/web-packages") has a download_url, which Skilljar sets once it has the
+// file, and returns it.
+func (s *SkillJar) processed(ctx context.Context, path, id string, dry io.Writer) (string, error) {
 	deadline := time.Now().Add(sjPollFor)
 	for {
-		r, err := s.req(ctx, "GET", "/assets/"+id, nil, dry, `{"download_url":"<the asset's signed download URL>"}`)
+		r, err := s.req(ctx, "GET", path+"/"+id, nil, dry, `{"download_url":"<the signed download URL>"}`)
 		if err != nil {
 			return "", err
 		}
@@ -329,7 +360,7 @@ func (s *SkillJar) downloadURL(ctx context.Context, id string, dry io.Writer) (s
 			return u, nil
 		}
 		if time.Now().After(deadline) {
-			return "", fmt.Errorf("skilljar: asset %s has no download URL after %v; try the publish again", id, sjPollFor)
+			return "", fmt.Errorf("skilljar: %s %s is not processed after %v; try the publish again", path[1:], id, sjPollFor)
 		}
 		select {
 		case <-ctx.Done():

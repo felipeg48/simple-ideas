@@ -4,10 +4,13 @@ import (
 	"archive/zip"
 	"bytes"
 	"context"
+	"crypto/rand"
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
 	"io"
+	"net"
+	"net/http"
 	"os"
 	"path/filepath"
 	"strings"
@@ -16,6 +19,7 @@ import (
 	"github.com/felipeg48/simple-ideas/internal/deck"
 	"github.com/felipeg48/simple-ideas/internal/publish"
 	"github.com/felipeg48/simple-ideas/internal/render"
+	"github.com/felipeg48/simple-ideas/internal/tools"
 )
 
 // si publish course/ --to skilljar: the learner build of a course as a
@@ -186,7 +190,7 @@ func publishCourse(dir string, o *options, stdout, stderr io.Writer) int {
 	if len(wrote) > 0 {
 		what := "for Skilljar to fetch from --base-url"
 		if o.baseURL == "" {
-			what = "to upload to Skilljar"
+			what = "to send to Skilljar"
 		}
 		fmt.Fprintf(stdout, "Wrote %d file(s) %s into %s:\n", len(wrote), what, deck.Rel(sjFiles(g.Dir)))
 		for _, w := range wrote {
@@ -212,8 +216,39 @@ func publishCourse(dir string, o *options, stdout, stderr io.Writer) int {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), limit)
 	defer cancel()
-	id, err := publish.NewSkillJar(firstNonBlank(creds.SkillJar.Key, "<not logged in>")).Publish(ctx, c, ids, dry)
-	if o.yes && ids.Course != "" { // even after an error: what was created is updated next time, not created twice
+	sj := publish.NewSkillJar(firstNonBlank(creds.SkillJar.Key, "<not logged in>"))
+	if o.baseURL == "" && len(wrote) > 0 && sjTunnel() {
+		// Skilljar's upload endpoint refuses real videos (nginx 413, #51), so
+		// Skilljar fetches the files from si itself, through a temporary
+		// quick tunnel under a random path, and si waits for each one.
+		base := "https://<a temporary tunnel>.trycloudflare.com/<random key>"
+		if o.yes {
+			var raw [16]byte
+			rand.Read(raw[:])
+			key := hex.EncodeToString(raw[:])
+			u, stop, err := tunnelTo(sjFileServer(sjFiles(g.Dir), key))
+			if err != nil {
+				fmt.Fprintf(stderr, "si: %v\n", err)
+				return exitProblems
+			}
+			defer stop()
+			base = u + "/" + key
+			if err := waitReachable(ctx, base+"/"+wrote[0]); err != nil {
+				fmt.Fprintf(stderr, "si: the tunnel does not answer: %v (pass --base-url instead)\n", err)
+				return exitProblems
+			}
+			sj.WaitFetch = true
+		}
+		for i := range c.Lessons {
+			if f := c.Lessons[i].File; f != "" {
+				c.Lessons[i].URL = base + "/" + filepath.Base(f)
+			}
+		}
+		fmt.Fprintln(stdout, "Skilljar fetches the files from si through a temporary Cloudflare tunnel; si waits until it has each one, then closes it.")
+		fmt.Fprintln(stdout)
+	}
+	id, err := sj.Publish(ctx, c, ids, dry)
+	if o.yes && (ids.Course != "" || len(ids.Contents) > 0) { // even after an error: what was created is reused next time, not created twice
 		if serr := ids.Save(sjIDs(g.Dir)); serr != nil {
 			fmt.Fprintf(stderr, "si: %v\n", serr)
 		}
@@ -226,4 +261,52 @@ func publishCourse(dir string, o *options, stdout, stderr io.Writer) int {
 		fmt.Fprintf(stdout, "published to Skilljar: course %s (%d lessons; ids in %s). Publish it to your domain in the Skilljar dashboard.\n", id, len(c.Lessons), deck.Rel(sjIDs(g.Dir)))
 	}
 	return exitOK
+}
+
+// sjTunnel reports whether Skilljar can fetch the files through a quick tunnel.
+var sjTunnel = func() bool { return tools.Find("cloudflared") != "" }
+
+// sjFileServer serves the files of dir under /<key>/ only: GET and HEAD of a
+// file, never a listing.
+func sjFileServer(dir, key string) http.Handler {
+	fs := http.StripPrefix("/"+key, http.FileServer(http.Dir(dir)))
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if (r.Method != "GET" && r.Method != "HEAD") || !strings.HasPrefix(r.URL.Path, "/"+key+"/") || strings.HasSuffix(r.URL.Path, "/") {
+			http.NotFound(w, r)
+			return
+		}
+		fs.ServeHTTP(w, r)
+	})
+}
+
+// freshDNS asks a public resolver (1.1.1.1) directly: the system's resolver
+// caches the "no such host" of a tunnel name looked up before it existed.
+var freshDNS = &http.Client{Timeout: 20 * time.Second, Transport: &http.Transport{DialContext: (&net.Dialer{Resolver: &net.Resolver{PreferGo: true,
+	Dial: func(ctx context.Context, network, _ string) (net.Conn, error) {
+		return (&net.Dialer{}).DialContext(ctx, network, "1.1.1.1:53")
+	}}}).DialContext}}
+
+// waitReachable waits until url answers 200 (a new quick tunnel's name takes
+// a few seconds to resolve), for a minute at most.
+func waitReachable(ctx context.Context, url string) error {
+	deadline := time.Now().Add(time.Minute)
+	for {
+		req, _ := http.NewRequestWithContext(ctx, "HEAD", url, nil)
+		resp, err := freshDNS.Do(req)
+		if err == nil {
+			resp.Body.Close()
+			if resp.StatusCode == http.StatusOK {
+				return nil
+			}
+			err = fmt.Errorf("%s", resp.Status)
+		}
+		if time.Now().After(deadline) {
+			return err
+		}
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-time.After(2 * time.Second):
+		}
+	}
 }
