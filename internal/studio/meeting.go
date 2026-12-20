@@ -94,6 +94,9 @@ func (a *api) meetingRecording(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	ok = true
+	if id := r.URL.Query().Get("live"); id != "" {
+		a.liveSave(id, dir)
+	}
 	writeJSON(w, http.StatusCreated, map[string]string{"path": a.meetingShow(part), "folder": a.meetingShow(dir)})
 }
 

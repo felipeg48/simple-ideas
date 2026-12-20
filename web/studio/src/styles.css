@@ -858,3 +858,10 @@ button.link { color: var(--blue); text-decoration: underline; text-underline-off
 .vex-log { max-height: 9em; overflow: auto; }
 .vex-fail { color: var(--red); }
 .vex .mapx-hint + .mapx-hint { margin-top: 8px; }
+.meeting-live { border-block-start: 1px solid var(--line, #8884); margin-block-start: 1rem; padding-block-start: .5rem; }
+.meeting-live h3 small { font-weight: normal; opacity: .7; }
+.meeting-live ol { list-style: none; margin: .4rem 0 0; padding: 0; max-block-size: 14rem; overflow: auto; display: grid; gap: .35rem; }
+.meeting-live li { line-height: 1.45; }
+.meeting-live-at { font: 500 .8em/1 var(--mono, ui-monospace, monospace); opacity: .65; margin-inline-end: .4em; font-variant-numeric: tabular-nums; }
+.meeting-live-wait { opacity: .65; font-style: italic; }
+.meeting-live-err { color: var(--crit, #c53030); font-size: .9em; }

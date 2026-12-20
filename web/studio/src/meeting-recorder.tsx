@@ -76,6 +76,37 @@ export function MeetingRecorder(p: { onClose(): void }) {
   const pausedAt = useRef(0);
   const pausedFor = useRef(0);
   const [elapsed, setElapsed] = useState(0);
+  // The live transcript: chunks also go to meeting/live (in order), lines come back by polling.
+  const [liveOn, setLiveOn] = useState(false);
+  const [lines, setLines] = useState<{ at: number; text: string }[]>([]);
+  const [liveErr, setLiveErr] = useState("");
+  const liveId = useRef("");
+  const liveSent = useRef<Promise<unknown>>(Promise.resolve());
+  const liveDone = useRef(true);
+  const linesBox = useRef<HTMLOListElement | null>(null);
+  useEffect(() => { fetch(api + "live").then((r) => r.json()).then((j) => setLiveOn(!!j.enabled)).catch(() => {}); }, []);
+  const recorded = () => (Date.now() - began.current - pausedFor.current - (recorder.current?.state === "paused" ? Date.now() - pausedAt.current : 0)) / 1000;
+  const liveSend = (body: Blob | null, mime: string, final = false) => {
+    const id = liveId.current;
+    if (!id) return;
+    const q = `?session=${id}&t=${recorded().toFixed(1)}${final ? "&final=1" : ""}&lang=${encodeURIComponent(navigator.language.split("-")[0])}`;
+    liveSent.current = liveSent.current.then(() => fetch(api + "live" + q, { method: "POST", headers: { "Content-Type": mime, "X-Si-Recording-Consent": "yes" }, body: body ?? new Blob([]) })).catch(() => {});
+  };
+  const liveForget = () => { const id = liveId.current; liveId.current = ""; if (id) void fetch(api + "live?session=" + id, { method: "DELETE" }); };
+  useEffect(() => {
+    if (!liveOn || !liveId.current || (state !== "recording" && state !== "paused" && state !== "ready" && state !== "saving")) return;
+    const id = setInterval(() => {
+      const sid = liveId.current;
+      if (!sid || liveDone.current) return;
+      fetch(api + "live?session=" + sid + "&after=0").then((r) => r.json()).then((j) => {
+        if (sid !== liveId.current) return;
+        setLines(j.lines ?? []); setLiveErr(j.error ?? "");
+        if (j.done && recorder.current === null) liveDone.current = true;
+      }).catch(() => {});
+    }, 2000);
+    return () => clearInterval(id);
+  }, [liveOn, state]);
+  useEffect(() => { const b = linesBox.current; if (b) b.scrollTop = b.scrollHeight; }, [lines]);
 
   useEffect(() => {
     if (state !== "recording") return;
@@ -103,10 +134,13 @@ export function MeetingRecorder(p: { onClose(): void }) {
       const fresh: Take = { mime: mime.split(";")[0], chunks: [], folder: target };
       await begin(fresh.mime, target);
       current.current = fresh;
+      liveForget(); setLines([]); setLiveErr("");
+      if (liveOn) { liveId.current = [...crypto.getRandomValues(new Uint8Array(8))].map((b) => b.toString(16).padStart(2, "0")).join(""); liveDone.current = false; }
       r.ondataavailable = (event) => {
         if (!event.data.size || !current.current) return;
         current.current.chunks.push(event.data);
         const chunk = event.data;
+        liveSend(chunk, fresh.mime);
         pending.current = pending.current.then(() => append(chunk)).then(() => {}, () => setMessage("Could not preserve the latest recording chunk. Stop and save the recording now."));
       };
       // The microphone can end on its own (unplugged, taken by another app):
@@ -133,6 +167,7 @@ export function MeetingRecorder(p: { onClose(): void }) {
     }
     stopped.current = null;
     micStop();
+    if (current.current) liveSend(null, current.current.mime, true);
     try {
       await pending.current;
       const t = current.current;
@@ -144,27 +179,32 @@ export function MeetingRecorder(p: { onClose(): void }) {
     if (!take || !consent) return;
     setState("saving");
     try {
-      const response = await fetch(api + "recording" + (take.folder ? "?folder=" + encodeURIComponent(take.folder) : ""), {
+      await liveSent.current;
+      const params = new URLSearchParams();
+      if (take.folder) params.set("folder", take.folder);
+      if (liveId.current) params.set("live", liveId.current);
+      const response = await fetch(api + "recording" + (params.toString() ? "?" + params : ""), {
         method: "POST", headers: { "Content-Type": take.mime, "X-Si-Recording-Consent": "yes" },
         body: new Blob(take.chunks, { type: take.mime }),
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || `Save failed: HTTP ${response.status}`);
       await forget();
+      liveId.current = "";
       current.current = null; setTake(null); setSaved(result.path); setState("idle"); setTarget("");
       setMessage(`Saved privately in ${result.path}. Run si meeting transcribe ${result.folder} to make a transcript of all its parts.`);
       void refresh();
     } catch (e) { setMessage((e as Error).message); setState("ready"); }
   };
   const discard = async () => {
-    await forget(); current.current = null; setTarget(""); setTake(null); setState("idle"); setMessage("Recording discarded from this browser.");
+    await forget(); liveForget(); setLines([]); current.current = null; setTarget(""); setTake(null); setState("idle"); setMessage("Recording discarded from this browser.");
   };
   const preview = take ? URL.createObjectURL(new Blob(take.chunks, { type: take.mime })) : "";
   useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
 
   return <div class="scrim"><div class="dialog meeting-recorder" role="dialog" aria-modal="true" aria-label="Record a meeting">
     <h2>Record a meeting</h2>
-    <p>Microphone only. Ask everyone for consent before recording. Audio stays in this browser until you save it in this workspace. No AI or transcription runs automatically.</p>
+    <p>Microphone only. Ask everyone for consent before recording. Audio stays on this computer: in this browser until you save it in this workspace{liveOn ? ", and in a temporary file for the live transcript, made by the local transcriber" : ""}. No AI runs automatically.</p>
     <label class="meeting-consent"><input type="checkbox" checked={consent} onChange={(e) => setConsent(e.currentTarget.checked)} /> Everyone has agreed to this recording.</label>
     <div class="meeting-controls">
       {state === "loading" && <span role="status">Checking for an earlier recording…</span>}
@@ -177,6 +217,14 @@ export function MeetingRecorder(p: { onClose(): void }) {
       {state === "ready" && <><button class="btn btn-pri" disabled={!consent || !take} onClick={() => void save()}>Save to workspace</button><button class="btn" onClick={() => void discard()}>Discard</button></>}
       {state === "saving" && <span role="status">Saving…</span>}
     </div>
+    {liveOn && (lines.length > 0 || state === "recording" || state === "paused") && <section class="meeting-live" aria-label="Live transcript" aria-live="polite">
+      <h3>Live transcript <small>transcribed on this computer, a few seconds behind</small></h3>
+      <ol ref={linesBox}>
+        {lines.map((l, i) => <li key={i}><span class="meeting-live-at">{clock(Math.floor(l.at))}</span> {l.text}</li>)}
+        {lines.length === 0 && <li class="meeting-live-wait">Words appear here about 20 seconds after they are said.</li>}
+      </ol>
+      {liveErr && <p class="meeting-live-err">Transcriber: {liveErr}</p>}
+    </section>}
     {preview && <audio controls src={preview} aria-label="Review meeting recording" />}
     {message && <p role="status">{message}</p>}
     {saved && <code>{saved}</code>}
@@ -201,6 +249,6 @@ export function MeetingRecorder(p: { onClose(): void }) {
         </div>
       </div>)}
     </section>}
-    <div class="dialog-actions"><button class="btn" onClick={p.onClose}>Close</button></div>
+    <div class="dialog-actions"><button class="btn" onClick={() => { if (state !== "ready" && state !== "saving") liveForget(); p.onClose(); }}>Close</button></div>
   </div></div>;
 }

@@ -33,6 +33,10 @@ type api struct {
 	// recordings is --recordings: where meeting recordings go (empty:
 	// meetings/ in the workspace).
 	recordings string
+	// transcribe turns a 16 kHz WAV into VTT with the local engine (nil: no
+	// live transcript in the Record dialog).
+	transcribe func(wav, lang string) ([]byte, error)
+	live       liveHub
 }
 
 func (a *api) routes(mux *http.ServeMux) {
@@ -50,6 +54,7 @@ func (a *api) routes(mux *http.ServeMux) {
 	mux.HandleFunc("DELETE "+apiPrefix+"meeting/recording", a.meetingDelete)
 	mux.HandleFunc("GET "+apiPrefix+"meeting/recordings", a.meetingList)
 	mux.HandleFunc("GET "+apiPrefix+"meeting/audio", a.meetingAudio)
+	mux.HandleFunc(apiPrefix+"meeting/live", a.meetingLive)
 	mux.HandleFunc("GET "+apiPrefix+"decks", a.decks)
 	mux.HandleFunc("GET "+apiPrefix+"class", a.class)
 	mux.HandleFunc("POST "+apiPrefix+"class", a.classStart)

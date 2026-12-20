@@ -8080,7 +8080,9 @@ The eight example cards are in `examples/greeting/`, with
 `si meeting` keeps the original source, transcript and draft in a local
 meeting folder. Import TXT, SRT or VTT, or transcribe audio/video with a
 cached local model. Studio's **Record meeting** captures a consented
-microphone take; it saves into `meetings/` only when you choose Save.
+microphone take; it saves into `meetings/` only when you choose Save. With a
+local transcriber installed, the dialog shows a live transcript while you
+record (saved as `live.txt` with the recording).
 
 ```bash
 si meeting import examples/meeting/sample.vtt -o meeting-work

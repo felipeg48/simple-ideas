@@ -116,19 +116,8 @@ func runRecord(args []string, stdout, stderr io.Writer) int {
 	}
 	dir := filepath.Join(out, recordFolderName(time.Now(), title))
 	rec := meeting.NewRecorder(dir, ff, runtime.GOOS, dev, title, lang)
-	if !noLive {
-		if engine, model, err := meetingEngine("auto", ""); err == nil {
-			rec.Transcribe = func(wav string) ([]byte, error) {
-				tmp, err := os.MkdirTemp("", "si-live-*")
-				if err != nil {
-					return nil, err
-				}
-				defer os.RemoveAll(tmp)
-				ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
-				defer cancel()
-				return meetingRunTranscriber(ctx, wav, tmp, engine, model, lang)
-			}
-		}
+	if t := liveTranscriber(); t != nil && !noLive {
+		rec.Transcribe = func(wav string) ([]byte, error) { return t(wav, lang) }
 	}
 	cwd, _ := os.Getwd()
 	cfg := config.Load("", filepath.Join(cwd, "si.conf"))
@@ -279,4 +268,23 @@ func boolInt(b bool) int {
 		return 1
 	}
 	return 0
+}
+
+// liveTranscriber is the local engine for live transcripts (si record, the
+// Studio's Record dialog), or nil when none is installed.
+func liveTranscriber() func(wav, lang string) ([]byte, error) {
+	engine, model, err := meetingEngine("auto", "")
+	if err != nil {
+		return nil
+	}
+	return func(wav, lang string) ([]byte, error) {
+		tmp, err := os.MkdirTemp("", "si-live-*")
+		if err != nil {
+			return nil, err
+		}
+		defer os.RemoveAll(tmp)
+		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+		defer cancel()
+		return meetingRunTranscriber(ctx, wav, tmp, engine, model, lang)
+	}
 }

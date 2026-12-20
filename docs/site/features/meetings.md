@@ -19,6 +19,11 @@ you record, so a crashed tab or a closed laptop loses at most the last
 second: open the dialog again and it offers the recording back. **Save to
 workspace** puts it in its own private folder.
 
+With mlx-whisper or whisper.cpp installed, a **live transcript** fills in
+under the controls while you record, about 20 seconds behind you,
+transcribed on your computer. Save keeps it as `live.txt` beside the
+recording; Discard throws it away.
+
 ### In the terminal
 
 `si record` (or `si meeting record`) records from the terminal: ● REC the

@@ -23,9 +23,13 @@ Markdown/AsciiDoc into animated, self-contained HTML slide decks.
   notebook lean themes, synthesized 30 s `pilot.ogg`).
 - `si help meeting` fixed (the build incremental text moved under build).
 - Docs site Themes page: lean themes in their own section (56e5d6f).
-- NOT DONE: live transcript in the Studio web recorder (founder asked
-  2026-12-20; reuse the 20 s piece idea server-side: the browser already
-  sends parts; add a transcribe-on-chunk endpoint + SSE lines in the dialog).
+- Studio Record dialog live transcript (DONE): `internal/studio/meetinglive.go`
+  (`meeting/live`: POST chunks in order with `t=`, `final=1`; GET lines;
+  DELETE; temp file outside the workspace, reaped after 15 min idle; every
+  20 s piece cut by ffmpeg output seeking and run through
+  `studio.Options.Transcribe` = `liveTranscriber()` in cmd/si); Save with
+  `?live=ID` writes `live.txt`. `web/studio/src/meeting-recorder.tsx` polls
+  every 2 s. Test: `TestMeetingLive` (45 s tone WebM in 9 pieces).
   Untested on a real microphone by me (no mic capture on the founder's Mac
   without asking): founder should try `si record`.
 

@@ -2419,7 +2419,7 @@ func web(dir string, o *options, stdout, stderr io.Writer) int {
 			return exitUsage
 		}
 	}
-	st, err := studio.New(dir, studio.Options{Recordings: recordings, CSS: o.css, Theme: o.theme, Conf: o.conf, Title: o.title, Token: tok, Addr: ln.Addr().String(), Version: version, Container: containerStudio,
+	st, err := studio.New(dir, studio.Options{Recordings: recordings, Transcribe: liveTranscriber(), CSS: o.css, Theme: o.theme, Conf: o.conf, Title: o.title, Token: tok, Addr: ln.Addr().String(), Version: version, Container: containerStudio,
 		Run: func(args []string, out io.Writer) int { return run(args, out, out) }})
 	if err != nil {
 		fmt.Fprintf(stderr, "si: %v\n", err)
