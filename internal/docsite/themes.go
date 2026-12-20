@@ -43,16 +43,34 @@ or for a whole build, §si build talk.md --theme twilight§, or for a folder,
 same slide of the [showcase](live/showcase.md) in that theme.
 
 `))
-	for _, n := range assets.ThemeNames() {
-		if unlisted[n] {
-			continue
-		}
+	lean := map[string]bool{}
+	for _, n := range assets.LeanThemes {
+		lean[n] = true
+	}
+	one := func(n string) {
 		th := assets.Themes[n]
-		fmt.Fprintf(&b, "## %s\n\n![%s, light and dark](themes/%s.jpg)\n\n`theme: %s`: %s.", th.Label, th.Label, n, n, th.About)
+		fmt.Fprintf(&b, "### %s\n\n![%s, light and dark](themes/%s.jpg)\n\n`theme: %s`: %s.", th.Label, th.Label, n, n, th.About)
 		if al := assets.ThemeAliases(n); len(al) > 0 {
 			fmt.Fprintf(&b, " Also: `%s`.", strings.Join(al, "`, `"))
 		}
 		b.WriteString("\n\n")
+	}
+	b.WriteString("## Colour themes\n\n")
+	for _, n := range assets.ThemeNames() {
+		if !unlisted[n] && !lean[n] {
+			one(n)
+		}
+	}
+	b.WriteString(tick.Replace(`## Lean themes
+
+Thin lines, greys and black, and professional open-licensed type: for
+manuals, references, articles and books, and just as much for decks. Their
+fonts are inlined only into pages that use them (§plain§ uses the system's
+own and adds nothing), so a page stays one self-contained file.
+
+`))
+	for _, n := range assets.LeanThemes {
+		one(n)
 	}
 	b.WriteString(tick.Replace(`## Make your own
 
