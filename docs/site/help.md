@@ -42,7 +42,8 @@ si help build --format json > build-help.json
 JSON includes a `schema_version`, si version, topics with commands, and
 flags. `tab` (also `tsv`) writes `kind`, `topic`, `syntax` and `description`
 columns; embedded line breaks are escaped as `\\n`. HTML is one searchable
-file with its styles and script included. `--format` and `--pretty` are
+file with its styles and script included, in the Wayfinding theme (light and
+dark). `--format` and `--pretty` are
 separate display choices.
 
 [Read the user manual](manual.md) · [Read the format rules](rules/)

@@ -451,7 +451,7 @@ var helpCommon = []string{"build", "play", "serve", "studio", "check", "new", "v
 // helpReference is the catalog as a Markdown reference article.
 func helpReference(c helpCatalog) string {
 	var b strings.Builder
-	fmt.Fprintf(&b, "---\ntitle: si command reference\nsubtitle: Every command and option of si %s\ntype: article\n---\n\n# si command reference\n\n", c.Version)
+	fmt.Fprintf(&b, "---\ntitle: si command reference\nsubtitle: Every command and option of si %s\ntype: article\ntheme: wayfinding\n---\n\n# si command reference\n\n", c.Version)
 	b.WriteString("Every command si knows, by topic, with what each option does. Press `/` to search.\n\n")
 	if len(c.Topics) > 1 {
 		b.WriteString("**Common topics:** ")
@@ -474,7 +474,8 @@ func helpReference(c helpCatalog) string {
 	for _, t := range c.Topics {
 		fmt.Fprintf(&b, "## %s\n\n%s\n\n", helpTitle(t.Name), helpEscape(t.Summary))
 		for _, it := range t.Commands {
-			fmt.Fprintf(&b, "### %s\n\n```bash\n%s\n```\n\n", helpEscape(helpShort(it.Syntax)), it.Syntax)
+			// a zero-width space after each | lets a long choice list (a|b|c…) wrap on a phone
+			fmt.Fprintf(&b, "### %s\n\n```bash\n%s\n```\n\n", strings.ReplaceAll(helpEscape(helpShort(it.Syntax)), "|", "|\u200b"), it.Syntax)
 			if d := helpProse(it.Description); d != "" {
 				fmt.Fprintf(&b, "%s\n\n", helpEscape(d))
 			}
