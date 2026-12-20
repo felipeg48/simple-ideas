@@ -1,0 +1,20 @@
+/* index: a lean si theme (v6.9.0). ThemeCSS emits this inside @layer si.theme
+ * after the theme's tokens, only for pages and decks that use it; its url()
+ * fonts (latin subsets, SIL Open Font License, see fonts/OFL.txt) become data
+ * URIs then. si's own looks follow in the same layer, so rules are prefixed html. */
+@font-face{font-family:"IBM Plex Mono";font-style:normal;font-weight:400;font-display:swap;src:url("fonts/plex-mono-normal-400.woff2") format("woff2")}
+@font-face{font-family:"IBM Plex Mono";font-style:normal;font-weight:500;font-display:swap;src:url("fonts/plex-mono-normal-500.woff2") format("woff2")}
+@font-face{font-family:"IBM Plex Sans Condensed";font-style:normal;font-weight:400;font-display:swap;src:url("fonts/plex-sans-condensed-normal-400.woff2") format("woff2")}
+@font-face{font-family:"IBM Plex Sans Condensed";font-style:normal;font-weight:500;font-display:swap;src:url("fonts/plex-sans-condensed-normal-500.woff2") format("woff2")}
+
+html .si-doc-body h2{border-top:1px solid var(--si-line)}
+html .si-doc-body pre,html .si-slide pre.si-code{box-shadow:none;border:1px solid var(--si-line)}
+html .si-table-wrap th{background:transparent;color:var(--si-muted);font-weight:500;font-size:.82em;letter-spacing:.04em}
+html .si-doc-body blockquote{border-left-width:1px;font-style:normal}
+/* Index: a catalogue. Entries numbered No. 01, one black rule each. */
+html .si-doc-body{counter-reset:lean-sec}
+html .si-doc-body h2{counter-increment:lean-sec}
+html .si-doc-body h2{border-top:1px solid var(--si-fg);padding-top:.5em;font-size:1.1em}
+html .si-doc-body h2::before{content:"No.\00a0" counter(lean-sec,decimal-leading-zero);font:400 .78em/1 var(--si-font-mono);color:var(--si-muted);margin-right:1em;letter-spacing:0}
+html .si-table-wrap table{border-top:1px solid var(--si-fg);border-bottom:1px solid var(--si-fg)}
+html .si-table-wrap th{font-family:var(--si-font-mono);text-transform:uppercase}

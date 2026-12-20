@@ -437,6 +437,7 @@ Six build animations add depth: `tilt`, `steps: carousel`, `explode`,
 ## Themes
 
 - Nine built-ins: `studio`, `paper`, `mono`, `slate`, `twilight`, `forest`, `sunrise`, `neon`, `newsprint`; `si theme list` prints them
+- Thirteen lean themes (thin lines, greys, professional type) for manuals, references, articles, books and decks: `blueprint`, `cyanotype`, `monograph`, `swiss`, `ledger`, `folio`, `specification`, `memo`, `atelier`, `plain`, `index`, `wayfinding`, `notebook`
 - `theme: my.css` loads a CSS token file; `theme: https://…/x.css` fetches one
 - `/* si theme: Acme · extends paper */` as a theme file's first comment puts paper's tokens underneath: the file sets only what it changes
 - Make one in the Studio: ⌘K › *New theme*, then colours (light and dark), fonts and sizes beside a live specimen deck, with contrast checks and **Fix**

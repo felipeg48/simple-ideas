@@ -461,6 +461,31 @@ view or straight from your logo with `si theme from logo.svg`. Click one to see 
 <td align="center"><a href="https://simple-ideas.org/themes.html#neon"><img src="docs/site/themes/neon.jpg" width="250" alt="neon"></a><br><code>neon</code></td>
 <td align="center"><a href="https://simple-ideas.org/themes.html#newsprint"><img src="docs/site/themes/newsprint.jpg" width="250" alt="newsprint"></a><br><code>newsprint</code></td>
 </tr>
+<tr>
+<td align="center"><a href="https://simple-ideas.org/themes.html#blueprint"><img src="docs/site/themes/blueprint.jpg" width="250" alt="blueprint"></a><br><code>blueprint</code></td>
+<td align="center"><a href="https://simple-ideas.org/themes.html#cyanotype"><img src="docs/site/themes/cyanotype.jpg" width="250" alt="cyanotype"></a><br><code>cyanotype</code></td>
+<td align="center"><a href="https://simple-ideas.org/themes.html#monograph"><img src="docs/site/themes/monograph.jpg" width="250" alt="monograph"></a><br><code>monograph</code></td>
+</tr>
+<tr>
+<td align="center"><a href="https://simple-ideas.org/themes.html#swiss"><img src="docs/site/themes/swiss.jpg" width="250" alt="swiss"></a><br><code>swiss</code></td>
+<td align="center"><a href="https://simple-ideas.org/themes.html#ledger"><img src="docs/site/themes/ledger.jpg" width="250" alt="ledger"></a><br><code>ledger</code></td>
+<td align="center"><a href="https://simple-ideas.org/themes.html#folio"><img src="docs/site/themes/folio.jpg" width="250" alt="folio"></a><br><code>folio</code></td>
+</tr>
+<tr>
+<td align="center"><a href="https://simple-ideas.org/themes.html#specification"><img src="docs/site/themes/specification.jpg" width="250" alt="specification"></a><br><code>specification</code></td>
+<td align="center"><a href="https://simple-ideas.org/themes.html#memo"><img src="docs/site/themes/memo.jpg" width="250" alt="memo"></a><br><code>memo</code></td>
+<td align="center"><a href="https://simple-ideas.org/themes.html#atelier"><img src="docs/site/themes/atelier.jpg" width="250" alt="atelier"></a><br><code>atelier</code></td>
+</tr>
+<tr>
+<td align="center"><a href="https://simple-ideas.org/themes.html#plain"><img src="docs/site/themes/plain.jpg" width="250" alt="plain"></a><br><code>plain</code></td>
+<td align="center"><a href="https://simple-ideas.org/themes.html#index"><img src="docs/site/themes/index.jpg" width="250" alt="index"></a><br><code>index</code></td>
+<td align="center"><a href="https://simple-ideas.org/themes.html#wayfinding"><img src="docs/site/themes/wayfinding.jpg" width="250" alt="wayfinding"></a><br><code>wayfinding</code></td>
+</tr>
+<tr>
+<td align="center"><a href="https://simple-ideas.org/themes.html#notebook"><img src="docs/site/themes/notebook.jpg" width="250" alt="notebook"></a><br><code>notebook</code></td>
+<td></td>
+<td></td>
+</tr>
 </table>
 
 ## External dependencies

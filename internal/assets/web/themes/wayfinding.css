@@ -1,0 +1,23 @@
+/* wayfinding: a lean si theme (v6.9.0). ThemeCSS emits this inside @layer si.theme
+ * after the theme's tokens, only for pages and decks that use it; its url()
+ * fonts (latin subsets, SIL Open Font License, see fonts/OFL.txt) become data
+ * URIs then. si's own looks follow in the same layer, so rules are prefixed html. */
+@font-face{font-family:"Barlow";font-style:normal;font-weight:400;font-display:swap;src:url("fonts/barlow-normal-400.woff2") format("woff2")}
+@font-face{font-family:"Barlow";font-style:normal;font-weight:500;font-display:swap;src:url("fonts/barlow-normal-500.woff2") format("woff2")}
+@font-face{font-family:"Barlow";font-style:normal;font-weight:600;font-display:swap;src:url("fonts/barlow-normal-600.woff2") format("woff2")}
+@font-face{font-family:"Barlow Semi Condensed";font-style:normal;font-weight:500;font-display:swap;src:url("fonts/barlow-semi-condensed-normal-500.woff2") format("woff2")}
+@font-face{font-family:"Barlow Semi Condensed";font-style:normal;font-weight:600;font-display:swap;src:url("fonts/barlow-semi-condensed-normal-600.woff2") format("woff2")}
+@font-face{font-family:"IBM Plex Mono";font-style:normal;font-weight:400;font-display:swap;src:url("fonts/plex-mono-normal-400.woff2") format("woff2")}
+@font-face{font-family:"IBM Plex Mono";font-style:normal;font-weight:500;font-display:swap;src:url("fonts/plex-mono-normal-500.woff2") format("woff2")}
+
+html .si-doc-body h2{border-top:1px solid var(--si-line)}
+html .si-doc-body pre,html .si-slide pre.si-code{box-shadow:none;border:1px solid var(--si-line)}
+html .si-table-wrap th{background:transparent;color:var(--si-muted);font-weight:500;font-size:.82em;letter-spacing:.04em}
+html .si-doc-body blockquote{border-left-width:1px;font-style:normal}
+/* Wayfinding: numbered stops in black squares, arrows on links. */
+html .si-doc-body{counter-reset:lean-sec}
+html .si-doc-body h2{counter-increment:lean-sec}
+html .si-doc-body h2{border-top:0;display:flex;align-items:center;gap:.6em}
+html .si-doc-body h2::before{content:counter(lean-sec);display:inline-grid;place-items:center;flex:none;width:1.7em;height:1.7em;background:var(--si-fg);color:var(--si-bg);border-radius:var(--si-radius);font-size:.8em}
+html .si-doc-body p a::before{content:"\2192\00a0"}
+html .si-table-wrap th{font-family:var(--si-font-heading);font-weight:600;text-transform:uppercase;color:var(--si-fg)}

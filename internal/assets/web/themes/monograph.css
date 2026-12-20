@@ -1,0 +1,21 @@
+/* monograph: a lean si theme (v6.9.0). ThemeCSS emits this inside @layer si.theme
+ * after the theme's tokens, only for pages and decks that use it; its url()
+ * fonts (latin subsets, SIL Open Font License, see fonts/OFL.txt) become data
+ * URIs then. si's own looks follow in the same layer, so rules are prefixed html. */
+@font-face{font-family:"Newsreader";font-style:italic;font-weight:300 500;font-display:swap;src:url("fonts/newsreader-italic-300-500.woff2") format("woff2")}
+@font-face{font-family:"Newsreader";font-style:normal;font-weight:300 500;font-display:swap;src:url("fonts/newsreader-normal-300-500.woff2") format("woff2")}
+@font-face{font-family:"IBM Plex Mono";font-style:normal;font-weight:400;font-display:swap;src:url("fonts/plex-mono-normal-400.woff2") format("woff2")}
+@font-face{font-family:"IBM Plex Mono";font-style:normal;font-weight:500;font-display:swap;src:url("fonts/plex-mono-normal-500.woff2") format("woff2")}
+@font-face{font-family:"Source Serif 4";font-style:italic;font-weight:400;font-display:swap;src:url("fonts/source-serif-4-italic-400.woff2") format("woff2")}
+@font-face{font-family:"Source Serif 4";font-style:normal;font-weight:400 600;font-display:swap;src:url("fonts/source-serif-4-normal-400-600.woff2") format("woff2")}
+
+html .si-doc-body h2{border-top:1px solid var(--si-line)}
+html .si-doc-body pre,html .si-slide pre.si-code{box-shadow:none;border:1px solid var(--si-line)}
+html .si-table-wrap th{background:transparent;color:var(--si-muted);font-weight:500;font-size:.82em;letter-spacing:.04em}
+html .si-doc-body blockquote{border-left-width:1px;font-style:normal}
+/* Monograph: light serif titles, hairlines, booktabs tables, italic quotes. */
+html .si-doc-title,html .si-slide h1.si-heading{font-weight:300;letter-spacing:-.02em}
+html .si-doc-body h2{font-weight:400}
+html .si-table-wrap table{border-top:1.5px solid var(--si-fg);border-bottom:1.5px solid var(--si-fg)}
+html .si-table-wrap th{text-transform:none;letter-spacing:0;font-weight:600;color:var(--si-fg);border-bottom:1px solid var(--si-fg)}
+html .si-doc-body blockquote{font-style:italic;border-left:0;padding-left:1.6em}

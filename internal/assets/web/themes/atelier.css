@@ -1,0 +1,22 @@
+/* atelier: a lean si theme (v6.9.0). ThemeCSS emits this inside @layer si.theme
+ * after the theme's tokens, only for pages and decks that use it; its url()
+ * fonts (latin subsets, SIL Open Font License, see fonts/OFL.txt) become data
+ * URIs then. si's own looks follow in the same layer, so rules are prefixed html. */
+@font-face{font-family:"Bodoni Moda";font-style:italic;font-weight:400;font-display:swap;src:url("fonts/bodoni-moda-italic-400.woff2") format("woff2")}
+@font-face{font-family:"Bodoni Moda";font-style:normal;font-weight:400 500;font-display:swap;src:url("fonts/bodoni-moda-normal-400-500.woff2") format("woff2")}
+@font-face{font-family:"Jost";font-style:normal;font-weight:300 500;font-display:swap;src:url("fonts/jost-normal-300-500.woff2") format("woff2")}
+@font-face{font-family:"IBM Plex Mono";font-style:normal;font-weight:400;font-display:swap;src:url("fonts/plex-mono-normal-400.woff2") format("woff2")}
+@font-face{font-family:"IBM Plex Mono";font-style:normal;font-weight:500;font-display:swap;src:url("fonts/plex-mono-normal-500.woff2") format("woff2")}
+
+html .si-doc-body h2{border-top:1px solid var(--si-line)}
+html .si-doc-body pre,html .si-slide pre.si-code{box-shadow:none;border:1px solid var(--si-line)}
+html .si-table-wrap th{background:transparent;color:var(--si-muted);font-weight:500;font-size:.82em;letter-spacing:.04em}
+html .si-doc-body blockquote{border-left-width:1px;font-style:normal}
+/* Atelier: large hairline Didone titles, italic section heads, N° numbers. */
+html .si-doc-title,html .si-slide h1.si-heading{line-height:1;letter-spacing:-.025em}
+html .si-doc-body{counter-reset:lean-sec}
+html .si-doc-body h2{counter-increment:lean-sec}
+html .si-doc-body h2{font-style:italic;border-top:0}
+html .si-doc-body h2::before{content:"N\00b0\00a0" counter(lean-sec);font:400 .42em/1 var(--si-font-body);letter-spacing:.2em;font-style:normal;margin-right:1.2em;vertical-align:.35em}
+html .si-table-wrap th{font-family:var(--si-font-body);font-weight:400;letter-spacing:.2em;text-transform:uppercase}
+html .si-doc-body blockquote{border:0;border-top:1px solid var(--si-line);border-bottom:1px solid var(--si-line);padding:1em 0;font-family:var(--si-font-heading);font-style:italic;font-size:1.25em;color:var(--si-fg)}

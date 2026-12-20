@@ -3,6 +3,19 @@
 Read this, then `FEATURES.md`, `CLAUDE.md`, and `MEMORY.md`. This is a Go CLI (`si`) that turns
 Markdown/AsciiDoc into animated, self-contained HTML slide decks.
 
+**2026-12-19 6.9.0 in progress (untagged): lean themes built; si record next:**
+- 13 lean themes (founder approved all from the design page): tokens in
+  `internal/assets/lean.go`, looks + @font-face in `web/themes/<name>.css`,
+  fonts in `web/themes/fonts/` with `OFL.txt`. Contrast test covers them;
+  `make theme-shots` pictures made; RULES §15, manual, README updated.
+  Checked headless on an article and a deck (light/dark).
+- `TestBuildDefaultUnchanged` baseline updated (the rail runtime change from
+  c317e48 had changed every deck page).
+- Spec for `si record`, `type: transcript`, `type: notes` (sticky notes) and
+  the 6.9.1 community-themes idea: `docs/superpowers/specs/2026-12-19-si-record.md`.
+- Not yet: What's new, CHANGELOG (at the 6.9.0 release), an example using a
+  lean theme, `si record` itself.
+
 **2026-12-19 6.8.4 candidate (untagged, founder reviewing): S6-1..S6-3:**
 - S6-3: `rail: on` now shows a picture of each slide. `railThumbs()` in
   `web/deck/06-media.js` runs on load: clones each slide, applies its last

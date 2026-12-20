@@ -1,10 +1,28 @@
 # 15. Styling: themes and your own CSS
 
 - `theme:` picks a built-in theme (`studio`, `paper`, `mono`, `slate`,
-  `twilight`, `forest`, `sunrise`, `neon`, `newsprint`), each with a light and a dark palette. `si theme list`
+  `twilight`, `forest`, `sunrise`, `neon`, `newsprint`, and the lean themes below), each with a light and a dark palette. `si theme list`
   prints them with their display names and aliases. Names are matched loosely:
   case is ignored and spaces or underscores count as `-`, so `theme: Twilight`
   and `--theme TWILIGHT` mean `twilight`. An unknown `--theme` is an error.
+- **Lean themes** (6.9.0) are thin lines, greys and black with professional
+  open-licensed type, for manuals, references, articles, books and decks:
+  `blueprint` (a drafting sheet; cyanotype blue at night), `cyanotype`
+  (blueprint-blue paper day and night), `monograph` (serif essay),
+  `swiss` (one sans, numbered sections), `ledger` (compact reference),
+  `folio` (a book page: drop cap, justified text), `specification`
+  (alias `spec`: numbered sections, mono headings), `memo` (typewritten),
+  `atelier` (Didone titles), `plain` (system fonts, nothing to download),
+  `index` (condensed catalogue), `wayfinding` (signage, numbered stops) and
+  `notebook` (ruled paper). Their fonts are inlined only into pages that use
+  them, about 30 to 150 KB a page.
+
+  ```markdown
+  ---
+  title: Operations manual
+  theme: blueprint
+  ---
+  ```
 - `theme:` (or `--theme`) can instead be a path ending in `.css`: the file's
   contents become the `si.theme` layer, so you ship a whole palette from one
   file. Define the `--si-*` tokens (see `si --export css-rules`); resolved
