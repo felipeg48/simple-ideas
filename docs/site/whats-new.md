@@ -5,6 +5,20 @@ description: si 6 records meetings and talks with a live transcript, turns writt
 
 # What's new in si 6
 
+## Publish a course to Skilljar in one command, PDFs for every page (6.9.3)
+
+`si publish --to skilljar` now uploads the course's videos and SCORM
+packages itself, so nothing has to be put online first:
+
+```bash
+si publish web-course/ --to skilljar --yes
+```
+
+`--pdf` prints articles, labs, and guide and site pages on A4, with page
+numbers, and a deck printed from any WebKit app comes out one slide per
+page. A chapter of a book previews in the native app with the whole book
+around it.
+
 ## See a course as Skilljar shows it (6.9.2)
 
 Before you publish a course to Skilljar, look at it the way your learners

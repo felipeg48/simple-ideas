@@ -3,7 +3,7 @@
 What changed in each release of si, newest first. Every release, with its
 binaries and the Mac app: https://github.com/felipeg48/simple-ideas/releases
 
-- **v6.9.3** (unreleased): `si publish --to skilljar` uploads a course's
+- **v6.9.3:** `si publish --to skilljar` uploads a course's
   videos and SCORM packages itself, so `--base-url` is optional: a video
   becomes an asset, and a package is uploaded as an asset whose signed link
   makes its web package; no file has to be online anywhere (#50).
