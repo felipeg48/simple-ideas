@@ -1,0 +1,19 @@
+/* pipeline: a topic si theme (v6.9.1), a delivery pipeline. ThemeCSS emits this inside
+ * @layer si.theme after the theme's tokens, only for pages and decks that use
+ * it; its url() fonts (latin subsets, SIL Open Font License, see
+ * fonts/OFL.txt) become data URIs then. si's own looks follow in the same
+ * layer, so rules are prefixed html. */
+@font-face{font-family:"Geist";font-style:normal;font-weight:400 600;font-display:swap;src:url("fonts/geist-normal-400-600.woff2") format("woff2")}
+@font-face{font-family:"Geist Mono";font-style:normal;font-weight:400 500;font-display:swap;src:url("fonts/geist-mono-normal-400-500.woff2") format("woff2")}
+html .si-slide:is(.si-title,.si-closing){--si-slide-bg:radial-gradient(circle,var(--si-accent) 0 .9cqi,var(--si-bg) .95cqi 1.35cqi,transparent 1.4cqi) 6cqi calc(100% - 6cqi)/16cqi 3cqi repeat-x,linear-gradient(var(--si-line),var(--si-line)) 0 calc(100% - 7.45cqi)/100% .15cqi no-repeat,linear-gradient(180deg,transparent 0 calc(100% - 1cqi),var(--si-accent) 0 calc(100% - .5cqi),var(--si-accent-2) 0),var(--si-bg)}
+html .si-kicker{font-family:var(--si-font-mono);text-transform:none;letter-spacing:0;color:var(--si-accent)}
+html .si-kicker::before{content:"$\00a0";color:var(--si-muted)}
+html .si-doc-body{counter-reset:stage}
+html .si-doc-body h2:not(.si-script-act){counter-increment:stage;border-top:0;position:relative;padding-left:2.2em}
+html .si-doc-body h2:not(.si-script-act)::before{content:counter(stage);position:absolute;left:0;top:50%;translate:0 -50%;width:1.5em;height:1.5em;display:grid;place-items:center;border-radius:50%;background:var(--si-accent);color:var(--si-on-accent);font:600 .7em var(--si-font-mono)}
+html .si-doc-body h2:not(.si-script-act)::after{content:"passed";margin-left:.8em;font:500 .55em var(--si-font-mono);color:var(--si-accent);border:1px solid currentColor;border-radius:999px;padding:.1em .6em;vertical-align:middle}
+html :is(.si-doc-body,.si-slide) ul>li::marker{content:"\25B8\00a0";color:var(--si-accent)}
+html .si-doc-body pre,html .si-slide pre.si-code{border:1px solid var(--si-line);border-top:3px solid var(--si-accent)}
+html .si-table-wrap th{background:var(--si-surface-2);font-family:var(--si-font-mono);font-weight:500;text-transform:none;letter-spacing:0;color:var(--si-fg)}
+html .si-doc-body blockquote{border-left-color:var(--si-accent-2);font-style:normal}
+html .si-script-character{font-family:var(--si-font-mono);color:var(--si-accent)}

@@ -1,0 +1,20 @@
+/* storefront: a topic si theme (v6.9.1), an online shop. ThemeCSS emits this inside
+ * @layer si.theme after the theme's tokens, only for pages and decks that use
+ * it; its url() fonts (latin subsets, SIL Open Font License, see
+ * fonts/OFL.txt) become data URIs then. si's own looks follow in the same
+ * layer, so rules are prefixed html. */
+@font-face{font-family:"Inter Tight";font-style:normal;font-weight:300 600;font-display:swap;src:url("fonts/inter-tight-normal-300-600.woff2") format("woff2")}
+@font-face{font-family:"Jost";font-style:normal;font-weight:300 500;font-display:swap;src:url("fonts/jost-normal-300-500.woff2") format("woff2")}
+@font-face{font-family:"Geist Mono";font-style:normal;font-weight:400 500;font-display:swap;src:url("fonts/geist-mono-normal-400-500.woff2") format("woff2")}
+html .si-slide:is(.si-title,.si-closing){--si-slide-bg:radial-gradient(circle at 85% 15%,color-mix(in srgb,var(--si-accent) 26%,transparent),transparent 42%),radial-gradient(circle at 10% 90%,color-mix(in srgb,var(--si-accent-2) 22%,transparent),transparent 42%),var(--si-bg)}
+html .si-kicker{display:inline-block;background:var(--si-accent);color:var(--si-on-accent);padding:.25em .9em .25em 1.5em;border-radius:.3em 999px 999px .3em;letter-spacing:.06em;position:relative}
+html .si-kicker::before{content:"";position:absolute;left:.55em;top:50%;width:.38em;height:.38em;margin-top:-.19em;border-radius:50%;background:var(--si-on-accent)}
+html .si-doc-body h2:not(.si-script-act){border-top:0}
+html .si-doc-body h2:not(.si-script-act)::after{content:"";display:block;width:2.4em;height:.18em;border-radius:999px;margin-top:.3em;background:linear-gradient(90deg,var(--si-accent),var(--si-accent-2))}
+html :is(.si-doc-body,.si-slide) ul>li::marker{content:"\2713\00a0 ";color:var(--si-accent)}
+html .si-table-wrap{border-radius:var(--si-radius);box-shadow:var(--si-shadow);background:var(--si-surface);overflow:hidden}
+html .si-table-wrap th{background:var(--si-surface-2);color:var(--si-fg);text-transform:none;letter-spacing:0;font-weight:600}
+html .si-doc-body pre,html .si-slide pre.si-code{border-radius:var(--si-radius);box-shadow:var(--si-shadow)}
+html :is(.si-card,.si-note,.si-fc-face){border-radius:var(--si-radius);box-shadow:var(--si-shadow)}
+html .si-doc-body blockquote{border-left:0;background:var(--si-surface-2);border-radius:var(--si-radius);padding:1em 1.2em}
+html .si-script-character{color:var(--si-accent-2)}

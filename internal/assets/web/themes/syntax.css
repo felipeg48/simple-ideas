@@ -1,0 +1,25 @@
+/* syntax: a topic si theme (v6.9.1), a code editor. ThemeCSS emits this inside
+ * @layer si.theme after the theme's tokens, only for pages and decks that use
+ * it; its url() fonts (latin subsets, SIL Open Font License, see
+ * fonts/OFL.txt) become data URIs then. si's own looks follow in the same
+ * layer, so rules are prefixed html. */
+@font-face{font-family:"Geist";font-style:normal;font-weight:400 600;font-display:swap;src:url("fonts/geist-normal-400-600.woff2") format("woff2")}
+@font-face{font-family:"Geist Mono";font-style:normal;font-weight:400 500;font-display:swap;src:url("fonts/geist-mono-normal-400-500.woff2") format("woff2")}
+html :is(.si-title,.si-closing) h1.si-heading::after{content:"";display:inline-block;width:.08em;height:.9em;margin:0 0 0 .12em;border-radius:0;vertical-align:-.08em;background:var(--si-accent);animation:si-syntax-caret 1.1s steps(1) infinite}
+@keyframes si-syntax-caret{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){html :is(.si-title,.si-closing) h1.si-heading::after{animation:none}}
+html .si-slide:is(.si-title,.si-closing){--si-slide-bg:linear-gradient(90deg,var(--si-surface-2) 0 4.2cqi,var(--si-line) 4.2cqi calc(4.2cqi + 1px),transparent 0),var(--si-bg)}
+html .si-kicker{font-family:var(--si-font-mono);color:var(--si-muted);text-transform:none;letter-spacing:0}
+html .si-kicker::before{content:"// ";color:var(--si-accent-2)}
+html .si-doc-body h2:not(.si-script-act){border-top:0}
+html .si-doc-body h2:not(.si-script-act)::before{content:"## ";color:var(--si-accent);font-weight:400}
+html .si-doc-body h3::before{content:"### ";color:var(--si-muted);font-weight:400}
+html .si-slide .si-heading::before{content:"> ";color:var(--si-accent)}
+html :is(.si-title,.si-closing) h1.si-heading::before{content:none}
+html :is(.si-doc-body,.si-slide) :not(pre)>code{color:var(--si-accent-2);background:var(--si-surface-2)}
+html :is(.si-doc-body,.si-slide) a{text-decoration-style:wavy;text-decoration-color:var(--si-accent)}
+html .si-doc-body blockquote{border-left:0;font-family:var(--si-font-mono);font-style:normal;color:var(--si-muted)}
+html .si-doc-body blockquote::before{content:"/*";display:block;color:var(--si-accent)}
+html .si-doc-body blockquote::after{content:"*/";display:block;color:var(--si-accent)}
+html .si-table-wrap th{background:var(--si-surface-2);font-family:var(--si-font-mono);font-weight:500;text-transform:none;letter-spacing:0;color:var(--si-accent)}
+html .si-script-character{font-family:var(--si-font-mono);color:var(--si-accent)}

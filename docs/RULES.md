@@ -2137,6 +2137,17 @@ build shown (ANSI colours) and exits: for scripts, READMEs and checks.
   `index` (condensed catalogue), `wayfinding` (signage, numbered stops) and
   `notebook` (ruled paper). Their fonts are inlined only into pages that use
   them, about 30 to 150 KB a page.
+- **Topic themes** (6.9.1) add colour and one signature look for a subject,
+  for decks and documents alike, light and dark: `bistro` (alias
+  `restaurant`: a menu card, Didone italics, dotted price leaders), `memoir`
+  (`biography`: drop caps, photos as prints), `storefront` (`shop`: price-tag
+  labels, rounded cards), `pipeline` (`devops`: sections as stages), `shipyard`
+  (`containers`: ribbed panels, numbered boxes), `schema` (`database`: grid
+  paper, tables with a key), `syntax` (`code`: an editor gutter and cursor),
+  `quarterly` (`report`: a bar chart on the title, aligned numbers), `playbill`
+  (`theatre`: curtains, gold character names) and `campus` (`classroom`:
+  highlighter by day, chalkboard at night). A slide's own `background:` still
+  wins over a theme's title look.
 
   ```markdown
   ---

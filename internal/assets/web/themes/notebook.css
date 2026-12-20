@@ -14,7 +14,7 @@ html .si-doc-body blockquote{border-left-width:1px;font-style:normal}
 /* Notebook: faint ruled lines at the text's own line height and a margin
  * line; section letters a), b) in italic. */
 html .si-doc-body{background-image:repeating-linear-gradient(to bottom,transparent 0,transparent calc(var(--si-prose-leading) * 1em - 1px),color-mix(in srgb,var(--si-fg) 8%,transparent) calc(var(--si-prose-leading) * 1em - 1px),color-mix(in srgb,var(--si-fg) 8%,transparent) calc(var(--si-prose-leading) * 1em));box-shadow:-1.2rem 0 0 -1.2rem var(--si-bg),-1.25rem 0 0 -1.2rem var(--si-line)}
-html .si-slide{background-image:linear-gradient(90deg,transparent 4cqi,var(--si-line) 4cqi,var(--si-line) calc(4cqi + 1px),transparent 0)}
+html .si-slide{--si-slide-bg:linear-gradient(90deg,transparent 4cqi,var(--si-line) 4cqi,var(--si-line) calc(4cqi + 1px),transparent 0)}
 html .si-doc-body{counter-reset:lean-sec}
 html .si-doc-body h2{counter-increment:lean-sec}
 html .si-doc-body h2{border-top:0}

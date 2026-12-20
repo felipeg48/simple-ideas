@@ -3,6 +3,21 @@
 Read this, then `FEATURES.md`, `CLAUDE.md`, and `MEMORY.md`. This is a Go CLI (`si`) that turns
 Markdown/AsciiDoc into animated, self-contained HTML slide decks.
 
+**2026-12-20 6.9.1 in progress (untagged): ten topic themes built:**
+`internal/assets/topic.go` (tokens, `TopicThemes`, aliases restaurant,
+biography, shop, devops, containers, database, code, report, theatre,
+classroom), looks in `web/themes/<name>.css` (existing OFL fonts only),
+contrast test covers them, docs site "Topic themes" section, RULES, all
+theme pictures re-shot. Bug fixed: unlayered `layout.css` sets
+`.si-slide{background:var(--si-slide-bg)}`, so a theme's slide
+`background`/`background-image` never applied (Blueprint grid, Notebook
+margin): themes now set `--si-slide-bg`. Gallery for the founder:
+https://claude.ai/code/artifact/9ff6792a-726d-4901-be75-c5f464bdc8e3
+Next (founder 2026-12-20): page layouts for documents (`page-layout:`;
+arrangement belongs in layout.css, not themes: focus with an auto-hiding
+contents, split, magazine, cards, dock) plus more lean themes made to pair
+with them; then the community repo with all of them.
+
 **2026-12-20 si 6.9.0 released (founder: "tag it"):** everything below
 marked untagged/6.9.0, plus the 6.8.4 candidate (S6-1..S6-3, rail
 thumbnails), folded in: 6.8.4 was never tagged. Next: 6.9.1 = ten topic

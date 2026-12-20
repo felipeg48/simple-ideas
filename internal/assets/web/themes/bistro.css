@@ -1,0 +1,25 @@
+/* bistro: a topic si theme (v6.9.1), a restaurant menu. ThemeCSS emits this inside
+ * @layer si.theme after the theme's tokens, only for pages and decks that use
+ * it; its url() fonts (latin subsets, SIL Open Font License, see
+ * fonts/OFL.txt) become data URIs then. si's own looks follow in the same
+ * layer, so rules are prefixed html. */
+@font-face{font-family:"Jost";font-style:normal;font-weight:300 500;font-display:swap;src:url("fonts/jost-normal-300-500.woff2") format("woff2")}
+@font-face{font-family:"Bodoni Moda";font-style:italic;font-weight:400;font-display:swap;src:url("fonts/bodoni-moda-italic-400.woff2") format("woff2")}
+@font-face{font-family:"Bodoni Moda";font-style:normal;font-weight:400 500;font-display:swap;src:url("fonts/bodoni-moda-normal-400-500.woff2") format("woff2")}
+@font-face{font-family:"IBM Plex Mono";font-style:normal;font-weight:400;font-display:swap;src:url("fonts/plex-mono-normal-400.woff2") format("woff2")}
+@font-face{font-family:"IBM Plex Mono";font-style:normal;font-weight:500;font-display:swap;src:url("fonts/plex-mono-normal-500.woff2") format("woff2")}
+html .si-slide{box-shadow:inset 0 0 0 1.4cqi var(--si-bg),inset 0 0 0 calc(1.4cqi + 1px) var(--si-line)}
+html .si-slide:is(.si-title,.si-closing){--si-slide-bg:radial-gradient(ellipse at 50% 42%,var(--si-surface),var(--si-bg) 72%)}
+html :is(.si-title,.si-closing) .si-heading,html .si-doc-title{font-style:italic;font-weight:400}
+html :is(.si-title,.si-closing) h1.si-heading::after{content:"\2726";display:block;font-size:.32em;font-style:normal;color:var(--si-accent);margin:.4em auto 0;width:auto;height:auto;background:none;border-radius:0}
+html .si-kicker{font-family:var(--si-font-body);text-transform:uppercase;letter-spacing:.24em;color:var(--si-accent)}
+html .si-doc-body h2:not(.si-script-act){text-align:center;font-style:italic;font-weight:400;border-top:0}
+html .si-doc-body h2:not(.si-script-act)::after{content:"\2726";display:block;font-size:.45em;font-style:normal;color:var(--si-accent);margin-top:.35em}
+html :is(.si-doc-body,.si-slide) li::marker{color:var(--si-accent)}
+html .si-table-wrap th{background:transparent;border-bottom:2px solid var(--si-fg);font-family:var(--si-font-heading);font-style:italic;font-weight:400;font-size:1em;letter-spacing:0;text-transform:none;color:var(--si-fg)}
+html .si-table-wrap td{border-bottom:1px dotted color-mix(in srgb,var(--si-fg) 35%,transparent)}
+html .si-table-wrap td:last-child{text-align:right;color:var(--si-accent);font-variant-numeric:tabular-nums}
+html .si-doc-body blockquote{border-left:0;text-align:center;font-family:var(--si-font-heading);font-style:italic;font-size:1.15em}
+html .si-script-character{color:var(--si-accent);letter-spacing:.14em}
+html .si-script-scene{font-family:var(--si-font-heading);font-style:italic}
+html :is(.si-note,.si-fc-face){box-shadow:var(--si-shadow)}

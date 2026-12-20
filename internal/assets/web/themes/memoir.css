@@ -1,0 +1,22 @@
+/* memoir: a topic si theme (v6.9.1), a life story. ThemeCSS emits this inside
+ * @layer si.theme after the theme's tokens, only for pages and decks that use
+ * it; its url() fonts (latin subsets, SIL Open Font License, see
+ * fonts/OFL.txt) become data URIs then. si's own looks follow in the same
+ * layer, so rules are prefixed html. */
+@font-face{font-family:"EB Garamond";font-style:italic;font-weight:400;font-display:swap;src:url("fonts/eb-garamond-italic-400.woff2") format("woff2")}
+@font-face{font-family:"EB Garamond";font-style:normal;font-weight:400 500;font-display:swap;src:url("fonts/eb-garamond-normal-400-500.woff2") format("woff2")}
+@font-face{font-family:"IBM Plex Mono";font-style:normal;font-weight:400;font-display:swap;src:url("fonts/plex-mono-normal-400.woff2") format("woff2")}
+@font-face{font-family:"IBM Plex Mono";font-style:normal;font-weight:500;font-display:swap;src:url("fonts/plex-mono-normal-500.woff2") format("woff2")}
+html .si-slide:is(.si-title,.si-closing){box-shadow:inset 0 0 0 2.2cqi var(--si-surface),inset 0 0 0 calc(2.2cqi + 1px) var(--si-line)}
+html :is(.si-title,.si-closing) .si-heading,html .si-doc-title{font-weight:400;letter-spacing:-.01em}
+html :is(.si-title,.si-closing) .si-sub,html .si-doc-head .si-lede{font-style:italic}
+html .si-kicker{font-variant:all-small-caps;letter-spacing:.14em;color:var(--si-accent-2)}
+html .si-doc-body h2:not(.si-script-act){border-top:0;font-weight:400;font-style:italic;color:var(--si-accent)}
+html .si-doc-body>h2+p::first-letter,html .si-doc-body>p:first-child::first-letter{float:left;font-size:3.4em;line-height:.82;padding:.06em .09em 0 0;color:var(--si-accent)}
+html :is(.si-doc-body,.si-slide) img{background:var(--si-surface);padding:.6em .6em 1.8em;box-shadow:var(--si-shadow);rotate:-.6deg}
+html .si-doc-body blockquote{border-left:0;position:relative;padding-left:2.4em;font-style:italic;font-size:1.12em}
+html .si-doc-body blockquote::before{content:"\201C";position:absolute;left:0;top:-.25em;font-size:3.2em;line-height:1;color:var(--si-accent)}
+html .si-table-wrap table{border-top:1px solid var(--si-fg);border-bottom:1px solid var(--si-fg)}
+html .si-table-wrap th{background:transparent;font-variant:all-small-caps;letter-spacing:.08em;text-transform:none;color:var(--si-fg)}
+html .si-script-character{font-variant:all-small-caps;letter-spacing:.12em;color:var(--si-accent)}
+html .si-script-direction{font-style:italic}

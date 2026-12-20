@@ -1,0 +1,22 @@
+/* schema: a topic si theme (v6.9.1), a database. ThemeCSS emits this inside
+ * @layer si.theme after the theme's tokens, only for pages and decks that use
+ * it; its url() fonts (latin subsets, SIL Open Font License, see
+ * fonts/OFL.txt) become data URIs then. si's own looks follow in the same
+ * layer, so rules are prefixed html. */
+@font-face{font-family:"IBM Plex Sans";font-style:normal;font-weight:300 500;font-display:swap;src:url("fonts/plex-sans-normal-300-500.woff2") format("woff2")}
+@font-face{font-family:"IBM Plex Sans Condensed";font-style:normal;font-weight:400;font-display:swap;src:url("fonts/plex-sans-condensed-normal-400.woff2") format("woff2")}
+@font-face{font-family:"IBM Plex Sans Condensed";font-style:normal;font-weight:500;font-display:swap;src:url("fonts/plex-sans-condensed-normal-500.woff2") format("woff2")}
+@font-face{font-family:"IBM Plex Mono";font-style:normal;font-weight:400;font-display:swap;src:url("fonts/plex-mono-normal-400.woff2") format("woff2")}
+@font-face{font-family:"IBM Plex Mono";font-style:normal;font-weight:500;font-display:swap;src:url("fonts/plex-mono-normal-500.woff2") format("woff2")}
+html .si-doc{background-image:linear-gradient(color-mix(in srgb,var(--si-accent) 11%,transparent) 1px,transparent 1px),linear-gradient(90deg,color-mix(in srgb,var(--si-accent) 11%,transparent) 1px,transparent 1px);background-size:1.6rem 1.6rem}
+html .si-slide{--si-slide-bg:linear-gradient(color-mix(in srgb,var(--si-accent) 11%,transparent) 1px,transparent 1px) 0 0/2.4cqi 2.4cqi,linear-gradient(90deg,color-mix(in srgb,var(--si-accent) 11%,transparent) 1px,transparent 1px) 0 0/2.4cqi 2.4cqi}
+html .si-kicker{font-family:var(--si-font-mono);text-transform:uppercase;letter-spacing:.08em;color:var(--si-accent-2)}
+html .si-doc-body h2:not(.si-script-act){border-top:0;background:var(--si-surface-2);border:1px solid var(--si-line);border-left:.3em solid var(--si-accent);padding:.35em .6em;font-family:var(--si-font-mono);font-size:1.15em}
+html .si-doc-body h2:not(.si-script-act)::before{content:"\26BF\00a0";color:var(--si-accent-2)}
+html .si-table-wrap table{border:1px solid var(--si-line)}
+html .si-table-wrap :is(th,td){border-right:1px solid var(--si-line)}
+html .si-table-wrap th{background:var(--si-accent);color:var(--si-on-accent);font-family:var(--si-font-mono);font-weight:500;text-transform:uppercase;letter-spacing:.04em}
+html .si-table-wrap tbody tr:nth-child(even){background:var(--si-surface-2)}
+html .si-doc-body pre,html .si-slide pre.si-code{border:1px solid var(--si-line);border-left:.3em solid var(--si-accent-2)}
+html :is(.si-doc-body,.si-slide) ul>li::marker{content:"\25C6\00a0";color:var(--si-accent)}
+html .si-script-character{font-family:var(--si-font-mono);color:var(--si-accent)}

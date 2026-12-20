@@ -44,8 +44,8 @@ same slide of the [showcase](live/showcase.md) in that theme.
 
 `))
 	lean := map[string]bool{}
-	for _, n := range assets.LeanThemes {
-		lean[n] = true
+	for _, n := range append(append([]string{}, assets.LeanThemes...), assets.TopicThemes...) {
+		lean[n] = true // listed in their own sections below
 	}
 	one := func(n string) {
 		th := assets.Themes[n]
@@ -70,6 +70,18 @@ own and adds nothing), so a page stays one self-contained file.
 
 `))
 	for _, n := range assets.LeanThemes {
+		one(n)
+	}
+	b.WriteString(tick.Replace(`## Topic themes
+
+Colour, type and one signature look for a subject: a restaurant menu, a
+memoir, a shop, a delivery pipeline, a container yard, a database, code, a
+business report, a theatre programme, a classroom. Each works for decks,
+articles, guides, books, scripts, notes and flash cards, light and dark; the
+topic itself is an alias (§theme: restaurant§ is Bistro).
+
+`))
+	for _, n := range assets.TopicThemes {
 		one(n)
 	}
 	b.WriteString(tick.Replace(`## Make your own

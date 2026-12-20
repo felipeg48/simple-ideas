@@ -1,0 +1,22 @@
+/* campus: a topic si theme (v6.9.1), a classroom. ThemeCSS emits this inside
+ * @layer si.theme after the theme's tokens, only for pages and decks that use
+ * it; its url() fonts (latin subsets, SIL Open Font License, see
+ * fonts/OFL.txt) become data URIs then. si's own looks follow in the same
+ * layer, so rules are prefixed html. */
+@font-face{font-family:"Jost";font-style:normal;font-weight:300 500;font-display:swap;src:url("fonts/jost-normal-300-500.woff2") format("woff2")}
+@font-face{font-family:"IBM Plex Mono";font-style:normal;font-weight:400;font-display:swap;src:url("fonts/plex-mono-normal-400.woff2") format("woff2")}
+@font-face{font-family:"IBM Plex Mono";font-style:normal;font-weight:500;font-display:swap;src:url("fonts/plex-mono-normal-500.woff2") format("woff2")}
+html .si-doc-body h2:not(.si-script-act),html .si-slide .si-heading{background:linear-gradient(transparent 58%,color-mix(in srgb,var(--si-accent-2) 28%,transparent) 58% 92%,transparent 92%);box-decoration-break:clone;-webkit-box-decoration-break:clone;width:fit-content}
+html .si-doc-body h2:not(.si-script-act){border-top:0}
+html .si-slide:is(.si-title,.si-closing){background:radial-gradient(circle at 20% 25%,color-mix(in srgb,var(--si-accent) 10%,transparent),transparent 30%),radial-gradient(circle at 80% 75%,color-mix(in srgb,var(--si-accent-2) 10%,transparent),transparent 30%),var(--si-bg)}
+html .si-kicker{display:inline-block;background:var(--si-accent);color:var(--si-on-accent);padding:.2em .8em;border-radius:999px;letter-spacing:.04em;rotate:-1.5deg}
+html :is(.si-doc-body,.si-slide) ol{list-style:none;counter-reset:camp}
+html :is(.si-doc-body,.si-slide) ol>li{counter-increment:camp;position:relative}
+html :is(.si-doc-body,.si-slide) ol>li::before{content:counter(camp);position:absolute;left:-2em;top:.1em;width:1.5em;height:1.5em;border-radius:50%;display:grid;place-items:center;background:var(--si-accent);color:var(--si-on-accent);font-size:.8em;font-weight:500}
+html :is(.si-card,.si-fc-face){border-radius:var(--si-radius);box-shadow:var(--si-shadow);border:1px solid var(--si-line)}
+html .si-table-wrap{border:1px solid var(--si-line);border-radius:var(--si-radius);overflow:hidden}
+html .si-table-wrap th{background:var(--si-surface-2);text-transform:none;letter-spacing:0;font-weight:500;color:var(--si-fg)}
+html .si-doc-body blockquote{border-left:.3em solid var(--si-accent-2);border-radius:0 var(--si-radius) var(--si-radius) 0;background:var(--si-surface-2);padding:.8em 1em;font-style:normal}
+html .si-script-character{color:var(--si-accent)}
+@media (prefers-color-scheme:dark){html:not([data-si-mode]) .si-slide{--si-slide-bg:radial-gradient(color-mix(in srgb,var(--si-fg) 4%,transparent) 1px,transparent 1.5px) 0 0/1.1cqi 1.1cqi}}
+html[data-si-mode=dark] .si-slide{--si-slide-bg:radial-gradient(color-mix(in srgb,var(--si-fg) 4%,transparent) 1px,transparent 1.5px) 0 0/1.1cqi 1.1cqi}

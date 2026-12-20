@@ -1,0 +1,21 @@
+/* quarterly: a topic si theme (v6.9.1), a business report. ThemeCSS emits this inside
+ * @layer si.theme after the theme's tokens, only for pages and decks that use
+ * it; its url() fonts (latin subsets, SIL Open Font License, see
+ * fonts/OFL.txt) become data URIs then. si's own looks follow in the same
+ * layer, so rules are prefixed html. */
+@font-face{font-family:"Inter Tight";font-style:normal;font-weight:300 600;font-display:swap;src:url("fonts/inter-tight-normal-300-600.woff2") format("woff2")}
+@font-face{font-family:"IBM Plex Mono";font-style:normal;font-weight:400;font-display:swap;src:url("fonts/plex-mono-normal-400.woff2") format("woff2")}
+@font-face{font-family:"IBM Plex Mono";font-style:normal;font-weight:500;font-display:swap;src:url("fonts/plex-mono-normal-500.woff2") format("woff2")}
+html .si-slide:is(.si-title,.si-closing){--si-slide-bg:linear-gradient(var(--si-accent),var(--si-accent)) right 21cqi bottom 0/3.4cqi 9cqi no-repeat,linear-gradient(var(--si-accent-2),var(--si-accent-2)) right 16cqi bottom 0/3.4cqi 15cqi no-repeat,linear-gradient(var(--si-accent),var(--si-accent)) right 11cqi bottom 0/3.4cqi 12cqi no-repeat,linear-gradient(color-mix(in srgb,var(--si-accent-2) 70%,var(--si-bg)),color-mix(in srgb,var(--si-accent-2) 70%,var(--si-bg))) right 6cqi bottom 0/3.4cqi 21cqi no-repeat,linear-gradient(90deg,var(--si-accent) 0 1.4cqi,var(--si-accent-2) 1.4cqi 2cqi,transparent 0),var(--si-bg)}
+html .si-kicker{text-transform:uppercase;letter-spacing:.14em;font-weight:600;color:var(--si-accent-2)}
+html .si-doc-body{counter-reset:qsec}
+html .si-doc-body h2:not(.si-script-act){counter-increment:qsec;border-top:0;border-left:.28em solid var(--si-accent);padding-left:.6em}
+html .si-doc-body h2:not(.si-script-act)::before{content:"Section " counter(qsec);display:block;font-size:.5em;font-weight:600;text-transform:uppercase;letter-spacing:.14em;color:var(--si-accent-2)}
+html .si-table-wrap td{font-variant-numeric:tabular-nums}
+html .si-table-wrap th{background:transparent;border-bottom:2px solid var(--si-accent);text-transform:uppercase;letter-spacing:.06em;font-size:.78em;color:var(--si-fg)}
+html .si-table-wrap tbody tr:last-child td{font-weight:600;border-top:1.5px solid var(--si-fg)}
+html .si-table-wrap td:not(:first-child),html .si-table-wrap th:not(:first-child){text-align:right}
+html .si-doc-body blockquote{border-left:0;background:var(--si-surface-2);padding:1em 1.2em;font-style:normal;border-top:3px solid var(--si-accent-2)}
+html :is(.si-doc-body,.si-slide) ul>li::marker{color:var(--si-accent)}
+html :is(.si-card,.si-note,.si-fc-face){border-top:.25em solid var(--si-accent)}
+html .si-script-character{color:var(--si-accent)}
