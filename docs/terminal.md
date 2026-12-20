@@ -65,12 +65,19 @@ contract — a terminal is always dark and monospace regardless of the deck them
 
 ## Transport (the open decision, decided)
 
-Go stdlib has no WebSocket, and we did not add one. Output streams over a
-**chunked GET** (`/_si/term/api/out?id=`), read on the client with
-`fetch().body.getReader()` and fed to `term.write()` as raw bytes; input is a
-**POST** body per `onData` (`/_si/term/api/in?id=`); resize is a POST with
-`cols`/`rows`. One stream per tab. This keeps the new-dependency count at exactly
-one (`creack/pty`) plus the bundled xterm. Both platforms sit behind
+On this machine each shell tab has one **WebSocket**
+(`/_si/term/api/ws?id=`, `internal/serve/ws.go`: a small RFC 6455 server on
+the standard library, Host and Origin checked like every terminal endpoint):
+output as binary messages fed to `term.write()` (a text message `replay N`
+first on a reattach), keystrokes as messages the other way. Since 6.9.0:
+browsers allow a page six HTTP/1.1 connections per host, and with the
+Studio, its preview, a deck tab and a stream per shell they ran out, so
+keystroke POSTs waited forever. WebSockets are not counted. Without one (a
+refused upgrade) the drawer falls back to a **chunked GET**
+(`/_si/term/api/out?id=`) and a **POST** per keystroke batch
+(`/_si/term/api/in?id=`); off the loopback (a class seat through a tunnel)
+it long-polls `read`. Resize is a POST with `cols`/`rows`. No new
+dependency: `creack/pty` plus the bundled xterm. Both platforms sit behind
 `internal/termpty` (`Start`, `Resize`): creack/pty on Unix, a small ConPTY
 wrapper on Windows (`CreatePseudoConsole`, a process created with
 `PROC_THREAD_ATTRIBUTE_PSEUDOCONSOLE`, `exec.Cmd.Wait` working as after

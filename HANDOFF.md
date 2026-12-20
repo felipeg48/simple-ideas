@@ -4,6 +4,13 @@ Read this, then `FEATURES.md`, `CLAUDE.md`, and `MEMORY.md`. This is a Go CLI (`
 Markdown/AsciiDoc into animated, self-contained HTML slide decks.
 
 **2026-12-20 founder review fixes (untagged, part of 6.9.0):**
+- Follow-up: typing still failed once a few shell tabs were open (each
+  shell's `out` stream held one of the 6 connections; runbook Copy/Run use
+  the same input POST). Now one stdlib WebSocket per shell
+  (`internal/serve/ws.go`, `GET /_si/term/api/ws`, localOnly/gate(true) for
+  the Origin check; term.js `stream`/`sendIn`, falls back to out/in when the
+  upgrade fails, seats still long-poll). Checked headless: Studio + Lab +
+  2 Play tabs + 3 shells + runbook Run all type.
 - Root cause of "cannot type in the terminal" and "Window does nothing" in
   the Studio's Play tab: Chrome's 6 HTTP/1.1 connections per host were all
   held by streams (Studio SSE, its preview deck's 2 SSE, the Play tab's 2,

@@ -509,6 +509,7 @@
   /* keystrokes to a shell, in order: one POST at a time, what is typed
      meanwhile goes in the next one (separate fetches can arrive out of order) */
   function sendIn(t, d) {
+    if (t.ws && t.ws.readyState === 1) { t.ws.send(d); return; } /* the shell's WebSocket: in order, no connection of its own */
     t.inbuf = (t.inbuf || '') + d;
     if (t.inflight) return;
     (function flush() {
@@ -559,8 +560,44 @@
       }).catch(function () { setTimeout(next, 1000); });
     })();
   }
+  /* the shell's end: gone for good, or open in another page */
+  function ended(t) {
+    if (t.gone) return;
+    fetch(API + 'list').then(function (x) { return x.json(); }).then(function (l) {
+      var alive = (l || []).some(function (x) { return x.id === t.id; });
+      if (!alive) t.ended = true;
+      t.term.write(alive ? '\r\n\x1b[90m[this shell is open in another page]\x1b[0m\r\n' : '\r\n\x1b[90m[process exited]\x1b[0m\r\n');
+    }).catch(function () {});
+  }
+  /* on this machine: one WebSocket per shell for output and keystrokes. A
+     page may hold only six HTTP connections to the server, and the Studio,
+     its preview, a deck tab and each shell's output stream would share them
+     (a keystroke's POST then waits forever); WebSockets are not counted.
+     Without one (an old browser, a proxy): the output stream below. */
   function stream(t) {
     if (POLL) { poll(t); return; }
+    if (window.WebSocket && !t.noWS) {
+      var ws, opened = false;
+      try { ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + API + 'ws?id=' + t.id); } catch (e) { t.noWS = true; stream(t); return; }
+      ws.binaryType = 'arraybuffer';
+      var replay = 0, seen = 0;
+      ws.onopen = function () { opened = true; t.ws = ws; if (t.inbuf) { var b = t.inbuf; t.inbuf = ''; ws.send(b); } };
+      ws.onmessage = function (e) {
+        if (typeof e.data === 'string') { var m = /^replay (\d+)$/.exec(e.data); if (m) { replay = +m[1]; t.mute = replay > 0; } return; }
+        var b = new Uint8Array(e.data);
+        seen += b.length;
+        if (t.mute && seen >= replay) t.term.write(b, function () { t.mute = false; });
+        else t.term.write(b);
+        t.lastOut = Date.now();
+      };
+      ws.onclose = function () {
+        if (t.ws === ws) t.ws = null;
+        if (!opened) { t.noWS = true; stream(t); return; } /* refused: the stream instead */
+        ended(t);
+      };
+      t.stopWS = function () { try { ws.close(); } catch (e) {} };
+      return;
+    }
     fetch(API + 'out?id=' + t.id).then(function (res) {
       if (!res.body) return;
       var replay = +res.headers.get('X-Si-Replay') || 0, seen = 0;
@@ -568,15 +605,7 @@
       var reader = res.body.getReader();
       (function pump() {
         reader.read().then(function (r) {
-          if (r.done) {
-            if (t.gone) return;
-            fetch(API + 'list').then(function (x) { return x.json(); }).then(function (l) {
-              var alive = (l || []).some(function (x) { return x.id === t.id; });
-              if (!alive) t.ended = true;
-              t.term.write(alive ? '\r\n\x1b[90m[this shell is open in another page]\x1b[0m\r\n' : '\r\n\x1b[90m[process exited]\x1b[0m\r\n');
-            }).catch(function () {});
-            return;
-          }
+          if (r.done) { ended(t); return; }
           seen += r.value.length;
           if (t.mute && seen >= replay) t.term.write(r.value, function () { t.mute = false; });
           else t.term.write(r.value);
@@ -638,6 +667,7 @@
     if (t.editor) try { t.editor.destroy(); } catch (e) {}
     if (t.stop) t.stop();
     t.gone = true;
+    if (t.stopWS) t.stopWS();
     if (t.id) post('close?id=' + t.id);
     if (t.term) try { t.term.dispose(); } catch (e) {}
     t.pane.remove(); t.tabEl.remove();

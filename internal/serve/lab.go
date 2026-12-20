@@ -107,6 +107,7 @@ func (s *Server) LabHandler(l *Lab) http.Handler {
 	}
 	mux.HandleFunc("POST /_si/term/api/new", gate(true, l.hub.newTab))
 	mux.HandleFunc("GET /_si/term/api/out", gate(false, l.hub.out))
+	mux.HandleFunc("GET /_si/term/api/ws", gate(true, l.hub.ws)) // gate(true): a WebSocket needs the Origin check
 	mux.HandleFunc("GET /_si/term/api/read", gate(false, l.hub.read))
 	mux.HandleFunc("GET /_si/term/api/list", gate(false, l.hub.list))
 	mux.HandleFunc("POST /_si/term/api/in", gate(true, l.hub.in))

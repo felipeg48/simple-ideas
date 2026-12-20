@@ -462,8 +462,8 @@ pass. The steps that matter:
 - **`si play` terminal drawer** (DONE, v0.6.0, see `docs/terminal.md`): a
   bottom→middle HUD with multiple tabs to run local commands during demos
   (`docker ps`, `docker compose up`, `psql`). Shipped as full
-  xterm.js + PTY (`creack/pty`), play-only + loopback-only. Transport: chunked-GET
-  output + POST input (no WebSocket dep). Toggle key: `` ` ``. Next: persist tab
+  xterm.js + PTY (`creack/pty`), play-only + loopback-only. Transport: one stdlib
+  WebSocket per shell (v6.9.0, `serve/ws.go`; chunked GET + POST fallback). Toggle key: `` ` ``. Next: persist tab
   layout across reloads; per-tab running indicator. v3.9.0: split view
   (two panes, divider, kept across reloads), ⌘P quick open and ⌘⇧F search
   in files (`internal/serve/search.go`), line spotlight in the Viewer.
