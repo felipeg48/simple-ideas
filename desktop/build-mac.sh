@@ -46,7 +46,8 @@ codesign --verify --deep --strict "$APP"
 (cd dist && ditto -c -k --keepParent "si Studio.app" "si-Studio-$VERSION-macos.zip")
 if [ -n "${SI_NOTARY_PROFILE:-}" ]; then
 	case "$IDENTITY" in 'Developer ID Application:'*) ;; *) echo 'notarization requires Developer ID signing' >&2; exit 1;; esac
-	xcrun notarytool submit "dist/si-Studio-$VERSION-macos.zip" --keychain-profile "$SI_NOTARY_PROFILE" --wait
+	# SI_NOTARY_KEYCHAIN: the keychain holding the profile (the release runner's own)
+	xcrun notarytool submit "dist/si-Studio-$VERSION-macos.zip" --keychain-profile "$SI_NOTARY_PROFILE" ${SI_NOTARY_KEYCHAIN:+--keychain "$SI_NOTARY_KEYCHAIN"} --wait
 	xcrun stapler staple "$APP"
 	xcrun stapler validate "$APP"
 	(cd dist && ditto -c -k --keepParent "si Studio.app" "si-Studio-$VERSION-macos.zip")
