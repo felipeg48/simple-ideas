@@ -300,7 +300,13 @@ func TestSkillJarManage(t *testing.T) {
 			w.Write([]byte(`{"next":null,"results":[]}`))
 		case strings.HasSuffix(p, "/published-courses") && r.Method == "POST":
 			d := strings.Split(p, "/")[2]
-			pubs[d] = map[string]any{"id": "p1", "course": map[string]any{"id": b["course"]}, "slug": b["slug"], "hidden": false, "course_url": "https://" + d + "/" + fmt.Sprint(b["slug"])}
+			c, _ := b["course"].(map[string]any)
+			if c == nil || c["id"] == nil {
+				w.WriteHeader(http.StatusBadRequest)
+				w.Write([]byte(`{"course":{"non_field_errors":["Invalid data. Expected a dictionary, but got str."]}}`))
+				return
+			}
+			pubs[d] = map[string]any{"id": "p1", "course": c, "slug": b["slug"], "hidden": false, "course_url": "https://" + d + "/" + fmt.Sprint(b["slug"])}
 			raw, _ := json.Marshal(pubs[d])
 			w.WriteHeader(http.StatusCreated)
 			w.Write(raw)

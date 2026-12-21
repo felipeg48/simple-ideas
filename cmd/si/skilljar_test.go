@@ -48,6 +48,12 @@ func TestPublishCourseSkillJarDryRun(t *testing.T) {
 	if code := run([]string{"publish", src, "--to", "skilljar", "--base-url", "https://files.example/web101/", "--domain", "academy.example.com", "--slug", "web-101", "--catalog"}, &stdout, &stderr); code != 0 || !strings.Contains(stdout.String(), "POST https://api.skilljar.com/v1/domains/academy.example.com/published-courses") || !strings.Contains(stdout.String(), `"slug": "web-101"`) || !strings.Contains(stdout.String(), `"hidden": false`) {
 		t.Errorf("--domain dry run: %d %s %s", code, stdout.String(), stderr.String())
 	}
+	if out := stdout.String(); !strings.Contains(out, "\"course\": {\n") || !strings.Contains(out, `"id": "<new course id>"`) {
+		t.Errorf("the course goes as an object, {\"id\": …} (#55):\n%s", out)
+	}
+	if code := run([]string{"publish", src, "--to", "skilljar", "--domain", "academy.example.com", "--slug", "Web_101"}, &stdout, &stderr); code == 0 {
+		t.Error("a slug Skilljar refuses is refused before anything is sent")
+	}
 	if code := run([]string{"publish", "login", "skilljar", "--token", "sk-secret"}, &stdout, &stderr); code != 0 {
 		t.Fatalf("login: %s", stderr.String())
 	}

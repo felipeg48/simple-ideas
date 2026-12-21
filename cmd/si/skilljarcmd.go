@@ -21,9 +21,9 @@ import (
 // .si/publish/skilljar.json) or a Skilljar course id.
 
 var (
-	sjIDPattern     = regexp.MustCompile(`^[0-9a-z]+$`)      // the API's course_id pattern
-	sjDomainPattern = regexp.MustCompile(`^[-:\.0-9a-z]+$`)  // the API's domain_name pattern
-	sjSlugPattern   = regexp.MustCompile(`^[-_0-9A-Za-z]+$`) // a URL path segment
+	sjIDPattern     = regexp.MustCompile(`^[0-9a-z]+$`)              // the API's course_id pattern
+	sjDomainPattern = regexp.MustCompile(`^[-:\.0-9a-z]+$`)          // the API's domain_name pattern
+	sjSlugPattern   = regexp.MustCompile(`^[a-z0-9]+(-[a-z0-9]+)+$`) // the API's slug pattern: lowercase words joined by - (#55)
 )
 
 // newSkillJar is the client si skilljar uses; tests point it at a fake.
@@ -110,7 +110,7 @@ func runSkilljar(rest []string, o *options, stdout, stderr io.Writer) int {
 		}
 	}
 	if o.slug != "" && !sjSlugPattern.MatchString(o.slug) {
-		return usageErr(stderr, "--slug is one URL path segment: letters, digits, - and _")
+		return usageErr(stderr, "--slug is lowercase letters and digits in at least two words joined by -, as Skilljar wants: web-101")
 	}
 	var dry io.Writer
 	if !o.yes {

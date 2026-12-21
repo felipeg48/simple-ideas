@@ -3,6 +3,11 @@
 What changed in each release of si, newest first. Every release, with its
 binaries and the Mac app: https://github.com/felipeg48/simple-ideas/releases
 
+- **v6.9.8:** `si publish --to skilljar --domain` and `si skilljar publish`
+  publish the course to the domain: the `course` field now goes as an
+  object, `{"id": …}`, as Skilljar wants (it answered 400 to the bare id). A
+  `--slug` Skilljar would refuse (it takes lowercase words joined by `-`,
+  at least two) is refused before anything is sent (#55).
 - **v6.9.7:** A deck's `--mp4` fits a 7 GB CI runner: ffmpeg encodes the
   video a minute at a time and joins the pieces without re-encoding, so its
   memory no longer grows with the length of a long narrated deck; x264

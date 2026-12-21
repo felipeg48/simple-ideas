@@ -3,6 +3,13 @@
 Read this, then `FEATURES.md`, `CLAUDE.md`, and `MEMORY.md`. This is a Go CLI (`si`) that turns
 Markdown/AsciiDoc into animated, self-contained HTML slide decks.
 
+**2026-12-21 si 6.9.8 released (founder: "tag it to 6.9.8"): issue #55.** POST
+/domains/{d}/published-courses answered 400 "Expected a dictionary, but got str" for `course`: the
+spec's PublishedCourseCreateRequest.course is PublishedCourseCreateCourseSummaryRequest {id}. Now
+`{"course": {"id": id}}` (internal/publish/skilljar.go PublishTo). `sjSlugPattern` is the spec's
+`^[a-z0-9]+(-[a-z0-9]+)+$`. The fake in TestSkillJarManage now refuses a bare id. Confirmed by the
+reporter: #54 fixed on a 7 GB runner.
+
 **2026-12-21 si 6.9.7 released (founder: "that will be 6.9.7"): issue #54, #50 closed.** Deck
 --mp4 OOM-killed on a 7 GB 2-vCPU runner (motion and --dissolve). Could not reproduce 7 GB: ffmpeg
 measured 0.5–0.8 GB (Mac and the OrbStack si-linux VM, ffmpeg 8 now installed there), but it grows

@@ -178,7 +178,7 @@ func publishCourse(dir string, o *options, stdout, stderr io.Writer) int {
 		return usageErr(stderr, "--domain is a Skilljar domain name, lowercase: academy.example.com")
 	}
 	if o.slug != "" && !sjSlugPattern.MatchString(o.slug) {
-		return usageErr(stderr, "--slug is one URL path segment: letters, digits, - and _")
+		return usageErr(stderr, "--slug is lowercase letters and digits in at least two words joined by -, as Skilljar wants: web-101")
 	}
 	creds, err := publish.Load()
 	if err != nil {

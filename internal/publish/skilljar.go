@@ -579,7 +579,7 @@ func (s *SkillJar) PublishTo(ctx context.Context, domain, id, slug string, catal
 		}
 		return p, nil
 	}
-	body["course"] = id
+	body["course"] = map[string]any{"id": id} // an object, not the bare id (#55)
 	r, err := s.req(ctx, "POST", "/domains/"+domain+"/published-courses", body, dry, `{"id":"<new published course id>","course_url":"<its address>"}`)
 	if err != nil {
 		return nil, err

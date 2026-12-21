@@ -227,8 +227,10 @@ Built from Skilljar's public OpenAPI description
 - **A domain (6.9.6, #53).** `--domain academy.example.com` also publishes
   the course to that domain once it is sent (`POST
   /domains/{name}/published-courses`), or updates the publication already
-  there; `--slug web-101` sets its URL path and `--catalog` shows it in the
-  catalog (`hidden: false`). Without `--domain`, publish it in the dashboard
+  there; `--slug web-101` sets its URL path (Skilljar takes lowercase
+  words joined by `-`, at least two; si refuses any other before sending)
+  and `--catalog` shows it in the catalog (`hidden: false`). The course goes
+  as `{"course": {"id": …}}` (6.9.8). Without `--domain`, publish it in the dashboard
   or with `si skilljar publish`.
 
 ### Managing courses from CI: `si skilljar` (6.9.6, #53)
