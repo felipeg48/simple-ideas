@@ -1,0 +1,17 @@
+@startuml
+title Checkout
+actor Customer
+participant "Online Shop" as Shop
+database Orders
+autonumber
+Customer -> Shop : Pay €84
+Shop -> Orders : insert order
+Orders --> Shop : #4711
+alt card accepted
+  Shop ->> Warehouse : pick
+else declined
+  Shop --> Customer : declined
+end
+note over Shop : done
+activate Shop
+@enduml

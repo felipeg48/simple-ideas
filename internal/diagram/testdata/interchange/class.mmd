@@ -1,0 +1,26 @@
+classDiagram
+  class Order {
+    <<entity>>
+    +UUID id
+    -Instant placedAt
+    +total() Money
+    #recalc()
+  }
+  class Payment {
+    <<interface>>
+    +charge(amount: Money) Receipt
+  }
+  class Status {
+    <<enumeration>>
+    PLACED
+    PAID
+  }
+  Order "1" *-- "1..*" LineItem
+  Order --> "0..1" Coupon
+  Order ..> Payment
+  Payment <|.. CardPayment
+  Shape <|-- Circle : extends
+  namespace Shop {
+    class LineItem
+    class Coupon
+  }

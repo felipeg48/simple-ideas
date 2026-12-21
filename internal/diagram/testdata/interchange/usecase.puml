@@ -1,0 +1,17 @@
+@startuml
+left to right direction
+actor Customer
+actor Courier
+rectangle "Parcel lockers" {
+  usecase "Send a parcel" as UC1
+  usecase Pay
+  (Track)
+  (Pick up)
+}
+Customer --> UC1
+Customer --> (Track)
+Courier --> (Track)
+Customer --> (Pick up)
+UC1 ..> Pay : <<include>>
+(Track) .> UC1 : <<extend>>
+@enduml

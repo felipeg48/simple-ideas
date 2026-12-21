@@ -265,6 +265,14 @@ Usage:
         turn an OPML, FreeMind, XMind or Mermaid mindmap file into a mind map page
   si mindmap export <map.md> --to opml|freemind|xmind|xmind8|mermaid [--map id] [-o file|-]
         write a mind map in another format (XMind and XMind 8 with xmind8: every map, one sheet each)
+  si diagram import <file.mmd|.puml|.sql> [-o page.md]
+        turn a Mermaid (flowchart, sequence, class, state, er), PlantUML (sequence, class,
+        activity, use case, state, entity) or SQL schema (CREATE TABLE → er) file into an si
+        diagram fence on stdout, or a type: diagram page with -o; what si cannot draw is
+        named on stderr
+  si diagram export <page.md> --mermaid|--plantuml [-o dir]
+        write each flowchart, activity, class, sequence, state, usecase and er fence of a page
+        as <page>-<n>.mmd or .puml beside it; what the format cannot say is named on stderr
   si demo test <script.md> [--feature "Name"] [--junit report.xml] [-o dir]
         run a web demo script (type: demo with app:, a URL or the app's folder) in headless
         Chrome as a test: clicks, typing, expectations; report.html + report.json in
@@ -622,6 +630,7 @@ type options struct {
 	review                                                                 bool       // si serve / si play --review: a keyed listener for reviewers' comments
 	reviewAddr                                                             string     // --review-addr
 	to, mapID                                                              string     // si mindmap export --to, --map
+	mermaid, plantuml                                                      bool       // si diagram export --mermaid / --plantuml
 	gif                                                                    bool       // si code --gif; si build infographic.md --gif
 	fps                                                                    int        // si build infographic.md --gif --fps (15)
 	sizeSet, scaleSet                                                      bool       // --size, --scale given (an infographic's sizes; its GIF/MP4 width)
@@ -720,6 +729,8 @@ func parseArgs(argv []string, stderr io.Writer) (*options, error) {
 	fl.Float64Var(&o.scale, "scale", 2, "")
 	fl.Float64Var(&o.dwell, "dwell", 0, "")
 	fl.StringVar(&o.to, "to", "", "")
+	fl.BoolVar(&o.mermaid, "mermaid", false, "")
+	fl.BoolVar(&o.plantuml, "plantuml", false, "")
 	fl.StringVar(&o.mapID, "map", "", "")
 	fl.BoolVar(&o.gif, "gif", false, "")
 	fl.IntVar(&o.fps, "fps", 0, "")
@@ -1051,6 +1062,8 @@ func run(argv []string, stdout, stderr io.Writer) int {
 		return selfInstall(rest, o, os.Stdin, stdout, stderr)
 	case "mindmap":
 		return runMindmap(rest, o, stdout, stderr)
+	case "diagram":
+		return runDiagram(rest, o, stdout, stderr)
 	case "publish":
 		return runPublish(rest, o, stdout, stderr)
 	case "skilljar":

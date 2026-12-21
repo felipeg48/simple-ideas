@@ -158,7 +158,40 @@ func parseFlow(kind string, attrs map[string]string, body string) (*Diagram, []s
 			n.shape = sh
 		}
 	}
+	mod := &DiagramModel{Lanes: lanes}
+	for i, n := range g.nodes {
+		sh := shapes[i]
+		switch {
+		case n.shape == "bar":
+			sh = "bar"
+		case sh == "" && n.shape == "dia":
+			sh = "decision"
+		case sh == "" && (n.shape == "pill" || n.shape == "start" || n.shape == "end"):
+			sh = "terminal"
+		case sh == "":
+			sh = "box"
+		}
+		mod.Nodes = append(mod.Nodes, ModelNode{Name: n.name, Shape: sh, Lane: n.lane})
+	}
+	for _, e := range g.edges {
+		mod.Edges = append(mod.Edges, ModelEdge{From: g.nodes[e.a].name, To: g.nodes[e.b].name, Label: e.label, Style: e.style})
+	}
+	for _, grp := range groups {
+		mg := ModelGroup{Name: grp.name}
+		for _, i := range grp.nodes {
+			mg.Nodes = append(mg.Nodes, g.nodes[i].name)
+		}
+		mod.Groups = append(mod.Groups, mg)
+	}
+	for _, path := range tokens {
+		var names []string
+		for _, i := range path {
+			names = append(names, g.nodes[i].name)
+		}
+		mod.Steps = append(mod.Steps, "token "+strings.Join(names, " → "))
+	}
 	m := graphMetric(kind, attrs)
+	m.d.Model = mod
 	top := 20.0
 	if m.d.Title != "" {
 		top += 22

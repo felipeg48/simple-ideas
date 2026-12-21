@@ -138,6 +138,17 @@ func parseSequence(attrs map[string]string, body string) (*Diagram, []string) {
 		probs = append(probs, "sequence: a fragment is never closed (end)")
 		items = append(items, item{kind: "end"})
 	}
+	d.Model = &DiagramModel{}
+	for i, p := range parts {
+		d.Model.Nodes = append(d.Model.Nodes, ModelNode{Name: p, Shape: icon[i], Lane: -1, Created: created[i]})
+	}
+	for _, it := range items {
+		mm := ModelMsg{Kind: it.kind, Text: it.text, Badge: it.badge, Op: it.op, Reply: it.reply, Async: it.async}
+		if it.kind == "msg" || it.kind == "note" || it.kind == "destroy" {
+			mm.From, mm.To = parts[it.from], parts[it.to]
+		}
+		d.Model.Msgs = append(d.Model.Msgs, mm)
+	}
 	if len(parts) == 0 {
 		return &Diagram{Kind: "sequence", W: 400, H: 60, States: [][]DState{{}}}, append(probs, "sequence: no messages (Browser → Shop: POST /orders)")
 	}

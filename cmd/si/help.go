@@ -79,6 +79,7 @@ var helpSummaries = map[string]string{
 	"health":      "Check that a running si answers.",
 	"code":        "Export code windows as pictures and animations.",
 	"mindmap":     "Import and export mind maps.",
+	"diagram":     "Import and export Mermaid, PlantUML and SQL diagrams.",
 	"qr":          "Make QR codes.",
 	"theme":       "Make, check and share themes.",
 	"task":        "Keep a task list in Markdown.",
@@ -103,7 +104,7 @@ var helpGroups = []struct {
 	Title  string
 	Topics []string
 }{
-	{"Make and present", []string{"new", "play", "build", "studio", "check", "view", "serve", "theme", "mindmap", "code", "qr", "new-canvas"}},
+	{"Make and present", []string{"new", "play", "build", "studio", "check", "view", "serve", "theme", "mindmap", "diagram", "code", "qr", "new-canvas"}},
 	{"Videos and voice", []string{"voice", "music", "demo", "rehearse", "record", "meeting"}},
 	{"Share", []string{"publish", "dist", "export"}},
 	{"Labs and classes", []string{"lab", "class", "sandbox", "ops", "health"}},

@@ -1,0 +1,12 @@
+erDiagram
+  CUSTOMER ||--o{ ORDER : places
+  ORDER ||--|{ LINE_ITEM : contains
+  CUSTOMER {
+    uuid id PK
+    string email UK
+    string name
+  }
+  ORDER {
+    uuid id PK
+    uuid customer_id FK
+  }

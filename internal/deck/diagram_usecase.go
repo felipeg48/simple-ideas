@@ -96,7 +96,30 @@ func parseUseCase(attrs map[string]string, body string) (*Diagram, []string) {
 			}
 		}
 	}
+	mod := &DiagramModel{}
+	for _, a := range actors {
+		mod.Nodes = append(mod.Nodes, ModelNode{Name: a, Shape: "actor", Lane: -1})
+	}
+	for _, c := range cases {
+		mod.Nodes = append(mod.Nodes, ModelNode{Name: c, Shape: "case", Lane: -1})
+	}
+	for si, s := range systems {
+		mg := ModelGroup{Name: s}
+		for ci, c := range cases {
+			if sysOf[ci] == si {
+				mg.Nodes = append(mg.Nodes, c)
+			}
+		}
+		mod.Groups = append(mod.Groups, mg)
+	}
+	for _, l := range links {
+		mod.Edges = append(mod.Edges, ModelEdge{From: actors[l.a], To: cases[l.c], Kind: "link"})
+	}
+	for _, r := range rels {
+		mod.Edges = append(mod.Edges, ModelEdge{From: cases[r.a], To: cases[r.b], Kind: r.kind})
+	}
 	m := graphMetric("usecase", attrs)
+	m.d.Model = mod
 	top := 20.0
 	if m.d.Title != "" {
 		top += 22

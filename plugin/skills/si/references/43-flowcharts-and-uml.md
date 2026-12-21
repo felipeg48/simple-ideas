@@ -301,3 +301,48 @@ the `.si-dg-swim`, `.si-dg-group`, `.si-dg-fork`, `.si-dg-dash`,
 `.si-dg-sys`, `.si-dg-uclink`, `.si-dg-ucrel`, `.si-dg-ent`, `.si-dg-erel`
 and `.si-dg-crow` hooks (`si --export
 css-rules`).
+
+### Mermaid, PlantUML and SQL
+
+Diagrams written elsewhere come in as these lines, and go out again, with
+`si diagram`:
+
+```bash
+si diagram import checkout.mmd            # the fence on stdout
+si diagram import model.puml -o model.md  # a type: diagram page
+si diagram import schema.sql -o schema.md # CREATE TABLE → an er fence
+si diagram export model.md --mermaid      # model-1.mmd, model-2.mmd … beside it
+si diagram export model.md --plantuml -o diagrams/
+```
+
+A schema such as
+
+```sql
+CREATE TABLE customers (id SERIAL PRIMARY KEY, email TEXT UNIQUE);
+CREATE TABLE orders (id BIGINT PRIMARY KEY,
+  customer_id INT NOT NULL REFERENCES customers(id));
+```
+
+comes in as
+
+````markdown
+```er
+customers: id: serial PK, email: text UK
+orders: id: bigint PK, customer_id: int FK
+customers 1 -- * orders: customer_id
+```
+````
+
+| From | Reads |
+|---|---|
+| Mermaid (`.mmd`) | `flowchart` / `graph` (shapes, `-.->`, `==>`, `<-->`, labels, `&`, `subgraph` as a group, `@{ shape: … }`), `sequenceDiagram` (`actor`, aliases, `->>` calls, `-)` async, `-->>` replies, notes, frames, `autonumber`, `create` / `destroy`), `classDiagram` (members, `<<interface>>`, generics, relations with multiplicities, `namespace` as a package), `stateDiagram-v2` (`[*]`, `<<choice>>`, `<<fork>>` / `<<join>>`, composites, `entry /` actions), `erDiagram` (crow's feet, attributes with their keys) |
+| PlantUML (`.puml`) | sequence, class (`package` too), activity (`start`, `:action;`, `if` / `else`, `while`, `repeat`, `fork`, `\|lanes\|`, `partition`; also the older `(*) -->` arrows), use case (`actor`, `(case)`, `rectangle` as the system, `<<include>>` / `<<extend>>`), state, entity (IE) diagrams |
+| SQL (`.sql`) | `CREATE TABLE` columns, types, `PRIMARY KEY`, `UNIQUE`, `REFERENCES` and `FOREIGN KEY` (in the table or by `ALTER TABLE … ADD`): a relation per foreign key, `1 -- *` (`0..1` at the parent when the key may be null, at the child when it is unique) |
+
+Export writes flowchart, activity, class, sequence, state, usecase and er
+fences (Mermaid has no activity or use case diagram: both are written as a
+flowchart). Every line si cannot read, and everything the other format
+cannot say, is named on stderr and left out, never lost in silence: styles
+and notes coming in; build steps (`token`, `event`, `· step N`), lanes and
+shapes in PlantUML's activity arrows, party icons other than `actor` in
+Mermaid, going out.

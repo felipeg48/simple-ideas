@@ -35,10 +35,11 @@ type Diagram struct {
 	Kind, Title string
 	W, H        float64
 	Els         []DEl
-	In          []DState   // the entrance: where each element starts before the first state
-	States      [][]DState // States[k][i]: element i after step k (k = 0: before any step)
-	Steps       []string   // a label per step ("day 2")
-	Facts       []string   // what si worked out (the critical path, WIP over the limit), shown under the diagram
+	In          []DState      // the entrance: where each element starts before the first state
+	States      [][]DState    // States[k][i]: element i after step k (k = 0: before any step)
+	Steps       []string      // a label per step ("day 2")
+	Facts       []string      // what si worked out (the critical path, WIP over the limit), shown under the diagram
+	Model       *DiagramModel // the UML kinds: what the lines say, before layout (diagram_model.go)
 }
 
 // DEl is one element. K: box (a rect with up to two lines), bar (a box with

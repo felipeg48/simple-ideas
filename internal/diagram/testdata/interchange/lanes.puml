@@ -1,0 +1,12 @@
+@startuml
+start
+|Warehouse|
+:Order picked;
+while (More items?) is (yes)
+  :Scan item;
+endwhile (no)
+|Courier|
+:Hand to courier;
+note right: fragile
+stop
+@enduml
