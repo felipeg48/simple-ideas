@@ -48,9 +48,11 @@ jobs:
           go-version-file: go.mod
       # Developer ID signing and notarization (DST-1), only when the secrets are
       # set: MACOS_CERT_P12 (the Developer ID Application certificate and key,
-      # .p12 as base64), MACOS_CERT_PASSWORD, and an App Store Connect API key
-      # for notarytool: NOTARY_KEY_P8 (the .p8 text), NOTARY_KEY_ID,
-      # NOTARY_ISSUER_ID. Without them the app is signed ad hoc, as before.
+      # .p12 as base64), MACOS_CERT_PASSWORD, and notarytool credentials:
+      # NOTARY_APPLE_ID + NOTARY_PASSWORD (an app-specific password;
+      # packaging/macos/setup-signing.sh sets all four), or an App Store Connect
+      # API key (NOTARY_KEY_P8, NOTARY_KEY_ID, NOTARY_ISSUER_ID). Without them
+      # the app is signed ad hoc, as before.
       - name: Signing keychain and notary profile
         env:
           MACOS_CERT_P12: ${{ secrets.MACOS_CERT_P12 }}
@@ -58,6 +60,8 @@ jobs:
           NOTARY_KEY_P8: ${{ secrets.NOTARY_KEY_P8 }}
           NOTARY_KEY_ID: ${{ secrets.NOTARY_KEY_ID }}
           NOTARY_ISSUER_ID: ${{ secrets.NOTARY_ISSUER_ID }}
+          NOTARY_APPLE_ID: ${{ secrets.NOTARY_APPLE_ID }}
+          NOTARY_PASSWORD: ${{ secrets.NOTARY_PASSWORD }}
         run: |
           if [ -z "$MACOS_CERT_P12" ]; then echo "no MACOS_CERT_P12: ad-hoc signature"; exit 0; fi
           kc="$RUNNER_TEMP/si-signing.keychain-db"; kp=$(openssl rand -hex 16)
@@ -69,10 +73,14 @@ jobs:
           rm "$RUNNER_TEMP/cert.p12"
           security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$kp" "$kc" >/dev/null
           security list-keychains -d user -s "$kc" $(security list-keychains -d user | tr -d '"')
-          if [ -n "$NOTARY_KEY_P8" ]; then
+          if [ -n "$NOTARY_APPLE_ID" ]; then
+            xcrun notarytool store-credentials si-notary --apple-id "$NOTARY_APPLE_ID" --password "$NOTARY_PASSWORD" --team-id A9W7T2WUBT --keychain "$kc"
+          elif [ -n "$NOTARY_KEY_P8" ]; then
             printf '%s\n' "$NOTARY_KEY_P8" > "$RUNNER_TEMP/notary.p8"
             xcrun notarytool store-credentials si-notary --key "$RUNNER_TEMP/notary.p8" --key-id "$NOTARY_KEY_ID" --issuer "$NOTARY_ISSUER_ID" --keychain "$kc"
             rm "$RUNNER_TEMP/notary.p8"
+          fi
+          if [ -n "$NOTARY_APPLE_ID$NOTARY_KEY_P8" ]; then
             echo "SI_NOTARY_PROFILE=si-notary" >> "$GITHUB_ENV"
             echo "SI_NOTARY_KEYCHAIN=$kc" >> "$GITHUB_ENV"
           fi
