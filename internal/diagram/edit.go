@@ -73,14 +73,16 @@ func (f Fence) Replace(src, info, body string) string {
 
 // Op is one edit from the Diagram view.
 type Op struct {
-	Kind  string `json:"kind"`            // add, connect, rename, delete, shape, line, option
-	Name  string `json:"name,omitempty"`  // the element (a box, class, party, case, entity)
-	To    string `json:"to,omitempty"`    // connect: the other end; rename: the new name
-	Shape string `json:"shape,omitempty"` // add, shape: a shape or kind word (db, decision, actor, interface …)
-	Text  string `json:"text,omitempty"`  // line: the new text ("" deletes it); add: a label
-	Line  int    `json:"line,omitempty"`  // line: 0-based line of the body
-	Field string `json:"field,omitempty"` // option: the fence option (title, direction, numbers, steps)
-	Value string `json:"value,omitempty"` // option: its value ("" removes it)
+	Kind  string  `json:"kind"`            // add, connect, rename, delete, shape, line, option, place, tidy
+	Name  string  `json:"name,omitempty"`  // the element (a box, class, party, case, entity)
+	To    string  `json:"to,omitempty"`    // connect: the other end; rename: the new name
+	Shape string  `json:"shape,omitempty"` // add, shape: a shape or kind word (db, decision, actor, interface …)
+	Text  string  `json:"text,omitempty"`  // line: the new text ("" deletes it); add: a label
+	Line  int     `json:"line,omitempty"`  // line: 0-based line of the body
+	Field string  `json:"field,omitempty"` // option: the fence option (title, direction, numbers, steps)
+	Value string  `json:"value,omitempty"` // option: its value ("" removes it); place: "col,row" ("" removes the box's at)
+	X     float64 `json:"x,omitempty"`     // place without a value: where the box's centre was dropped (the Studio turns it into a cell)
+	Y     float64 `json:"y,omitempty"`
 }
 
 // word matches name as a whole name (not inside a longer one).
@@ -159,6 +161,19 @@ func Apply(kind, body string, op Op) (string, string, error) {
 		return strings.Join(out, "\n"), "", nil
 	case "shape":
 		return setShape(kind, lines, op.Name, op.Shape), op.Name, nil
+	case "place":
+		if kind != "flowchart" && kind != "activity" {
+			return body, "", fmt.Errorf("only flowchart and activity boxes take a place")
+		}
+		if op.Name == "" || (op.Value != "" && !cellRE.MatchString(op.Value)) {
+			return body, "", fmt.Errorf("place needs a name and col,row")
+		}
+		return place(lines, op.Name, op.Value), op.Name, nil
+	case "tidy":
+		for i, l := range lines {
+			lines[i] = atTailRE.ReplaceAllString(l, "")
+		}
+		return strings.Join(lines, "\n"), op.Name, nil
 	case "line":
 		if op.Line < 0 || op.Line >= len(lines) {
 			return body, "", fmt.Errorf("no line %d", op.Line+1)
@@ -318,6 +333,33 @@ func setShape(kind string, lines []string, name, shape string) string {
 		}
 		lines[i] = l[:end] + mark + after
 		return strings.Join(lines, "\n")
+	}
+	return strings.Join(lines, "\n")
+}
+
+var (
+	cellRE   = regexp.MustCompile(`^[1-9]\d*,[1-9]\d*$`)
+	atTailRE = regexp.MustCompile(`\s*·\s*at\s+\d+\s*,\s*\d+`)
+)
+
+// place writes "· at col,row" after name (and its shape) where the box is
+// first named, taking any other at of that box away; "" only takes it away.
+func place(lines []string, name, cell string) string {
+	re := regexp.MustCompile(`(^|[^\w?])` + regexp.QuoteMeta(name) + `((?:\s*·\s*(?:box|decision|terminal|io|db|doc|sub|prep|note|manual|delay)\b)?)(\s*·\s*at\s+\d+\s*,\s*\d+)?($|[^\w?])`)
+	done := cell == ""
+	for i, l := range lines {
+		if !re.MatchString(l) {
+			continue
+		}
+		lines[i] = re.ReplaceAllStringFunc(l, func(m string) string {
+			sm := re.FindStringSubmatch(m)
+			out := sm[1] + name + sm[2]
+			if !done {
+				out += " · at " + cell
+				done = true
+			}
+			return out + sm[4]
+		})
 	}
 	return strings.Join(lines, "\n")
 }

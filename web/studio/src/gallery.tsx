@@ -24,6 +24,7 @@ export const galleryKinds: { kind: string; icon: IconName; label: string; what: 
   { kind: "infographic", icon: "infographic", label: "An infographic", what: "Numbers, charts and steps in a grid", name: "In numbers" },
   { kind: "architecture", icon: "article", label: "An architecture page", what: "Numbered sections, cards, a flow, phases", name: "Architecture" },
   { kind: "design", icon: "article", label: "A design spec", what: "Status, chips, code beside drawings, layers, steps", name: "Design" },
+  { kind: "greeting", icon: "article", label: "A greeting card", what: "A card that opens: front, inside, back, eight occasions", name: "Happy Holidays" },
   { kind: "status", icon: "infographic", label: "A status board", what: "Done, Missing, Improve per area, with bars", name: "Status board" },
 ];
 

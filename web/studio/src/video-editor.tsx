@@ -9,6 +9,7 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import { api } from "./api";
 import { resolvedTheme } from "./theme";
+import { MOD } from "./keys";
 
 /** isVideoEdit: Markdown whose front matter says type: video. */
 export function isVideoEdit(text: string): boolean {
@@ -123,7 +124,7 @@ export function VideoEditor(p: { path: string; text: string; line: number; setTe
           <div class="insp-head"><b>Build</b><span class="mute">{out}</span></div>
           <div class="mapx-actions">
             <button class="btn btn-pri vex-build" disabled={!!build?.running} onClick={() => void runBuild()}>{build?.running ? "Building…" : "Build video"}</button>
-            <span class="mute"><kbd>⌘</kbd><kbd>B</kbd></span>
+            <span class="mute"><kbd>{MOD}</kbd><kbd>B</kbd></span>
           </div>
           {build && <pre class={"cwx-out vex-log" + (!build.running && build.code ? " vex-fail" : "")} role="status">{tail || (build.running ? "Building…" : "")}</pre>}
           {built && <video class="vex-result" src={built} controls preload="metadata" aria-label="The built video" />}

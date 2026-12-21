@@ -59,7 +59,9 @@ theme: paper
   a bar with Cover · Contents · Index (· PDF). A book has no `index.md`: name the
   first page `preface.md` or similar.
 - **PDF.** `si build <book> --pdf` also prints `book.html` to `book.pdf`
-  and links it from the cover and the bar: A4 pages, the cover and a title
+  and links it from the cover and the bar: A4 pages (si.conf `book.paper:
+  letter` for US Letter, also for `.docx`, `.rtf` and the PDFs of articles
+  and pages), the cover and a title
   page (`_cover.md` and the `copyright:` line) unnumbered, the contents with
   the page of every chapter and section (si prints twice: once to learn the
   pages, once to write them in), a page of its own for each part, every
@@ -122,8 +124,11 @@ theme: paper
   Pictures travel as files (`image::` and `![]()` alike, and the SVG of a
   `<!-- svg: -->` canvas); Word and RTF get an SVG as a PNG Chrome draws
   (without Chrome, a placeholder line). Figures si draws itself (`chart`,
-  `scene`, `stage`, `mindmap`, `quiz`, `video` fences) become a placeholder
-  line naming the figure; a `mermaid` fence stays a fence in Markdown. A
+  `scene`, `stage`, `flow`, `mindmap`, `timeline` fences) become pictures
+  (6.10.0): Chrome draws each at its last step, in light mode and the
+  book's theme, into every format; without Chrome they stay a placeholder
+  line naming the figure, as a `quiz`, `poll` or `video` always does. A
+  `mermaid` fence stays a fence in Markdown. A
   guide (`_nav.md` without `type: book`) exports the same way as `guide.*`,
   without numbers, and an article as `<name>.md`, `<name>.docx` and so on
   (`si build note.md --docx`). A deck, a site or a course says the flags are

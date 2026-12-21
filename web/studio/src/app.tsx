@@ -28,6 +28,7 @@ import { slideForCursor } from "./slidemap";
 import { StatusBar } from "./statusbar";
 import { survivingTabs, under } from "./tabs";
 import { type ThemeMode, applyTheme, storedTheme } from "./theme";
+import { MOD } from "./keys";
 
 type CheckResult = Check | { error: string };
 const isCheck = (c: CheckResult | undefined): c is Check => !!c && !("error" in c);
@@ -570,10 +571,10 @@ function Welcome(p: { decks: DeckInfo[]; name?: string; onOpen(path: string): vo
           </ul>
         )}
         <dl class="keys">
-          <dt><kbd>⌘</kbd><kbd>K</kbd></dt><dd>Open any file or run a command</dd>
-          <dt><kbd>⌘</kbd><kbd>S</kbd></dt><dd>Save now (Studio also saves as you type)</dd>
+          <dt><kbd>{MOD}</kbd><kbd>K</kbd></dt><dd>Open any file or run a command</dd>
+          <dt><kbd>{MOD}</kbd><kbd>S</kbd></dt><dd>Save now (Studio also saves as you type)</dd>
           <dt><kbd>Ctrl</kbd><kbd>Space</kbd></dt><dd>Complete a directive, layout or transition</dd>
-          <dt><kbd>⌘</kbd><kbd>F</kbd></dt><dd>Find in file</dd>
+          <dt><kbd>{MOD}</kbd><kbd>F</kbd></dt><dd>Find in file</dd>
         </dl>
       </div>
     </div>

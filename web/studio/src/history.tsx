@@ -5,6 +5,7 @@
 // call goes through /api/git/* (confined paths, fixed git arguments).
 import { useEffect, useRef, useState } from "preact/hooks";
 import { api } from "./api";
+import { keyHint } from "./keys";
 
 interface GitFile { path: string; status: string; staged: boolean }
 interface GitCommit { hash: string; short: string; author: string; date: string; subject: string }
@@ -61,7 +62,7 @@ export function History(p: { active: string | null; restore(path: string, text: 
   };
   const restore = () => {
     if (!rev || !p.active) return;
-    if (p.restore(p.active, rev.text)) { setNote(`${p.active} is back to ${rev.c.short}: unsaved until autosave, ⌘Z undoes it`); setRev(null); }
+    if (p.restore(p.active, rev.text)) { setNote(`${p.active} is back to ${rev.c.short}: unsaved until autosave, ${keyHint("Mod+Z")} undoes it`); setRev(null); }
     else setErr("Open the file in the editor to restore it.");
   };
 
