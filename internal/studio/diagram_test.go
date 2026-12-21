@@ -81,3 +81,32 @@ func TestDiagramExport(t *testing.T) {
 		t.Errorf("pdf: %d", code)
 	}
 }
+
+func TestDiagramCopy(t *testing.T) {
+	f := newFx(t)
+	page := "# Talk\n\n```flowchart\nStart → Pay\n```\n\n```sequence\nShop -> Bank: charge\n```\n\n```kanban\n## Todo\n- Pay\n```\n"
+	f.put("talk.md", page)
+	for _, c := range []struct {
+		line         int
+		format, want string
+		code         int
+	}{
+		{4, "mermaid", "flowchart LR", 200},
+		{8, "plantuml", "@startuml", 200},
+		{12, "mermaid", "cannot be written as Mermaid: only the UML kinds", 422},
+		{4, "dot", "unknown format", 400},
+		{1, "mermaid", "no diagram fence", 422},
+	} {
+		code, m := f.do("POST", "diagram/copy", map[string]any{"path": "talk.md", "text": page, "line": c.line, "format": c.format})
+		got, _ := m["text"].(string)
+		if e, ok := m["error"].(string); ok {
+			got = e
+		}
+		if code != c.code || !strings.Contains(got, c.want) {
+			t.Errorf("line %d %s: %d %v", c.line, c.format, code, m)
+		}
+		if _, ok := m["warnings"].([]any); code == 200 && !ok {
+			t.Errorf("line %d: no warnings list: %v", c.line, m)
+		}
+	}
+}

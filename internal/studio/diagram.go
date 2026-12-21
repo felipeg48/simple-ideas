@@ -157,6 +157,46 @@ func (a *api) diagramExport(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{"code": code, "output": out.String(), "file": file})
 }
 
+// diagramCopy answers the fence holding the line as Mermaid or PlantUML
+// text (diagram.Export) with what that format cannot say; the UI copies it.
+func (a *api) diagramCopy(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		Path   string `json:"path"`
+		Text   string `json:"text"`
+		Line   int    `json:"line"`
+		Format string `json:"format"`
+	}
+	if !decode(w, r, &req) {
+		return
+	}
+	if _, ok := a.resolve(w, req.Path); !ok {
+		return
+	}
+	f, ok := diagram.FenceAt(req.Text, req.Line)
+	if !ok {
+		fail(w, http.StatusUnprocessableEntity, "no diagram fence at that line")
+		return
+	}
+	out, warns, err := diagram.Export(f.Info+"\n"+f.Body+"\n```\n", req.Format)
+	if err != nil {
+		fail(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	prefix := fmt.Sprintf("diagram 1 (%s): ", f.Lang)
+	for i, x := range warns {
+		warns[i] = strings.TrimPrefix(x, prefix)
+	}
+	if len(out) == 0 {
+		name := map[string]string{"mermaid": "Mermaid", "plantuml": "PlantUML"}[req.Format]
+		fail(w, http.StatusUnprocessableEntity, "a "+f.Lang+" fence cannot be written as "+name+": "+strings.TrimPrefix(warns[len(warns)-1], "not written: ")) // the last says why
+		return
+	}
+	if warns == nil {
+		warns = []string{}
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"text": out[0].Text, "warnings": warns, "kind": f.Lang})
+}
+
 // dgcanvas is the Diagram view's canvas page (the UI sends the figure).
 func (a *api) dgcanvas(w http.ResponseWriter, r *http.Request) {
 	abs, ok := a.resolve(w, r.URL.Query().Get("path"))

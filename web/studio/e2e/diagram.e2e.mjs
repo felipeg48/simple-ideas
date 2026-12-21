@@ -1,5 +1,6 @@
 // The Studio's Diagram view end to end: open a ```flowchart, add from the
-// palette, drag to connect, rename, delete, undo, a fence option, light and
+// palette, drag to connect, drag to an empty place (· at col,row) and Tidy,
+// Copy as Mermaid / PlantUML, rename, delete, undo, a fence option, light and
 // dark pictures. Run: make build && node e2e/diagram.e2e.mjs
 // SI_URL=http://127.0.0.1:PORT/?k=KEY runs it against a si --web started
 // elsewhere (the Windows machine through an ssh tunnel) whose folder holds
@@ -47,6 +48,7 @@ const ok = (c, msg) => { if (!c) throw new Error("FAIL: " + msg); console.log("o
 const browser = await chromium.launch({ headless: true, channel: process.env.SI_CHANNEL || undefined });
 console.log("browser:", process.env.SI_CHANNEL || "chromium", browser.version(), "on", process.platform);
 const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+await ctx.grantPermissions(["clipboard-read", "clipboard-write"], { origin: new URL(url).origin });
 await ctx.addInitScript(() => { try { if (!localStorage.getItem("si-studio-theme")) localStorage.setItem("si-studio-theme", "light"); localStorage.setItem("si-studio-toured", "1"); } catch {} });
 const page = await ctx.newPage();
 const errors = [];
@@ -84,6 +86,30 @@ await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 8 });
 await page.mouse.up();
 await until(async () => (await text()).includes("Start → Database"), 4000, "the dragged connection");
 ok(true, "a drag from Start to Database writes Start → Database");
+
+// a drag to an empty place: well below every box
+const all = await Promise.all(["Start", "Pay", "End", "Database"].map(async (n) => (await node(n)).boundingBox()));
+const e = all[2], lowest = Math.max(...all.map((r) => r.y + r.height));
+await page.mouse.move(e.x + e.width / 2, e.y + e.height / 2);
+await page.mouse.down();
+await page.mouse.move(e.x + e.width / 2 + 10, e.y + e.height / 2 + 20, { steps: 4 });
+const fb = await (await page.$(".dgx iframe")).boundingBox();
+await page.mouse.move(e.x + e.width / 2, Math.min(lowest + e.height * 1.5, fb.y + fb.height - 20), { steps: 10 });
+await page.mouse.up();
+await until(async () => /End · at \d+,\d+/.test(await text()), 4000, "the place");
+ok(true, "a drag to an empty place writes End · at col,row: " + (await text()).match(/End · at \d+,\d+/)[0]);
+await page.click(".dgx button:has-text('Tidy')");
+await until(async () => !(await text()).includes("· at "), 4000, "Tidy");
+ok((await text()).includes("Pay → End"), "Tidy takes every · at away");
+
+// copy as Mermaid / PlantUML
+await page.click(".dgx-copy button:has-text('Copy as Mermaid')");
+await until(async () => (await page.textContent(".dgx-copied")).includes("Copied as Mermaid"), 4000, "Copied as Mermaid");
+const clip = await page.evaluate(() => navigator.clipboard.readText());
+ok(clip.startsWith("flowchart LR") && clip.includes("Start"), "Copy as Mermaid puts flowchart LR … on the clipboard");
+await page.click(".dgx-copy button:has-text('Copy as PlantUML')");
+await until(async () => (await page.evaluate(() => navigator.clipboard.readText())).includes("@startuml"), 4000, "PlantUML on the clipboard");
+ok(true, "Copy as PlantUML puts @startuml … on the clipboard");
 
 await click("Pay");
 await until(async () => (await page.inputValue("#dg-name")) === "Pay", 4000, "Pay selected");

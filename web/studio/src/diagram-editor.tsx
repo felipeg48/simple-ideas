@@ -3,7 +3,8 @@
 // (diagram-edit.js). Click a box to select it, drag from one box to another
 // to connect them, drag a flowchart box to an empty place to move it there
 // (`· at col,row`; Tidy takes every at away), Delete removes, F2 or a
-// double-click renames. Export writes PNG, SVG, GIF or MP4 beside the file. The palette
+// double-click renames. Export writes PNG, SVG, GIF or MP4 beside the file,
+// or copies the fence as Mermaid or PlantUML (POST diagram/copy). The palette
 // adds what the kind has; the panel edits the selection's name, shape and
 // its lines. Go rewrites the fence (POST diagram) and the new text goes into
 // the editor as one undoable change, like the Map view.
@@ -29,6 +30,9 @@ export function diagramFenceAt(text: string, line: number): number {
   }
   return 0;
 }
+
+/** The kinds diagram.Export writes as Mermaid or PlantUML. */
+const UML_KINDS = ["flowchart", "activity", "class", "sequence", "state", "usecase", "er"];
 
 export interface DiagramOp { kind: string; name?: string; to?: string; shape?: string; text?: string; line?: number; field?: string; value?: string; x?: number; y?: number }
 interface Resp {
@@ -124,6 +128,15 @@ export function DiagramEditor(p: { path: string; text: string; line: number; get
       setOut(r.output.trim() || (r.code ? "Export failed" : "Wrote " + r.file));
     } catch (e) { setOut(e instanceof Error ? e.message : String(e)); }
   };
+  const [copied, setCopied] = useState<{ msg: string; warnings: string[]; text: string } | null>(null);
+  const copyAs = async (format: "mermaid" | "plantuml") => {
+    const name = format === "mermaid" ? "Mermaid" : "PlantUML";
+    try {
+      const r = await api.diagramCopy(props.current.path, props.current.getText(), line.current, format);
+      try { await navigator.clipboard.writeText(r.text); setCopied({ msg: "Copied as " + name, warnings: r.warnings, text: "" }); }
+      catch { setCopied({ msg: "The clipboard was refused; select the " + name + " below and copy it", warnings: r.warnings, text: r.text }); }
+    } catch (e) { setCopied({ msg: e instanceof Error ? e.message : String(e), warnings: [], text: "" }); }
+  };
   const kind = resp?.kind ?? "";
   const placeable = kind === "flowchart" || kind === "activity";
   const sel = resp?.select ?? "";
@@ -204,6 +217,19 @@ export function DiagramEditor(p: { path: string; text: string; line: number; get
             {["png", "svg", "gif", "mp4"].map((f) => <button class="btn" onClick={() => void exportAs(f)}>{f.toUpperCase()}</button>)}
           </div>
           {out && <pre class="cwx-out">{out}</pre>}
+          <div class="mapx-actions dgx-copy">
+            {([["mermaid", "Mermaid"], ["plantuml", "PlantUML"]] as const).map(([f, label]) => (
+              <button class="btn" disabled={!UML_KINDS.includes(kind)} onClick={() => void copyAs(f)}
+                title={UML_KINDS.includes(kind) ? "Copy this diagram as " + label : label + " copies are for flowchart, activity, class, sequence, state, usecase and er diagrams, not ```" + kind}>Copy as {label}</button>
+            ))}
+          </div>
+          {copied && (
+            <div class="dgx-copied" role="status">
+              <p class="cwx-out">{copied.msg}</p>
+              {copied.warnings.length > 0 && <ul class="mapx-problems">{copied.warnings.map((x) => <li>{x}</li>)}</ul>}
+              {copied.text && <textarea class="field dgx-copytext" readOnly rows={8} value={copied.text} aria-label="The copy" onFocus={(e) => e.currentTarget.select()} />}
+            </div>
+          )}
         </section>
       </aside>
     </div>
