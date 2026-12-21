@@ -23,6 +23,13 @@ golden text; `tui.DiagramText`) and MCP `si_diagram` (cmd/si/mcp.go; `render.Dia
 Diagram view drag → `· at col,row` (flowchart/activity; deck `Diagram.Cell`, ops place/tidy) and
 `POST diagram/export` PNG/SVG/GIF/MP4; DG-4 `web/studio/src/keys.ts` (⌘ vs Ctrl); GC-1 greeting + flash
 cards in the gallery/New dialog. Open: Copy as Mermaid/PlantUML in the Studio (DG-6), drag e2e test.
+DST-1: release.yml desktop-macos imports MACOS_CERT_P12 (+ MACOS_CERT_PASSWORD) into a temp keychain and
+stores NOTARY_KEY_P8/NOTARY_KEY_ID/NOTARY_ISSUER_ID as notarytool profile si-notary (SI_NOTARY_KEYCHAIN
+for build-mac.sh) only when the secrets exist; the founder adds the secrets. DST-3: server.json
+(io.github.felipeg48/simple-ideas, OCI ghcr.io/felipeg48/si:vX, `si mcp /workspace`, -v {workspace});
+Dockerfile LABEL io.modelcontextprotocol.server.name; container.yml job mcp-registry on tags (cosign-checked
+mcp-publisher v1.8.41, login github-oidc, publish). Plugin icon plugin/.claude-plugin/icon.png (embedded
+internal/skill/icon.png); the Claude plugin directory submission is the founder's (claude.ai/directory/manage).
 Release as 6.10.0 when the founder says "tag it": bump version + plugin.json, CHANGELOG + whats-new.
 
 **2026-12-21 si 6.9.8 released (founder: "tag it to 6.9.8"): issue #55.** POST
