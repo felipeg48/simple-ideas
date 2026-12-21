@@ -18,6 +18,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"strings"
 	"time"
 
@@ -69,13 +70,32 @@ func frameRun(frames []videoFrame, dir string) (pattern string, n int, err error
 // (H.264, even sizes for yuv420p, faststart for the web).
 // x264Threads caps libx264's threads: left alone it starts 1.5 per core,
 // each with frames of its own (870 MB at 1080p on 16 cores, 540 MB at 8,
-// about a second slower per 20 s of video).
-const x264Threads = "8"
+// about a second slower per 20 s of video); never more than the cores, so a
+// 2-core CI runner keeps 2 (#54).
+var x264Threads = fmt.Sprint(min(8, max(1, runtime.NumCPU())))
 
 func ffmpegArgs(pattern, out string) []string {
 	return []string{"-y", "-hide_banner", "-loglevel", "error", "-framerate", fmt.Sprint(videoFPS), "-i", pattern,
 		"-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2,format=yuv420p",
 		"-c:v", "libx264", "-threads", x264Threads, "-preset", "medium", "-crf", "20", "-g", "60", "-r", fmt.Sprint(videoFPS), "-movflags", "+faststart", out}
+}
+
+// encodeChunk is how many frames one ffmpeg run encodes (a minute at 30
+// fps): ffmpeg's memory grows with the frames it has read, so a long
+// narrated deck was OOM-killed on a 7 GB CI runner (#54). The pieces are
+// joined by stream copy, which takes no memory to speak of.
+var encodeChunk = 60 * videoFPS
+
+// chunkArgs encode frames [start, start+n) of the sequence into part.
+func chunkArgs(pattern, part string, start, n int) []string {
+	a := ffmpegArgs(pattern, part)
+	i := 0
+	for a[i] != "-i" {
+		i++
+	}
+	a = append(a[:i:i], append([]string{"-start_number", fmt.Sprint(start)}, a[i:]...)...)
+	a = append(a[:len(a)-3], "-frames:v", fmt.Sprint(n), part) // no faststart on a piece
+	return a
 }
 
 func encodeMP4(frames []videoFrame, out string) error {
@@ -91,17 +111,35 @@ func encodeMP4(frames []videoFrame, out string) error {
 		return err
 	}
 	defer os.RemoveAll(dir)
-	pattern, _, err := frameRun(frames, dir)
+	pattern, n, err := frameRun(frames, dir)
 	if err != nil {
 		return err
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
-	defer cancel()
 	abs, _ := filepath.Abs(out)
-	if msg, err := exec.CommandContext(ctx, ff, ffmpegArgs(pattern, abs)...).CombinedOutput(); err != nil {
-		return fmt.Errorf("ffmpeg: %v %s", err, strings.TrimSpace(string(msg)))
+	run := func(args []string) error {
+		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
+		defer cancel()
+		if msg, err := exec.CommandContext(ctx, ff, args...).CombinedOutput(); err != nil {
+			return fmt.Errorf("ffmpeg: %v %s", err, strings.TrimSpace(string(msg)))
+		}
+		return nil
 	}
-	return nil
+	if n <= encodeChunk {
+		return run(ffmpegArgs(pattern, abs))
+	}
+	var list strings.Builder
+	for start, k := 0, 0; start < n; start, k = start+encodeChunk, k+1 {
+		part := filepath.Join(dir, fmt.Sprintf("part%03d.mp4", k))
+		if err := run(chunkArgs(pattern, part, start, min(encodeChunk, n-start))); err != nil {
+			return err
+		}
+		fmt.Fprintf(&list, "file '%s'\n", filepath.Base(part))
+	}
+	lst := filepath.Join(dir, "parts.txt")
+	if err := os.WriteFile(lst, []byte(list.String()), 0o644); err != nil {
+		return err
+	}
+	return run([]string{"-y", "-hide_banner", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", lst, "-c", "copy", "-movflags", "+faststart", abs})
 }
 
 // mapPlayFrame is one frame of a mind map's Play, as the runtime exports it
@@ -260,8 +298,8 @@ func stepHold(minutes float64, views int, dwell float64) float64 {
 }
 
 // exportDeckMP4 writes <name>.mp4: every slide and build step as the audience
-// sees it (1920×1080), each held for stepHold, dissolving into the next.
-func exportDeckMP4(chrome, htmlPath, out string, d *deck.Deck, dwell float64, nar *narration, stdout io.Writer) error {
+// sees it (w×h, filmSize), each held for stepHold, dissolving into the next.
+func exportDeckMP4(chrome, htmlPath, out string, d *deck.Deck, w, h int, dwell float64, nar *narration, stdout io.Writer) error {
 	if _, err := exec.LookPath("ffmpeg"); err != nil {
 		return fmt.Errorf("%s", ffmpegHint)
 	}
@@ -284,7 +322,7 @@ func exportDeckMP4(chrome, htmlPath, out string, d *deck.Deck, dwell float64, na
 		}
 		for k := 0; k <= n; k++ {
 			p := filepath.Join(tmp, fmt.Sprintf("shot%03d-%02d.png", i, k))
-			if err := chromeRun(chrome, atRest, "--screenshot="+p, "--window-size=1920,1080", "--hide-scrollbars", "--virtual-time-budget=2500",
+			if err := chromeRun(chrome, atRest, "--screenshot="+p, fmt.Sprintf("--window-size=%d,%d", w, h), "--hide-scrollbars", "--virtual-time-budget=2500",
 				fmt.Sprintf("%s#%d.%d", fileURL(abs), i+1, k)); err != nil {
 				return fmt.Errorf("slide %d.%d: %v", i+1, k, err)
 			}
@@ -314,9 +352,9 @@ func exportDeckMP4(chrome, htmlPath, out string, d *deck.Deck, dwell float64, na
 const atRest = "--force-prefers-reduced-motion"
 
 // deckPoster writes a filmed deck's still (still, a JPEG): its first slide at
-// 1920×1080, as the video opens. A nearly uniform picture (a slide still
+// w×h, as the video opens. A nearly uniform picture (a slide still
 // empty) gives way to the video's frame at 0.5 s.
-func deckPoster(chrome, htmlPath, video, still string) error {
+func deckPoster(chrome, htmlPath, video, still string, w, h int) error {
 	abs, _ := filepath.Abs(htmlPath)
 	tmp, err := os.MkdirTemp("", "si-poster-")
 	if err != nil {
@@ -324,7 +362,7 @@ func deckPoster(chrome, htmlPath, video, still string) error {
 	}
 	defer os.RemoveAll(tmp)
 	p := filepath.Join(tmp, "first.png")
-	if err := chromeRun(chrome, atRest, "--screenshot="+p, "--window-size=1920,1080", "--hide-scrollbars", "--virtual-time-budget=2500",
+	if err := chromeRun(chrome, atRest, "--screenshot="+p, fmt.Sprintf("--window-size=%d,%d", w, h), "--hide-scrollbars", "--virtual-time-budget=2500",
 		fileURL(abs)+"#1.0"); err != nil {
 		return err
 	}

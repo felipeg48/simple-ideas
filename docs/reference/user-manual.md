@@ -755,6 +755,7 @@ Say: Let's see it in action.
 - `embed-browser "Name"`: a `browser:` link (or a URL) in a window over the slides; `· at`, `· size`, `· zoom`
 - `slide 4`, `next`, `prev`; inside the window: `… in embed-browser "Name"`
 - Or in the deck's own `Notes:`: `[TERM Lab 1: make up]` and `[BROWSER Console · at 560,40 · size 1010x640 · zoom 125%]` (`[BROWSER Console: http://…/#/queues]` moves that window), filmed by `si build --mp4 --voice` with the deck's `setup:` / `start:` run first (not with `--dissolve`: stills have no drawer, and si build says so)
+- On a small CI runner: `si build talk.md --mp4 --voice kokoro:af_heart --size 720p` films at 1280×720; ffmpeg encodes a minute at a time, so memory stays flat however long the deck
 
 Notes: (1 min)
 For a course, the best minute is often the one where the slide comes alive.

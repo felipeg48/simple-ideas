@@ -202,6 +202,7 @@ func exportDeckMotion(chrome, page, out string, d *deckInfo, dwell float64, nar 
 			video = append(video, on30(shots, span)...)
 		}
 	}
+	c.Close() // Chrome's memory back before ffmpeg starts (#54)
 	return views, encodeMP4(video, filepath.Join(out, d.name+".mp4"))
 }
 

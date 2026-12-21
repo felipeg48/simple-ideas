@@ -3,6 +3,18 @@
 Read this, then `FEATURES.md`, `CLAUDE.md`, and `MEMORY.md`. This is a Go CLI (`si`) that turns
 Markdown/AsciiDoc into animated, self-contained HTML slide decks.
 
+**2026-12-21 si 6.9.7 released (founder: "that will be 6.9.7"): issue #54, #50 closed.** Deck
+--mp4 OOM-killed on a 7 GB 2-vCPU runner (motion and --dissolve). Could not reproduce 7 GB: ffmpeg
+measured 0.5–0.8 GB (Mac and the OrbStack si-linux VM, ffmpeg 8 now installed there), but it grows
+with frames read (658 MB at 1200 frames, 827 MB at 7261). Fix in cmd/si/video.go: `encodeMP4` encodes
+`encodeChunk` (1800 frames, 60 s) per ffmpeg run (`chunkArgs`: -start_number, -frames:v, no
+faststart) and joins with the concat demuxer `-c copy +faststart`; per-run timeout 10 min (was 5 min
+total); `x264Threads` = min(8, NumCPU). `exportDeckMotion` closes Chrome before encoding. `--size
+720p` (filmSize: 2/3 of the aspect's frame) for both motion and dissolve; dissolve and deckPoster now
+take w,h (dissolve used to ignore aspect:). Measured: 720p peak 365 MB at 8 threads. Tests:
+TestEncodeInChunks (needs ffmpeg+ffprobe), TestFilmSize720p. If #54 still OOMs, ask for the deck and
+`/usr/bin/time -v` of si; suspect something outside ffmpeg.
+
 **2026-12-20 si 6.9.6 released (founder: "do and release/tag it, follow the flow"): issue #53.**
 `si skilljar list|get|publish|unpublish|rm` (cmd/si/skilljarcmd.go; `newSkillJar` var for tests) on
 new client calls in internal/publish/skilljar.go: `Courses`, `Domains`, `CourseInfo` (lessons by

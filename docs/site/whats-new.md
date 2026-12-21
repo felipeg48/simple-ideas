@@ -5,6 +5,16 @@ description: si 6 records meetings and talks with a live transcript, turns writt
 
 # What's new in si 6
 
+## Deck videos on a small CI runner (6.9.7)
+
+A narrated deck video now renders on a standard 7 GB CI runner. ffmpeg
+encodes it a minute at a time, so memory stays flat however long the talk,
+and `--size 720p` halves it again:
+
+```bash
+si build module-1.md --mp4 --voice kokoro:af_heart --size 720p
+```
+
 ## Run Skilljar from CI (6.9.6)
 
 `si skilljar` sees and manages the courses in Skilljar with only si and the

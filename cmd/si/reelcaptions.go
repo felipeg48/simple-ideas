@@ -18,19 +18,25 @@ import (
 
 // filmSize is a filmed deck's frame: --size (story, square, …) when given,
 // else the deck's portrait or square aspect:, else 1920×1080.
+// --size 720p films the same frame at two thirds (1280×720 for 16:9): less
+// memory for Chrome and ffmpeg, for small CI runners (#54); 1080p is the default.
 func filmSize(o *options, aspect string) (int, int) {
 	if o.sizeSet {
 		if s, ok := reelSizes[o.size]; ok {
 			return s[0], s[1]
 		}
 	}
+	w, h := 1920, 1080
 	switch aspect {
 	case "9:16":
-		return 1080, 1920
+		w, h = 1080, 1920
 	case "1:1":
-		return 1080, 1080
+		w, h = 1080, 1080
 	}
-	return 1920, 1080
+	if o.sizeSet && o.size == "720p" {
+		return w * 2 / 3, h * 2 / 3
+	}
+	return w, h
 }
 
 // reelCaptions lays short-video captions (a deck's captions: words) over

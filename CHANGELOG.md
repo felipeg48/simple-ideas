@@ -3,6 +3,13 @@
 What changed in each release of si, newest first. Every release, with its
 binaries and the Mac app: https://github.com/felipeg48/simple-ideas/releases
 
+- **v6.9.7:** A deck's `--mp4` fits a 7 GB CI runner: ffmpeg encodes the
+  video a minute at a time and joins the pieces without re-encoding, so its
+  memory no longer grows with the length of a long narrated deck; x264
+  uses no more threads than there are cores; the filming Chrome closes
+  before encoding starts. `--size 720p` films a deck (motion or
+  `--dissolve`) at 1280×720 for about half the memory, and `--dissolve` now
+  follows `aspect:` too (#54).
 - **v6.9.6:** `si skilljar` manages courses in Skilljar with only si and the
   API key, for CI: `list` and `get` (a course's lessons and every domain it
   is published to, with slug and address; `--json`), `publish` to a domain

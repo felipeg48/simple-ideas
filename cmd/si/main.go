@@ -58,7 +58,7 @@ import (
 	"github.com/felipeg48/simple-ideas/internal/ui"
 )
 
-const version = "6.9.6"
+const version = "6.9.7"
 
 // Exit codes.
 const (
@@ -119,6 +119,7 @@ Usage:
         a deck with [TERM …] / [BROWSER …] cues is filmed on si play's page, its setup: and start:
         run first and stop: / cleanup: after, as si play runs them
         --dissolve films stills dissolving into each other instead of the motion (faster)
+        --size 720p films at 1280x720 (two thirds of any aspect): less memory, for small CI runners
         --no-live does not run a filmed deck's setup:, start:, stop: and cleanup:
         --narration <dir|latest> a recording from the teleprompter's Record button paces each view
         as you spoke it, with your voice
@@ -1528,14 +1529,16 @@ func build(src string, o *options, stdout, stderr io.Writer) int {
 					if hasActs(d) { // stills: no drawer, no window, nothing typed
 						fmt.Fprintf(stderr, "si: %s: %s\n", d.Name, dissolveActsNote)
 					}
-					if err := exportDeckMP4(chrome, dest, out, d, o.dwell, nar, stdout); err != nil {
+					fw, fh := filmSize(o, d.Meta.Aspect)
+					if err := exportDeckMP4(chrome, dest, out, d, fw, fh, o.dwell, nar, stdout); err != nil {
 						fmt.Fprintf(stderr, "si: %s: %v\n", d.Name, err)
 						failed = true
 						nar = nil
 					}
 				}
 				if _, err := os.Stat(filepath.Join(out, d.Name+".mp4")); err == nil { // its still: the first slide
-					if err := deckPoster(chrome, dest, filepath.Join(out, d.Name+".mp4"), filepath.Join(out, d.Name+".poster.jpg")); err != nil {
+					fw, fh := filmSize(o, d.Meta.Aspect)
+					if err := deckPoster(chrome, dest, filepath.Join(out, d.Name+".mp4"), filepath.Join(out, d.Name+".poster.jpg"), fw, fh); err != nil {
 						fmt.Fprintf(stderr, "si: %s: poster: %v\n", d.Name, err)
 					} else {
 						fmt.Fprintf(stdout, "  %-28s (poster, the first slide)\n", d.Name+".poster.jpg")

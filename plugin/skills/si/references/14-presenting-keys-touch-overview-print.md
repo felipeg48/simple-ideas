@@ -163,7 +163,10 @@
   A deck with `[TERM …]` / `[BROWSER …]` cues (§11) is filmed on `si play`'s
   page, with its `setup:` and `start:` run first and `stop:` / `cleanup:`
   after (§14; `--no-live` skips them). Two builds may film the same deck at
-  once: each narrates into a file of its own.
+  once: each narrates into a file of its own. `--size 720p` films at
+  1280×720 (two thirds of the frame for any `aspect:`), for a small CI runner;
+  ffmpeg encodes a minute at a time with no more threads than there are cores,
+  so a long narrated deck fits in a 7 GB runner (6.9.7).
 - **Short videos (reels)**: a deck with `aspect: 9:16` films at 1080×1920
   (`aspect: 1:1` at 1080×1080; `--size story|square|landscape` picks another
   frame), ready for YouTube Shorts and Instagram Reels. Two keys make it read

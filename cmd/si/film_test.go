@@ -115,7 +115,7 @@ func TestDeckPosterAnimatedTheme(t *testing.T) {
 		t.Fatalf("build: %s", be.String())
 	}
 	still := filepath.Join(out, "talk.poster.jpg")
-	if err := deckPoster(chrome, filepath.Join(out, "talk.html"), filepath.Join(out, "none.mp4"), still); err != nil {
+	if err := deckPoster(chrome, filepath.Join(out, "talk.html"), filepath.Join(out, "none.mp4"), still, 1920, 1080); err != nil {
 		t.Fatal(err)
 	}
 	f, err := os.Open(still)
