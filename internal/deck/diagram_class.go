@@ -252,7 +252,7 @@ func parseClass(attrs map[string]string, body string) (*Diagram, []string) {
 	}
 	relAt := make([][]int, len(rels))
 	seen := map[[2]int]int{}
-	lane := 0.0 // the lowest detour under the cards so far; the drawing grows to hold it
+	lane, side := 0.0, 0.0 // the lowest and rightmost detours so far; the drawing grows to hold them
 	for j, r := range rels {
 		a, b := *g.nodes[r.a], *g.nodes[r.b]
 		pair := [2]int{min(r.a, r.b), max(r.a, r.b)}
@@ -267,6 +267,9 @@ func parseClass(attrs map[string]string, body string) (*Diagram, []string) {
 		pts := [][2]float64{p1, p2}
 		if g.crosses(p1, p2, r.a, r.b) { // a card in the way: around it, through the gaps (DG-5)
 			pts = g.around(&a, &b, &lane, len(seen))
+			for _, q := range pts {
+				side = math.Max(side, q[0])
+			}
 		}
 		x1, y1, x2, y2 := pts[0][0], pts[0][1], pts[len(pts)-1][0], pts[len(pts)-1][1]
 		angS := math.Atan2(pts[1][1]-y1, pts[1][0]-x1)
@@ -310,6 +313,9 @@ func parseClass(attrs map[string]string, body string) (*Diagram, []string) {
 	}
 	if lane > 0 {
 		m.d.H = math.Max(m.d.H, lane+16)
+	}
+	if side > 0 { // a detour beside the last column, and its «use» beside it
+		m.d.W = math.Max(m.d.W, side+70)
 	}
 	var nodeAt []int
 	for i, n := range g.nodes {
