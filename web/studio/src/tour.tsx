@@ -1,6 +1,7 @@
 // A short guided tour of the Studio: six stops, each a ring around a part of
 // the window and a note beside it. Skippable (Esc), remembered once done.
 import { useEffect, useLayoutEffect, useState } from "preact/hooks";
+import { keyHint } from "./keys";
 
 export const tourStops: { sel: string; title: string; text: string }[] = [
   { sel: ".nav", title: "Your files", text: "Every deck, article, guide and mind map in this folder. Right-click for New, Rename and Delete." },
@@ -8,7 +9,7 @@ export const tourStops: { sel: string; title: string; text: string }[] = [
   { sel: ".prev-col", title: "The preview", text: "Updates as you type. Click a slide to jump to its line; the inspector edits a slide's layout and background." },
   { sel: ".modes", title: "Rehearse and Present", text: "Rehearse puts the deck beside its teleprompter; Present goes full screen with the teleprompter in another window." },
   { sel: ".build-btn", title: "Build", text: "Writes self-contained HTML (and PDFs) into a folder you can send or host anywhere." },
-  { sel: ".brand", title: "⌘K finds anything", text: "Press ⌘K (Ctrl+K) to open any file or run any command, including this tour and the start gallery." },
+  { sel: ".brand", title: `${keyHint("Mod+K")} finds anything`, text: `Press ${keyHint("Mod+K")} to open any file or run any command, including this tour and the start gallery.` },
 ];
 
 const DONE = "si-tour-done";

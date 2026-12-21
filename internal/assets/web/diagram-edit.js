@@ -1,7 +1,8 @@
 /* The Studio's Diagram view, inside its canvas (si --web only, never in a
    built page). The Studio sends the figure (si-dg-data); a click selects a
-   box, a drag from one box to another connects them, Delete removes, F2 or a
-   double-click renames, ⌘Z undoes. Every change goes back as an op; Go
+   box, a drag from one box to another connects them, a drag of a flowchart
+   box to an empty place moves it there (Go writes `· at col,row`), Delete
+   removes, F2 or a double-click renames, Cmd/Ctrl+Z undoes. Every change goes back as an op; Go
    rewrites the fence text and the Studio sends the new figure. */
 (function () {
   'use strict';
@@ -67,11 +68,13 @@
 
   host.addEventListener('pointerdown', function (e) {
     if (e.button !== 0) return;
-    window.focus(); /* the keys (Delete, F2, ⌘Z) come here; preventDefault below would keep the focus outside */
+    window.focus(); /* the keys (Delete, F2, Cmd/Ctrl+Z) come here; preventDefault below would keep the focus outside */
     var g = nodeAt(e.target);
     if (!g) { if (!(e.target.closest && e.target.closest('.si-dg-nav'))) select('', true); return; }
-    var p = toSvg(e.clientX, e.clientY);
-    drag = { name: nameOf(g), x: p.x, y: p.y, cx: e.clientX, cy: e.clientY, line: null };
+    var p = toSvg(e.clientX, e.clientY), b = g.getBBox(), m = g.transform.baseVal.consolidate();
+    var bx = b.x + (m ? m.matrix.e : 0), by = b.y + (m ? m.matrix.f : 0);
+    drag = { name: nameOf(g), x: p.x, y: p.y, cx: e.clientX, cy: e.clientY, line: null, ghost: null,
+      bx: bx, by: by, bw: b.width, bh: b.height, mid: [bx + b.width / 2, by + b.height / 2] };
     e.preventDefault();
   });
   addEventListener('pointermove', function (e) {
@@ -85,20 +88,35 @@
       svg().appendChild(drag.line);
     }
     drag.line.setAttribute('x2', p.x); drag.line.setAttribute('y2', p.y);
+    if (placeable()) { /* where the box would go when dropped on no other box */
+      if (!drag.ghost) { drag.ghost = document.createElementNS('http://www.w3.org/2000/svg', 'rect'); drag.ghost.setAttribute('class', 'si-dg-selbox'); drag.ghost.setAttribute('rx', '6'); svg().appendChild(drag.ghost); }
+      var over = boxUnder(e.clientX, e.clientY);
+      drag.ghost.style.display = over && nameOf(over) !== drag.name ? 'none' : '';
+      drag.ghost.setAttribute('x', drag.bx + p.x - drag.x); drag.ghost.setAttribute('y', drag.by + p.y - drag.y);
+      drag.ghost.setAttribute('width', drag.bw); drag.ghost.setAttribute('height', drag.bh);
+    }
   });
+  /* flowchart and activity boxes take a place (· at col,row) */
+  function placeable() { return !!host.querySelector('.si-dg-flowchart, .si-dg-activity'); }
+  function boxUnder(x, y) {
+    var gs = host.querySelectorAll('g.si-dg-e'); /* the box under the pointer, by its bounds */
+    for (var i = gs.length - 1; i >= 0; i--) {
+      if (!NODE.test(gs[i].getAttribute('class') || '') || !nameOf(gs[i])) continue;
+      var r = gs[i].getBoundingClientRect();
+      if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) return gs[i];
+    }
+    return null;
+  }
   addEventListener('pointerup', function (e) {
     if (!drag) return;
     var d = drag;
     drag = null;
     if (!d.line) { select(d.name, true); return; }
     d.line.remove();
-    var to = null, gs = host.querySelectorAll('g.si-dg-e'); /* the box under the pointer, by its bounds */
-    for (var i = gs.length - 1; i >= 0 && !to; i--) {
-      if (!NODE.test(gs[i].getAttribute('class') || '') || !nameOf(gs[i])) continue;
-      var r = gs[i].getBoundingClientRect();
-      if (e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) to = gs[i];
-    }
+    if (d.ghost) d.ghost.remove();
+    var to = boxUnder(e.clientX, e.clientY), p = toSvg(e.clientX, e.clientY);
     if (to && nameOf(to) !== d.name) post({ type: 'si-dg-op', op: { kind: 'connect', name: d.name, to: nameOf(to) } });
+    else if (!to && placeable()) post({ type: 'si-dg-op', op: { kind: 'place', name: d.name, x: d.mid[0] + p.x - d.x, y: d.mid[1] + p.y - d.y } });
   });
   host.addEventListener('dblclick', function (e) {
     var g = nodeAt(e.target);

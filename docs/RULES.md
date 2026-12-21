@@ -7817,6 +7817,20 @@ another shape:
 | `delay` | a wait (a D) |
 | `box`, `decision`, `terminal` | the three default shapes, by name |
 
+**Places.** Write `· at col,row` after a name (after its shape, if any) to
+put that box in a cell of the layout grid: columns and rows count from 1 at
+the top left (with lanes, inside the box's lane). Boxes without one keep
+their automatic place, so a placed box can sit on another; the Studio's
+Diagram view writes it when a box is dragged, and Tidy takes every `at`
+away. Flowcharts and activity diagrams only.
+
+````markdown
+```flowchart
+Start → Check stock
+Check stock → Backorder · db · at 2,3
+```
+````
+
 **Direction.** `direction=right` (the default) lays the layers left to
 right; `direction=down` top to bottom, lanes then side by side. Any other
 value is a `si check` problem.

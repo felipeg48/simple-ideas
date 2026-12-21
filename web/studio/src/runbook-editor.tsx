@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { EMPTY_RB, type RbCategory, type RbEntry, type Runbook, jsonPos, ops, parseRunbook, placeholderMatches, placeholders, serializeRunbook, validate } from "./runbook";
 import { CommandField } from "./placeholder-input";
 import { Dialog, Icon } from "./navigator";
+import { keyHint } from "./keys";
 
 // codicon names the sample runbook uses (the drawer renders them)
 const ICONS = ["checklist", "cloud", "dashboard", "database", "graph", "list-tree", "mail", "pulse", "server-environment", "shield", "sync", "tools", "trash", "warning"];
@@ -250,7 +251,7 @@ function Visual(p: { rb: Runbook; text: string; edit: Edit; toJson(line: number,
                   <button class="icon-btn" aria-label={`Move ${label} down`} title={locked ? "Clear the filter to reorder" : "Move down"} data-mv={`cat:${ci}:down`} disabled={locked || ci === rb.categories.length - 1} onClick={() => moveCat(ci, 1)}><Icon name="down" /></button>
                   {!ro && <button class="icon-btn" aria-label={`Duplicate ${label}`} title="Duplicate" onClick={() => { structural((r) => ops.duplicateCategory(r, ci)); }}><Icon name="copy" /></button>}
                   <button class="icon-btn danger" aria-label={`Delete ${label}`} title="Delete"
-                    onClick={() => confirm(`Delete “${label}”?`, c.entries.length ? `Its ${c.entries.length} ${c.entries.length === 1 ? "entry goes" : "entries go"} too. ⌘Z brings it back.` : "⌘Z brings it back.",
+                    onClick={() => confirm(`Delete “${label}”?`, c.entries.length ? `Its ${c.entries.length} ${c.entries.length === 1 ? "entry goes" : "entries go"} too. ${keyHint("Mod+Z")} brings it back.` : `${keyHint("Mod+Z")} brings it back.`,
                       () => { structural((r) => ops.deleteCategory(r, ci)); setOpen((s) => new Set([...s].filter((i) => i !== ci).map((i) => (i > ci ? i - 1 : i)))); })}>
                     <Icon name="trash" />
                   </button>
@@ -275,7 +276,7 @@ function Visual(p: { rb: Runbook; text: string; edit: Edit; toJson(line: number,
                         onTarget={(t) => edit((r) => ops.setTarget(r, ci, ei, t))}
                         onDuplicate={() => structural((r) => ops.duplicateEntry(r, ci, ei))}
                         onMove={(d) => moveEntry(ci, ei, d)}
-                        onDelete={() => confirm(`Delete “${e.label || "Untitled entry"}”?`, "⌘Z brings it back.", () => structural((r) => ops.deleteEntry(r, ci, ei)))}
+                        onDelete={() => confirm(`Delete “${e.label || "Untitled entry"}”?`, `${keyHint("Mod+Z")} brings it back.`, () => structural((r) => ops.deleteEntry(r, ci, ei)))}
                         onDragStart={() => { drag.current = [ci, ei]; }}
                         onDragEnd={() => { drag.current = null; setDropAt(null); }}
                         dragging={() => drag.current !== null}

@@ -25,6 +25,7 @@ export const starterKinds: { kind: string; icon?: IconName; label: string; what:
   { kind: "infographic", icon: "infographic", label: "Infographic", what: "One page of numbers, charts and steps in a grid of blocks" },
   { kind: "architecture", icon: "article", label: "Architecture", what: "A design doc: numbered sections, cards, a flow, the phases" },
   { kind: "design", icon: "article", label: "Design", what: "A design spec: status, chips, code beside drawings, layers, steps" },
+  { kind: "greeting", icon: "article", label: "Greeting card", what: "A card that opens: front, inside and back, in an occasion's look and motion" },
   { kind: "status", icon: "infographic", label: "Status board", what: "Done, Missing and Improve per area, with bars counted from the lists" },
 ];
 

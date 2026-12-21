@@ -19,6 +19,7 @@ type gNode struct {
 	layer, idx  int
 	x, y, w, h  float64 // centre and size
 	lane        int     // a flowchart's swimlane (-1: none)
+	col, row    int     // a flowchart box placed with `· at col,row` (1-based; 0: laid out)
 }
 
 type gEdge struct {
@@ -39,6 +40,48 @@ type graph struct {
 	edges []gEdge
 	down  bool // a flowchart with direction=down: layers top to bottom
 	end   int  // a node laid out alone in the last layer (a final state), when > 0
+	cell  gGrid
+}
+
+// gGrid is where `· at col,row` cells sit: cell 1,1 centred at x0,y0, the
+// next ones dx, dy apart; with lanes, laneAt shifts the cross axis.
+type gGrid struct {
+	x0, y0, dx, dy float64
+	laneAt         []float64
+}
+
+// cellOrigin is the centre of cell 1,1 for n (its lane's) and the cell size.
+func (g *graph) cellOrigin(n *gNode) (x0, y0, dx, dy float64) {
+	c := g.cell
+	x0, y0, dx, dy = c.x0, c.y0, c.dx, c.dy
+	if c.laneAt != nil && n.lane >= 0 && n.lane < len(c.laneAt) {
+		if g.down {
+			x0 += c.laneAt[n.lane]
+		} else {
+			y0 += c.laneAt[n.lane]
+		}
+	}
+	return
+}
+
+// pin moves the boxes placed with `· at col,row` to their cells.
+func (g *graph) pin() {
+	for _, n := range g.nodes {
+		if n.col > 0 {
+			x0, y0, dx, dy := g.cellOrigin(n)
+			n.x, n.y = x0+float64(n.col-1)*dx, y0+float64(n.row-1)*dy
+		}
+	}
+}
+
+// cellAt is the cell a box named name would sit in with its centre at x,y.
+func (g *graph) cellAt(name string, x, y float64) (int, int) {
+	n := &gNode{lane: -1}
+	if i, ok := g.by[strings.ToLower(strings.TrimSpace(name))]; ok {
+		n = g.nodes[i]
+	}
+	x0, y0, dx, dy := g.cellOrigin(n)
+	return max(1, int(math.Round((x-x0)/dx))+1), max(1, int(math.Round((y-y0)/dy))+1)
 }
 
 func (g *graph) node(name string) int {
@@ -81,6 +124,15 @@ func (g *graph) layout(nw, nh, gapX, gapY, top float64) (W, H float64) {
 			n.layer = maxL + 1
 		}
 		maxL = max(maxL, n.layer)
+	}
+	for _, n := range g.nodes { // `· at col,row`: the layer is the column (the row, down)
+		if n.col > 0 {
+			n.layer = n.col - 1
+			if g.down {
+				n.layer = n.row - 1
+			}
+			maxL = max(maxL, n.layer)
+		}
 	}
 	if g.end > 0 {
 		maxL++

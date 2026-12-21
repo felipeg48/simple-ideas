@@ -296,6 +296,12 @@ autosave and the Text view as for typing).
   line about it (or takes it out of a list), <kbd>F2</kbd>, <kbd>Enter</kbd> or
   a double-click renames (every line), <kbd>⌘Z</kbd> / <kbd>⇧⌘Z</kbd> undo and
   redo through the editor. The figure's own ← → Play steps through it.
+  In a flowchart or an activity diagram, dropping a box on an empty place
+  moves it there: a dashed outline shows where, and Go turns the drop into
+  the grid cell under the box's centre (`deck.Diagram.Cell`) and writes
+  `· at col,row` after the box's name (op `place`, any older `at` of that box
+  goes). **Tidy** (op `tidy`) takes every `at` away, back to the automatic
+  layout.
 - **Add:** the kind's palette (flowchart: box, decision, terminal, io, db,
   doc, sub, prep, note, manual, delay; class: class, interface, abstract,
   enum; sequence: participant, actor, database, queue; state: state, choice;
@@ -305,6 +311,12 @@ autosave and the Text view as for typing).
 - **This diagram:** the title, the direction (flowchart), numbers
   (sequence) and steps (one per click or the last only), written on the
   fence's opening line; the problems `si check` would report.
+- **Export:** PNG, SVG, GIF or MP4 beside the file, as
+  `<file>-<kind>.<ext>`: `POST /_si/studio/api/diagram/export` puts the fence
+  alone on a `type: diagram` page (with the deck's built-in theme) in a
+  scratch folder and runs `si build --png|--svg|--gif|--mp4` on it (RULES
+  §38's page exports; MP4 needs ffmpeg). Mermaid and PlantUML copies wait for
+  a diagram exporter.
 
 The e2e test (`web/studio/e2e/diagram.e2e.mjs`) also runs against a `si --web`
 started elsewhere: `SI_URL=http://127.0.0.1:PORT/?token=… node
@@ -504,9 +516,10 @@ author (loopback) can resolve. Plain HTTP: use a network you trust.
 ## First run: the start gallery and the tour
 
 A workspace with nothing si can open shows the **start gallery**
-(`web/studio/src/gallery.tsx`): eight starters (a talk, a course lab, a
-tutorial, an article, a site, a 2D and a 3D mind map, a code show), each with a
-live thumbnail. `GET /_si/studio/api/gallery/{kind}` writes the starter into a
+(`web/studio/src/gallery.tsx`): the starters (a talk, a course lab, a
+tutorial, an article, a site, a 2D and a 3D mind map, a code show, a
+timeline, an infographic, a greeting card and more), each with a live
+thumbnail; *New…* (`new-dialog.tsx`) lists the same kinds. `GET /_si/studio/api/gallery/{kind}` writes the starter into a
 temporary folder, renders it like any file and caches the page; nothing lands
 in the workspace until **Create**, which goes through the usual starter path
 (`POST /_si/studio/api/starter`, never overwriting). ⌘K → *Start gallery* and
@@ -525,3 +538,11 @@ audits both.
 - The bundle is about 700 KB (240 KB gzipped); most of it is CodeMirror. About 120 KB is the HTML / JavaScript / CSS grammar Markdown highlighting pulls in for raw HTML; dropping it would need a custom Markdown language. Not worth it on a loopback app today.
 - Build runs in the request; a very large workspace (or `--pdf`) keeps the dialog busy until it finishes.
 - `make studio-e2e` needs `npx playwright install chromium` once.
+
+## Key hints by platform
+
+Every shortcut the Studio shows says ⌘ on macOS and Ctrl on Windows and
+Linux: `web/studio/src/keys.ts` (`keyHint("Mod+Shift+Z")` gives ⇧⌘Z or
+Ctrl+Shift+Z, `MOD` is the key for a `<kbd>`), tested in
+`test/keys.test.ts`. The terminal drawer's titles (`web/term/term.js`) do the
+same with its own `MOD`. The shortcuts themselves already take either key.

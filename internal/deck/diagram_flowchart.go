@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"math"
 	"regexp"
+	"strconv"
 	"strings"
 )
 
@@ -23,16 +24,32 @@ var (
 	fcJoinRE  = regexp.MustCompile(`(?i)^join\s+(.+?)\s*(?:-->|->|→)\s*(.+)$`)
 	fcGroupRE = regexp.MustCompile(`(?i)^group\s+(.+?)\s*:\s*(.+)$`)
 	fcLaneRE  = regexp.MustCompile(`^##\s+(.+)$`)
+	fcAtRE    = regexp.MustCompile(`^at\s+([1-9]\d*)\s*,\s*([1-9]\d*)$`)
 	fcShapes  = map[string]bool{"box": true, "decision": true, "terminal": true, "io": true, "db": true, "doc": true, "sub": true, "prep": true, "note": true, "manual": true, "delay": true}
 )
 
-// fcName splits "Orders DB · db" into the name and its shape ("" none).
-func fcName(s string) (string, string) {
+// fcName splits "Orders DB · db · at 3,1" into the name, its shape ("" none)
+// and its cell (0,0 none). An unknown tail keeps the whole text as the name.
+func fcName(s string) (name, shape string, col, row int) {
 	s = strings.TrimSpace(s)
-	if name, sh, ok := strings.Cut(s, " · "); ok && fcShapes[strings.ToLower(strings.TrimSpace(sh))] {
-		return strings.TrimSpace(name), strings.ToLower(strings.TrimSpace(sh))
+	parts := strings.Split(s, " · ")
+	for _, p := range parts[1:] {
+		p = strings.ToLower(strings.TrimSpace(p))
+		if m := fcAtRE.FindStringSubmatch(p); m != nil {
+			col, row = atoiDefault(m[1]), atoiDefault(m[2])
+			continue
+		}
+		if !fcShapes[p] {
+			return s, "", 0, 0
+		}
+		shape = p
 	}
-	return s, ""
+	return strings.TrimSpace(parts[0]), shape, col, row
+}
+
+func atoiDefault(s string) int {
+	n, _ := strconv.Atoi(s)
+	return n
 }
 
 func parseFlowchart(attrs map[string]string, body string) (*Diagram, []string) {
@@ -57,11 +74,14 @@ func parseFlow(kind string, attrs map[string]string, body string) (*Diagram, []s
 		nodes []int
 	}
 	node := func(raw string) int {
-		name, sh := fcName(raw)
+		name, sh, col, row := fcName(raw)
 		_, seen := g.by[strings.ToLower(name)]
 		i := g.node(name)
 		if !seen {
 			g.nodes[i].lane = lane
+		}
+		if col > 0 {
+			g.nodes[i].col, g.nodes[i].row = col, row
 		}
 		if sh != "" {
 			shapes[i] = sh
@@ -108,7 +128,7 @@ func parseFlow(kind string, attrs map[string]string, body string) (*Diagram, []s
 		case tokenRE.MatchString(l):
 			var path []int
 			for _, n := range arrowRE.Split(tokenRE.FindStringSubmatch(l)[1], -1) {
-				name, _ := fcName(n)
+				name, _, _, _ := fcName(n)
 				i, ok := g.by[strings.ToLower(name)]
 				if !ok {
 					probs = append(probs, fmt.Sprintf("%s token: %q is not a box of the chart", kind, name))
@@ -167,6 +187,7 @@ func parseFlow(kind string, attrs map[string]string, body string) (*Diagram, []s
 	laneAt, laneSize := g.layoutLanes(len(lanes), nw, nh, 72, 40, top+34)
 	m.d.W, m.d.H = g.bounds(nw, nh)
 	m.d.W = math.Max(m.d.W, dgWidth(attrs, 0))
+	m.d.Cell = g.cellAt
 	// the lanes, then the groups, behind everything
 	for i, name := range lanes {
 		var st DState
@@ -225,10 +246,13 @@ func parseFlow(kind string, attrs map[string]string, body string) (*Diagram, []s
 // lanes, each lane in its own band: rows (direction right) or columns
 // (down). It returns where each lane starts and its size.
 func (g *graph) layoutLanes(lanes int, nw, nh, gapX, gapY, top float64) (laneAt, laneSize []float64) {
+	defer g.pin()
 	g.layout(nw, nh, gapX, gapY, top) // layers and sizes
 	if lanes == 0 {
+		g.cell = gGrid{x0: 12 + nw/2, y0: top + nh/2, dx: nw + gapX, dy: nh + gapY}
 		if g.down {
 			g.transpose(nw, nh, gapX, gapY, top)
+			g.cell.dx = nw + gapX*0.6
 		}
 		for _, n := range g.nodes {
 			n.setSize(nw, nh, g.down)
@@ -259,6 +283,11 @@ func (g *graph) layoutLanes(lanes int, nw, nh, gapX, gapY, top float64) (laneAt,
 		}
 		span[i] = max(span[i], 1)
 	}
+	for _, n := range g.nodes { // a placed box widens its lane to its cell
+		if n.col > 0 {
+			span[n.lane] = max(span[n.lane], map[bool]int{true: n.col, false: n.row}[g.down])
+		}
+	}
 	at := 0.0
 	if g.down {
 		at = 12
@@ -267,6 +296,7 @@ func (g *graph) layoutLanes(lanes int, nw, nh, gapX, gapY, top float64) (laneAt,
 			laneSize = append(laneSize, float64(span[i])*(nw+gapX)-gapX+40)
 			at += laneSize[i] + 8
 		}
+		g.cell = gGrid{x0: 20 + nw/2, y0: top + 22 + nh/2, dx: nw + gapX, dy: nh + gapY, laneAt: laneAt}
 		for _, n := range g.nodes {
 			c := float64(count[n.lane][n.layer])
 			n.x = laneAt[n.lane] + 20 + nw/2 + (float64(span[n.lane])-c)*(nw+gapX)/2 + float64(n.idx)*(nw+gapX)
@@ -281,6 +311,7 @@ func (g *graph) layoutLanes(lanes int, nw, nh, gapX, gapY, top float64) (laneAt,
 		laneSize = append(laneSize, float64(span[i])*(nh+gapY)-gapY+40)
 		at += laneSize[i] + 8
 	}
+	g.cell = gGrid{x0: 40 + nw/2, y0: 24 + nh/2, dx: nw + gapX, dy: nh + gapY, laneAt: laneAt}
 	for _, n := range g.nodes {
 		c := float64(count[n.lane][n.layer])
 		n.x = 40 + nw/2 + float64(n.layer)*(nw+gapX)

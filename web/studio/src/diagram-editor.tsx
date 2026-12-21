@@ -1,7 +1,9 @@
 // The Diagram view: one diagram fence (```flowchart, ```class, ```sequence,
 // ```state, ```usecase, ```er, …) drawn by the real runtime in an iframe
 // (diagram-edit.js). Click a box to select it, drag from one box to another
-// to connect them, Delete removes, F2 or a double-click renames. The palette
+// to connect them, drag a flowchart box to an empty place to move it there
+// (`· at col,row`; Tidy takes every at away), Delete removes, F2 or a
+// double-click renames. Export writes PNG, SVG, GIF or MP4 beside the file. The palette
 // adds what the kind has; the panel edits the selection's name, shape and
 // its lines. Go rewrites the fence (POST diagram) and the new text goes into
 // the editor as one undoable change, like the Map view.
@@ -9,6 +11,7 @@ import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { api } from "./api";
 import { resolvedTheme } from "./theme";
 import { Field } from "./map-editor";
+import { keyHint } from "./keys";
 
 /** The fence names si draws as diagrams (deck.DiagramKinds). */
 export const DIAGRAM_KINDS = ["kanban", "gantt", "sequence", "cfd", "burndown", "cycle-time", "throughput", "state", "flowchart", "activity", "class", "usecase", "er", "wbs", "storymap"];
@@ -27,7 +30,7 @@ export function diagramFenceAt(text: string, line: number): number {
   return 0;
 }
 
-export interface DiagramOp { kind: string; name?: string; to?: string; shape?: string; text?: string; line?: number; field?: string; value?: string }
+export interface DiagramOp { kind: string; name?: string; to?: string; shape?: string; text?: string; line?: number; field?: string; value?: string; x?: number; y?: number }
 interface Resp {
   text: string; html: string; kind: string; info: string; fenceLine: number; select: string;
   lines: { n: number; text: string }[]; all: { n: number; text: string }[]; problems: string[]; options: Record<string, string>;
@@ -113,11 +116,20 @@ export function DiagramEditor(p: { path: string; text: string; line: number; get
   const syncMode = () => { try { frame.current?.contentDocument?.documentElement.setAttribute("data-si-mode", resolvedTheme()); } catch { /* not loaded */ } };
   useEffect(() => { addEventListener("si-theme", syncMode); return () => removeEventListener("si-theme", syncMode); }, []);
 
+  const [out, setOut] = useState("");
+  const exportAs = async (format: string) => {
+    setOut("Exporting " + format.toUpperCase() + "…");
+    try {
+      const r = await api.diagramExport(props.current.path, props.current.getText(), line.current, format);
+      setOut(r.output.trim() || (r.code ? "Export failed" : "Wrote " + r.file));
+    } catch (e) { setOut(e instanceof Error ? e.message : String(e)); }
+  };
   const kind = resp?.kind ?? "";
+  const placeable = kind === "flowchart" || kind === "activity";
   const sel = resp?.select ?? "";
   const shapeOf = (): string => {
     const l = resp?.lines.find((x) => x.text.includes(sel))?.text ?? "";
-    if (kind === "flowchart") return (new RegExp(sel.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\s*·\\s*(\\w+)").exec(l)?.[1]) ?? "box";
+    if (kind === "flowchart") return (new RegExp(sel.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\s*·\\s*(?!at\\s)(\\w+)").exec(l)?.[1]) ?? "box";
     if (kind === "class") return /^(interface|abstract|enum)\s/.exec(l)?.[1] ?? "class";
     if (kind === "sequence") return /^(actor|database|queue|boundary|control|entity)\s/.exec(l)?.[1] ?? "participant";
     return "";
@@ -136,7 +148,8 @@ export function DiagramEditor(p: { path: string; text: string; line: number; get
               <button class="btn" onClick={() => void run({ kind: "add", shape })}>{label}</button>
             ))}
           </div>
-          <p class="mapx-hint">Drag from one box to another to connect them. Click to select; <kbd>Delete</kbd> removes, <kbd>F2</kbd> or a double-click renames, <kbd>⌘Z</kbd> undoes.</p>
+          <p class="mapx-hint">Drag from one box to another to connect them{placeable ? ", or to an empty place to move it there" : ""}. Click to select; <kbd>Delete</kbd> removes, <kbd>F2</kbd> or a double-click renames, <kbd>{keyHint("Mod+Z")}</kbd> undoes.</p>
+          {placeable && <div class="mapx-actions"><button class="btn" title="Lay every box out again: takes every · at away" onClick={() => void run({ kind: "tidy" })}>Tidy</button></div>}
         </section>
         {sel && (
           <section class="insp">
@@ -184,6 +197,13 @@ export function DiagramEditor(p: { path: string; text: string; line: number; get
             </select>
           </div>
           {resp && resp.problems.length > 0 && <ul class="mapx-problems">{resp.problems.map((x) => <li>{x}</li>)}</ul>}
+        </section>
+        <section class="insp">
+          <div class="insp-head"><b>Export</b><span class="mute">next to the file</span></div>
+          <div class="mapx-actions">
+            {["png", "svg", "gif", "mp4"].map((f) => <button class="btn" onClick={() => void exportAs(f)}>{f.toUpperCase()}</button>)}
+          </div>
+          {out && <pre class="cwx-out">{out}</pre>}
         </section>
       </aside>
     </div>

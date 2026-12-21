@@ -1,6 +1,9 @@
 package studio
 
 import (
+	"io"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -25,6 +28,15 @@ func TestDiagramEdit(t *testing.T) {
 	if code != 200 || !strings.Contains(m["text"].(string), "```flowchart title=\"Checkout\" direction=down\n") || m["options"].(map[string]any)["direction"] != "down" {
 		t.Fatalf("option: %d %q", code, m["text"])
 	}
+	// a drop far right and down: the box goes to a cell past the others
+	code, m = f.do("POST", "diagram", diagramReq{Path: "talk.md", Text: page, Line: 4, Op: &diagram.Op{Kind: "place", Name: "End", X: 900, Y: 400}})
+	if code != 200 || !strings.Contains(m["text"].(string), "Pay → End · at ") {
+		t.Fatalf("place: %d %q", code, m["text"])
+	}
+	code, m = f.do("POST", "diagram", diagramReq{Path: "talk.md", Text: m["text"].(string), Line: 4, Op: &diagram.Op{Kind: "tidy"}})
+	if code != 200 || m["text"] != page {
+		t.Fatalf("tidy: %d %q", code, m["text"])
+	}
 	if code, _ = f.do("POST", "diagram", diagramReq{Path: "talk.md", Text: page, Line: 1}); code != 422 {
 		t.Fatalf("line outside a fence: %d", code)
 	}
@@ -38,5 +50,34 @@ func TestDiagramEdit(t *testing.T) {
 	}
 	if code, _ := f.do("GET", "dgcanvas?path=talk.md", nil); code != 200 {
 		t.Fatalf("canvas: %d", code)
+	}
+}
+
+func TestDiagramExport(t *testing.T) {
+	f := newFx(t)
+	page := "---\ntheme: forest\n---\n# Talk\n\n```flowchart title=\"Checkout\"\nStart → Pay\n```\n"
+	f.put("talk.md", page)
+	req := map[string]any{"path": "talk.md", "text": page, "line": 7, "format": "png"}
+	if code, _ := f.do("POST", "diagram/export", req); code != 501 {
+		t.Fatalf("export without the CLI: %d", code)
+	}
+	var built string
+	f.api.run = func(args []string, out io.Writer) int { // a fake si build: read the page, write the picture
+		b, _ := os.ReadFile(args[1])
+		built = string(b)
+		os.MkdirAll(args[4], 0o755)
+		os.WriteFile(filepath.Join(args[4], "talk-flowchart.png"), []byte("png"), 0o644)
+		return 0
+	}
+	code, m := f.do("POST", "diagram/export", req)
+	if code != 200 || m["code"] != 0.0 || m["file"] != "talk-flowchart.png" || f.read("talk-flowchart.png") != "png" {
+		t.Fatalf("export: %d %v", code, m)
+	}
+	if !strings.Contains(built, "type: diagram") || !strings.Contains(built, "theme: forest") || !strings.Contains(built, "```flowchart title=\"Checkout\"\nStart → Pay\n```") {
+		t.Errorf("the page built: %q", built)
+	}
+	req["format"] = "pdf"
+	if code, _ := f.do("POST", "diagram/export", req); code != 400 {
+		t.Errorf("pdf: %d", code)
 	}
 }

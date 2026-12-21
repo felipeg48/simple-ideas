@@ -11,6 +11,7 @@
  * dark, monospace — regardless of the deck's theme. */
 (function () {
   'use strict';
+  var MOD = /Mac|iP/.test(navigator.platform) ? '⌘' : 'Ctrl+'; /* key hints: ⌘ on macOS, Ctrl elsewhere */
   if (window.siTerm) return;
   var API = '/_si/term/api/';
   var Term = window.Terminal, Fit = window.FitAddon && window.FitAddon.FitAddon;
@@ -239,9 +240,9 @@
     '<button class="si-term-btn" data-act="max" title="Maximise: the whole window (double-click the bar too)">□</button></span>' +
     '<div class="si-term-tabs"></div>' +
     '<label class="si-term-op" title="Drawer opacity: the slide shows through"><input type="range" min="40" max="100" step="5" value="100" aria-label="Drawer opacity"></label>' +
-    '<span class="si-term-zoom"><button class="si-term-btn" data-act="zout" title="Smaller (this tab only; ⌘-)">−</button>' +
-    '<span class="pct" title="Text size of this tab; click for 100% (⌘0)">100%</span>' +
-    '<button class="si-term-btn" data-act="zin" title="Larger (this tab only; ⌘=)">+</button></span>' +
+    '<span class="si-term-zoom"><button class="si-term-btn" data-act="zout" title="Smaller (this tab only; ' + MOD + '-)">−</button>' +
+    '<span class="pct" title="Text size of this tab; click for 100% (' + MOD + '0)">100%</span>' +
+    '<button class="si-term-btn" data-act="zin" title="Larger (this tab only; ' + MOD + '=)">+</button></span>' +
     '<button class="si-term-btn" data-act="split" title="Split right: this tab beside the next one (right-click a tab for more)" aria-label="Split right">◫</button>' +
     '<button class="si-term-btn" data-act="new" title="New shell tab">+</button>' +
     '<button class="si-term-btn" data-act="hide" title="Hide (`)">✕</button>' +
@@ -1066,7 +1067,7 @@
       '<span class="ok"></span><button type="button" data-f="follow" title="Follow: show the file as it changes on disk, scrolled to the end (for logs)" hidden>Follow</button>' +
       '<button type="button" data-f="edit" title="Edit this file" hidden>Edit</button>' +
       '<button type="button" data-f="spot" title="Spotlight the selected lines for the audience (Esc clears)" hidden>Spotlight</button>' +
-      '<button type="button" data-f="save" class="pri" title="Save (⌘S)" hidden>Save</button><button type="button" data-f="revert" title="Back to the file as saved" hidden>Revert</button>' +
+      '<button type="button" data-f="save" class="pri" title="Save (' + MOD + 'S)" hidden>Save</button><button type="button" data-f="revert" title="Back to the file as saved" hidden>Revert</button>' +
       '<button type="button" data-f="done" title="Back to the read-only view" hidden>Done</button>' +
       '<button type="button" data-f="copy" title="Copy the path">Copy path</button></div><div class="si-fs-ask" hidden></div><div class="si-fs-body" tabindex="-1"><div class="si-fs-msg">Pick a file in the tree. Double-click a folder to make it the top.</div></div></div></div></div>';
     var pathEl = pane.querySelector('input'), tree = pane.querySelector('.si-fs-tree');

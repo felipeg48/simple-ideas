@@ -69,6 +69,8 @@ export const api = {
   mindmap: (path: string, text: string, line: number, op: unknown) => call<any>("POST", "mindmap", { path, text, line, op }),
   /** diagram redraws the diagram fence holding line (0: a diagram page's first), applying op first if given. */
   diagram: (path: string, text: string, line: number, select: string, op: unknown) => call<any>("POST", "diagram", { path, text, line, select, op }),
+  /** diagramExport writes the diagram fence holding line beside the file as <name>-<kind>.png|svg|gif|mp4. */
+  diagramExport: (path: string, text: string, line: number, format: string) => call<{ code: number; output: string; file: string }>("POST", "diagram/export", { path, text, line, format }),
   /** codewin redraws the code window (or show) holding line, applying op first if given. */
   codewin: (path: string, text: string, line: number, op: unknown) => call<any>("POST", "codewin", { path, text, line, op }),
   /** motion reads an SVG canvas as frames, applying op first if given (internal/motion). */
