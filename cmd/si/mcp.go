@@ -17,8 +17,12 @@ import (
 
 	"github.com/felipeg48/simple-ideas/docs"
 	"github.com/felipeg48/simple-ideas/internal/cdp"
+	"github.com/felipeg48/simple-ideas/internal/deck"
+	"github.com/felipeg48/simple-ideas/internal/diagram"
 	"github.com/felipeg48/simple-ideas/internal/docsite"
 	"github.com/felipeg48/simple-ideas/internal/mcp"
+	"github.com/felipeg48/simple-ideas/internal/render"
+	"github.com/felipeg48/simple-ideas/internal/tui"
 )
 
 // runMCP is `si mcp [dir]`: an MCP server on stdio for AI agents, with tools
@@ -339,7 +343,78 @@ func mcpTools(root string) []mcp.Tool {
 				return mcp.Result{Text: fmt.Sprintf("%s%s at %dx%d", relTo(p), map[bool]string{true: " #" + a.Slide, false: ""}[a.Slide != ""], w, h),
 					Images: []mcp.Image{{MIME: "image/png", Data: base64.StdEncoding.EncodeToString(img)}}}, nil
 			}},
+		mcpDiagramTool(in),
 	}, append(mcpThemeTools(in, si, relTo), append(nativeTools(root), nativeReviewTool())...)...)
+}
+
+// mcpDiagramTool is si_diagram: one diagram fence (given, or the Nth in a
+// file) checked as si check does, drawn as an SVG and as terminal text.
+func mcpDiagramTool(in func(string) (string, error)) mcp.Tool {
+	return mcp.Tool{Name: "si_diagram", Title: "Check and draw a diagram", ReadOnly: true,
+		Description: "Check one diagram fence (```flowchart, ```activity, ```class, ```sequence, ```state, ```usecase, ```er, ```kanban, ```gantt, ```cfd, ```burndown, ```cycle-time, ```throughput, ```wbs, ```storymap) the way `si check` does and draw it: the problems, a standalone SVG as si draws it (last state by default, or first), and the same diagram as terminal text. Pass the fence itself, or a file path and which diagram fence in it (index, from 1).",
+		Input: map[string]any{"type": "object", "properties": map[string]any{
+			"fence": map[string]any{"type": "string", "description": "the whole fence: ```kind options, its lines, ```"},
+			"path":  map[string]any{"type": "string", "description": "a .md file holding the fence, relative to the served folder (instead of fence)"},
+			"index": map[string]any{"type": "integer", "description": "with path: the Nth diagram fence in the file, from 1 (default 1)"},
+			"state": map[string]any{"type": "string", "enum": []string{"first", "last"}, "description": "the state to draw: before any step (first) or after every step (last, default)"},
+			"theme": map[string]any{"type": "string", "description": "a built-in theme for the SVG's colours (default studio)"},
+			"dark":  map[string]any{"type": "boolean", "description": "the theme's dark colours"},
+			"width": map[string]any{"type": "integer", "description": "columns for the terminal drawing (default 100)"},
+		}},
+		Call: func(raw json.RawMessage) (mcp.Result, error) {
+			var a struct {
+				Fence, Path, State, Theme string
+				Index, Width              int
+				Dark                      bool
+			}
+			json.Unmarshal(raw, &a)
+			src, where := a.Fence, "fence"
+			if a.Path != "" {
+				p, err := in(a.Path)
+				if err != nil {
+					return mcp.Result{}, err
+				}
+				b, err := os.ReadFile(p)
+				if err != nil {
+					return mcp.Result{}, err
+				}
+				src, where = string(b), a.Path
+			}
+			fs := diagram.Fences(src)
+			n := max(a.Index, 1)
+			if a.Path == "" {
+				n = 1
+			}
+			if len(fs) < n {
+				return mcp.Result{}, fmt.Errorf("%s has %d diagram fence(s); a diagram fence starts with ```kind (%s)", where, len(fs), strings.Join(deck.DiagramKinds, ", "))
+			}
+			f := fs[n-1]
+			info := strings.TrimLeft(strings.TrimSpace(f.Info), "`~")
+			svg, d, probs := render.DiagramSVG(f.Lang, info, f.Body, a.Theme, a.State != "first", a.Dark)
+			w := a.Width
+			if w < 24 || w > 400 {
+				w = 100
+			}
+			text := tui.DiagramText(f.Lang, render.FenceOptions(info), f.Body, w)
+			var b strings.Builder
+			fmt.Fprintf(&b, "%s diagram, %d step(s), fence at line %d of %s\n", f.Lang, len(d.Steps), f.Start+1, where)
+			if len(probs) == 0 {
+				b.WriteString("No problems.\n")
+			}
+			for _, p := range probs {
+				b.WriteString("problem: " + p + "\n")
+			}
+			b.WriteString("\n" + text + "\n" + svg)
+			if probs == nil {
+				probs = []string{}
+			}
+			steps := d.Steps
+			if steps == nil {
+				steps = []string{}
+			}
+			return mcp.Result{Text: b.String(), Structured: map[string]any{"ok": len(probs) == 0, "kind": f.Lang, "line": f.Start + 1,
+				"problems": probs, "steps": steps, "facts": d.Facts, "svg": svg, "text": text}}, nil
+		}}
 }
 
 // chromeShot is a PNG of a built page (a slide by number for a deck) in

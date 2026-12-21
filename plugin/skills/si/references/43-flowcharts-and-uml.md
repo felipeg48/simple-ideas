@@ -315,3 +315,11 @@ the `.si-dg-swim`, `.si-dg-group`, `.si-dg-fork`, `.si-dg-dash`,
 `.si-dg-sys`, `.si-dg-uclink`, `.si-dg-ucrel`, `.si-dg-ent`, `.si-dg-erel`
 and `.si-dg-crow` hooks (`si --export
 css-rules`).
+
+**In the terminal** the same diagrams are drawn with box-drawing characters
+(§38): flowchart and state boxes with right-angled edges and `▶` heads (a
+decision or choice marked `◇`, start `●`, end `◉`), class and entity cards
+with their members under a rule and `◆` `◇` `△` `▶` at the ends of their
+relations, sequence lifelines as `│`, activation bars as `┃` and messages as
+`──▶` with their text over them (replies dashed, `╌╌▶`). Long names are cut
+with `…` to fit the boxes; ER crow's feet show as plain line ends.

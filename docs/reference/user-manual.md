@@ -1001,7 +1001,7 @@ si fix <dir> [--write]     # raw-HTML components (hl, pill, lockup, cards) into 
 si qr https://… --png --svg --pdf  # a QR code file (--logo, --style dots, --wifi, --vcard)
 si --export skill          # the si skill for your AI agent (Claude Code: /plugin install si@simple-ideas)
 si --export player site/   # si's video player for a page si did not build (data-video="clip.mp4" cards)
-si mcp                     # MCP tools for agents: check, rules, new, build, qr, screenshot
+si mcp                     # MCP tools for agents: check, rules, new, build, qr, screenshot, diagram
 si new-canvas <name>       # scaffold an animated canvas
 si manual --slides         # this manual
 si rules                   # the full format reference
@@ -1036,6 +1036,7 @@ si view notes.md | less    # piped: the same page as plain text
 
 - An **si file** (front matter with `type:`, `theme:` or `speakers:`, or a `Notes:` script) opens with a card: its kind, title, theme, slides and minutes, speakers, included files and the problems found while reading it. Then each slide with its `Notes:` and `Points:`. `s` shows the slides in the terminal, `p` plays them in the browser, `B` builds
 - **Plain Markdown and AsciiDoc** read as one page: headings, lists, tables, highlighted code, pictures drawn in the terminal. Any other text file is highlighted code with line numbers
+- **Diagrams** (```flowchart, ```sequence, ```class, ```state, ```kanban, ```gantt …) are drawn with box-drawing characters from the same layout as the browser: boxes, right-angled lines with arrowheads, lifelines `│` and messages `──▶`; in `si play --terminal` each step is a build step, the new one in the accent colour. Too narrow a terminal gets a list of the boxes and steps
 - **Links:** `Tab` picks the next one (its address shows at the bottom), `Enter` follows it. A file beside it opens in place, `#heading` jumps there, `Backspace` goes back. A web address asks first, then opens your browser
 - `/` searches (`n` next, `N` back), `r` shows the source, `e` opens your `$EDITOR`, `q` quits; the page reloads when the file changes
 - Bare `si talk.md` still builds the HTML, as before

@@ -242,3 +242,13 @@ PDF show each diagram at its last step. On a narrow page (a phone) a
 diagram keeps a readable width and scrolls sideways inside its own box. `si check` names what does not add
 up: a card or column that does not exist, a task with no length or one
 that waits for itself, a progress for a task that is not there.
+
+**In the terminal** (`si play --terminal`, `si view`, `si --terminal`) every
+diagram fence of §38 and §43 is drawn with box-drawing characters from the
+same layout: boxes with their names, lines as right-angled runs with
+arrowheads, a board's columns and cards, a plan's bars (`▓` done, `░` to
+go) and milestones (`◆`). On a slide each step is a build step, and what
+the step just added is in the accent colour. A terminal too narrow for the
+boxes (or a diagram too tall) gets a list of its boxes and steps instead.
+An agent checks and draws one fence with `si mcp`'s tool `si_diagram`: the
+problems `si check` would report, the SVG and this terminal drawing.

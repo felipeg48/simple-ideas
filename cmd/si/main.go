@@ -251,8 +251,9 @@ Usage:
         refused, with the size that fits, when the code could not be read)
   si mcp [dir]
         an MCP server on stdio for AI agents, working in dir (default: here): tools si_check (problems
-        with file and line), si_rules (one section of the format), si_new, si_build, si_qr and
-        si_screenshot (a slide as a picture), and for a native client (versioned, in memory):
+        with file and line), si_rules (one section of the format), si_new, si_build, si_qr,
+        si_screenshot (a slide as a picture), si_diagram (one diagram fence checked, as SVG and
+        text), and for a native client (versioned, in memory):
         si_native_preview (HTML; protocol 2 adds a media bundle), si_native_motion,
         si_native_mindmap, si_native_theme_preview, si_native_outline, si_native_slide
         (docs/native-preview.md) and si_native_review (a keyed review link over files the

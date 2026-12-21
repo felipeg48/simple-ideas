@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"html"
+	"maps"
+	"slices"
 	"strings"
 
 	"github.com/felipeg48/simple-ideas/internal/assets"
@@ -277,4 +279,47 @@ func DiagramCanvas(d *deck.Deck, opt Options) []byte {
 // FenceOptions are a fence opening line's options (title, direction, numbers …).
 func FenceOptions(info string) map[string]string {
 	return fenceAttrs(strings.TrimLeft(strings.TrimSpace(info), "`~"))
+}
+
+// DiagramSVG is one diagram fence as a standalone SVG file (its own style:
+// a built-in theme's tokens and the diagram look), in its first state or
+// its last, with the laid-out diagram and the problems si check reports.
+func DiagramSVG(lang, info, body, theme string, last, dark bool) (string, *deck.Diagram, []string) {
+	attrs := FenceOptions(info)
+	d, probs := deck.ParseDiagram(lang, attrs, body)
+	if attrs["steps"] == "off" && len(d.States) > 1 {
+		d.States, d.Steps = d.States[len(d.States)-1:], nil
+	}
+	on := 0
+	if last {
+		on = len(d.States) - 1
+	}
+	cls := "si-dg si-dg-" + lang
+	if lang == "activity" {
+		cls = "si-dg si-dg-uml-activity"
+	}
+	var b strings.Builder
+	fmt.Fprintf(&b, `<svg xmlns="http://www.w3.org/2000/svg" class="%s si-dg-svg" viewBox="0 0 %g %g" width="%g" height="%g" role="img">`, cls, d.W, d.H, d.W, d.H)
+	light, darkTok, ok := assets.ThemeTokens(theme)
+	if !ok {
+		light, darkTok, _ = assets.ThemeTokens("studio")
+	}
+	if dark {
+		maps.Copy(light, darkTok)
+	}
+	b.WriteString("<style>svg{")
+	for _, k := range slices.Sorted(maps.Keys(light)) {
+		fmt.Fprintf(&b, "%s:%s;", k, light[k])
+	}
+	fmt.Fprintf(&b, "font-size:13px;font-family:var(--si-font-body)}\n%s</style>", assets.DiagramCSS)
+	b.WriteString(`<rect width="100%" height="100%" fill="var(--si-bg)"/>`)
+	if on >= 0 {
+		for i, e := range d.Els {
+			if i < len(d.States[on]) {
+				dgElSVG(&b, i, e, d.States[on][i], "si-dgc-1")
+			}
+		}
+	}
+	b.WriteString("</svg>\n")
+	return b.String(), d, probs
 }

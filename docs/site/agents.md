@@ -94,6 +94,7 @@ in (paths outside it are refused):
 | `si_install` | install or run the current si version, including the general-purpose container image |
 | `si_qr` | a QR code file |
 | `si_screenshot` | a slide or page as a picture, light or dark, at any size: the agent sees what it made |
+| `si_diagram` | one diagram fence (given, or the Nth in a file) checked like `si check`, drawn as a standalone SVG (first or last state) and as terminal text |
 | `si_theme_spec` | the theme tokens by group, each with its kind and units, and the built-in themes to start from |
 | `si_theme_write` | a `.css` theme: the built-in it extends and the tokens it changes, light and dark; only known tokens with values of their kind |
 | `si_theme_check` | a theme's WCAG contrast in light and dark, each failing pair with a colour that passes |

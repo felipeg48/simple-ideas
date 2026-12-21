@@ -8,8 +8,24 @@ documented exception to the stdlib-only rule; a built deck never uses it).
 
 The deck drawn with text and colour: the theme's palette, block-letter titles,
 builds, every layout, code, tables, cards, badges, logos, images as half-block
-pixels and stage diagrams as boxes. RULES.md §14 "In the terminal" lists what
-draws and what shows a placeholder.
+pixels, stage diagrams as boxes, and diagram fences (§38, §43) on a character
+grid. RULES.md §14 "In the terminal" lists what draws and what shows a
+placeholder.
+
+## Diagrams
+
+`internal/tui/diagram.go` and `diagram_grid.go` draw a diagram fence from the
+layout `deck.ParseDiagram` computes for the SVG: x scaled to the width, a row
+per 16 viewBox units (more where a box needs rows for its lines). Boxes and
+cards are box-drawing rectangles that keep lines out of their inside; line
+paths become right-angled runs (a slanted or curved edge an elbow) whose
+cells join into `├ ┬ ┼`; small head strokes become `▶ △ ◆ ◇` at the nearest
+line end; text goes last by its CSS anchor. Each diagram step is a build
+step; the elements new in the shown step are in the accent colour. Too
+narrow (under 24 columns), or more than 160 rows: a list of boxes and steps.
+`tui.DiagramText` is the same drawing as plain text (the MCP `si_diagram`
+tool). Golden text: `internal/tui/testdata/diagram-*.txt` (`go test
+./internal/tui -update`).
 
 | Key | |
 |---|---|
