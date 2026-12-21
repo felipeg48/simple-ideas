@@ -34,5 +34,7 @@ USER si:si
 WORKDIR /workspace
 ENV HOME=/home/si SI_STUDIO_CONTAINER=1 SI_STUDIO_PUBLIC_PORT=8734
 EXPOSE 7070
+# the MCP Registry checks this name against server.json (si mcp, DST-3)
+LABEL io.modelcontextprotocol.server.name="io.github.felipeg48/simple-ideas"
 ENTRYPOINT ["/usr/local/bin/si"]
 CMD ["--web", "/workspace", "--addr", "0.0.0.0:7070", "--no-open"]

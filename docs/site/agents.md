@@ -124,3 +124,9 @@ full path to `si`, from `which si`, where the app does not see your PATH):
 
 It speaks MCP 2026-07-28 and the versions before it, over stdio; nothing
 listens on the network.
+
+From 6.10.0 the server is listed in the
+[MCP Registry](https://registry.modelcontextprotocol.io) as
+`io.github.felipeg48/simple-ideas`: the si container image running `si mcp`
+on a folder you mount at `/workspace`, so a client that installs from the
+registry needs only Docker.

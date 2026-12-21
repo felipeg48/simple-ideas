@@ -6,6 +6,7 @@
 package skill
 
 import (
+	_ "embed"
 	"fmt"
 	"strings"
 
@@ -76,8 +77,15 @@ decks with a teleprompter, articles, guides, books, mind maps, code shows.
 
 // Plugin is the Claude Code plugin under plugin/: its manifest (stamped with
 // si's version), the skill, and the si mcp server (.mcp.json).
+// pluginIcon is the plugin's listing icon (the Stack app tile, 1024 px; the
+// Claude plugin directory takes a square PNG of 512 to 2048 px).
+//
+//go:embed icon.png
+var pluginIcon string
+
 func Plugin(version string) map[string]string {
 	files := map[string]string{
+		".claude-plugin/icon.png": pluginIcon,
 		".claude-plugin/plugin.json": `{
   "name": "si",
   "version": "` + version + `",
