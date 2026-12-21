@@ -3,6 +3,21 @@
 Read this, then `FEATURES.md`, `CLAUDE.md`, and `MEMORY.md`. This is a Go CLI (`si`) that turns
 Markdown/AsciiDoc into animated, self-contained HTML slide decks.
 
+**2026-12-21 in progress, untagged, for 6.10.0 (founder: "don't tag yet", then "6.10.0 instead").** Board
+improvements: DK-1 book exports draw ```chart/scene/stage/flow/mindmap/timeline fences as pictures
+(cmd/si/bookfigures.go: one page per folder `si-figures-<pid>.md` built beside the fences then removed,
+headless Chrome clips each block after its `SIFIGn` marker at its last step; Block.Info/Dir keep the
+fence), si.conf `book.paper: letter` (config.BookPaper → o.letter: docPDF, bookPDF `@page size`,
+bookexport.Options.Letter for docx/rtf); .docx checked with textutil only (not opened in Word: it would
+open a window; Word may ask to update the TOC field). DK-2 control room "Reveal words" for a `· hidden`
+cloud (serve/cloud.go `reveal`, `{cloud, reveal}` on /_si/monitor/cloud, deck `data-revealed`), and
+TestMonitorKeysOnATerminal runs si play under a real pty (m, p, Esc, w with a stand-in `open`, q). DG-5
+class relations route around cards in their way (`graph.crosses`/`around` in diagram_class.go). FC-1
+web/studio/e2e/room.e2e.mjs: three emulated phones guess on a flash card, cloud reveal/hide (passes; real
+phones still untried). GC-2: printed cards already carry a still frame of the motion (board note was
+stale); a paper-size canvas redraw turned the paper white in Chrome's PDF and was reverted. DG-1, DG-2,
+DG-3/DG-4/GC-1 done by agents on worktree branches (see below once merged).
+
 **2026-12-21 si 6.9.8 released (founder: "tag it to 6.9.8"): issue #55.** POST
 /domains/{d}/published-courses answered 400 "Expected a dictionary, but got str" for `course`: the
 spec's PublishedCourseCreateRequest.course is PublishedCourseCreateCourseSummaryRequest {id}. Now
