@@ -985,7 +985,7 @@ SI_CHROME=/path/to/chrome si build talk.md --pdf   # use this browser (SI_FFMPEG
 si new <name>              # scaffold a deck (the showcase, every rule)
 si new <name> --structure  # a project with a structure map: folders per kind, sources in md/
 si new <name> --type article   # a small starter: deck, article, guide, book, course, site, page, lab, demo, mindmap, mindmap3d, codeshow
-si build book/ -o out/ --pdf --docx --md --epub   # a book for a publisher: paginated PDF, Word, Markdown (+ --rtf)
+si build book/ -o out/ --pdf --docx --md --epub   # a book for a publisher: paginated PDF, Word, Markdown (+ --rtf); charts, maps, scenes as pictures; book.paper: letter in si.conf for US Letter
 si build book/ -o out/ --audio --voice kokoro:af_heart  # the written book as an M4B audiobook
 si build book/ --audio --chapters 01..03  # selected chapters in one M4B; --split-chapters makes separate files
 si build course/ -o html/ --zip   # a course as a website bundle (+ zip); --instructor for the instructor's edition
@@ -1123,7 +1123,7 @@ si play talk.md --audience
 ```
 
 - `si play` prints a keyed link to the **web monitor**: the same numbers as `m` (uptime, CPU, memory, viewers by role, the slide and its timers, the links with their QR codes, shells, the recent reloads and warnings), live in the browser
-- It runs the room: **polls** (close and reopen voting, reveal a `· hidden` poll's results, reset), **questions** (approve, show on screen, mark answered, hide), **word clouds** (hide a word, clear)
+- It runs the room: **polls** (close and reopen voting, reveal a `· hidden` poll's results, reset), **questions** (approve, show on screen, mark answered, hide), **word clouds** (hide a word, reveal a `· hidden` cloud's words, clear)
 - This machine only, with the run's key; with `--remote` (or `--remote=monitor`) a tablet opens it from the `Monitor` link and code
 - What you decide is kept: the polls, words and questions, with their states, go to `.si/audience/` when `si play` stops
 

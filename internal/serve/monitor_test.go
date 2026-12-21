@@ -16,7 +16,7 @@ import (
 func monitorServer(t *testing.T) *Server {
 	t.Helper()
 	s, dir := remoteServer(t)
-	md := "# Talk\n\n---\n\n## Vote\n\n<!-- poll: retry · Once · Twice · hidden -->\n\n---\n\n## Words\n\n<!-- cloud: why -->\n"
+	md := "# Talk\n\n---\n\n## Vote\n\n<!-- poll: retry · Once · Twice · hidden -->\n\n---\n\n## Words\n\n<!-- cloud: why · hidden -->\n"
 	if err := os.WriteFile(filepath.Join(dir, "talk.md"), []byte(md), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -189,6 +189,26 @@ func TestMonitorControlsAndRoles(t *testing.T) {
 	}
 	if sh, _, _ := s.clouds.count("why"); len(sh) != 0 {
 		t.Errorf("cleared cloud: %v", sh)
+	}
+	// a · hidden cloud: the monitor reveals its words on every page, and hides them again
+	var cs struct{ Clouds []monCloud }
+	json.Unmarshal(s.monitorSnapshot(), &cs)
+	if len(cs.Clouds) != 1 || !cs.Clouds[0].Held || cs.Clouds[0].Revealed {
+		t.Errorf("the cloud on the monitor before Reveal: %+v", cs.Clouds)
+	}
+	if post("/_si/monitor/cloud", `{"cloud":"why","reveal":true}`) != http.StatusNoContent {
+		t.Error("reveal words")
+	}
+	json.Unmarshal(s.monitorSnapshot(), &cs)
+	if !cs.Clouds[0].Revealed || !strings.Contains(string(audienceView(s.relay.last["cloud:why"])), `"revealed":true`) {
+		t.Errorf("revealed: %+v %s", cs.Clouds, s.relay.last["cloud:why"])
+	}
+	post("/_si/monitor/cloud", `{"cloud":"why","reveal":false}`)
+	if json.Unmarshal(s.monitorSnapshot(), &cs); cs.Clouds[0].Revealed {
+		t.Error("hide words again")
+	}
+	if post("/_si/monitor/cloud", `{"cloud":"no way","reveal":true}`) != http.StatusBadRequest {
+		t.Error("a bad cloud id is refused")
 	}
 	// the moderation is kept on exit
 	p, err := s.SaveAudience("talk", time.Now())

@@ -1157,7 +1157,8 @@ any case counts once):
 <!-- cloud: late -->
 ```
 
-`· hidden` keeps the words for the next click, as for polls. Free text from
+`· hidden` keeps the words for the next click, as for polls (or the control
+room's **Reveal words**, below). Free text from
 the room reaches the screen, so the teleprompter's **Q&A** tab lists the
 words with *hide* beside each: a hidden word leaves the slide and every phone
 at once (*show* brings it back). Without `si play --audience` the slide says
@@ -1181,7 +1182,7 @@ role, the slide and its timers, the links and their QR codes, and runs the
 room: close, reopen or reset a poll and reveal a `· hidden` poll's results
 without the click (the phones and the slide show them at once); approve a
 question, put it on screen, mark it answered or hide it; hide a word from a
-cloud or clear it. A closed poll takes no more votes; a reset starts a new
+cloud, reveal a `· hidden` cloud's words without the click, or clear it. A closed poll takes no more votes; a reset starts a new
 round and the phones' earlier picks are cleared. The states go into the
 `.si/audience/` file.
 
@@ -2423,6 +2424,7 @@ front matter — no new syntax. Blank lines and `#` comments are ignored.
 | `keys.<action>: <key>` | remap a command key |
 | `feature.<name>: off` | turn a feature off (its key stops working and its toolbar button is hidden) |
 | `handout.paper: letter` | the paper of `si build --handout` PDFs: `a4` (default) or `letter` |
+| `book.paper: letter` | the paper of book, guide, article and page PDFs (`--pdf`) and of `--docx` / `--rtf`: `a4` (default) or `letter` |
 | `terminal.opacity: 85%` | the opacity of `si play`'s terminal drawer, 40 % to 100 % (default 100 %): below 100 % the slide shows through, dimmed, and the text stays opaque; the drawer's slider changes it (remembered until this value changes). `terminal.blur: 6px` blurs the slide behind it too (§14) |
 | `terminal.prompt: clean` | the shells of `si play`'s terminal drawer: `real` (default: your own `$SHELL` with its rc files and prompt) or `clean` (si's neutral prompt, the folder's name and `$`, no rc files; `PATH` and the environment kept). A deck asks for its own with `shell:` in its front matter: `shell: zsh` (a name on `PATH` or a path), `shell: clean`, `shell: bash · clean` (§14). Filming always uses `clean`: `si demo test`/`run` and `si build --mp4` with `[TERM …]` cues |
 | `ui.lang: es` | the language of the deck's and the teleprompter's buttons, help and labels: `en` or `es` (unset: `es` for a deck with `lang: es`, else `en`); slides and notes stay as written |
@@ -2825,7 +2827,9 @@ theme: paper
   a bar with Cover · Contents · Index (· PDF). A book has no `index.md`: name the
   first page `preface.md` or similar.
 - **PDF.** `si build <book> --pdf` also prints `book.html` to `book.pdf`
-  and links it from the cover and the bar: A4 pages, the cover and a title
+  and links it from the cover and the bar: A4 pages (si.conf `book.paper:
+  letter` for US Letter, also for `.docx`, `.rtf` and the PDFs of articles
+  and pages), the cover and a title
   page (`_cover.md` and the `copyright:` line) unnumbered, the contents with
   the page of every chapter and section (si prints twice: once to learn the
   pages, once to write them in), a page of its own for each part, every
@@ -2888,8 +2892,11 @@ theme: paper
   Pictures travel as files (`image::` and `![]()` alike, and the SVG of a
   `<!-- svg: -->` canvas); Word and RTF get an SVG as a PNG Chrome draws
   (without Chrome, a placeholder line). Figures si draws itself (`chart`,
-  `scene`, `stage`, `mindmap`, `quiz`, `video` fences) become a placeholder
-  line naming the figure; a `mermaid` fence stays a fence in Markdown. A
+  `scene`, `stage`, `flow`, `mindmap`, `timeline` fences) become pictures
+  (6.10.0): Chrome draws each at its last step, in light mode and the
+  book's theme, into every format; without Chrome they stay a placeholder
+  line naming the figure, as a `quiz`, `poll` or `video` always does. A
+  `mermaid` fence stays a fence in Markdown. A
   guide (`_nav.md` without `type: book`) exports the same way as `guide.*`,
   without numbers, and an article as `<name>.md`, `<name>.docx` and so on
   (`si build note.md --docx`). A deck, a site or a course says the flags are

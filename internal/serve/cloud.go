@@ -25,14 +25,15 @@ const (
 )
 
 type clouds struct {
-	mu   sync.Mutex
-	ans  map[string]map[string][]string // cloud -> voter -> answers
-	hide map[string]map[string]bool     // cloud -> hidden words (lower case)
-	at   map[string]time.Time           // cloud/voter -> last answer
+	mu    sync.Mutex
+	ans   map[string]map[string][]string // cloud -> voter -> answers
+	hide  map[string]map[string]bool     // cloud -> hidden words (lower case)
+	at    map[string]time.Time           // cloud/voter -> last answer
+	shown map[string]bool                // the monitor revealed a · hidden cloud's words
 }
 
 func newClouds() *clouds {
-	return &clouds{ans: map[string]map[string][]string{}, hide: map[string]map[string]bool{}, at: map[string]time.Time{}}
+	return &clouds{ans: map[string]map[string][]string{}, hide: map[string]map[string]bool{}, at: map[string]time.Time{}, shown: map[string]bool{}}
 }
 
 func (c *clouds) add(id, voter, text string, now time.Time) ([]byte, int) {
@@ -80,6 +81,25 @@ func (c *clouds) setHidden(id, word string, hidden bool) ([]byte, bool) {
 	} else {
 		delete(c.hide[id], key)
 	}
+	return c.message(id), true
+}
+
+// reveal shows (or hides again) a · hidden cloud's words on every page: the
+// monitor's Reveal words, as a poll's Reveal results. A cloud nobody has
+// answered yet can be revealed too.
+func (c *clouds) reveal(id string, on bool) ([]byte, bool) {
+	if !pollIDRE.MatchString(id) {
+		return nil, false
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if _, ok := c.ans[id]; !ok {
+		if len(c.ans) >= maxClouds {
+			return nil, false
+		}
+		c.ans[id] = map[string][]string{}
+	}
+	c.shown[id] = on
 	return c.message(id), true
 }
 
@@ -144,7 +164,7 @@ func (c *clouds) message(id string) []byte {
 	if shown == nil {
 		shown = []cloudWord{}
 	}
-	b, _ := json.Marshal(map[string]any{"type": "cloud", "id": id, "words": shown, "hidden": hidden, "total": voters})
+	b, _ := json.Marshal(map[string]any{"type": "cloud", "id": id, "words": shown, "hidden": hidden, "total": voters, "revealed": c.shown[id]})
 	return b
 }
 
@@ -165,21 +185,29 @@ func (s *Server) word(w http.ResponseWriter, r *http.Request) {
 }
 
 // cloudHide is POST /_si/cloud {cloud, word, hide} from the presenter's
-// pages; {cloud, clear: true} (the monitor) drops every answer.
+// pages; {cloud, clear: true} (the monitor) drops every answer; {cloud,
+// reveal: true|false} (the monitor) shows a · hidden cloud's words.
 func (s *Server) cloudHide(w http.ResponseWriter, r *http.Request) {
 	var v struct {
-		Cloud string `json:"cloud"`
-		Word  string `json:"word"`
-		Hide  bool   `json:"hide"`
-		Clear bool   `json:"clear"`
+		Cloud  string `json:"cloud"`
+		Word   string `json:"word"`
+		Hide   bool   `json:"hide"`
+		Clear  bool   `json:"clear"`
+		Reveal *bool  `json:"reveal"`
 	}
 	if err := json.NewDecoder(io.LimitReader(r.Body, 1024)).Decode(&v); err != nil {
 		http.Error(w, "want {cloud, word, hide}", http.StatusBadRequest)
 		return
 	}
-	msg, ok := s.clouds.setHidden(v.Cloud, v.Word, v.Hide)
-	if v.Clear {
+	var msg []byte
+	var ok bool
+	switch {
+	case v.Clear:
 		msg, ok = s.clouds.clear(v.Cloud)
+	case v.Reveal != nil:
+		msg, ok = s.clouds.reveal(v.Cloud, *v.Reveal)
+	default:
+		msg, ok = s.clouds.setHidden(v.Cloud, v.Word, v.Hide)
 	}
 	if !ok {
 		http.Error(w, "no such cloud", http.StatusBadRequest)

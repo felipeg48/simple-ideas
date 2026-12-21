@@ -62,7 +62,7 @@ func printsAsDoc(d *deck.Deck) bool {
 // docPDF prints a document page (an article, a guide or site page) on A4 in
 // light mode, as a book's chapters print: the book's margins and the page
 // number at the foot.
-func docPDF(chrome, htmlPath, pdfPath string) error {
+func docPDF(chrome, htmlPath, pdfPath string, letter bool) error {
 	abs, err := filepath.Abs(htmlPath)
 	if err != nil {
 		return err
@@ -88,9 +88,13 @@ func docPDF(chrome, htmlPath, pdfPath string) error {
 	c.Eval(`(function(){var d=document,s=d.createElement('style');s.textContent='@page{background:'+getComputedStyle(d.body).backgroundColor+'}html,body{background:transparent!important}';d.head.appendChild(s)})()`)
 	time.Sleep(300 * time.Millisecond)
 	const mm = 1 / 25.4 // inches
+	pw, ph := 210*mm, 297*mm
+	if letter { // book.paper: letter
+		pw, ph = 8.5, 11
+	}
 	var r struct{ Data string }
 	if err := c.Call("Page.printToPDF", map[string]any{
-		"printBackground": true, "paperWidth": 210 * mm, "paperHeight": 297 * mm,
+		"printBackground": true, "paperWidth": pw, "paperHeight": ph,
 		"marginTop": 22 * mm, "marginBottom": 24 * mm, "marginLeft": 20 * mm, "marginRight": 20 * mm,
 		"displayHeaderFooter": true, "headerTemplate": "<span></span>",
 		"footerTemplate":          `<div style="width:100%;text-align:center;font:9pt sans-serif;color:#777"><span class="pageNumber"></span></div>`,

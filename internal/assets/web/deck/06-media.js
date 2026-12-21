@@ -131,6 +131,7 @@
         ul.appendChild(li);
       });
       var t = f.querySelector('[data-poll-total]'); if (t) t.textContent = m.total || 0;
+      f.toggleAttribute('data-revealed', !!m.revealed); /* the monitor's Reveal words (a · hidden cloud) */
     });
   }
   /* counts and bars only where a room can vote: an audience phone, or the deck of a si play --audience */

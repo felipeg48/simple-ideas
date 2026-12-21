@@ -18,7 +18,7 @@ func RTF(b *Book, o Options) string {
 	r.w.WriteString(`{\colortbl;\red85\green85\blue85;\red31\green95\blue173;\red242\green242\blue242;\red170\green170\blue170;}` + "\n")
 	r.w.WriteString(`{\stylesheet{\s0\f0\fs22 Normal;}{\s1\f2\fs36\b\keepn heading 1;}{\s2\f2\fs28\b\keepn heading 2;}{\s3\f2\fs24\b\keepn heading 3;}{\s4\f2\fs56\b Title;}{\s5\f1\fs18 Code;}{\s6\f0\fs18\i\cf1\qc Caption;}{\s7\f0\fs22\li432 Quote;}}` + "\n")
 	fmt.Fprintf(&r.w, `{\info{\title %s}{\author %s}}`+"\n", esc(b.Title), esc(b.Author))
-	r.w.WriteString(`\paperw11906\paperh16838\margl1440\margr1440\margt1440\margb1440` + "\n")
+	fmt.Fprintf(&r.w, `\paperw%d\paperh%d\margl1440\margr1440\margt1440\margb1440`+"\n", pageW(o), pageH(o))
 	r.w.WriteString(`{\footer\pard\qc\f0\fs18{\field{\*\fldinst PAGE}{\fldrslt 1}}\par}` + "\n")
 	r.par(`\s4\f2\fs56\b\sb2400\sa240`, []Run{{Text: b.Title}})
 	if b.Subtitle != "" {
@@ -160,7 +160,7 @@ func (r *rtf) block(b Block, lvl int) {
 		if cols == 0 {
 			return
 		}
-		width := (11906 - 2*1440) / cols
+		width := (pageW(r.o) - 2*1440) / cols
 		for i, row := range b.Rows {
 			r.w.WriteString(`\trowd\trgaph108\trleft0`)
 			if i == 0 {
@@ -196,7 +196,7 @@ func (r *rtf) block(b Block, lvl int) {
 			r.par(`\s6\f0\fs18\i\cf1\qc\sa240`, []Run{{Text: "[Figure: " + firstNonEmpty(b.Caption, b.Alt, b.Src) + "]"}})
 			return
 		}
-		pw, ph := fit(p.w, p.h, 451)
+		pw, ph := fit(p.w, p.h, r.o.textW())
 		blip := `\pngblip`
 		if p.ext == "jpeg" {
 			blip = `\jpegblip`

@@ -249,10 +249,12 @@ type monPoll struct {
 }
 
 type monCloud struct {
-	ID     string      `json:"id"`
-	Words  []cloudWord `json:"words"`
-	Hidden []cloudWord `json:"hidden"`
-	Total  int         `json:"total"`
+	ID       string      `json:"id"`
+	Words    []cloudWord `json:"words"`
+	Hidden   []cloudWord `json:"hidden"` // words the presenter hid
+	Total    int         `json:"total"`
+	Held     bool        `json:"held"` // · hidden: words on a click (or the monitor's Reveal words)
+	Revealed bool        `json:"revealed"`
 }
 
 // audienceItems is the served talks' polls and clouds with their state: the
@@ -262,6 +264,7 @@ type monCloud struct {
 func (s *Server) audienceItems() ([]monPoll, []monCloud) {
 	var polls []monPoll
 	var cloudIDs []string
+	held := map[string]bool{}
 	seen := map[string]bool{}
 	for _, p := range s.RemoteDecks() {
 		md := filepath.Join(s.dir, filepath.FromSlash(strings.TrimSuffix(strings.TrimPrefix(p, "/"), ".html")+".md"))
@@ -283,6 +286,9 @@ func (s *Server) audienceItems() ([]monPoll, []monCloud) {
 				seen[m[1]+id] = true
 				if m[1] == "cloud" {
 					cloudIDs = append(cloudIDs, id)
+					for _, o := range parts[1:] {
+						held[id] = held[id] || strings.TrimSpace(o) == "hidden"
+					}
 					continue
 				}
 				mp := monPoll{ID: id}
@@ -324,7 +330,7 @@ func (s *Server) audienceItems() ([]monPoll, []monCloud) {
 	}
 	for _, id := range cloudIDs {
 		shown, hidden, n := s.clouds.count(id)
-		clouds = append(clouds, monCloud{id, shown, hidden, n})
+		clouds = append(clouds, monCloud{id, shown, hidden, n, held[id], s.clouds.shown[id]})
 	}
 	s.clouds.mu.Unlock()
 	return polls, clouds

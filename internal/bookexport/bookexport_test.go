@@ -224,3 +224,28 @@ func TestPDFPages(t *testing.T) {
 func tinyPNG() []byte {
 	return []byte("\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01\x08\x06\x00\x00\x00\x1f\x15\xc4\x89\x00\x00\x00\rIDATx\x9cc\xf8\xff\xff?\x00\x05\xfe\x02\xfe\xa7\x35\x81\x84\x00\x00\x00\x00IEND\xaeB`\x82")
 }
+
+// TestLetterPaper: book.paper: letter sets US Letter in the .docx and .rtf
+// (A4 otherwise), and pictures fit its text width.
+func TestLetterPaper(t *testing.T) {
+	b := exampleBook(t)
+	for _, c := range []struct {
+		o         Options
+		docx, rtf string
+	}{{Options{}, `<w:pgSz w:w="11906" w:h="16838"/>`, `\paperw11906\paperh16838`}, {Options{Letter: true}, `<w:pgSz w:w="12240" w:h="15840"/>`, `\paperw12240\paperh15840`}} {
+		data, err := Docx(b, c.o)
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, files := unzip(t, data)
+		if !strings.Contains(string(files["word/document.xml"]), c.docx) {
+			t.Errorf("letter=%v: the docx lacks %s", c.o.Letter, c.docx)
+		}
+		if !strings.Contains(RTF(b, c.o), c.rtf) {
+			t.Errorf("letter=%v: the rtf lacks %s", c.o.Letter, c.rtf)
+		}
+	}
+	if (Options{Letter: true}).textW() != 468 || (Options{}).textW() != float64(11906-2880)/20 {
+		t.Error("text widths")
+	}
+}

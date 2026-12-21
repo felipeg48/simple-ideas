@@ -628,6 +628,7 @@ type options struct {
 	showID                                                                 string     // si code --id
 	url, token, clientID, clientSecret, user, clientFile, userID           string     // si publish
 	canonical, baseURL                                                     string     // si publish
+	letter                                                                 bool       // book.paper: letter in si.conf: document PDFs, .docx and .rtf on US Letter
 	domain, slug                                                           string     // si skilljar, si publish --to skilljar: the domain to publish to, its URL path
 	catalog, json                                                          bool       // si skilljar: shown in the domain's catalog; JSON output
 	yes, copy, assist, public, mp4, again                                  bool       // si publish --yes/--copy/--assist/--public/--again; --mp4
@@ -1212,6 +1213,7 @@ func build(src string, o *options, stdout, stderr io.Writer) int {
 		dir = filepath.Dir(src)
 	}
 	cfg := config.Load(o.conf, filepath.Join(dir, "si.conf"))
+	o.letter = cfg.BookPaper == "letter"
 	for _, w := range cfg.Warnings {
 		fmt.Fprintf(stderr, "warning: %s\n", w)
 	}
@@ -1578,7 +1580,7 @@ func build(src string, o *options, stdout, stderr io.Writer) int {
 			}
 			if o.wantsExport() {
 				if exportable(d) {
-					if !exportDocs(bookexport.FromDeck(d), out, d.Name, o, stdout, stderr) {
+					if !exportDocs(bookexport.FromDeck(d), out, d.Name, d.Meta.Theme, o, stdout, stderr) {
 						failed = true
 					}
 				} else if len(files) == 1 {
@@ -1613,7 +1615,7 @@ func build(src string, o *options, stdout, stderr io.Writer) int {
 				if err := os.MkdirAll(filepath.Join(out, "pdfs"), 0o755); err != nil {
 					fmt.Fprintf(stderr, "si: %v\n", err)
 					failed = true
-				} else if err := docPDF(chrome, dest, filepath.Join(out, rel)); err != nil {
+				} else if err := docPDF(chrome, dest, filepath.Join(out, rel), o.letter); err != nil {
 					fmt.Fprintf(stderr, "si: pdf %s: %v\n", d.Name, err)
 					failed = true
 				} else {
@@ -2760,6 +2762,7 @@ func writeAgentRules(dir string) ([]string, error) {
 // index.html (the first page, or a redirect to it). It returns the first
 // page's path inside out, and false when a page or link had a problem.
 func buildGuide(g *deck.Guide, out string, o *options, css []render.Stylesheet, cfg *config.Config, stdout, stderr io.Writer) (string, bool) {
+	o.letter = o.letter || cfg.BookPaper == "letter"
 	mode := render.MediaInline
 	if o.noInline {
 		mode = render.MediaCopy
@@ -2853,7 +2856,7 @@ func buildGuide(g *deck.Guide, out string, o *options, css []render.Stylesheet, 
 			if err := os.MkdirAll(filepath.Dir(pdf), 0o755); err != nil {
 				fmt.Fprintf(stderr, "si: %v\n", err)
 				ok = false
-			} else if err := docPDF(chrome, filepath.Join(out, filepath.FromSlash(p.Rel)), pdf); err != nil {
+			} else if err := docPDF(chrome, filepath.Join(out, filepath.FromSlash(p.Rel)), pdf, o.letter); err != nil {
 				fmt.Fprintf(stderr, "si: pdf %s: %v\n", p.Rel, err)
 				ok = false
 			} else {
@@ -2876,7 +2879,7 @@ func buildGuide(g *deck.Guide, out string, o *options, css []render.Stylesheet, 
 					if err = os.MkdirAll(pdfDir, 0o755); err == nil {
 						if o.splitChapters {
 							for _, ch := range selected {
-								if err = bookPDFChapters(chrome, filepath.Join(out, "book.html"), filepath.Join(pdfDir, ch.slug+".pdf"), b, []string{ch.anchor}); err != nil {
+								if err = bookPDFChapters(chrome, filepath.Join(out, "book.html"), filepath.Join(pdfDir, ch.slug+".pdf"), b, []string{ch.anchor}, o.letter); err != nil {
 									break
 								}
 							}
@@ -2889,12 +2892,12 @@ func buildGuide(g *deck.Guide, out string, o *options, css []render.Stylesheet, 
 							if len(selected) == 1 {
 								name = selected[0].slug + ".pdf"
 							}
-							err = bookPDFChapters(chrome, filepath.Join(out, "book.html"), filepath.Join(pdfDir, name), b, anchors)
+							err = bookPDFChapters(chrome, filepath.Join(out, "book.html"), filepath.Join(pdfDir, name), b, anchors, o.letter)
 						}
 					}
 				}
 			} else {
-				err = bookPDF(chrome, filepath.Join(out, "book.html"), filepath.Join(out, "book.pdf"), b)
+				err = bookPDF(chrome, filepath.Join(out, "book.html"), filepath.Join(out, "book.pdf"), b, o.letter)
 			}
 		}
 		if err != nil {

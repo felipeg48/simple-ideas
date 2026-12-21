@@ -69,6 +69,8 @@ type Block struct {
 	Src, Alt string // an image: its file (absolute) or URL, and its alt text
 	Label    string // an admonition: Note, Tip, Important, Warning, Caution
 	Blocks   []Block
+	Info     string // a placeholder: the fence's whole info string ("chart bar"), and
+	Dir      string // the folder its relative paths start from, so it can be drawn as a picture
 }
 
 // Callout is one explanation under a code block, for its (N) marker.
@@ -237,6 +239,9 @@ var (
 )
 
 // drawn are fence languages si draws as a figure: no picture of them here.
+// Drawn reports what a placeholder shows ("a chart"), for its picture's alt text.
+func Drawn(lang string) string { return drawn[lang] }
+
 var drawn = map[string]string{"chart": "a chart", "scene": "a scene", "stage": "a stage diagram", "mindmap": "a mind map",
 	"mermaid": "a Mermaid diagram", "quiz": "a quiz", "video": "a video", "poll": "a poll", "timeline": "a timeline", "flow": "a flow diagram"}
 
@@ -312,7 +317,7 @@ func (c *conv) block(n ast.Node, s []byte, dir, num string) []Block {
 		lang = strings.ToLower(lang)
 		body := strings.TrimRight(linesOf(n, s), "\n")
 		if what, ok := drawn[lang]; ok {
-			return []Block{{Kind: Placeholder, Lang: lang, Text: body, Runs: []Run{{Text: "Figure: " + what + " (in the HTML and PDF editions)", Italic: true}}}}
+			return []Block{{Kind: Placeholder, Lang: lang, Text: body, Info: info, Dir: dir, Runs: []Run{{Text: "Figure: " + what + " (in the HTML and PDF editions)", Italic: true}}}}
 		}
 		return []Block{{Kind: Code, Lang: lang, Text: body}}
 	case *ast.CodeBlock:

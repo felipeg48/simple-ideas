@@ -58,3 +58,28 @@ func TestFilmSize720p(t *testing.T) {
 		t.Errorf("default: %dx%d", w, h)
 	}
 }
+
+// TestBookFiguresDrawn (DK-1): a chart in an article exported with --md and
+// --docx is a picture, not a placeholder; the page si built to draw it is gone.
+func TestBookFiguresDrawn(t *testing.T) {
+	if findChrome() == "" || testing.Short() {
+		t.Skip("needs Chrome")
+	}
+	dir := t.TempDir()
+	md := "---\ntype: article\ntitle: Retries\n---\n\n# Retries\n\n```chart bar title=\"Declines\"\n| reason | n |\n|---|---|\n| Timeout | 38 |\n| Fraud | 4 |\n```\n\n```quiz\nWhich?\n- [x] One\n- [ ] Two\n```\n"
+	os.WriteFile(filepath.Join(dir, "a.md"), []byte(md), 0o644)
+	var stdout, stderr strings.Builder
+	if code := run([]string{"build", filepath.Join(dir, "a.md"), "--md", "--docx", "-o", filepath.Join(dir, "out")}, &stdout, &stderr); code != 0 {
+		t.Fatalf("%d %s", code, stderr.String())
+	}
+	got, _ := os.ReadFile(filepath.Join(dir, "out", "md", "a.md"))
+	if !strings.Contains(string(got), "![A chart](images/figure-1.png)") || !strings.Contains(string(got), "Figure: a quiz") {
+		t.Errorf("the Markdown:\n%s", got)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "out", "md", "images", "figure-1.png")); err != nil {
+		t.Error(err)
+	}
+	if m, _ := filepath.Glob(filepath.Join(dir, "si-figures-*")); len(m) != 0 {
+		t.Errorf("left behind: %v", m)
+	}
+}

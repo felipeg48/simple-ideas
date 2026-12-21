@@ -23,7 +23,7 @@ func (o *options) wantsExport() bool { return o.md || o.docx || o.rtf || o.epub 
 
 // exportDocs writes b as base.md (with one file per chapter, in md/), base.docx,
 // base.rtf and base.epub into out. It returns false when a format failed.
-func exportDocs(b *bookexport.Book, out, base string, o *options, stdout, stderr io.Writer) bool {
+func exportDocs(b *bookexport.Book, out, base, theme string, o *options, stdout, stderr io.Writer) bool {
 	ok := true
 	report := func(rel string, err error) {
 		if err != nil {
@@ -33,7 +33,15 @@ func exportDocs(b *bookexport.Book, out, base string, o *options, stdout, stderr
 		}
 		fmt.Fprintf(stdout, "  %-40s (%s)\n", filepath.ToSlash(filepath.Join(filepath.Base(out), rel)), filepath.Ext(rel)[1:])
 	}
-	var ro bookexport.Options
+	ro := bookexport.Options{Letter: o.letter}
+	if chrome := findChrome(); chrome != "" { // charts, scenes, diagrams, maps, timelines as pictures
+		if tmp, err := os.MkdirTemp("", "si-figures-"); err == nil {
+			defer os.RemoveAll(tmp)
+			if n := drawFigures(b, chrome, firstNonBlank(o.theme, theme), tmp, stderr); n > 0 {
+				fmt.Fprintf(stdout, "  %-40s (%d drawn as pictures)\n", "figures", n)
+			}
+		}
+	}
 	if o.docx || o.rtf { // Word and RTF cannot show SVG: Chrome draws it as a PNG
 		if chrome := findChrome(); chrome != "" {
 			r := &rasterizer{chrome: chrome}
@@ -90,7 +98,7 @@ func exportGuide(g *deck.Guide, out string, o *options, stdout, stderr io.Writer
 	if g.IsBook() {
 		base = "book"
 	}
-	return exportDocs(b, out, base, o, stdout, stderr)
+	return exportDocs(b, out, base, g.Meta.Theme, o, stdout, stderr)
 }
 
 // exportable is a page --md / --docx / --rtf / --epub can export on its own.
@@ -155,11 +163,11 @@ func waitLoaded(c *cdp.Client) {
 // page of its own, every chapter on a new page. It prints twice: the first
 // print tells on which page every chapter and section starts (the PDF's
 // named destinations), the second writes those numbers into the contents.
-func bookPDF(chrome, htmlPath, pdfPath string, b *bookexport.Book) error {
-	return bookPDFChapters(chrome, htmlPath, pdfPath, b, nil)
+func bookPDF(chrome, htmlPath, pdfPath string, b *bookexport.Book, letter bool) error {
+	return bookPDFChapters(chrome, htmlPath, pdfPath, b, nil, letter)
 }
 
-func bookPDFChapters(chrome, htmlPath, pdfPath string, b *bookexport.Book, anchors []string) error {
+func bookPDFChapters(chrome, htmlPath, pdfPath string, b *bookexport.Book, anchors []string, letter bool) error {
 	abs, err := filepath.Abs(htmlPath)
 	if err != nil {
 		return err
@@ -194,7 +202,11 @@ func bookPDFChapters(chrome, htmlPath, pdfPath string, b *bookexport.Book, ancho
 			return fmt.Errorf("select chapters: %v", err)
 		}
 	}
-	opts, _ := json.Marshal(map[string]string{"rights": b.Rights()})
+	paper := "A4"
+	if letter {
+		paper = "letter"
+	}
+	opts, _ := json.Marshal(map[string]string{"rights": b.Rights(), "paper": paper})
 	if _, err := c.Eval("(" + bookPrintJS + ")(" + string(opts) + ")"); err != nil {
 		return fmt.Errorf("print layout: %v", err)
 	}
@@ -229,7 +241,7 @@ const bookPrintJS = `function(o){
 var d=document,b=d.body,cs=getComputedStyle(b),bg=cs.backgroundColor,font=cs.fontFamily,muted=getComputedStyle(d.documentElement).getPropertyValue('--si-muted')||'#777';
 var q=function(s){return JSON.stringify(s)};
 var mark='font:9pt '+font+';color:'+muted;
-var css=['@page{size:A4;margin:22mm 20mm 24mm;background:'+bg+';@bottom-center{content:counter(page);'+mark+'}}',
+var css=['@page{size:'+(o.paper||'A4')+';margin:22mm 20mm 24mm;background:'+bg+';@bottom-center{content:counter(page);'+mark+'}}',
 '@page si-front{@bottom-center{content:none}}',
 '@page si-toc{@top-left{content:"Contents";'+mark+'}}',
 'html,body{background:transparent!important}',

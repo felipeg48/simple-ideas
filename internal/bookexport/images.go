@@ -20,6 +20,16 @@ type Options struct {
 	// Raster draws an SVG file as a PNG: its bytes and its size in CSS
 	// pixels. Nil, or an error, leaves a placeholder in the .docx and .rtf.
 	Raster func(svgPath string) (png []byte, w, h int, err error)
+	// Letter is US Letter paper for the .docx and .rtf (A4 otherwise).
+	Letter bool
+}
+
+// page is the paper in twentieths of a point (Word and RTF), with 1 inch margins.
+func (o Options) page() (w, h int) {
+	if o.Letter {
+		return 12240, 15840
+	}
+	return 11906, 16838
 }
 
 // picture is an image's bytes, kind (png, jpeg, gif, svg) and size in CSS pixels.

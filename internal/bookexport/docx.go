@@ -9,12 +9,12 @@ import (
 	"time"
 )
 
-// Word measures: A4 in twentieths of a point, 1 inch margins, and the text
-// width in points for pictures.
-const (
-	docxPageW, docxPageH, docxMargin = 11906, 16838, 1440
-	docxTextW                        = float64(docxPageW-2*docxMargin) / 20
-)
+// Word measures: twentieths of a point, 1 inch margins (the paper is
+// Options.page: A4 or Letter).
+const docxMargin = 1440
+
+// textW is the text width in points, for pictures.
+func (o Options) textW() float64 { w, _ := o.page(); return float64(w-2*docxMargin) / 20 }
 
 // Docx is the book as a Word document (Office Open XML, written by hand):
 // Title, Heading 1-3, Normal, Code, Caption, List Bullet / Number, Quote and
@@ -160,7 +160,7 @@ func (d *docx) document(b *Book) string {
 		d.blocks(c.Blocks, 0)
 	}
 	fmt.Fprintf(&d.w, `<w:sectPr><w:footerReference w:type="default" r:id="rIdFooter"/><w:pgSz w:w="%d" w:h="%d"/><w:pgMar w:top="%d" w:right="%d" w:bottom="%d" w:left="%d" w:header="720" w:footer="720" w:gutter="0"/></w:sectPr></w:body></w:document>`,
-		docxPageW, docxPageH, docxMargin, docxMargin, docxMargin, docxMargin)
+		pageW(d.o), pageH(d.o), docxMargin, docxMargin, docxMargin, docxMargin)
 	return d.w.String()
 }
 
@@ -279,7 +279,7 @@ func (d *docx) block(b Block, lvl int) {
 		}
 		d.w.WriteString(`<w:tbl><w:tblPr><w:tblStyle w:val="TableGrid"/><w:tblW w:w="5000" w:type="pct"/><w:tblLook w:val="04A0" w:firstRow="1" w:lastRow="0" w:firstColumn="0" w:lastColumn="0" w:noHBand="0" w:noVBand="1"/></w:tblPr><w:tblGrid>`)
 		for i := 0; i < cols; i++ {
-			fmt.Fprintf(&d.w, `<w:gridCol w:w="%d"/>`, (docxPageW-2*docxMargin)/cols)
+			fmt.Fprintf(&d.w, `<w:gridCol w:w="%d"/>`, (pageW(d.o)-2*docxMargin)/cols)
 		}
 		d.w.WriteString(`</w:tblGrid>`)
 		for i, r := range b.Rows {
@@ -367,7 +367,7 @@ func (d *docx) picture(b Block) bool {
 		d.rels = append(d.rels, `<Relationship Id="`+id+`" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/`+xattr(name)+`"/>`)
 		d.pics[b.Src] = id
 	}
-	pw, ph := fit(p.w, p.h, docxTextW)
+	pw, ph := fit(p.w, p.h, d.o.textW())
 	cx, cy := int(pw*12700), int(ph*12700) // EMU per point
 	d.nPic++
 	fmt.Fprintf(&d.w, `<w:p><w:pPr><w:pStyle w:val="Figure"/></w:pPr><w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="%d" cy="%d"/><wp:docPr id="%d" name="Picture %d" descr="%s"/><wp:cNvGraphicFramePr><a:graphicFrameLocks noChangeAspect="1"/></wp:cNvGraphicFramePr><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="%d" name="Picture %d"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="%s"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="%d" cy="%d"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>`,
@@ -449,3 +449,6 @@ func heading(n, size, before int, extra string) string {
 	return fmt.Sprintf(`<w:style w:type="paragraph" w:styleId="Heading%d"><w:name w:val="heading %d"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:keepNext/><w:keepLines/>%s<w:spacing w:before="%d" w:after="120"/><w:outlineLvl w:val="%d"/></w:pPr><w:rPr><w:rFonts w:ascii="Helvetica Neue" w:hAnsi="Helvetica Neue"/><w:b/><w:sz w:val="%d"/></w:rPr></w:style>`,
 		n, n, extra, before, n-1, size)
 }
+
+func pageW(o Options) int { w, _ := o.page(); return w }
+func pageH(o Options) int { _, h := o.page(); return h }

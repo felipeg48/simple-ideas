@@ -185,3 +185,12 @@ func TestUILang(t *testing.T) {
 		t.Errorf("ui.lang: fr should warn: %q %v", c.UILang, c.Warnings)
 	}
 }
+
+func TestBookPaper(t *testing.T) {
+	if c := Parse(strings.NewReader("book.paper: Letter\n")); c.BookPaper != "letter" || len(c.Warnings) != 0 {
+		t.Errorf("letter: %+v", c.Warnings)
+	}
+	if c := Parse(strings.NewReader("book.paper: legal\n")); c.BookPaper != "" || len(c.Warnings) != 1 {
+		t.Errorf("legal is refused: %q %v", c.BookPaper, c.Warnings)
+	}
+}

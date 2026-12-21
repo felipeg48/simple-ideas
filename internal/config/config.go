@@ -65,6 +65,8 @@ ui.view: ledger
 
 # si build --handout: the paper of handout PDFs
 handout.paper: a4      # a4 or letter
+# si build --pdf / --docx / --rtf of books, guides, articles and pages: the paper
+book.paper: a4         # a4 or letter
 
 # si play --audience: keep the room's poll counts and questions in
 # .si/audience/ when the talk ends (off: keep nothing)
@@ -163,6 +165,7 @@ type Config struct {
 	TermOpacity              int               // terminal.opacity: the drawer's opacity in %, 40-100 (0 = 100)
 	TermBlur                 int               // terminal.blur: px of blur on the slide behind a translucent drawer (0 = none)
 	HandoutPaper             string            // handout.paper: a4 (default) or letter
+	BookPaper                string            // book.paper: a4 (default) or letter, for document PDFs, .docx and .rtf
 	UIView                   string            // ui.view: ledger, badges, checklist or steps ("" = ledger)
 	UILang                   string            // ui.lang: en or es, the language of the deck's buttons ("" = from the deck's lang:)
 	AudienceOff              bool              // audience.save: off: keep no poll counts or questions
@@ -401,6 +404,12 @@ func (c *Config) parse(r io.Reader) {
 				c.HandoutPaper = p
 			} else {
 				c.Warnings = append(c.Warnings, fmt.Sprintf("line %d: handout.paper wants a4 or letter, got %q", ln, v))
+			}
+		case k == "book.paper":
+			if p := strings.ToLower(v); p == "a4" || p == "letter" {
+				c.BookPaper = p
+			} else {
+				c.Warnings = append(c.Warnings, fmt.Sprintf("line %d: book.paper wants a4 or letter, got %q", ln, v))
 			}
 		case k == "audience.save":
 			if on, ok := parseBool(v); ok {

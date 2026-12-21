@@ -208,8 +208,14 @@ footer{font-size:.8em;color:var(--si-muted);margin-top:var(--mon-gap)}
         (c.words || []).forEach(function (w) { words.appendChild(btn(w.w + ' ' + w.n + ' ×', function () { post('cloud', { cloud: c.id, word: w.w, hide: true }); }, { title: 'Hide this word' })); });
         (c.hidden || []).forEach(function (w) { words.appendChild(btn(w.w + ' ' + w.n, function () { post('cloud', { cloud: c.id, word: w.w, hide: false }); }, { title: 'Show this word again', 'data-off': true })); });
         if (!words.childNodes.length) words.appendChild(h('span', { class: 'mon-empty' }, 'No words yet'));
-        el.appendChild(h('div', { class: 'mon-item', 'data-cloud': c.id }, [h('h3', null, [c.id, h('small', null, c.total === 1 ? '1 phone' : c.total + ' phones')]), words,
-          h('div', { class: 'mon-acts' }, btn('Clear', function () { post('cloud', { cloud: c.id, clear: true }); }, { 'data-warn': true }))]));
+        var title = [c.id, h('small', null, c.total === 1 ? '1 phone' : c.total + ' phones')], acts = [];
+        if (c.held) {
+          title.push(h('span', { class: 'mon-tag', 'data-k': c.revealed ? 'revealed' : 'hidden' }, c.revealed ? 'words shown' : 'words hidden'));
+          acts.push(c.revealed ? btn('Hide words', function () { post('cloud', { cloud: c.id, reveal: false }); }, { 'data-on': true })
+            : btn('Reveal words', function () { post('cloud', { cloud: c.id, reveal: true }); }));
+        }
+        acts.push(btn('Clear', function () { post('cloud', { cloud: c.id, clear: true }); }, { 'data-warn': true }));
+        el.appendChild(h('div', { class: 'mon-item', 'data-cloud': c.id }, [h('h3', null, title), words, h('div', { class: 'mon-acts' }, acts)]));
       });
     });
     put('mon-l', 0, v.links, function (el, links) {
