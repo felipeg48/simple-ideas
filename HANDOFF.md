@@ -15,8 +15,15 @@ TestMonitorKeysOnATerminal runs si play under a real pty (m, p, Esc, w with a st
 class relations route around cards in their way (`graph.crosses`/`around` in diagram_class.go). FC-1
 web/studio/e2e/room.e2e.mjs: three emulated phones guess on a flash card, cloud reveal/hide (passes; real
 phones still untried). GC-2: printed cards already carry a still frame of the motion (board note was
-stale); a paper-size canvas redraw turned the paper white in Chrome's PDF and was reverted. DG-1, DG-2,
-DG-3/DG-4/GC-1 done by agents on worktree branches (see below once merged).
+stale); a paper-size canvas redraw turned the paper white in Chrome's PDF and was reverted. Agents, merged on main: DG-1
+`si diagram import <.mmd|.puml|.sql> [-o page.md]` and `si diagram export page.md --mermaid|--plantuml`
+(internal/diagram/interchange*.go; `deck.DiagramModel` filled by the UML parsers before layout, `Model`
+json:"-"; .adoc not exported yet). DG-2 terminal drawing of diagram fences (internal/tui/diagram*.go,
+golden text; `tui.DiagramText`) and MCP `si_diagram` (cmd/si/mcp.go; `render.DiagramSVG`). DG-3 Studio
+Diagram view drag → `· at col,row` (flowchart/activity; deck `Diagram.Cell`, ops place/tidy) and
+`POST diagram/export` PNG/SVG/GIF/MP4; DG-4 `web/studio/src/keys.ts` (⌘ vs Ctrl); GC-1 greeting + flash
+cards in the gallery/New dialog. Open: Copy as Mermaid/PlantUML in the Studio (DG-6), drag e2e test.
+Release as 6.10.0 when the founder says "tag it": bump version + plugin.json, CHANGELOG + whats-new.
 
 **2026-12-21 si 6.9.8 released (founder: "tag it to 6.9.8"): issue #55.** POST
 /domains/{d}/published-courses answered 400 "Expected a dictionary, but got str" for `course`: the
