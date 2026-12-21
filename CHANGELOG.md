@@ -3,6 +3,12 @@
 What changed in each release of si, newest first. Every release, with its
 binaries and the Mac app: https://github.com/felipeg48/simple-ideas/releases
 
+- **v6.9.6:** `si skilljar` manages courses in Skilljar with only si and the
+  API key, for CI: `list` and `get` (a course's lessons and every domain it
+  is published to, with slug and address; `--json`), `publish` to a domain
+  and `unpublish` from one, and `rm` to delete a course. `si publish --to
+  skilljar --domain D [--slug S] [--catalog]` publishes the course to the
+  domain in the same run. Writes are dry runs unless `--yes` (#53).
 - **v6.9.5:** `si publish --to skilljar` recovers on a re-run when its saved
   ids no longer match Skilljar: a course deleted in the dashboard is created
   again instead of failing with 404, a lesson deleted there is created

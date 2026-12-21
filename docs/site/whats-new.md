@@ -5,6 +5,22 @@ description: si 6 records meetings and talks with a live transcript, turns writt
 
 # What's new in si 6
 
+## Run Skilljar from CI (6.9.6)
+
+`si skilljar` sees and manages the courses in Skilljar with only si and the
+API key, so a pipeline can publish a course end to end:
+
+```bash
+si publish web-course/ --to skilljar --domain academy.example.com --slug web-101 --catalog --yes
+si skilljar get web-course/ --json        # its lessons, and each domain it is on
+si skilljar unpublish web-course/ --domain academy.example.com --yes
+si skilljar rm web-course/ --yes          # deletes the course; cannot be undone
+```
+
+`si skilljar list` shows every course. The writes are dry runs until
+`--yes`. A re-run also recovers when a course or lesson was deleted in the
+dashboard, or a lesson changed kind (6.9.5).
+
 ## Publish a course to Skilljar in one command, PDFs for every page (6.9.3)
 
 `si publish --to skilljar` now uploads the course's videos and SCORM

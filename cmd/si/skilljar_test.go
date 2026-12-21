@@ -2,12 +2,15 @@ package main
 
 import (
 	"bytes"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"runtime"
 	"strings"
 	"testing"
 
+	"github.com/felipeg48/simple-ideas/internal/publish"
 	"github.com/felipeg48/simple-ideas/internal/tools"
 )
 
@@ -41,6 +44,10 @@ func TestPublishCourseSkillJarDryRun(t *testing.T) {
 		t.Error("a dry run saves no ids")
 	}
 	checkManifest(t, filepath.Join(sjFiles(src), "02-html-quiz-scorm12.zip"))
+	stdout.Reset() // --domain also publishes it to that domain (#53)
+	if code := run([]string{"publish", src, "--to", "skilljar", "--base-url", "https://files.example/web101/", "--domain", "academy.example.com", "--slug", "web-101", "--catalog"}, &stdout, &stderr); code != 0 || !strings.Contains(stdout.String(), "POST https://api.skilljar.com/v1/domains/academy.example.com/published-courses") || !strings.Contains(stdout.String(), `"slug": "web-101"`) || !strings.Contains(stdout.String(), `"hidden": false`) {
+		t.Errorf("--domain dry run: %d %s %s", code, stdout.String(), stderr.String())
+	}
 	if code := run([]string{"publish", "login", "skilljar", "--token", "sk-secret"}, &stdout, &stderr); code != 0 {
 		t.Fatalf("login: %s", stderr.String())
 	}
@@ -65,5 +72,72 @@ func TestPublishCourseSkillJarDryRun(t *testing.T) {
 	}
 	if strings.Contains(stdout.String()+stderr.String(), "sk-secret") {
 		t.Error("the key is never printed")
+	}
+}
+
+// TestSkilljarCommand (#53): si skilljar get/publish/unpublish/rm on a course
+// folder (its id from the ids file) or an id; the writes are dry runs unless
+// --yes; rm --yes forgets the course in the ids file; bad input is refused.
+func TestSkilljarCommand(t *testing.T) {
+	tmp := t.TempDir()
+	t.Setenv("SI_PUBLISH_CONFIG", filepath.Join(tmp, "si.conf"))
+	var steps []string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		steps = append(steps, r.Method+" "+r.URL.RequestURI())
+		switch {
+		case r.Method == "DELETE":
+			w.WriteHeader(http.StatusNoContent)
+		case r.URL.Path == "/courses/c9":
+			w.Write([]byte(`{"id":"c9","title":"Web 101"}`))
+		case r.URL.Path == "/domains":
+			w.Write([]byte(`{"results":[{"name":"academy.example.com"}]}`))
+		case strings.HasSuffix(r.URL.Path, "/published-courses") && r.Method == "GET":
+			w.Write([]byte(`{"results":[{"id":"p1","slug":"web-101","course_url":"https://academy.example.com/web-101"}]}`))
+		default:
+			w.Write([]byte(`{"results":[]}`))
+		}
+	}))
+	defer srv.Close()
+	newSkillJar = func(key string) *publish.SkillJar { return &publish.SkillJar{API: srv.URL, Key: key} }
+	defer func() { newSkillJar = publish.NewSkillJar }()
+	course := filepath.Join(tmp, "web101")
+	(&publish.SJIDs{Course: "c9", Lessons: map[string]string{"a": "l1"}, Contents: map[string]string{"v": "h a1"}}).Save(sjIDs(course))
+	var stdout, stderr bytes.Buffer
+	si := func(args ...string) int {
+		stdout.Reset()
+		stderr.Reset()
+		steps = nil
+		return run(args, &stdout, &stderr)
+	}
+	if si("skilljar", "get", course) == 0 {
+		t.Error("a read needs a login")
+	}
+	if si("publish", "login", "skilljar", "--token", "sk-secret") != 0 {
+		t.Fatal(stderr.String())
+	}
+	if si("skilljar", "get", course) != 0 || !strings.Contains(stdout.String(), "published: academy.example.com /web-101 https://academy.example.com/web-101") {
+		t.Errorf("get: %s %s", stdout.String(), stderr.String())
+	}
+	if si("skilljar", "publish", course) == 0 || !strings.Contains(stderr.String(), "--domain") {
+		t.Errorf("publish without --domain: %s", stderr.String())
+	}
+	if si("skilljar", "rm", "../etc") == 0 {
+		t.Error("a path that is no folder and no id is refused")
+	}
+	if si("skilljar", "unpublish", course, "--domain", "academy.example.com") != 0 || len(steps) != 0 || !strings.Contains(stdout.String(), "Dry run") {
+		t.Errorf("dry unpublish sent %v: %s", steps, stdout.String())
+	}
+	if si("skilljar", "unpublish", "c9", "--domain", "academy.example.com", "--yes") != 0 || strings.Join(steps, ",") != "GET /domains/academy.example.com/published-courses?course__id=c9,DELETE /domains/academy.example.com/published-courses/p1" {
+		t.Errorf("unpublish: %v %s", steps, stderr.String())
+	}
+	if si("skilljar", "rm", course, "--yes") != 0 || strings.Join(steps, ",") != "DELETE /courses/c9" {
+		t.Errorf("rm: %v %s", steps, stderr.String())
+	}
+	ids, _ := publish.LoadSJIDs(sjIDs(course))
+	if ids.Course != "" || len(ids.Lessons) != 0 || ids.Contents["v"] != "h a1" {
+		t.Errorf("after rm the ids keep only the sent files: %+v", ids)
+	}
+	if si("skilljar", "get", course) == 0 || !strings.Contains(stderr.String(), "no Skilljar course yet") {
+		t.Errorf("get after rm: %s", stderr.String())
 	}
 }

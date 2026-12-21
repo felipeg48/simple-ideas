@@ -3,6 +3,18 @@
 Read this, then `FEATURES.md`, `CLAUDE.md`, and `MEMORY.md`. This is a Go CLI (`si`) that turns
 Markdown/AsciiDoc into animated, self-contained HTML slide decks.
 
+**2026-12-20 si 6.9.6 released (founder: "do and release/tag it, follow the flow"): issue #53.**
+`si skilljar list|get|publish|unpublish|rm` (cmd/si/skilljarcmd.go; `newSkillJar` var for tests) on
+new client calls in internal/publish/skilljar.go: `Courses`, `Domains`, `CourseInfo` (lessons by
+order + `published()` per domain via `published-courses?course__id=`), `PublishTo` (POST, or PATCH
+slug/hidden when already published), `Unpublish`, `DeleteCourse` (`DELETE /courses/{id}` is in the
+public spec). `<course>` = course folder (id from skilljar.json) or id (`^[0-9a-z]+$`); domain checked
+against the API pattern. Reads always sent; writes dry-run unless --yes. `rm --yes` on a folder
+clears course/lessons/types ids, keeps contents. `si publish --to skilljar --domain D [--slug S]
+[--catalog]` calls `sjPublishTo` after the publish. New flags: --domain --slug --catalog --json.
+Tests: TestSkillJarManage, TestSkilljarCommand, --domain dry run. All fakes; #50/#53 unverified on a
+real account (the spec's published-courses `course` field is an id on create; response shape guessed).
+
 **2026-12-20 si 6.9.5 released (founder: "tag it as 6.9.5"): issue #52.** Skilljar re-runs over
 stale `.si/publish/skilljar.json` failed (PATCH course 404 after a dashboard delete; PATCH lesson
 400 "Cannot update lesson type"). `publish.do` now returns `*HTTPError{Code,Text}` (same text);

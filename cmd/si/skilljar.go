@@ -174,6 +174,12 @@ func publishCourse(dir string, o *options, stdout, stderr io.Writer) int {
 	if o.to != "skilljar" {
 		return usageErr(stderr, "a course goes to --to skilljar")
 	}
+	if o.domain != "" && !sjDomainPattern.MatchString(o.domain) {
+		return usageErr(stderr, "--domain is a Skilljar domain name, lowercase: academy.example.com")
+	}
+	if o.slug != "" && !sjSlugPattern.MatchString(o.slug) {
+		return usageErr(stderr, "--slug is one URL path segment: letters, digits, - and _")
+	}
 	creds, err := publish.Load()
 	if err != nil {
 		fmt.Fprintf(stderr, "si: %v\n", err)
@@ -216,7 +222,7 @@ func publishCourse(dir string, o *options, stdout, stderr io.Writer) int {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), limit)
 	defer cancel()
-	sj := publish.NewSkillJar(firstNonBlank(creds.SkillJar.Key, "<not logged in>"))
+	sj := newSkillJar(firstNonBlank(creds.SkillJar.Key, "<not logged in>"))
 	if o.baseURL == "" && len(wrote) > 0 && sjTunnel() {
 		// Skilljar's upload endpoint refuses real videos (nginx 413, #51), so
 		// Skilljar fetches the files from si itself, through a temporary
@@ -258,7 +264,14 @@ func publishCourse(dir string, o *options, stdout, stderr io.Writer) int {
 		return exitProblems
 	}
 	if o.yes {
-		fmt.Fprintf(stdout, "published to Skilljar: course %s (%d lessons; ids in %s). Publish it to your domain in the Skilljar dashboard.\n", id, len(c.Lessons), deck.Rel(sjIDs(g.Dir)))
+		next := " Publish it to your domain in the Skilljar dashboard, or with --domain."
+		if o.domain != "" {
+			next = ""
+		}
+		fmt.Fprintf(stdout, "published to Skilljar: course %s (%d lessons; ids in %s).%s\n", id, len(c.Lessons), deck.Rel(sjIDs(g.Dir)), next)
+	}
+	if o.domain != "" {
+		return sjPublishTo(ctx, sj, id, o, dry, stdout, stderr)
 	}
 	return exitOK
 }

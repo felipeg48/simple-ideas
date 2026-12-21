@@ -224,8 +224,35 @@ Built from Skilljar's public OpenAPI description
   whose kind changed (Skilljar fixes a lesson's type once it exists) is
   deleted and created again. Removing `skilljar.json` by hand is never
   needed.
-- Not sent: publishing to a domain (`/domains/{name}/published-courses`); do
-  that once in the Skilljar dashboard.
+- **A domain (6.9.6, #53).** `--domain academy.example.com` also publishes
+  the course to that domain once it is sent (`POST
+  /domains/{name}/published-courses`), or updates the publication already
+  there; `--slug web-101` sets its URL path and `--catalog` shows it in the
+  catalog (`hidden: false`). Without `--domain`, publish it in the dashboard
+  or with `si skilljar publish`.
+
+### Managing courses from CI: `si skilljar` (6.9.6, #53)
+
+With only si and the API key a CI job can see what is in Skilljar, publish
+a course to a domain, and retire one. A `<course>` is a course folder (its
+id read from `.si/publish/skilljar.json`) or a Skilljar course id.
+
+```bash
+si skilljar list [--json]                       # every course: id, last change, title
+si skilljar get web-course/ [--json]            # its lessons, and each domain it is on: slug, address
+si skilljar publish web-course/ --domain academy.example.com [--slug web-101] [--catalog] --yes
+si skilljar unpublish web-course/ --domain academy.example.com --yes   # off that domain; the course stays
+si skilljar rm web-course/ --yes                # deletes the course and its drafts; cannot be undone
+```
+
+`list` and `get` only read (`GET /courses`, `/lessons?course_id=`,
+`/domains`, `/domains/{name}/published-courses?course__id=`). `publish`,
+`unpublish` and `rm` are dry runs that print their requests unless `--yes`.
+`rm` on a folder clears the course and lesson ids in `skilljar.json` but
+keeps the sent files' ids, so the next `si publish` makes a new course
+without sending the videos again. A pipeline should gate `unpublish` and
+`rm` behind a person's approval; si never removes a course because a source
+file disappeared.
 
 **Needs a check against a real account.** The client follows the published
 spec and is tested against fakes only. The spec does not list the values of

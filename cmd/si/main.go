@@ -58,7 +58,7 @@ import (
 	"github.com/felipeg48/simple-ideas/internal/ui"
 )
 
-const version = "6.9.5"
+const version = "6.9.6"
 
 // Exit codes.
 const (
@@ -211,10 +211,18 @@ Usage:
         post assist, for editors with no API (LinkedIn articles, Medium): a Chrome window
         you log in to once (kept in ~/.si/assist/), si fills the title and the article,
         you read it and press Publish (si never sends your password or posts)
-  si publish <course> --to skilljar [--base-url URL] [--yes]
+  si publish <course> --to skilljar [--base-url URL] [--domain D [--slug S] [--catalog]] [--yes]
         a course (_course.md) to Skilljar: sections, HTML lessons, videos and SCORM lessons; the videos
         and packages go to <course>/.si/publish/skilljar/; Skilljar fetches them through a temporary
-        tunnel (cloudflared) or from --base-url, else si uploads them
+        tunnel (cloudflared) or from --base-url, else si uploads them; --domain also publishes it
+        to that Skilljar domain (--slug its URL path, --catalog shown in the catalog)
+  si skilljar list | get <course> [--json]
+        the organization's courses; one course (a course folder or a course id): its lessons and
+        every domain it is published to, with slug and address (read only)
+  si skilljar publish|unpublish <course> --domain D [--slug S] [--catalog] [--yes]
+  si skilljar rm <course> [--yes]
+        publish a course to a domain or take it off one; delete a course (cannot be undone);
+        a dry run unless --yes
   si publish <video folder|post.md> [--to youtube,instagram] [--private] [--yes] [--again]
         a video to every platform its post.md names (type: post, to: youtube, instagram):
         the title, the shared text plus each platform's own section, tags, subtitles, the date,
@@ -619,6 +627,8 @@ type options struct {
 	showID                                                                 string     // si code --id
 	url, token, clientID, clientSecret, user, clientFile, userID           string     // si publish
 	canonical, baseURL                                                     string     // si publish
+	domain, slug                                                           string     // si skilljar, si publish --to skilljar: the domain to publish to, its URL path
+	catalog, json                                                          bool       // si skilljar: shown in the domain's catalog; JSON output
 	yes, copy, assist, public, mp4, again                                  bool       // si publish --yes/--copy/--assist/--public/--again; --mp4
 	community                                                              bool       // si theme list --community
 	skilljar                                                               bool       // si play --skilljar: the course as Skilljar's learner view
@@ -738,6 +748,10 @@ func parseArgs(argv []string, stderr io.Writer) (*options, error) {
 	fl.BoolVar(&o.lab, "lab", false, "")
 	fl.StringVar(&o.canonical, "canonical", "", "")
 	fl.StringVar(&o.baseURL, "base-url", "", "")
+	fl.StringVar(&o.domain, "domain", "", "")
+	fl.StringVar(&o.slug, "slug", "", "")
+	fl.BoolVar(&o.catalog, "catalog", false, "")
+	fl.BoolVar(&o.json, "json", false, "")
 	fl.BoolVar(&o.yes, "yes", false, "")
 	fl.BoolVar(&o.again, "again", false, "")
 	fl.BoolVar(&o.copy, "copy", false, "")
@@ -1037,6 +1051,8 @@ func run(argv []string, stdout, stderr io.Writer) int {
 		return runMindmap(rest, o, stdout, stderr)
 	case "publish":
 		return runPublish(rest, o, stdout, stderr)
+	case "skilljar":
+		return runSkilljar(rest, o, stdout, stderr)
 	case "qr":
 		return runQR(rest, o, stdout, stderr)
 	case "task", "tasks":

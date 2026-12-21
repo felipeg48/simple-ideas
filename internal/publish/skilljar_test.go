@@ -266,3 +266,100 @@ func TestSkillJarStaleIDs(t *testing.T) {
 		t.Errorf("known type:\n got %s\nwant %s", got, want)
 	}
 }
+
+// TestSkillJarManage (#53): list pages through every course; a course's
+// lessons in order and its publications per domain; publish to a domain
+// (create, then patch the slug); unpublish; delete; dry runs send nothing.
+func TestSkillJarManage(t *testing.T) {
+	var steps []string
+	pubs := map[string]map[string]any{} // domain -> its publication of c1
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		step := r.Method + " " + r.URL.RequestURI()
+		steps = append(steps, step)
+		var b map[string]any
+		json.NewDecoder(r.Body).Decode(&b)
+		p := r.URL.Path
+		switch {
+		case p == "/courses" && r.URL.Query().Get("page") == "1":
+			w.Write([]byte(`{"count":3,"next":"x","results":[{"id":"c1","title":"One"},{"id":"c2","title":"Two"}]}`))
+		case p == "/courses":
+			w.Write([]byte(`{"count":3,"next":null,"results":[{"id":"c3","title":"Three"}]}`))
+		case p == "/courses/c1" && r.Method == "GET":
+			w.Write([]byte(`{"id":"c1","title":"One","modified_at":"2026-12-20"}`))
+		case p == "/lessons":
+			w.Write([]byte(`{"next":null,"results":[{"id":"l2","title":"B","type":"HTML","order":2},{"id":"l1","title":"A","type":"SECTION","order":1}]}`))
+		case p == "/domains":
+			w.Write([]byte(`{"next":null,"results":[{"name":"academy.example.com"},{"name":"partners.example.com"}]}`))
+		case strings.HasSuffix(p, "/published-courses") && r.Method == "GET":
+			d := strings.Split(p, "/")[2]
+			if pc := pubs[d]; pc != nil {
+				raw, _ := json.Marshal(map[string]any{"next": nil, "results": []any{pc}})
+				w.Write(raw)
+				return
+			}
+			w.Write([]byte(`{"next":null,"results":[]}`))
+		case strings.HasSuffix(p, "/published-courses") && r.Method == "POST":
+			d := strings.Split(p, "/")[2]
+			pubs[d] = map[string]any{"id": "p1", "course": map[string]any{"id": b["course"]}, "slug": b["slug"], "hidden": false, "course_url": "https://" + d + "/" + fmt.Sprint(b["slug"])}
+			raw, _ := json.Marshal(pubs[d])
+			w.WriteHeader(http.StatusCreated)
+			w.Write(raw)
+		case strings.Contains(p, "/published-courses/") && r.Method == "PATCH":
+			w.Write([]byte(`{"slug":"` + fmt.Sprint(b["slug"]) + `"}`))
+		case r.Method == "DELETE":
+			if strings.Contains(p, "/published-courses/") {
+				delete(pubs, strings.Split(p, "/")[2])
+			}
+			w.WriteHeader(http.StatusNoContent)
+		default:
+			t.Errorf("unexpected %s", step)
+			w.WriteHeader(http.StatusNotFound)
+		}
+	}))
+	defer srv.Close()
+	sj := &SkillJar{API: srv.URL, Key: "k"}
+	ctx := context.Background()
+
+	cs, err := sj.Courses(ctx)
+	if err != nil || len(cs) != 3 || cs[2].Title != "Three" {
+		t.Fatalf("courses: %v %+v", err, cs)
+	}
+	p, err := sj.PublishTo(ctx, "academy.example.com", "c1", "web-101", true, nil)
+	if err != nil || p.ID != "p1" || p.Slug != "web-101" || p.URL != "https://academy.example.com/web-101" {
+		t.Fatalf("publish: %v %+v", err, p)
+	}
+	if b := pubs["academy.example.com"]; b == nil {
+		t.Fatal("not published")
+	}
+	info, err := sj.CourseInfo(ctx, "c1")
+	if err != nil || len(info.Lessons) != 2 || info.Lessons[0].Title != "A" || len(info.Published) != 1 || info.Published[0].Domain != "academy.example.com" || info.Published[0].Slug != "web-101" {
+		t.Fatalf("get: %v %+v", err, info)
+	}
+	steps = nil // published already: the slug is patched, nothing created twice
+	if p, err = sj.PublishTo(ctx, "academy.example.com", "c1", "web-102", false, nil); err != nil || p.Slug != "web-102" {
+		t.Fatalf("republish: %v %+v", err, p)
+	}
+	if got := strings.Join(steps, ","); got != "GET /domains/academy.example.com/published-courses?course__id=c1,PATCH /domains/academy.example.com/published-courses/p1" {
+		t.Errorf("republish steps: %s", got)
+	}
+	steps = nil // nothing to change: only the look-up
+	if _, err = sj.PublishTo(ctx, "academy.example.com", "c1", "", false, nil); err != nil || len(steps) != 1 {
+		t.Errorf("no-op publish: %v %v", err, steps)
+	}
+
+	var dry bytes.Buffer
+	steps = nil
+	if ok, err := sj.Unpublish(ctx, "academy.example.com", "c1", &dry); err != nil || !ok || len(steps) != 0 || !strings.Contains(dry.String(), "DELETE "+srv.URL+"/domains/academy.example.com/published-courses/") {
+		t.Fatalf("dry unpublish: %v %v %v\n%s", ok, err, steps, dry.String())
+	}
+	if ok, err := sj.Unpublish(ctx, "academy.example.com", "c1", nil); err != nil || !ok || pubs["academy.example.com"] != nil {
+		t.Fatalf("unpublish: %v %v", ok, err)
+	}
+	if ok, err := sj.Unpublish(ctx, "academy.example.com", "c1", nil); err != nil || ok {
+		t.Fatalf("unpublish again: %v %v", ok, err)
+	}
+	steps = nil
+	if err := sj.DeleteCourse(ctx, "c1", nil); err != nil || strings.Join(steps, ",") != "DELETE /courses/c1" {
+		t.Fatalf("delete: %v %v", err, steps)
+	}
+}

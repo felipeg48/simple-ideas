@@ -9,6 +9,7 @@ import (
 	"io"
 	"mime/multipart"
 	"net/http"
+	"net/url"
 	"os"
 	"path/filepath"
 	"sort"
@@ -402,4 +403,210 @@ func (s *SkillJar) processed(ctx context.Context, path, id string, dry io.Writer
 		case <-time.After(sjPoll):
 		}
 	}
+}
+
+// The management calls (#53): read a course and where it is published,
+// publish it to a domain, take it off one, delete it. Reads are always sent;
+// the writes print their requests instead when dry is set.
+
+// SJInfo is a course as si skilljar list/get shows it.
+type SJInfo struct {
+	ID        string        `json:"id"`
+	Title     string        `json:"title"`
+	Modified  string        `json:"modified_at,omitempty"`
+	Lessons   []SJLessonRef `json:"lessons,omitempty"`
+	Published []SJPublished `json:"published,omitempty"`
+}
+
+// SJLessonRef is one lesson of a course, in order.
+type SJLessonRef struct {
+	ID    string `json:"id"`
+	Title string `json:"title"`
+	Type  string `json:"type"`
+}
+
+// SJPublished is a course published to a domain.
+type SJPublished struct {
+	Domain string `json:"domain"`
+	ID     string `json:"id"` // the published course id
+	Slug   string `json:"slug"`
+	URL    string `json:"url,omitempty"`
+	Hidden bool   `json:"hidden"`
+}
+
+// all GETs every page of a paginated list (path with its query, "?" or "&page=" added).
+func (s *SkillJar) all(ctx context.Context, path string) ([]map[string]any, error) {
+	sep := "?"
+	if strings.Contains(path, "?") {
+		sep = "&"
+	}
+	var out []map[string]any
+	for page := 1; page < 1000; page++ {
+		r, err := s.req(ctx, "GET", fmt.Sprintf("%s%spage=%d", path, sep, page), nil, nil, "")
+		if err != nil {
+			return nil, err
+		}
+		rs, _ := r["results"].([]any)
+		for _, x := range rs {
+			if m, ok := x.(map[string]any); ok {
+				out = append(out, m)
+			}
+		}
+		if r["next"] == nil || len(rs) == 0 {
+			break
+		}
+	}
+	return out, nil
+}
+
+func str(m map[string]any, k string) string {
+	switch v := m[k].(type) {
+	case string:
+		return v
+	case float64:
+		return fmt.Sprintf("%.0f", v)
+	}
+	return ""
+}
+
+// Courses lists every course of the organization.
+func (s *SkillJar) Courses(ctx context.Context) ([]SJInfo, error) {
+	rs, err := s.all(ctx, "/courses?page_size=100")
+	if err != nil {
+		return nil, err
+	}
+	out := make([]SJInfo, 0, len(rs))
+	for _, r := range rs {
+		out = append(out, SJInfo{ID: str(r, "id"), Title: str(r, "title"), Modified: str(r, "modified_at")})
+	}
+	return out, nil
+}
+
+// Domains lists the organization's domain names.
+func (s *SkillJar) Domains(ctx context.Context) ([]string, error) {
+	rs, err := s.all(ctx, "/domains")
+	if err != nil {
+		return nil, err
+	}
+	var out []string
+	for _, r := range rs {
+		if n := str(r, "name"); n != "" {
+			out = append(out, n)
+		}
+	}
+	return out, nil
+}
+
+// CourseInfo is one course: its lessons and every domain it is published to.
+func (s *SkillJar) CourseInfo(ctx context.Context, id string) (SJInfo, error) {
+	r, err := s.req(ctx, "GET", "/courses/"+id, nil, nil, "")
+	if err != nil {
+		return SJInfo{}, err
+	}
+	info := SJInfo{ID: str(r, "id"), Title: str(r, "title"), Modified: str(r, "modified_at")}
+	ls, err := s.all(ctx, "/lessons?page_size=100&course_id="+url.QueryEscape(id))
+	if err != nil {
+		return info, err
+	}
+	sort.SliceStable(ls, func(i, j int) bool { o, _ := ls[i]["order"].(float64); p, _ := ls[j]["order"].(float64); return o < p })
+	for _, l := range ls {
+		info.Lessons = append(info.Lessons, SJLessonRef{ID: str(l, "id"), Title: str(l, "title"), Type: str(l, "type")})
+	}
+	domains, err := s.Domains(ctx)
+	if err != nil {
+		return info, err
+	}
+	for _, d := range domains {
+		p, err := s.published(ctx, d, id, nil, "")
+		if err != nil {
+			return info, err
+		}
+		if p != nil {
+			info.Published = append(info.Published, *p)
+		}
+	}
+	return info, nil
+}
+
+// published is the course's publication on domain, nil when there is none.
+func (s *SkillJar) published(ctx context.Context, domain, id string, dry io.Writer, fake string) (*SJPublished, error) {
+	r, err := s.req(ctx, "GET", "/domains/"+url.PathEscape(domain)+"/published-courses?course__id="+url.QueryEscape(id), nil, dry, fake)
+	if err != nil {
+		return nil, err
+	}
+	rs, _ := r["results"].([]any)
+	for _, x := range rs {
+		m, _ := x.(map[string]any)
+		if c, _ := m["course"].(map[string]any); c != nil && str(c, "id") != "" && str(c, "id") != id {
+			continue // the filter is the API's; check it
+		}
+		h, _ := m["hidden"].(bool)
+		return &SJPublished{Domain: domain, ID: str(m, "id"), Slug: str(m, "slug"), URL: str(m, "course_url"), Hidden: h}, nil
+	}
+	return nil, nil
+}
+
+// PublishTo publishes the course to domain, or updates its publication
+// there: slug (when set) and, with catalog, shown in the catalog
+// (hidden false). It returns the publication.
+func (s *SkillJar) PublishTo(ctx context.Context, domain, id, slug string, catalog bool, dry io.Writer) (*SJPublished, error) {
+	p, err := s.published(ctx, domain, id, dry, `{"results":[]}`)
+	if err != nil {
+		return nil, err
+	}
+	body := map[string]any{}
+	if slug != "" {
+		body["slug"] = slug
+	}
+	if catalog {
+		body["hidden"] = false
+	}
+	if p != nil {
+		if len(body) == 0 {
+			return p, nil
+		}
+		r, err := s.req(ctx, "PATCH", "/domains/"+domain+"/published-courses/"+p.ID, body, dry, `{}`)
+		if err != nil {
+			return nil, err
+		}
+		if v := str(r, "slug"); v != "" {
+			p.Slug = v
+		} else if slug != "" {
+			p.Slug = slug
+		}
+		if catalog {
+			p.Hidden = false
+		}
+		return p, nil
+	}
+	body["course"] = id
+	r, err := s.req(ctx, "POST", "/domains/"+domain+"/published-courses", body, dry, `{"id":"<new published course id>","course_url":"<its address>"}`)
+	if err != nil {
+		return nil, err
+	}
+	h, _ := r["hidden"].(bool)
+	return &SJPublished{Domain: domain, ID: str(r, "id"), Slug: firstOf(str(r, "slug"), slug), URL: str(r, "course_url"), Hidden: h}, nil
+}
+
+func firstOf(a, b string) string {
+	if a != "" {
+		return a
+	}
+	return b
+}
+
+// Unpublish takes the course off domain; ok is false when it was not published there.
+func (s *SkillJar) Unpublish(ctx context.Context, domain, id string, dry io.Writer) (ok bool, err error) {
+	p, err := s.published(ctx, domain, id, dry, `{"results":[{"id":"<published course id>"}]}`)
+	if err != nil || p == nil {
+		return false, err
+	}
+	_, err = s.req(ctx, "DELETE", "/domains/"+domain+"/published-courses/"+p.ID, nil, dry, ``)
+	return err == nil, err
+}
+
+// DeleteCourse deletes the course and its drafts (cannot be undone).
+func (s *SkillJar) DeleteCourse(ctx context.Context, id string, dry io.Writer) error {
+	_, err := s.req(ctx, "DELETE", "/courses/"+id, nil, dry, ``)
+	return err
 }

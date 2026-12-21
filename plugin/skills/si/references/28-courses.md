@@ -537,8 +537,14 @@ every request (the key masked). The ids land in
 course in place: lessons patched and reordered, only changed files fetched
 again, removed lessons deleted. A course or lesson deleted in the dashboard
 is created again, and a lesson whose kind changed is replaced (6.9.5).
-Publish the course to your domain in the Skilljar dashboard. See
-`docs/publish.md`.
+`--domain academy.example.com` (with `--slug`, `--catalog`) also publishes it
+to that domain (6.9.6); otherwise publish it in the Skilljar dashboard.
+
+**Manage it from CI** (6.9.6): `si skilljar list`, `si skilljar get
+web-course/` (lessons, domains, slugs, addresses; `--json`), `si skilljar
+publish|unpublish web-course/ --domain D --yes`, `si skilljar rm web-course/
+--yes` (deletes the course; cannot be undone). The writes are dry runs
+without `--yes`. See `docs/publish.md`.
 
 **Preview it first** (6.9.2): `si play --skilljar web-course/` shows the course
 as Skilljar's learner view does, before anything is published: the course
