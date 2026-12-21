@@ -5,6 +5,28 @@ description: si 6 records meetings and talks with a live transcript, turns writt
 
 # What's new in si 6
 
+## Diagrams that travel, books with every picture (6.10.0)
+
+Bring a diagram from Mermaid, PlantUML or a SQL schema, and take it back out:
+
+```bash
+si diagram import flow.mmd -o flow.md        # Mermaid, PlantUML or CREATE TABLE → an si fence
+si diagram export flow.md --plantuml         # each diagram as .puml (or --mermaid)
+```
+
+Diagrams draw in the terminal too, and the Studio's Diagram view places a
+box where you drop it, exports pictures and video, and copies the diagram as
+Mermaid or PlantUML. Book, guide and article exports now carry charts,
+scenes, mind maps and diagrams as pictures in Word, RTF, EPUB and Markdown,
+and `book.paper: letter` in si.conf prints them on US Letter.
+
+Courses can now be published into an existing Skilljar course, keeping its
+address, domains and learning paths:
+
+```bash
+si publish web-course/ --to skilljar --course-id 1abc23def --yes
+```
+
 ## Deck videos on a small CI runner (6.9.7)
 
 A narrated deck video now renders on a standard 7 GB CI runner. ffmpeg

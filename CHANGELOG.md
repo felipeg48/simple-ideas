@@ -3,6 +3,28 @@
 What changed in each release of si, newest first. Every release, with its
 binaries and the Mac app: https://github.com/felipeg48/simple-ideas/releases
 
+- **v6.10.0:** Diagrams travel. `si diagram import` turns Mermaid,
+  PlantUML and SQL (`CREATE TABLE`) into si diagram fences, naming every
+  line it drops, and `si diagram export page.md --mermaid|--plantuml` writes
+  them back out. Diagrams draw in the terminal (`si view`, `si play
+  --terminal`, `si --terminal`), and the MCP tool `si_diagram` checks one
+  fence and returns its problems, a text drawing and its SVG. The Studio's
+  Diagram view places a box where you drop it (`· at col,row`, flowchart and
+  activity; Tidy clears them), exports PNG, SVG, GIF and MP4, and copies a
+  diagram as Mermaid or PlantUML. A class relation goes around a card in its
+  way instead of through it. Book, guide and article exports (`--md`,
+  `--docx`, `--rtf`, `--epub`) draw charts, scenes, mind maps, stage, flow and
+  timeline diagrams as pictures, and si.conf `book.paper: letter` prints
+  document PDFs, `.docx` and `.rtf` on US Letter. `si publish --to skilljar
+  --course-id ID` publishes into an existing course: its id, URL, domains and
+  learning paths stay, its curriculum is replaced (lessons of the same title
+  and kind keep their ids), and si says what it keeps and removes first
+  (#56). The control room reveals and hides a `· hidden` word cloud. The
+  Studio shows Ctrl in its key hints on Windows and Linux, and lists greeting
+  cards and flash cards in its gallery. si's MCP server is listed in the MCP
+  Registry as `io.github.felipeg48/simple-ideas`, and the plugin has its
+  directory icon. The release can sign and notarize si Studio with a
+  Developer ID (`packaging/macos/setup-signing.sh` sets it up).
 - **v6.9.8:** `si publish --to skilljar --domain` and `si skilljar publish`
   publish the course to the domain: the `course` field now goes as an
   object, `{"id": …}`, as Skilljar wants (it answered 400 to the bare id). A

@@ -3,7 +3,7 @@
 Read this, then `FEATURES.md`, `CLAUDE.md`, and `MEMORY.md`. This is a Go CLI (`si`) that turns
 Markdown/AsciiDoc into animated, self-contained HTML slide decks.
 
-**2026-12-21 in progress, untagged, for 6.10.0 (founder: "don't tag yet", then "6.10.0 instead").** Board
+**2026-12-21 si 6.10.0 released (founder: "lets tag it 6.10.0").** DST-1 still waits: the founder ran setup-signing.sh step 1 only partly (MACOS_CERT_PASSWORD set, no MACOS_CERT_P12); account.apple.com errored when making the app-specific password; re-run packaging/macos/setup-signing.sh later. Board
 improvements: DK-1 book exports draw ```chart/scene/stage/flow/mindmap/timeline fences as pictures
 (cmd/si/bookfigures.go: one page per folder `si-figures-<pid>.md` built beside the fences then removed,
 headless Chrome clips each block after its `SIFIGn` marker at its last step; Block.Info/Dir keep the
