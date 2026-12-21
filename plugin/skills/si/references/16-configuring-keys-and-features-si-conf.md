@@ -10,6 +10,7 @@ front matter — no new syntax. Blank lines and `#` comments are ignored.
 | `keys.<action>: <key>` | remap a command key |
 | `feature.<name>: off` | turn a feature off (its key stops working and its toolbar button is hidden) |
 | `handout.paper: letter` | the paper of `si build --handout` PDFs: `a4` (default) or `letter` |
+| `book.paper: letter` | the paper of book, guide, article and page PDFs (`--pdf`) and of `--docx` / `--rtf`: `a4` (default) or `letter` |
 | `terminal.opacity: 85%` | the opacity of `si play`'s terminal drawer, 40 % to 100 % (default 100 %): below 100 % the slide shows through, dimmed, and the text stays opaque; the drawer's slider changes it (remembered until this value changes). `terminal.blur: 6px` blurs the slide behind it too (§14) |
 | `terminal.prompt: clean` | the shells of `si play`'s terminal drawer: `real` (default: your own `$SHELL` with its rc files and prompt) or `clean` (si's neutral prompt, the folder's name and `$`, no rc files; `PATH` and the environment kept). A deck asks for its own with `shell:` in its front matter: `shell: zsh` (a name on `PATH` or a path), `shell: clean`, `shell: bash · clean` (§14). Filming always uses `clean`: `si demo test`/`run` and `si build --mp4` with `[TERM …]` cues |
 | `ui.lang: es` | the language of the deck's and the teleprompter's buttons, help and labels: `en` or `es` (unset: `es` for a deck with `lang: es`, else `en`); slides and notes stay as written |
