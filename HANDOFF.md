@@ -30,6 +30,11 @@ for build-mac.sh) only when the secrets exist; the founder adds the secrets. DST
 Dockerfile LABEL io.modelcontextprotocol.server.name; container.yml job mcp-registry on tags (cosign-checked
 mcp-publisher v1.8.41, login github-oidc, publish). Plugin icon plugin/.claude-plugin/icon.png (embedded
 internal/skill/icon.png); the Claude plugin directory submission is the founder's (claude.ai/directory/manage).
+#56 `si publish --to skilljar --course-id ID`: `SkillJar.Adopt` reads the course (CourseInfo), drops ids of
+another course (keeps Contents), matches each unknown existing lesson to a built lesson with the same
+title+type (keeps its id), else stores it as "skilljar:<id>" so Publish's gone-loop deletes it after the
+new lessons; `Adopted` makes a course 404 an error. `sjAdoptionSummary` prints course, live domains,
+kept/removed before the requests. Tests TestSkillJarAdopt, TestPublishIntoCourse.
 Release as 6.10.0 when the founder says "tag it": bump version + plugin.json, CHANGELOG + whats-new.
 
 **2026-12-21 si 6.9.8 released (founder: "tag it to 6.9.8"): issue #55.** POST

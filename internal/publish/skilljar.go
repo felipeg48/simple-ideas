@@ -34,6 +34,9 @@ type SkillJar struct {
 	// Skilljar has fetched and processed it (its download_url is set): the
 	// URL is a temporary tunnel that closes when si ends (#51).
 	WaitFetch bool
+	// Adopted: the course is one the caller named (--course-id, #56): a 404
+	// is an error, never a new course made in its place.
+	Adopted bool
 }
 
 // NewSkillJar is a client for the real Skilljar API.
@@ -174,6 +177,9 @@ func (s *SkillJar) Publish(ctx context.Context, c SJCourse, ids *SJIDs, dry io.W
 	}
 	if ids.Course != "" {
 		_, err := s.req(ctx, "PATCH", "/courses/"+ids.Course, course, dry, `{}`)
+		if statusOf(err) == http.StatusNotFound && s.Adopted {
+			return ids.Course, fmt.Errorf("skilljar: no course %s (the --course-id); nothing was changed", ids.Course)
+		}
 		if statusOf(err) == http.StatusNotFound { // deleted in the dashboard: its lessons went with it; make it again (#52)
 			ids.Course, ids.Lessons, ids.Types = "", map[string]string{}, map[string]string{}
 		} else if err != nil {
@@ -609,4 +615,64 @@ func (s *SkillJar) Unpublish(ctx context.Context, domain, id string, dry io.Writ
 func (s *SkillJar) DeleteCourse(ctx context.Context, id string, dry io.Writer) error {
 	_, err := s.req(ctx, "DELETE", "/courses/"+id, nil, dry, ``)
 	return err
+}
+
+// Adoption is what publishing into an existing course will do (#56): the
+// course as it is, the lessons kept (taken over by a built lesson of the same
+// title and kind, so their ids and learners' progress stay) and the ones that
+// go.
+type Adoption struct {
+	Course  SJInfo
+	Kept    []SJLessonRef
+	Removed []SJLessonRef
+}
+
+// Adopt makes ids point at the existing course id and plans its new
+// curriculum: every lesson there that ids does not know is matched to a
+// built lesson of the same title and type that has no id yet, or marked for
+// deletion (Publish deletes it after the new lessons are in). Ids of another
+// course are dropped first; the uploaded files are kept. Adopt only reads.
+func (s *SkillJar) Adopt(ctx context.Context, id string, c SJCourse, ids *SJIDs) (Adoption, error) {
+	info, err := s.CourseInfo(ctx, id)
+	if statusOf(err) == http.StatusNotFound {
+		return Adoption{}, fmt.Errorf("skilljar: no course %s in this organization (si skilljar list shows them)", id)
+	}
+	if err != nil {
+		return Adoption{}, err
+	}
+	a := Adoption{Course: info}
+	if ids.Course != id {
+		ids.Course, ids.Lessons, ids.Types = id, map[string]string{}, map[string]string{}
+	}
+	if ids.Lessons == nil {
+		ids.Lessons = map[string]string{}
+	}
+	if ids.Types == nil {
+		ids.Types = map[string]string{}
+	}
+	known := map[string]bool{}
+	for _, v := range ids.Lessons {
+		known[v] = true
+	}
+	for _, l := range info.Lessons {
+		if known[l.ID] {
+			a.Kept = append(a.Kept, l)
+			continue
+		}
+		matched := false
+		for _, b := range c.Lessons {
+			if ids.Lessons[b.Key] == "" && b.Title == l.Title && b.Type == l.Type {
+				ids.Lessons[b.Key], ids.Types[b.Key] = l.ID, l.Type
+				matched = true
+				break
+			}
+		}
+		if matched {
+			a.Kept = append(a.Kept, l)
+		} else {
+			ids.Lessons["skilljar:"+l.ID] = l.ID // no built lesson has this key: Publish deletes it
+			a.Removed = append(a.Removed, l)
+		}
+	}
+	return a, nil
 }

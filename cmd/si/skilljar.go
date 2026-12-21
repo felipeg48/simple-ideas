@@ -177,6 +177,9 @@ func publishCourse(dir string, o *options, stdout, stderr io.Writer) int {
 	if o.domain != "" && !sjDomainPattern.MatchString(o.domain) {
 		return usageErr(stderr, "--domain is a Skilljar domain name, lowercase: academy.example.com")
 	}
+	if o.courseID != "" && !sjIDPattern.MatchString(o.courseID) {
+		return usageErr(stderr, "--course-id is a Skilljar course id (lowercase letters and digits, as si skilljar list shows)")
+	}
 	if o.slug != "" && !sjSlugPattern.MatchString(o.slug) {
 		return usageErr(stderr, "--slug is lowercase letters and digits in at least two words joined by -, as Skilljar wants: web-101")
 	}
@@ -253,6 +256,20 @@ func publishCourse(dir string, o *options, stdout, stderr io.Writer) int {
 		fmt.Fprintln(stdout, "Skilljar fetches the files from si through a temporary Cloudflare tunnel; si waits until it has each one, then closes it.")
 		fmt.Fprintln(stdout)
 	}
+	if o.courseID != "" { // into an existing course: its id, URL, domains and paths stay; its curriculum is replaced (#56)
+		sj.Adopted = true
+		if creds.SkillJar.Key == "" { // a dry run without a login: the requests only
+			ids.Course, ids.Lessons, ids.Types = o.courseID, map[string]string{}, map[string]string{}
+			fmt.Fprintf(stdout, "Into course %s: log in (si publish login skilljar) to see what it holds and what would be kept or removed.\n\n", o.courseID)
+		} else {
+			a, err := sj.Adopt(ctx, o.courseID, c, ids)
+			if err != nil {
+				fmt.Fprintf(stderr, "si: %v\n", err)
+				return exitProblems
+			}
+			sjAdoptionSummary(stdout, a, len(c.Lessons), o.yes)
+		}
+	}
 	id, err := sj.Publish(ctx, c, ids, dry)
 	if o.yes && (ids.Course != "" || len(ids.Contents) > 0) { // even after an error: what was created is reused next time, not created twice
 		if serr := ids.Save(sjIDs(g.Dir)); serr != nil {
@@ -322,4 +339,33 @@ func waitReachable(ctx context.Context, url string) error {
 		case <-time.After(2 * time.Second):
 		}
 	}
+}
+
+// sjAdoptionSummary says what publishing into an existing course changes,
+// before it changes it: the course and every domain it is live on (the new
+// curriculum shows there at once), the lessons kept and removed.
+func sjAdoptionSummary(w io.Writer, a publish.Adoption, built int, yes bool) {
+	verb := "will replace"
+	if yes {
+		verb = "replaces"
+	}
+	fmt.Fprintf(w, "Publishing into course %s %q: si %s its curriculum (%d lessons now, %d after).\n", a.Course.ID, a.Course.Title, verb, len(a.Course.Lessons), built)
+	if len(a.Course.Published) == 0 {
+		fmt.Fprintln(w, "  published: nowhere yet")
+	}
+	for _, p := range a.Course.Published {
+		fmt.Fprintf(w, "  live on %s /%s: learners there see the new curriculum at once\n", p.Domain, p.Slug)
+	}
+	fmt.Fprintf(w, "  kept (same title and kind, so their ids and progress stay): %d\n", len(a.Kept))
+	for _, l := range a.Kept {
+		fmt.Fprintf(w, "    = %-12s %s\n", l.Type, l.Title)
+	}
+	fmt.Fprintf(w, "  removed: %d\n", len(a.Removed))
+	for _, l := range a.Removed {
+		fmt.Fprintf(w, "    - %-12s %s\n", l.Type, l.Title)
+	}
+	if !yes {
+		fmt.Fprintln(w, "  (back the course up first with si skilljar get "+a.Course.ID+" --json)")
+	}
+	fmt.Fprintln(w)
 }

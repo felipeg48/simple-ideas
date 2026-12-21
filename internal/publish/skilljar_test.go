@@ -369,3 +369,68 @@ func TestSkillJarManage(t *testing.T) {
 		t.Fatalf("delete: %v %v", err, steps)
 	}
 }
+
+// TestSkillJarAdopt (#56): publishing into an existing course: a lesson of the
+// same title and kind is taken over (patched, its id kept), the others there
+// are deleted after the new ones are made; the course is patched, never made
+// again; a course that is not there is an error, not a new course.
+func TestSkillJarAdopt(t *testing.T) {
+	var steps []string
+	n := 0
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		step := r.Method + " " + r.URL.Path
+		steps = append(steps, step)
+		switch {
+		case r.URL.Path == "/courses/gone":
+			w.WriteHeader(http.StatusNotFound)
+			w.Write([]byte(`{"detail":"Not found."}`))
+		case step == "GET /courses/c1":
+			w.Write([]byte(`{"id":"c1","title":"Architecture"}`))
+		case step == "GET /lessons":
+			w.Write([]byte(`{"next":null,"results":[{"id":"l1","title":"Foundations","type":"SECTION","order":1},{"id":"l2","title":"Session 1","type":"HTML","order":2},{"id":"l3","title":"Survey","type":"HTML","order":3}]}`))
+		case step == "GET /domains":
+			w.Write([]byte(`{"next":null,"results":[{"name":"academy.example.com"}]}`))
+		case strings.HasSuffix(r.URL.Path, "/published-courses"):
+			w.Write([]byte(`{"results":[{"id":"p1","slug":"architecture"}]}`))
+		case r.Method == "POST":
+			n++
+			fmt.Fprintf(w, `{"id":"new%d"}`, n)
+		case r.Method == "DELETE":
+			w.WriteHeader(http.StatusNoContent)
+		default:
+			w.Write([]byte(`{}`))
+		}
+	}))
+	defer srv.Close()
+	sj := &SkillJar{API: srv.URL, Key: "k", Adopted: true}
+	ctx := context.Background()
+	course := SJCourse{Title: "Architecture", Lessons: []SJLesson{
+		{Key: "module-1", Title: "Foundations", Type: "SECTION"},
+		{Key: "01/read.md", Title: "How a range splits", Type: "HTML", HTML: "<p>x</p>"},
+	}}
+	ids := &SJIDs{Course: "other", Lessons: map[string]string{"module-1": "x9"}, Contents: map[string]string{"v": "h a1"}}
+	a, err := sj.Adopt(ctx, "c1", course, ids)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(a.Kept) != 1 || a.Kept[0].ID != "l1" || len(a.Removed) != 2 || len(a.Course.Published) != 1 || ids.Contents["v"] != "h a1" {
+		t.Fatalf("adoption: %+v ids %+v", a, ids)
+	}
+	steps = nil
+	if _, err := sj.Publish(ctx, course, ids, nil); err != nil {
+		t.Fatal(err)
+	}
+	if got, want := strings.Join(steps, ","), "PATCH /courses/c1,PATCH /lessons/l1,POST /lessons,DELETE /lessons/l2,DELETE /lessons/l3"; got != want {
+		t.Errorf("publish into c1:\n got %s\nwant %s", got, want)
+	}
+	if ids.Course != "c1" || ids.Lessons["module-1"] != "l1" || len(ids.Lessons) != 2 {
+		t.Errorf("ids after: %+v", ids)
+	}
+	if _, err := sj.Adopt(ctx, "gone", course, &SJIDs{}); err == nil || !strings.Contains(err.Error(), "no course gone") {
+		t.Errorf("a missing course: %v", err)
+	}
+	steps = nil
+	if _, err := sj.Publish(ctx, course, &SJIDs{Course: "gone"}, nil); err == nil || strings.Contains(strings.Join(steps, ","), "POST /courses") {
+		t.Errorf("an adopted course that is gone is never made again: %v %v", err, steps)
+	}
+}

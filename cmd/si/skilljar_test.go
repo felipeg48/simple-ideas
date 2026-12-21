@@ -147,3 +147,53 @@ func TestSkilljarCommand(t *testing.T) {
 		t.Errorf("get after rm: %s", stderr.String())
 	}
 }
+
+// TestPublishIntoCourse (#56): --course-id in a dry run reads the course and
+// says what it holds, where it is live and what is kept or removed, and sends
+// nothing but reads; a bad id is refused.
+func TestPublishIntoCourse(t *testing.T) {
+	tmp := t.TempDir()
+	t.Setenv("SI_PUBLISH_CONFIG", filepath.Join(tmp, "si.conf"))
+	src := filepath.Join(tmp, "web101")
+	var stdout, stderr bytes.Buffer
+	if code := run([]string{"new", src, "--type", "course"}, &stdout, &stderr); code != 0 {
+		t.Fatalf("new: %s", stderr.String())
+	}
+	run([]string{"publish", "login", "skilljar", "--token", "sk-secret"}, &stdout, &stderr)
+	var writes []string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != "GET" {
+			writes = append(writes, r.Method+" "+r.URL.Path)
+		}
+		switch {
+		case r.URL.Path == "/courses/c1":
+			w.Write([]byte(`{"id":"c1","title":"Web 101 (live class)"}`))
+		case r.URL.Path == "/lessons":
+			w.Write([]byte(`{"results":[{"id":"l1","title":"Live session 1","type":"HTML","order":1},{"id":"l2","title":"Survey","type":"HTML","order":2}]}`))
+		case r.URL.Path == "/domains":
+			w.Write([]byte(`{"results":[{"name":"academy.example.com"}]}`))
+		case strings.HasSuffix(r.URL.Path, "/published-courses"):
+			w.Write([]byte(`{"results":[{"id":"p1","slug":"web-101"}]}`))
+		default:
+			w.Write([]byte(`{}`))
+		}
+	}))
+	defer srv.Close()
+	newSkillJar = func(key string) *publish.SkillJar { return &publish.SkillJar{API: srv.URL, Key: key} }
+	defer func() { newSkillJar = publish.NewSkillJar }()
+	stdout.Reset()
+	stderr.Reset()
+	code := run([]string{"publish", src, "--to", "skilljar", "--base-url", "https://files.example/web101/", "--course-id", "c1"}, &stdout, &stderr)
+	out := stdout.String()
+	for _, want := range []string{`Publishing into course c1 "Web 101 (live class)": si will replace its curriculum (2 lessons now`, "live on academy.example.com /web-101", "removed: 2", "- HTML         Survey", "si skilljar get c1 --json", "PATCH " + srv.URL + "/courses/c1", "DELETE " + srv.URL + "/lessons/l2"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("the dry run lacks %q", want)
+		}
+	}
+	if code != 0 || len(writes) != 0 || strings.Contains(out, "POST "+srv.URL+"/courses\n") {
+		t.Errorf("dry run: code %d, writes %v, %s", code, writes, stderr.String())
+	}
+	if code := run([]string{"publish", src, "--to", "skilljar", "--course-id", "../x"}, &stdout, &stderr); code == 0 {
+		t.Error("a bad --course-id is refused")
+	}
+}

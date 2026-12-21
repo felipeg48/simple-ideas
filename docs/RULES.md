@@ -5696,6 +5696,10 @@ again, removed lessons deleted. A course or lesson deleted in the dashboard
 is created again, and a lesson whose kind changed is replaced (6.9.5).
 `--domain academy.example.com` (with `--slug`, `--catalog`) also publishes it
 to that domain (6.9.6); otherwise publish it in the Skilljar dashboard.
+`--course-id ID` (6.10.0) publishes into that existing course instead of a
+new one: its id, URL, domains and learning paths stay, and its curriculum is
+replaced (a lesson of the same title and kind keeps its id); the dry run
+says first what is kept and what goes.
 
 **Manage it from CI** (6.9.6): `si skilljar list`, `si skilljar get
 web-course/` (lessons, domains, slugs, addresses; `--json`), `si skilljar

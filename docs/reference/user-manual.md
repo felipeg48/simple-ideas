@@ -995,6 +995,7 @@ si play --skilljar course/   # the course as Skilljar shows learners, before pub
 si publish course/ --to skilljar   # a dry run; --yes uploads and sends it (si publish login skilljar first)
 si publish course/ --to skilljar --domain academy.example.com --yes   # and publishes it to that domain
 si skilljar get course/            # its lessons and the domains it is on (list, publish, unpublish, rm too)
+si publish course/ --to skilljar --course-id 1abc23def --yes   # into an existing course: same id and URL, new curriculum
 si new <name> --type website --kind resume   # a website made for one job: resume, portfolio, landing
 si publish talk.md --to linkedin   # a dry run of the post; --yes sends it (also devto, hashnode, ghost, wordpress)
 si code show.md --mp4      # a code show as video (si build map.md --mp4: a mind map's Play; needs ffmpeg)

@@ -233,6 +233,28 @@ Built from Skilljar's public OpenAPI description
   as `{"course": {"id": …}}` (6.9.8). Without `--domain`, publish it in the dashboard
   or with `si skilljar publish`.
 
+### Into an existing course: `--course-id` (6.10.0, #56)
+
+To replace a course that is already in Skilljar (its URL, its domains, the
+learning paths that list it, its enrolments and certificates all keep
+pointing at it), publish into it by its id instead of making a new one:
+
+```bash
+si skilljar get 1abc23def --json > before.json     # a backup of what it holds
+si publish web-course/ --to skilljar --course-id 1abc23def --domain academy.example.com   # dry run: the plan
+si publish web-course/ --to skilljar --course-id 1abc23def --domain academy.example.com --yes
+```
+
+si first says what it will change: the course, every domain it is live on
+(learners there see the new curriculum at once), the lessons it keeps and the
+ones it removes. A lesson already there with the same title and kind as a
+built one is kept and updated, so its id and the learners' progress stay;
+the others there are deleted once the new lessons are in. Running it again
+updates the same lessons, with or without `.si/publish/skilljar.json` (a
+fresh CI checkout matches by title and kind again). A course id that is not
+there is an error: si never makes a new course in its place. The course's
+title and descriptions become the ones in `_course.md`.
+
 ### Managing courses from CI: `si skilljar` (6.9.6, #53)
 
 With only si and the API key a CI job can see what is in Skilljar, publish
