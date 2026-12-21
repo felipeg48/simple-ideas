@@ -1,0 +1,15 @@
+---
+title: Returns
+---
+flowchart TD
+  A([Start]) --> B[Label printed]
+  B --> C{Damaged}
+  C -->|yes| D[/Inspect\]
+  C -- no --> E[(Restock)]
+  D -.-> E
+  E ==> F[Refund] & G@{ shape: doc, label: "Receipt" }
+  subgraph Money
+    F
+    G
+  end
+  style A fill:#f9f

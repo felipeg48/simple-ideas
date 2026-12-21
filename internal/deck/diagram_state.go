@@ -81,6 +81,15 @@ func parseState(attrs map[string]string, body string) (*Diagram, []string) {
 		g.edges = append(g.edges, gEdge{a: a, b: b, label: strings.TrimSpace(strings.Join([]string{t.ev, map[bool]string{true: "[" + t.guard + "]", false: ""}[t.guard != ""]}, " "))})
 		trs = append(trs, t)
 	}
+	mod := &DiagramModel{}
+	medge := func(e ModelEdge) {
+		for _, n := range []*string{&e.From, &e.To} {
+			if *n = strings.TrimSpace(*n); strings.EqualFold(*n, "start") && n == &e.From {
+				*n = stStart
+			}
+		}
+		mod.Edges = append(mod.Edges, e)
+	}
 	bar := func() int {
 		bars++
 		i := g.node(fmt.Sprintf("\x00bar%d", bars))
@@ -91,6 +100,7 @@ func parseState(attrs map[string]string, body string) (*Diagram, []string) {
 		switch {
 		case eventRE.MatchString(l):
 			events = append(events, strings.TrimSpace(eventRE.FindStringSubmatch(l)[1]))
+			mod.Steps = append(mod.Steps, "event "+events[len(events)-1])
 		case stCompRE.MatchString(l):
 			c := comps[compOf[strings.ToLower(strings.TrimSpace(stCompRE.FindStringSubmatch(l)[1]))]]
 			prev := -1
@@ -106,19 +116,25 @@ func parseState(attrs map[string]string, body string) (*Diagram, []string) {
 			from, _ := node(mm[1], true)
 			b := bar()
 			edge(from, b, tr{comp: -1})
+			bn := g.nodes[b].name
+			medge(ModelEdge{From: mm[1], To: bn})
 			for _, n := range strings.Split(mm[2], ",") {
 				to, _ := node(n, false)
 				edge(b, to, tr{comp: -1})
+				medge(ModelEdge{From: bn, To: n})
 			}
 		case fcJoinRE.MatchString(l):
 			mm := fcJoinRE.FindStringSubmatch(l)
 			b := bar()
+			bn := g.nodes[b].name
 			for _, n := range strings.Split(mm[1], ",") {
 				from, _ := node(n, true)
 				edge(from, b, tr{comp: -1})
+				medge(ModelEdge{From: n, To: bn})
 			}
 			to, _ := node(mm[2], false)
 			edge(b, to, tr{comp: -1})
+			medge(ModelEdge{From: bn, To: mm[2]})
 		case stActRE.MatchString(l) && !strings.ContainsAny(l, "→>"):
 			mm := stActRE.FindStringSubmatch(l)
 			i, _ := node(mm[1], false)
@@ -126,6 +142,7 @@ func parseState(attrs map[string]string, body string) (*Diagram, []string) {
 		case stEdgeRE.MatchString(l):
 			mm := stEdgeRE.FindStringSubmatch(l)
 			from := strings.TrimSpace(mm[1])
+			medge(ModelEdge{From: from, To: mm[2], Label: strings.TrimSpace(mm[3]), Guard: strings.TrimSpace(mm[4])})
 			if from == stStart || strings.EqualFold(from, "start") {
 				to, _ := node(mm[2], false)
 				if !started {
@@ -142,6 +159,14 @@ func parseState(attrs map[string]string, body string) (*Diagram, []string) {
 		default:
 			probs = append(probs, fmt.Sprintf("state %q: write A → B on event, [*] → A, A? → B: guard, state Name: A → B, A: entry / text, or event name for a step", l))
 		}
+	}
+	for i, n := range g.nodes {
+		if !strings.HasPrefix(n.name, "\x00") {
+			mod.Nodes = append(mod.Nodes, ModelNode{Name: n.name, Members: actions[i], Lane: -1})
+		}
+	}
+	for _, c := range comps {
+		mod.Groups = append(mod.Groups, ModelGroup{Name: c.name, Nodes: c.inner})
 	}
 	if len(g.nodes) == 0 {
 		return emptyDiagram("state"), append(probs, "state: no transitions (Placed → Paid on authorised)")
@@ -275,5 +300,6 @@ func parseState(attrs map[string]string, body string) (*Diagram, []string) {
 	for _, i := range edgeAt {
 		m.d.In[i].P = 0
 	}
+	m.d.Model = mod
 	return m.d, probs
 }

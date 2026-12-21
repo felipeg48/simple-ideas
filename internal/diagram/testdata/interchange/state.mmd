@@ -1,0 +1,16 @@
+stateDiagram-v2
+  [*] --> Placed
+  Placed --> Paid : authorised
+  Placed --> Cancelled : timeout
+  Paid --> Shipping : picked
+  state Shipping {
+    [*] --> Packed
+    Packed --> Labelled
+    Labelled --> HandedOver
+  }
+  state Delivered <<choice>>
+  Shipping --> Delivered : scanned
+  Delivered --> [*] : [yes]
+  Delivered --> Returned : [no]
+  Placed : entry / reserve stock
+  Cancelled --> [*]

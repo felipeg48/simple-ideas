@@ -41,7 +41,8 @@ type Diagram struct {
 	Facts       []string   // what si worked out (the critical path, WIP over the limit), shown under the diagram
 	// Cell is the `· at col,row` cell a box would sit in with its centre at
 	// x,y (flowchart and activity only; nil for the other kinds).
-	Cell func(name string, x, y float64) (col, row int) `json:"-"`
+	Cell  func(name string, x, y float64) (col, row int) `json:"-"`
+	Model *DiagramModel                                  `json:"-"` // the UML kinds: what the lines say, before layout (diagram_model.go)
 }
 
 // DEl is one element. K: box (a rect with up to two lines), bar (a box with

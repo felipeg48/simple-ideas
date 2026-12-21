@@ -143,7 +143,25 @@ func parseClass(attrs map[string]string, body string) (*Diagram, []string) {
 	if len(g.nodes) == 0 {
 		return emptyDiagram("class"), append(probs, "class: no classes (Order: id, total())")
 	}
+	mod := &DiagramModel{}
+	for i, n := range g.nodes {
+		mod.Nodes = append(mod.Nodes, ModelNode{Name: n.name, Kind: kinds[i], Members: members[i], Lane: -1})
+		if steps[i] > 0 {
+			mod.Steps = append(mod.Steps, fmt.Sprintf("%s · step %d", n.name, steps[i]))
+		}
+	}
+	for _, r := range rels {
+		mod.Edges = append(mod.Edges, ModelEdge{From: g.nodes[r.a].name, To: g.nodes[r.b].name, Kind: r.kind, Mult: r.mult})
+	}
+	for _, p := range pkgs {
+		mg := ModelGroup{Name: strings.TrimSpace(p.name)}
+		for _, i := range p.nodes {
+			mg.Nodes = append(mg.Nodes, g.nodes[i].name)
+		}
+		mod.Groups = append(mod.Groups, mg)
+	}
 	m := graphMetric("class", attrs)
+	m.d.Model = mod
 	top := 20.0
 	if m.d.Title != "" {
 		top += 22

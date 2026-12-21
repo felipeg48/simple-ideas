@@ -99,7 +99,15 @@ func parseER(attrs map[string]string, body string) (*Diagram, []string) {
 	if len(g.nodes) == 0 {
 		return emptyDiagram("er"), append(probs, "er: no entities (Customer: id PK, email UK)")
 	}
+	mod := &DiagramModel{}
+	for i, n := range g.nodes {
+		mod.Nodes = append(mod.Nodes, ModelNode{Name: n.name, Members: attrsOf[i], Lane: -1})
+	}
+	for _, r := range rels {
+		mod.Edges = append(mod.Edges, ModelEdge{From: g.nodes[r.a].name, To: g.nodes[r.b].name, MultFrom: r.ma, Mult: r.mb, Label: r.text})
+	}
 	m := graphMetric("er", attrs)
+	m.d.Model = mod
 	top := 20.0
 	if m.d.Title != "" {
 		top += 22

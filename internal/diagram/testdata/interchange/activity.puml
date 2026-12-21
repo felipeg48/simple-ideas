@@ -1,0 +1,17 @@
+@startuml
+title Packing
+start
+:Order picked;
+fork
+  :Print label;
+fork again
+  :Wrap items;
+end fork
+:Seal parcel;
+if (Fragile?) then (yes)
+  :Add padding;
+else (no)
+endif
+:Hand to courier;
+stop
+@enduml

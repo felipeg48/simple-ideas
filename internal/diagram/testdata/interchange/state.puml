@@ -1,0 +1,15 @@
+@startuml
+[*] --> Placed
+Placed -> Paid : authorised
+Paid : entry / charge card
+Paid --> Shipping
+state Shipping {
+  [*] --> Packed
+  Packed --> Labelled
+}
+state fork1 <<fork>>
+Shipping --> fork1
+fork1 --> Notify
+fork1 --> Deliver
+Deliver --> [*]
+@enduml

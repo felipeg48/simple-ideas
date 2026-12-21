@@ -1,0 +1,14 @@
+sequenceDiagram
+  autonumber
+  actor C as Customer
+  participant S as Shop
+  participant O as Orders
+  C->>S: Pay €84
+  S->>+O: insert order · 12 ms
+  O-->>-S: #4711
+  alt card accepted
+    S-)W: pick #4711
+  else declined
+    Note over S: declined
+  end
+  S-->>C: receipt

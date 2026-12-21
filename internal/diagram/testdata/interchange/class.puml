@@ -1,0 +1,22 @@
+@startuml
+class Order <<entity>> {
+  +id : UUID
+  {static} +count() : int
+  +total() : Money
+}
+interface Payment {
+  +charge(amount: Money) : Receipt
+}
+abstract class Shape
+enum Status {
+  PLACED
+  PAID
+}
+package Shop {
+  class LineItem
+}
+Order *-- "1..*" LineItem
+Payment <|.. CardPayment
+Shape <|-- Circle
+Order -up-> "0..1" Coupon
+@enduml
