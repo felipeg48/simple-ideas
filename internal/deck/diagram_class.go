@@ -252,6 +252,7 @@ func parseClass(attrs map[string]string, body string) (*Diagram, []string) {
 	}
 	relAt := make([][]int, len(rels))
 	seen := map[[2]int]int{}
+	lane := 0.0 // the lowest detour under the cards so far; the drawing grows to hold it
 	for j, r := range rels {
 		a, b := *g.nodes[r.a], *g.nodes[r.b]
 		pair := [2]int{min(r.a, r.b), max(r.a, r.b)}
@@ -263,9 +264,15 @@ func parseClass(attrs map[string]string, body string) (*Diagram, []string) {
 		}
 		seen[pair]++
 		p1, p2 := clipToBox(&a, b.x, b.y), clipToBox(&b, a.x, a.y)
-		x1, y1, x2, y2 := p1[0], p1[1], p2[0], p2[1]
-		ang := math.Atan2(y2-y1, x2-x1)
+		pts := [][2]float64{p1, p2}
+		if g.crosses(p1, p2, r.a, r.b) { // a card in the way: around it, through the gaps (DG-5)
+			pts = g.around(&a, &b, &lane, len(seen))
+		}
+		x1, y1, x2, y2 := pts[0][0], pts[0][1], pts[len(pts)-1][0], pts[len(pts)-1][1]
+		angS := math.Atan2(pts[1][1]-y1, pts[1][0]-x1)
+		ang := math.Atan2(y2-pts[len(pts)-2][1], x2-pts[len(pts)-2][0])
 		c, cs := math.Cos(ang), math.Sin(ang)
+		sc, ss := math.Cos(angS), math.Sin(angS)
 		ck := r.kind
 		if ck == "is" {
 			ck = "inherit" // the class it always had
@@ -279,19 +286,30 @@ func parseClass(attrs map[string]string, body string) (*Diagram, []string) {
 			head = fmt.Sprintf("M%.1f %.1f L%.1f %.1f L%.1f %.1f Z", x2+13*c1, y2+13*s1, x2, y2, x2+13*c2, y2+13*s2)
 			x2, y2 = x2+11*math.Cos(ang+math.Pi), y2+11*math.Sin(ang+math.Pi)
 		case "owns", "holds": // a diamond at the whole
-			head = fmt.Sprintf("M%.1f %.1f L%.1f %.1f L%.1f %.1f L%.1f %.1f Z", x1, y1, x1+8*c-5*cs, y1+8*cs+5*c, x1+16*c, y1+16*cs, x1+8*c+5*cs, y1+8*cs-5*c)
-			x1, y1 = x1+16*c, y1+16*cs
+			head = fmt.Sprintf("M%.1f %.1f L%.1f %.1f L%.1f %.1f L%.1f %.1f Z", x1, y1, x1+8*sc-5*ss, y1+8*ss+5*sc, x1+16*sc, y1+16*ss, x1+8*sc+5*ss, y1+8*ss-5*sc)
+			x1, y1 = x1+16*sc, y1+16*ss
 		case "has", "uses":
 			head = strings.TrimSpace(arrowAt(x2, y2, ang))
 			if r.kind == "uses" {
-				label, lx, ly = "«use»", (x1+x2)/2, (y1+y2)/2-8
+				mid := len(pts) / 2
+				label, lx, ly = "«use»", (pts[mid-1][0]+pts[mid][0])/2, (pts[mid-1][1]+pts[mid][1])/2-8
+				if pts[mid-1][0] == pts[mid][0] { // a detour's upright middle: beside it, not on it
+					lx += 26
+				}
 			}
 		}
-		d := fmt.Sprintf("M%.1f %.1f L%.1f %.1f", x1, y1, x2, y2)
+		pts[0], pts[len(pts)-1] = [2]float64{x1, y1}, [2]float64{x2, y2}
+		d := fmt.Sprintf("M%.1f %.1f", x1, y1)
+		for _, q := range pts[1:] {
+			d += fmt.Sprintf(" L%.1f %.1f", q[0], q[1])
+		}
 		relAt[j] = append(relAt[j], m.add(DEl{K: "line", C: line, D: d, TX: lx, TY: ly}, DState{O: 1, P: 1, T: label}))
 		if head != "" {
 			relAt[j] = append(relAt[j], m.add(DEl{K: "line", C: "si-dg-relhead is-" + ck, D: head}, DState{O: 1, P: 1}))
 		}
+	}
+	if lane > 0 {
+		m.d.H = math.Max(m.d.H, lane+16)
 	}
 	var nodeAt []int
 	for i, n := range g.nodes {
@@ -352,4 +370,47 @@ func parseClass(attrs map[string]string, body string) (*Diagram, []string) {
 		m.d.In[nodeAt[i]].O = 0
 	}
 	return m.d, probs
+}
+
+// crosses reports whether the segment p→q passes through a card other than
+// a's and b's (checked every 4 units, with a little room around the card).
+func (g *graph) crosses(p, q [2]float64, a, b int) bool {
+	n := int(math.Hypot(q[0]-p[0], q[1]-p[1])/4) + 1
+	for i, c := range g.nodes {
+		if i == a || i == b {
+			continue
+		}
+		for k := 0; k <= n; k++ {
+			t := float64(k) / float64(n)
+			x, y := p[0]+(q[0]-p[0])*t, p[1]+(q[1]-p[1])*t
+			if math.Abs(x-c.x) < c.w/2+3 && math.Abs(y-c.y) < c.h/2+3 {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// around is a relation's path that keeps off the other cards: through the
+// gap beside a column (the same column), or down the gaps beside both
+// columns to a lane under every card (different columns). k spreads the
+// detours apart; *lane records the lowest one.
+func (g *graph) around(a, b *gNode, lane *float64, k int) [][2]float64 {
+	off := 16 + 6*float64(k%4)
+	if a.layer == b.layer || math.Abs(a.x-b.x) < 1 {
+		x := math.Max(a.x+a.w/2, b.x+b.w/2) + off
+		return [][2]float64{{a.x + a.w/2, a.y}, {x, a.y}, {x, b.y}, {b.x + b.w/2, b.y}}
+	}
+	bottom := 0.0
+	for _, n := range g.nodes {
+		bottom = math.Max(bottom, n.y+n.h/2)
+	}
+	y := bottom + 14 + 8*float64(k%4)
+	*lane = math.Max(*lane, y)
+	sa, sb := 1.0, -1.0 // leave a on the side facing b, come into b on the side facing a
+	if b.x < a.x {
+		sa, sb = -1, 1
+	}
+	xa, xb := a.x+sa*(a.w/2+off), b.x+sb*(b.w/2+off)
+	return [][2]float64{{a.x + sa*a.w/2, a.y}, {xa, a.y}, {xa, y}, {xb, y}, {xb, b.y}, {b.x + sb*b.w/2, b.y}}
 }

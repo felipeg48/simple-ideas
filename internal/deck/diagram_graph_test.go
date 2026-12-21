@@ -1,6 +1,7 @@
 package deck
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 )
@@ -214,4 +215,61 @@ func TestStorymap(t *testing.T) {
 	if d.States[1][stories[0]].O != 1 || d.States[1][stories[1]].O != 0 || d.States[2][stories[1]].O != 1 {
 		t.Error("the MVP slice first, the rest after")
 	}
+}
+
+// TestClassRelationAroundCards (DG-5): a relation whose straight line would
+// cross another card goes around it; no relation line passes through a card
+// that is not one of its two ends.
+func TestClassRelationAroundCards(t *testing.T) {
+	for _, src := range []string{
+		"Hub: id\nA: x\nB: y\nC: z\nHub has A\nHub has B\nHub has C\nA uses C", // the same column, two rows apart
+		"A: x\nB: y\nC: z\nD: w\nA has B\nB has C\nA uses C\nA has D\nD has C", // over a column
+	} {
+		d, probs := ParseDiagram("class", nil, src)
+		if len(probs) != 0 {
+			t.Fatalf("problems %q", probs)
+		}
+		type rect struct{ x, y, w, h float64 }
+		var cards []rect
+		for _, i := range elsOf(d, "si-dg-cls") {
+			s := d.States[len(d.States)-1][i]
+			cards = append(cards, rect{s.X, s.Y, s.W, s.H})
+		}
+		var rels []int
+		for i, e := range d.Els {
+			if strings.HasPrefix(e.C, "si-dg-rel ") {
+				rels = append(rels, i)
+			}
+		}
+		for _, i := range rels {
+			var pts [][2]float64
+			nums := strings.Fields(strings.NewReplacer("M", " ", "L", " ").Replace(d.Els[i].D))
+			for k := 0; k+1 < len(nums); k += 2 {
+				var x, y float64
+				fmt.Sscan(nums[k], &x)
+				fmt.Sscan(nums[k+1], &y)
+				pts = append(pts, [2]float64{x, y})
+			}
+			for k := 0; k+1 < len(pts); k++ {
+				p, q := pts[k], pts[k+1]
+				for _, c := range cards {
+					inside := 0
+					for s := 1; s < 40; s++ { // interior points only: the ends touch their own cards
+						t := float64(s) / 40
+						x, y := p[0]+(q[0]-p[0])*t, p[1]+(q[1]-p[1])*t
+						if x > c.x+2 && x < c.x+c.w-2 && y > c.y+2 && y < c.y+c.h-2 {
+							inside++
+						}
+					}
+					if inside > 3 && !(touches(p, c.x, c.y, c.w, c.h) || touches(q, c.x, c.y, c.w, c.h)) {
+						t.Errorf("%q: relation %s crosses the card at %v", src, d.Els[i].D, c)
+					}
+				}
+			}
+		}
+	}
+}
+
+func touches(p [2]float64, x, y, w, h float64) bool {
+	return p[0] >= x-20 && p[0] <= x+w+20 && p[1] >= y-20 && p[1] <= y+h+20
 }
