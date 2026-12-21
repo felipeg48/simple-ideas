@@ -315,8 +315,16 @@ autosave and the Text view as for typing).
   `<file>-<kind>.<ext>`: `POST /_si/studio/api/diagram/export` puts the fence
   alone on a `type: diagram` page (with the deck's built-in theme) in a
   scratch folder and runs `si build --png|--svg|--gif|--mp4` on it (RULES
-  §38's page exports; MP4 needs ffmpeg). Mermaid and PlantUML copies wait for
-  a diagram exporter.
+  §38's page exports; MP4 needs ffmpeg). **Copy as Mermaid** and **Copy as
+  PlantUML** put the fence on the clipboard in that format:
+  `POST /_si/studio/api/diagram/copy` (path, text, line, format) answers the
+  text from `diagram.Export` (the same writer as `si diagram export
+  --mermaid|--plantuml`) and its warnings, which the panel lists (what the
+  format cannot say, such as build steps). When the browser refuses the
+  clipboard, the text shows in a box to select and copy by hand. Only the UML
+  kinds (flowchart, activity, class, sequence, state, usecase, er) are
+  written; for the delivery diagrams the buttons are disabled and their
+  tooltip says why.
 
 The e2e test (`web/studio/e2e/diagram.e2e.mjs`) also runs against a `si --web`
 started elsewhere: `SI_URL=http://127.0.0.1:PORT/?token=… node
