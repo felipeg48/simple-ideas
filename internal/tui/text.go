@@ -421,6 +421,9 @@ func (r *textRenderer) fence(f *ast.FencedCodeBlock) []string {
 	lang, attrs := fenceAttrs(info)
 	code := blockText(f, r.src)
 	r.coN = 0
+	if deck.IsDiagramKind(lang) {
+		return r.diagram(lang, code, attrs)
+	}
 	switch lang {
 	case "stage", "flow": // flow: an architecture page's name for it
 		return r.stage(code)

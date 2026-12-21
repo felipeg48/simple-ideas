@@ -572,7 +572,10 @@ same markdown:
   (Kitty, Ghostty and WezTerm through the Kitty graphics protocol; iTerm2 through
   its inline images), and as half-block pixels everywhere else, inside tmux too
   (`SI_PICTURES=kitty|iterm|halfblock` overrides the guess); **stage diagrams**
-  as boxes and arrows, the travelling dot moving along them.
+  as boxes and arrows, the travelling dot moving along them; **diagram
+  fences** (§38, §43: flowcharts, sequences, classes, states, boards, plans …)
+  with box-drawing characters from the same layout, a build step per step,
+  the new step in the accent colour.
 - **Animated canvases** (`<!-- svg: -->`) drawn with characters: boxes, wires,
   text and dots from the SVG's shapes, in the state the deck has reached (the
   same words, `+w` / `-w` and build-step ops as in the browser). The helper

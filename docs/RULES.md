@@ -2098,7 +2098,10 @@ same markdown:
   (Kitty, Ghostty and WezTerm through the Kitty graphics protocol; iTerm2 through
   its inline images), and as half-block pixels everywhere else, inside tmux too
   (`SI_PICTURES=kitty|iterm|halfblock` overrides the guess); **stage diagrams**
-  as boxes and arrows, the travelling dot moving along them.
+  as boxes and arrows, the travelling dot moving along them; **diagram
+  fences** (§38, §43: flowcharts, sequences, classes, states, boards, plans …)
+  with box-drawing characters from the same layout, a build step per step,
+  the new step in the accent colour.
 - **Animated canvases** (`<!-- svg: -->`) drawn with characters: boxes, wires,
   text and dots from the SVG's shapes, in the state the deck has reached (the
   same words, `+w` / `-w` and build-step ops as in the browser). The helper
@@ -7372,6 +7375,16 @@ diagram keeps a readable width and scrolls sideways inside its own box. `si chec
 up: a card or column that does not exist, a task with no length or one
 that waits for itself, a progress for a task that is not there.
 
+**In the terminal** (`si play --terminal`, `si view`, `si --terminal`) every
+diagram fence of §38 and §43 is drawn with box-drawing characters from the
+same layout: boxes with their names, lines as right-angled runs with
+arrowheads, a board's columns and cards, a plan's bars (`▓` done, `░` to
+go) and milestones (`◆`). On a slide each step is a build step, and what
+the step just added is in the accent colour. A terminal too narrow for the
+boxes (or a diagram too tall) gets a list of its boxes and steps instead.
+An agent checks and draws one fence with `si mcp`'s tool `si_diagram`: the
+problems `si check` would report, the SVG and this terminal drawing.
+
 ## 39. Listen: text to speech
 
 `feature: t2s` in a document's front matter puts a **Listen** bar under the
@@ -8064,6 +8077,14 @@ the `.si-dg-swim`, `.si-dg-group`, `.si-dg-fork`, `.si-dg-dash`,
 `.si-dg-sys`, `.si-dg-uclink`, `.si-dg-ucrel`, `.si-dg-ent`, `.si-dg-erel`
 and `.si-dg-crow` hooks (`si --export
 css-rules`).
+
+**In the terminal** the same diagrams are drawn with box-drawing characters
+(§38): flowchart and state boxes with right-angled edges and `▶` heads (a
+decision or choice marked `◇`, start `●`, end `◉`), class and entity cards
+with their members under a rule and `◆` `◇` `△` `▶` at the ends of their
+relations, sequence lifelines as `│`, activation bars as `┃` and messages as
+`──▶` with their text over them (replies dashed, `╌╌▶`). Long names are cut
+with `…` to fit the boxes; ER crow's feet show as plain line ends.
 
 ## 44. Greeting cards
 

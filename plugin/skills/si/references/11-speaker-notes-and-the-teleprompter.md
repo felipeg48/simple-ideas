@@ -390,7 +390,8 @@ any case counts once):
 <!-- cloud: late -->
 ```
 
-`· hidden` keeps the words for the next click, as for polls. Free text from
+`· hidden` keeps the words for the next click, as for polls (or the control
+room's **Reveal words**, below). Free text from
 the room reaches the screen, so the teleprompter's **Q&A** tab lists the
 words with *hide* beside each: a hidden word leaves the slide and every phone
 at once (*show* brings it back). Without `si play --audience` the slide says
@@ -414,7 +415,7 @@ role, the slide and its timers, the links and their QR codes, and runs the
 room: close, reopen or reset a poll and reveal a `· hidden` poll's results
 without the click (the phones and the slide show them at once); approve a
 question, put it on screen, mark it answered or hide it; hide a word from a
-cloud or clear it. A closed poll takes no more votes; a reset starts a new
+cloud, reveal a `· hidden` cloud's words without the click, or clear it. A closed poll takes no more votes; a reset starts a new
 round and the phones' earlier picks are cleared. The states go into the
 `.si/audience/` file.
 

@@ -25,8 +25,22 @@ var fenceRE = regexp.MustCompile("^\\s*(```+|~~~+)\\s*([\\w-]*)(.*)$")
 // FenceAt finds the diagram fence holding a 1-based line; on a type: diagram
 // page with the cursor outside every fence, its first diagram fence.
 func FenceAt(src string, line int) (Fence, bool) {
+	fs := Fences(src)
+	for _, f := range fs {
+		if line-1 >= f.Start && line-1 <= f.End {
+			return f, true
+		}
+	}
+	if len(fs) > 0 && line <= 0 {
+		return fs[0], true
+	}
+	return Fence{}, false
+}
+
+// Fences are the diagram fences of a Markdown text, in order.
+func Fences(src string) []Fence {
 	lines := strings.Split(src, "\n")
-	var first *Fence
+	var out []Fence
 	for i := 0; i < len(lines); i++ {
 		m := fenceRE.FindStringSubmatch(lines[i])
 		if m == nil {
@@ -41,20 +55,11 @@ func FenceAt(src string, line int) (Fence, bool) {
 		}
 		lang := strings.ToLower(m[2])
 		if deck.IsDiagramKind(lang) {
-			f := Fence{Start: i, End: end, Info: lines[i], Lang: lang, Body: strings.Join(lines[i+1:min(end, len(lines))], "\n")}
-			if line-1 >= i && line-1 <= end {
-				return f, true
-			}
-			if first == nil {
-				first = &f
-			}
+			out = append(out, Fence{Start: i, End: end, Info: lines[i], Lang: lang, Body: strings.Join(lines[i+1:min(end, len(lines))], "\n")})
 		}
 		i = end
 	}
-	if first != nil && line <= 0 {
-		return *first, true
-	}
-	return Fence{}, false
+	return out
 }
 
 // Replace puts a new opening line and body in place of f's in src.
