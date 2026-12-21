@@ -535,8 +535,10 @@ earlier way, still supported). Without `--yes` it is a dry run that prints
 every request (the key masked). The ids land in
 `web-course/.si/publish/skilljar.json`, so the next publish updates the same
 course in place: lessons patched and reordered, only changed files fetched
-again, removed lessons deleted. Publish the course to your domain in the
-Skilljar dashboard. See `docs/publish.md`.
+again, removed lessons deleted. A course or lesson deleted in the dashboard
+is created again, and a lesson whose kind changed is replaced (6.9.5).
+Publish the course to your domain in the Skilljar dashboard. See
+`docs/publish.md`.
 
 **Preview it first** (6.9.2): `si play --skilljar web-course/` shows the course
 as Skilljar's learner view does, before anything is published: the course

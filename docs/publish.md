@@ -218,7 +218,12 @@ Built from Skilljar's public OpenAPI description
 - Ids are kept in `<course>/.si/publish/skilljar.json` (the course, each
   lesson, each asset or package with its file's SHA-256), so a re-publish
   updates in place and fetches only the files that changed. Instructor demos
-  are never published.
+  are never published. A re-run recovers when the ids no longer match
+  Skilljar (6.9.5): a course deleted in the dashboard (404) is created again
+  with its lessons, a lesson deleted there is created again, and a lesson
+  whose kind changed (Skilljar fixes a lesson's type once it exists) is
+  deleted and created again. Removing `skilljar.json` by hand is never
+  needed.
 - Not sent: publishing to a domain (`/domains/{name}/published-courses`); do
   that once in the Skilljar dashboard.
 

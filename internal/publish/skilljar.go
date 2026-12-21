@@ -67,6 +67,7 @@ type SJIDs struct {
 	Course   string            `json:"course,omitempty"`
 	Lessons  map[string]string `json:"lessons,omitempty"`  // lesson key -> lesson id
 	Contents map[string]string `json:"contents,omitempty"` // lesson key -> "hash id" of its asset or web package
+	Types    map[string]string `json:"types,omitempty"`    // lesson key -> its Skilljar type (fixed once created)
 }
 
 // LoadSJIDs reads the ids file; a missing file is a first publish.
@@ -138,6 +139,9 @@ func (s *SkillJar) Publish(ctx context.Context, c SJCourse, ids *SJIDs, dry io.W
 	if ids.Contents == nil {
 		ids.Contents = map[string]string{}
 	}
+	if ids.Types == nil {
+		ids.Types = map[string]string{}
+	}
 	course := map[string]any{"title": c.Title, "short_description": c.Description, "enforce_sequential_navigation": false}
 	if c.LongHTML != "" {
 		course["long_description_html"] = c.LongHTML
@@ -167,6 +171,14 @@ func (s *SkillJar) Publish(ctx context.Context, c SJCourse, ids *SJIDs, dry io.W
 		}
 		ids.Contents[l.Key] = l.Hash + " " + id
 	}
+	if ids.Course != "" {
+		_, err := s.req(ctx, "PATCH", "/courses/"+ids.Course, course, dry, `{}`)
+		if statusOf(err) == http.StatusNotFound { // deleted in the dashboard: its lessons went with it; make it again (#52)
+			ids.Course, ids.Lessons, ids.Types = "", map[string]string{}, map[string]string{}
+		} else if err != nil {
+			return ids.Course, err
+		}
+	}
 	if ids.Course == "" {
 		r, err := s.req(ctx, "POST", "/courses", course, dry, `{"id":"<new course id>"}`)
 		if err != nil {
@@ -175,8 +187,6 @@ func (s *SkillJar) Publish(ctx context.Context, c SJCourse, ids *SJIDs, dry io.W
 		if ids.Course = idOf(r); ids.Course == "" {
 			return "", fmt.Errorf("skilljar: no course id in the answer")
 		}
-	} else if _, err := s.req(ctx, "PATCH", "/courses/"+ids.Course, course, dry, `{}`); err != nil {
-		return "", err
 	}
 	keep := map[string]bool{}
 	for i, l := range c.Lessons {
@@ -198,17 +208,33 @@ func (s *SkillJar) Publish(ctx context.Context, c SJCourse, ids *SJIDs, dry io.W
 			}
 		}
 		if id := ids.Lessons[l.Key]; id != "" {
-			if _, err := s.req(ctx, "PATCH", "/lessons/"+id, lesson, dry, `{}`); err != nil {
+			// A lesson's type is fixed once made (400 "Cannot update lesson
+			// type"): a lesson that changed kind is deleted and made again;
+			// one deleted in the dashboard (404) is made again (#52).
+			var err error
+			if t := ids.Types[l.Key]; t == "" || t == l.Type {
+				if _, err = s.req(ctx, "PATCH", "/lessons/"+id, lesson, dry, `{}`); err == nil {
+					ids.Types[l.Key] = l.Type
+					continue
+				}
+			}
+			switch st := statusOf(err); {
+			case st == http.StatusNotFound:
+			case err == nil || st == http.StatusBadRequest && strings.Contains(err.Error(), "lesson type"):
+				if err := s.deleteLesson(ctx, id, dry); err != nil {
+					return ids.Course, err
+				}
+			default:
 				return ids.Course, err
 			}
-			continue
+			delete(ids.Lessons, l.Key)
 		}
 		lesson["course_id"] = ids.Course
 		r, err := s.req(ctx, "POST", "/lessons", lesson, dry, `{"id":"<new lesson id>"}`)
 		if err != nil {
 			return ids.Course, err
 		}
-		ids.Lessons[l.Key] = idOf(r)
+		ids.Lessons[l.Key], ids.Types[l.Key] = idOf(r), l.Type
 	}
 	var gone []string
 	for key := range ids.Lessons {
@@ -218,14 +244,22 @@ func (s *SkillJar) Publish(ctx context.Context, c SJCourse, ids *SJIDs, dry io.W
 	}
 	sort.Strings(gone)
 	for _, key := range gone {
-		id := ids.Lessons[key]
-		if _, err := s.req(ctx, "DELETE", "/lessons/"+id, nil, dry, ``); err != nil {
+		if err := s.deleteLesson(ctx, ids.Lessons[key], dry); err != nil {
 			return ids.Course, err
 		}
 		delete(ids.Lessons, key)
 		delete(ids.Contents, key)
+		delete(ids.Types, key)
 	}
 	return ids.Course, nil
+}
+
+// deleteLesson deletes a lesson; one already gone (404) is not an error.
+func (s *SkillJar) deleteLesson(ctx context.Context, id string, dry io.Writer) error {
+	if _, err := s.req(ctx, "DELETE", "/lessons/"+id, nil, dry, ``); err != nil && statusOf(err) != http.StatusNotFound {
+		return err
+	}
+	return nil
 }
 
 // content makes the asset (a video) or web package (a SCORM zip) of a lesson

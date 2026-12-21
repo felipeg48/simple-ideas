@@ -9,6 +9,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"github.com/felipeg48/simple-ideas/internal/config"
 	"github.com/felipeg48/simple-ideas/internal/home"
@@ -258,9 +259,27 @@ func do(ctx context.Context, req *http.Request, body []byte, dry io.Writer, fake
 		if len(msg) > 400 {
 			msg = msg[:400] + "…"
 		}
-		return out, resp.Header, fmt.Errorf("%s %s: %s %s", req.Method, req.URL.Host+req.URL.Path, resp.Status, msg)
+		return out, resp.Header, &HTTPError{Code: resp.StatusCode, Text: fmt.Sprintf("%s %s: %s %s", req.Method, req.URL.Host+req.URL.Path, resp.Status, msg)}
 	}
 	return out, resp.Header, nil
+}
+
+// HTTPError is an answer outside 2xx: its status code, and the request, the
+// status and the start of the body as text.
+type HTTPError struct {
+	Code int
+	Text string
+}
+
+func (e *HTTPError) Error() string { return e.Text }
+
+// statusOf is the HTTP status of err, 0 when it is not an HTTPError.
+func statusOf(err error) int {
+	var he *HTTPError
+	if errors.As(err, &he) {
+		return he.Code
+	}
+	return 0
 }
 
 func jsonReq(method, url string, v any) (*http.Request, []byte, error) {

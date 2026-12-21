@@ -3,6 +3,11 @@
 What changed in each release of si, newest first. Every release, with its
 binaries and the Mac app: https://github.com/felipeg48/simple-ideas/releases
 
+- **v6.9.5:** `si publish --to skilljar` recovers on a re-run when its saved
+  ids no longer match Skilljar: a course deleted in the dashboard is created
+  again instead of failing with 404, a lesson deleted there is created
+  again, and a lesson whose kind changed is deleted and created again
+  instead of failing with "Cannot update lesson type" (#52).
 - **v6.9.4:** `si publish --to skilljar` publishes courses with real-sized
   videos: Skilljar's upload endpoint refused them (413), so with
   `cloudflared` installed si now serves the files to Skilljar through a

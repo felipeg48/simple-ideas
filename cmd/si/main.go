@@ -58,7 +58,7 @@ import (
 	"github.com/felipeg48/simple-ideas/internal/ui"
 )
 
-const version = "6.9.4"
+const version = "6.9.5"
 
 // Exit codes.
 const (

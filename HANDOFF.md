@@ -3,6 +3,15 @@
 Read this, then `FEATURES.md`, `CLAUDE.md`, and `MEMORY.md`. This is a Go CLI (`si`) that turns
 Markdown/AsciiDoc into animated, self-contained HTML slide decks.
 
+**2026-12-20 si 6.9.5 released (founder: "tag it as 6.9.5"): issue #52.** Skilljar re-runs over
+stale `.si/publish/skilljar.json` failed (PATCH course 404 after a dashboard delete; PATCH lesson
+400 "Cannot update lesson type"). `publish.do` now returns `*HTTPError{Code,Text}` (same text);
+`statusOf(err)`. `SkillJar.Publish`: course PATCH 404 drops course+lessons+types and POSTs anew;
+`SJIDs.Types` (lesson key -> type) — a changed type is DELETEd and POSTed; a PATCH 404 re-POSTs; a
+400 with "lesson type" (old ids files with no types) deletes + re-POSTs; `deleteLesson` ignores 404.
+Test `TestSkillJarStaleIDs`. Not handled: an asset deleted in the dashboard while its hash is cached
+(the lesson POST would fail; delete `contents` entry by hand). #50 still open pending a real run.
+
 **2026-12-20 si 6.9.4 released (founder: "tag it at 6.9.4"): issue #51.** Direct multipart upload hit
 Skilljar's nginx 413 on a 15 MB video. The public v1 API has no signed-upload endpoint (checked
 schema.yml); the dashboard's `s3_sign_put_url` needs a browser session, so not used. Now

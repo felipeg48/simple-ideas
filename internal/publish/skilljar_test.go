@@ -200,3 +200,69 @@ func TestSkillJarFailedFileNoCourse(t *testing.T) {
 		t.Errorf("the video was waited for and kept: gets %d, %+v", gets, ids.Contents)
 	}
 }
+
+// TestSkillJarStaleIDs (#52): a course deleted in the dashboard (404) is made
+// again with all its lessons; a lesson whose type changed (Skilljar's 400
+// "Cannot update lesson type") is deleted and made again; a lesson already
+// gone is no error.
+func TestSkillJarStaleIDs(t *testing.T) {
+	var steps []string
+	n := 0
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		step := r.Method + " " + r.URL.Path
+		steps = append(steps, step)
+		var b map[string]any
+		json.NewDecoder(r.Body).Decode(&b)
+		switch {
+		case step == "PATCH /courses/dead", step == "DELETE /lessons/gone":
+			w.WriteHeader(http.StatusNotFound)
+			w.Write([]byte(`{"detail":"Not found."}`))
+		case step == "PATCH /lessons/asset1" && b["type"] != "ASSET":
+			w.WriteHeader(http.StatusBadRequest)
+			w.Write([]byte(`{"type":["Cannot update lesson type. Lesson is type ASSET"]}`))
+		case r.Method == "POST":
+			n++
+			fmt.Fprintf(w, `{"id":"id%d"}`, n)
+		case r.Method == "DELETE":
+			w.WriteHeader(http.StatusNoContent)
+		default:
+			w.Write([]byte(`{}`))
+		}
+	}))
+	defer srv.Close()
+	sj := &SkillJar{API: srv.URL, Key: "k"}
+	course := SJCourse{Title: "T", Lessons: []SJLesson{
+		{Key: "a", Title: "A", Type: "HTML", HTML: "<p>a</p>"},
+		{Key: "b", Title: "B", Type: "SECTION"},
+	}}
+
+	ids := &SJIDs{Course: "dead", Lessons: map[string]string{"a": "l1", "b": "l2"}}
+	if _, err := sj.Publish(context.Background(), course, ids, nil); err != nil {
+		t.Fatal(err)
+	}
+	if got, want := strings.Join(steps, ","), "PATCH /courses/dead,POST /courses,POST /lessons,POST /lessons"; got != want {
+		t.Errorf("deleted course:\n got %s\nwant %s", got, want)
+	}
+	if ids.Course != "id1" || ids.Lessons["a"] != "id2" || ids.Types["b"] != "SECTION" {
+		t.Errorf("ids: %+v", ids)
+	}
+
+	steps = nil // an ids file from before 6.9.5 (no types) over a lesson made as a video
+	ids = &SJIDs{Course: "c", Lessons: map[string]string{"a": "asset1", "b": "l2", "x": "gone"}}
+	if _, err := sj.Publish(context.Background(), course, ids, nil); err != nil {
+		t.Fatal(err)
+	}
+	if got, want := strings.Join(steps, ","), "PATCH /courses/c,PATCH /lessons/asset1,DELETE /lessons/asset1,POST /lessons,PATCH /lessons/l2,DELETE /lessons/gone"; got != want {
+		t.Errorf("changed type:\n got %s\nwant %s", got, want)
+	}
+
+	steps = nil // a known type that changed is not patched first
+	ids.Types["a"] = "ASSET"
+	ids.Lessons["a"] = "asset1"
+	if _, err := sj.Publish(context.Background(), course, ids, nil); err != nil {
+		t.Fatal(err)
+	}
+	if got, want := strings.Join(steps, ","), "PATCH /courses/c,DELETE /lessons/asset1,POST /lessons,PATCH /lessons/l2"; got != want {
+		t.Errorf("known type:\n got %s\nwant %s", got, want)
+	}
+}
