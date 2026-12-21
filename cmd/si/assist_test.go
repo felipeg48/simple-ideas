@@ -7,6 +7,7 @@ import (
 	"os"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/felipeg48/simple-ideas/internal/cdp"
 	"github.com/felipeg48/simple-ideas/internal/deck"
@@ -38,8 +39,10 @@ func TestAssistFill(t *testing.T) {
 			t.Fatal(err)
 		}
 		var st assistState
-		for i := 0; i < 50 && !st.Body; i++ {
-			st, _ = assistFind(c)
+		for i := 0; i < 50 && !st.Body; i++ { // a slow runner can still be on about:blank
+			if st, _ = assistFind(c); !st.Body {
+				time.Sleep(100 * time.Millisecond)
+			}
 		}
 		if !st.Body || st.Title != wantTitle {
 			t.Fatalf("%s: found %+v", path, st)
