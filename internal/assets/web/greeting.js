@@ -1,5 +1,6 @@
 /* Greeting cards (RULES §44): each occasion's motion on the front's canvas
-   (snow, bats, confetti, fireworks, leaves, petals, stars, sparkles), the
+   (snow, bats, confetti, fireworks, leaves, petals, stars, sparkles,
+   hearts, bubbles, balloons), the
    card opening on a click (a page; on a slide opening is a build step), and
    the printed sides: ?si-fold prints the fold layout whatever print: says. */
 (function () {
@@ -42,7 +43,18 @@
         g.beginPath(); g.moveTo(p.x, p.y - s * 2); g.lineTo(p.x + s * .5, p.y - s * .5); g.lineTo(p.x + s * 2, p.y); g.lineTo(p.x + s * .5, p.y + s * .5); g.lineTo(p.x, p.y + s * 2); g.lineTo(p.x - s * .5, p.y + s * .5); g.lineTo(p.x - s * 2, p.y); g.lineTo(p.x - s * .5, p.y - s * .5); g.fill(); } },
     graduation: { n: 40, make: function (W, H, y) { return { x: rnd(0, W), y: y == null ? H + rnd(0, 20) : y, r: rnd(.8, 2.2) * W / 500, v: rnd(.2, .55) }; },
       step: function (p) { p.y -= p.v; return p.y > -6; },
-      draw: function (g, p, t, H) { g.globalAlpha = Math.max(0, Math.min(1, p.y / H)) * .9; g.fillStyle = '#d7b24a'; g.beginPath(); g.arc(p.x, p.y, p.r, 0, 7); g.fill(); } }
+      draw: function (g, p, t, H) { g.globalAlpha = Math.max(0, Math.min(1, p.y / H)) * .9; g.fillStyle = '#d7b24a'; g.beginPath(); g.arc(p.x, p.y, p.r, 0, 7); g.fill(); } },
+    valentine: { n: 18, make: function (W, H, y) { return { x: rnd(0, W * .6), y: y == null ? H + rnd(0, 20) : y, s: rnd(3, 7) * W / 500, v: rnd(.3, .7), ph: rnd(0, 6), col: pick(['#ff8fa8', '#f7c6d0', '#ffffff', '#e4577a']) }; },
+      step: function (p, W, H, t) { p.y -= p.v; p.x += Math.sin(t / 800 + p.ph) * .3; return p.y > -10; },
+      draw: function (g, p, t, H) { var s = p.s; g.globalAlpha = Math.max(0, Math.min(1, p.y / H)) * .9; g.fillStyle = p.col; g.beginPath(); g.moveTo(p.x, p.y + s);
+        g.bezierCurveTo(p.x - s * 1.6, p.y - s * .2, p.x - s * .8, p.y - s * 1.4, p.x, p.y - s * .5); g.bezierCurveTo(p.x + s * .8, p.y - s * 1.4, p.x + s * 1.6, p.y - s * .2, p.x, p.y + s); g.fill(); } },
+    'get-well': { n: 20, make: function (W, H, y) { return { x: rnd(0, W * .6), y: y == null ? H + rnd(0, 20) : y, r: rnd(3, 9) * W / 500, v: rnd(.2, .45), ph: rnd(0, 6) }; },
+      step: function (p, W, H, t) { p.y -= p.v; p.x += Math.sin(t / 1100 + p.ph) * .25; return p.y > -12; },
+      draw: function (g, p, t, H) { g.globalAlpha = Math.max(0, Math.min(1, p.y / H)) * .7; g.strokeStyle = '#f2a33a'; g.lineWidth = 1.2; g.beginPath(); g.arc(p.x, p.y, p.r, 0, 7); g.stroke(); } },
+    farewell: { n: 9, make: function (W, H, y) { return { x: rnd(0, W * .6), y: y == null ? H + rnd(10, 60) : y, r: rnd(7, 12) * W / 500, v: rnd(.35, .6), ph: rnd(0, 6), col: pick(['#f2b84b', '#9cc5c9', '#e98a6b', '#f2ede4']) }; },
+      step: function (p, W, H, t) { p.y -= p.v; p.x += Math.sin(t / 1000 + p.ph) * .2; return p.y > -p.r * 6; },
+      draw: function (g, p) { g.globalAlpha = .9; g.strokeStyle = 'rgba(242,237,228,.5)'; g.lineWidth = 1; g.beginPath(); g.moveTo(p.x, p.y + p.r * 1.2); g.quadraticCurveTo(p.x - p.r * .4, p.y + p.r * 2.5, p.x, p.y + p.r * 3.8); g.stroke();
+        g.fillStyle = p.col; g.beginPath(); g.ellipse(p.x, p.y, p.r * .85, p.r * 1.1, 0, 0, 7); g.fill(); } }
   };
 
   function burst(c) {
@@ -87,6 +99,7 @@
       leaf.addEventListener('click', toggle);
       leaf.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } });
       if (btn) btn.addEventListener('click', toggle);
+      Array.prototype.forEach.call(fig.querySelectorAll('.si-gc-qr a'), function (a) { a.addEventListener('click', function (e) { e.stopPropagation(); }); });
     }
     var cv = fig.querySelector('.si-gc-sky'), k = fig.getAttribute('data-occasion');
     if (!cv || (!kinds[k] && k !== 'new-year')) return;
@@ -106,8 +119,15 @@
     cards.push(c);
   }
 
+  /* the motions move in 60 Hz steps of the page's clock: as fast on a 120 Hz
+     screen, and in step when si build films the card on a slowed clock */
+  var last = 0, acc = 0;
   function tick(t) {
-    cards.forEach(function (c) { if (c.on && c.W) { move(c, t); draw(c, t); } });
+    acc = Math.min(acc + (last ? t - last : 16.7), 5 * 16.7);
+    last = t;
+    var n = 0;
+    while (acc >= 16.7) { acc -= 16.7; n++; }
+    cards.forEach(function (c) { if (c.on && c.W) { for (var i = 0; i < n; i++) move(c, t); if (n) draw(c, t); } });
     requestAnimationFrame(tick);
   }
   function all() { Array.prototype.forEach.call(document.querySelectorAll('.si-gc'), start); }

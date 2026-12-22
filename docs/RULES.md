@@ -8152,7 +8152,7 @@ Mermaid, going out.
 ## 44. Greeting cards
 
 `type: greeting` is a greeting card: a front, an inside and a back, in one of
-eight occasion looks. Each look brings its colours, a display face, a drawing
+eleven occasion looks. Each look brings its colours, a display face, a drawing
 and one motion. The page shows the card alone, and a click opens it. On a
 slide, opening the card is a build step. `si build --pdf` prints it on A5
 landscape sheets (210 × 148 mm), or on one A4 sheet folded across.
@@ -8162,10 +8162,13 @@ landscape sheets (210 × 148 mm), or on one A4 sheet folded across.
 type: greeting
 title: Happy Holidays
 occasion: christmas      # the look: christmas, halloween, birthday, new-year,
-                         # thanks, wedding, baby, graduation, or none
+                         # thanks, wedding, baby, graduation, valentine,
+                         # get-well, farewell, or none
 to: Ada                  # "To Ada" over the front's words
 from: The Northwind team # the signature inside
 print: flat              # flat (default) or fold: what --pdf prints
+photo: ada.jpg           # a picture on the front, in place of the drawing
+message: https://example.com/v/ada  # a QR code inside: a video message
 ---
 
 ## Front
@@ -8190,7 +8193,8 @@ Printed for the Northwind operations team · December 2026
   before the first part belong to it too), `## Inside` (the right page),
   `## Left` (the inside's left page; without it, the occasion's drawing and
   word: *Merry Christmas*, *Boo!*, *Make a wish*, *Happy New Year*,
-  *Thank you*, *With love*, *Hello, little one*, *Well done*) and `## Back`
+  *Thank you*, *With love*, *Hello, little one*, *Well done*, *With all my
+  heart*, *Get well soon*, *Good luck*) and `## Back`
   (only printed). Each part is any Markdown.
 - **The occasions:**
 
@@ -8204,6 +8208,9 @@ Printed for the Northwind operations team · December 2026
   | `wedding` | Linen: blush, eucalyptus, gold rings | Great Vibes | petals drifting |
   | `baby` | Cloud: mint, lilac, a sleepy moon | Quicksand | stars twinkling |
   | `graduation` | Laurel: ink blue and gold | Cinzel | gold sparkles rising |
+  | `valentine` | Rose: deep rose and pink | Great Vibes | hearts rising |
+  | `get-well` | Sunny: warm cream, orange, sage | Quicksand | bubbles rising |
+  | `farewell` | Harbour: teal and gold, a paper plane | DM Serif Display | balloons rising |
   | `none` | the theme's colours and heading face | the theme's | none |
 
   The faces are inlined into the page (SIL Open Font License), so a card
@@ -8211,6 +8218,30 @@ Printed for the Northwind operations team · December 2026
 - **On a slide** `<!-- greeting: card.md -->` puts the card here, at its
   front; the next click opens it (one build step, so one `[CLICK]` in
   `Notes:`). In an article or any other page the card opens on a click.
+- **A photo:** `photo: ada.jpg` (beside the card) puts the picture on the
+  front, framed and tilted, where the occasion's drawing was. It is inlined
+  like any picture; a missing file is a problem in `si check`.
+- **A video message:** `message: https://…` puts a QR code under the
+  signature inside, with "A video message for you: scan the code". On the
+  page the code is also a link.
+- **For many people:** `si build card.md --for names.csv` makes one card per
+  line of the CSV file, `card-<name>.html`, where the columns replace the
+  card's front matter: `to`, `from`, `occasion`, `photo` (found beside the
+  CSV file), `message`, and `name` (the file's name; without it, the `to`
+  column). An empty cell keeps the card's own value. Every other option
+  applies to each card: `--pdf`, `--png`, `--mp4`.
+
+  ```csv
+  to,occasion,photo,message
+  Ada,birthday,photos/ada.jpg,https://example.com/v/ada
+  Grace,farewell,,
+  ```
+
+- **For social posts:** `--png` writes `<card>.png` (the front) and
+  `<card>-inside.png` (the card open); `--mp4` films the front moving and then
+  the card opening (seven seconds); `--gif` is the same film as a looping
+  GIF. `--size landscape` (1920 × 1080, the default), `square` (1080 × 1080)
+  or `story` (1080 × 1920) sets the frame. `--mp4` and `--gif` need ffmpeg.
 - **Printed:** `si build card.md --pdf` writes `pdfs/card.pdf`: the front,
   then the inside, then the back when the card has one, each on a 210 × 148
   mm sheet. `--pdf=fold` (or `print: fold`) prints an A4 portrait sheet
@@ -8248,13 +8279,15 @@ night shift.
 
 ```bash
 si new holidays --type greeting                 # holidays.md, ready to edit
-si --export example --type greeting             # the eight example cards
+si --export example --type greeting             # the eleven example cards
 si play holidays.md --open                      # the card, live
 si build holidays.md --pdf                      # pdfs/holidays.pdf, A5 sheets
 si build holidays.md --pdf=fold                 # an A4 sheet to fold
+si build holidays.md --png --mp4 --size square  # pictures and a film for a post
+si build holidays.md --for team.csv --pdf       # a card per person, printed
 ```
 
-The eight example cards are in `examples/greeting/`, with
+The eleven example cards are in `examples/greeting/`, with
 `examples/greeting/year-end.md`, a short year-end talk that closes on
 `thanks.md`.
 

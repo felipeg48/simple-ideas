@@ -12,6 +12,7 @@ import (
 
 	"github.com/felipeg48/simple-ideas/internal/assets"
 	"github.com/felipeg48/simple-ideas/internal/deck"
+	"github.com/felipeg48/simple-ideas/internal/qr"
 )
 
 // Greeting cards (RULES §44): `type: greeting` pages and <!-- greeting: -->
@@ -28,12 +29,15 @@ var gcFaces = map[string][3]string{
 	"birthday": {"Fredoka", "fredoka", "600"}, "new-year": {"Poiret One", "poiret-one", "400"},
 	"thanks": {"DM Serif Display", "dm-serif-display", "400"}, "wedding": {"Great Vibes", "great-vibes", "400"},
 	"baby": {"Quicksand", "quicksand", "600"}, "graduation": {"Cinzel", "cinzel", "700"},
+	"valentine": {"Great Vibes", "great-vibes", "400"}, "get-well": {"Quicksand", "quicksand", "600"},
+	"farewell": {"DM Serif Display", "dm-serif-display", "400"},
 }
 
 // gcLeft is what the inside's left page says when the card has no ## Left.
 var gcLeft = map[string]string{
 	"christmas": "Merry Christmas", "halloween": "Boo!", "birthday": "Make a wish", "new-year": "Happy New Year",
 	"thanks": "Thank you", "wedding": "With love", "baby": "Hello, little one", "graduation": "Well done",
+	"valentine": "With all my heart", "get-well": "Get well soon", "farewell": "Good luck",
 }
 
 // gcArt is each occasion's drawing (viewBox 140 x 150).
@@ -45,6 +49,9 @@ var gcArt = map[string]string{
 	"thanks":     `<g stroke="#e7a43c" stroke-width="3" stroke-linecap="round" fill="none"><path d="M70 146 Q68 90 70 20"/><path d="M52 146 Q52 100 40 44"/><path d="M88 146 Q88 100 100 44"/></g><g fill="#e7a43c"><ellipse cx="70" cy="22" rx="5" ry="10"/><ellipse cx="62" cy="38" rx="5" ry="10" transform="rotate(-30 62 38)"/><ellipse cx="78" cy="38" rx="5" ry="10" transform="rotate(30 78 38)"/><ellipse cx="62" cy="56" rx="5" ry="10" transform="rotate(-30 62 56)"/><ellipse cx="78" cy="56" rx="5" ry="10" transform="rotate(30 78 56)"/><ellipse cx="40" cy="46" rx="4.5" ry="9"/><ellipse cx="34" cy="60" rx="4.5" ry="9" transform="rotate(-30 34 60)"/><ellipse cx="46" cy="62" rx="4.5" ry="9" transform="rotate(25 46 62)"/><ellipse cx="100" cy="46" rx="4.5" ry="9"/><ellipse cx="94" cy="62" rx="4.5" ry="9" transform="rotate(-25 94 62)"/><ellipse cx="106" cy="60" rx="4.5" ry="9" transform="rotate(30 106 60)"/></g><path d="M44 120 q26 -12 52 0" stroke="#9bb08a" stroke-width="5" fill="none" stroke-linecap="round"/>`,
 	"wedding":    `<g fill="#7f9a83"><ellipse cx="30" cy="120" rx="6" ry="12" transform="rotate(-40 30 120)"/><ellipse cx="44" cy="132" rx="6" ry="12" transform="rotate(-70 44 132)"/><ellipse cx="110" cy="120" rx="6" ry="12" transform="rotate(40 110 120)"/><ellipse cx="96" cy="132" rx="6" ry="12" transform="rotate(70 96 132)"/></g><circle cx="56" cy="76" r="30" fill="none" stroke="#c9a45c" stroke-width="6"/><circle cx="84" cy="76" r="30" fill="none" stroke="#d8b878" stroke-width="6"/><path d="M64 48 a30 30 0 0 1 8 6" stroke="#c9a45c" stroke-width="6" fill="none"/>`,
 	"baby":       `<path d="M92 18 a34 34 0 1 0 28 52 a28 28 0 1 1 -28 -52 z" fill="#f5c45e"/><g fill="#ffffff"><circle cx="46" cy="110" r="20"/><circle cx="72" cy="100" r="26"/><circle cx="98" cy="112" r="18"/><rect x="26" y="110" width="90" height="20" rx="10"/></g><g fill="#b9a6e0"><circle cx="60" cy="112" r="3"/><circle cx="84" cy="112" r="3"/></g><path d="M64 120 q8 6 16 0" stroke="#b9a6e0" stroke-width="2.5" fill="none" stroke-linecap="round"/>`,
+	"valentine":  `<path d="M70 136 C22 102 8 66 28 44 C46 25 64 34 70 50 C76 34 94 25 112 44 C132 66 118 102 70 136 Z" fill="#d6385a"/><path d="M106 40 C92 30 100 14 112 22 C116 10 134 16 126 32 C122 40 114 42 106 40 Z" fill="#ff8fa8"/><path d="M44 52 q6 -10 16 -8" stroke="#ffd3dc" stroke-width="5" fill="none" stroke-linecap="round"/>`,
+	"get-well":   `<circle cx="96" cy="38" r="20" fill="#f4b942"/><g stroke="#f4b942" stroke-width="3.5" stroke-linecap="round"><line x1="96" y1="6" x2="96" y2="12"/><line x1="124" y1="38" x2="130" y2="38"/><line x1="116" y1="18" x2="120" y2="14"/><line x1="76" y1="18" x2="72" y2="14"/><line x1="116" y1="58" x2="120" y2="62"/></g><path d="M50 146 Q48 112 52 84" stroke="#5f9e80" stroke-width="4" fill="none"/><path d="M50 120 q-18 -4 -24 -18 q16 0 24 14" fill="#7cb69d"/><path d="M51 106 q16 -6 24 -20 q-16 2 -24 16" fill="#7cb69d"/><g fill="#f2a33a"><ellipse cx="52" cy="70" rx="9" ry="16"/><ellipse cx="40" cy="74" rx="8" ry="14" transform="rotate(-25 40 74)"/><ellipse cx="64" cy="74" rx="8" ry="14" transform="rotate(25 64 74)"/></g>`,
+	"farewell":   `<g fill="none" stroke="#9cc5c9" stroke-width="2.5" stroke-dasharray="3 6" stroke-linecap="round"><path d="M14 132 Q40 100 62 110 T104 66"/></g><polygon points="132,30 70,58 94,66" fill="#f2ede4"/><polygon points="132,30 94,66 100,92" fill="#d9d2c4"/><polygon points="94,66 100,92 88,74" fill="#b9b0a0"/><circle cx="30" cy="40" r="3" fill="#f2b84b"/><circle cx="48" cy="24" r="2" fill="#f2b84b"/><circle cx="18" cy="70" r="2.5" fill="#f2b84b"/>`,
 	"graduation": `<polygon points="70,30 132,58 70,86 8,58" fill="#0b1a33" stroke="#d7b24a" stroke-width="2"/><path d="M36 72 v26 q34 22 68 0 v-26 l-34 14 z" fill="#0b1a33" stroke="#d7b24a" stroke-width="2"/><circle cx="70" cy="58" r="4" fill="#d7b24a"/><path d="M70 58 L114 70 L114 106" stroke="#d7b24a" stroke-width="3" fill="none"/><path d="M108 106 h12 l-2 22 h-8 z" fill="#d7b24a"/>`,
 }
 
@@ -75,6 +82,14 @@ func (dr *deckRenderer) greetingCard(d *deck.Deck, sc *slideCtx, button bool) st
 	if g.Back != "" {
 		cls += " has-back"
 	}
+	photo := ""
+	if p := strings.TrimSpace(d.Meta.Photo); p != "" {
+		if src, ok := dr.media(filepath.Dir(d.Path), p, sc); ok && deck.IsImagePath(p) {
+			photo, cls = src, cls+" has-photo"
+		} else {
+			dr.problem(sc, "greeting: photo: %s is not a picture beside the card", p)
+		}
+	}
 	if sc != nil {
 		sc.steps++
 		sc.ops = append(sc.ops, "")
@@ -88,7 +103,9 @@ func (dr *deckRenderer) greetingCard(d *deck.Deck, sc *slideCtx, button bool) st
 	}
 	fmt.Fprintf(&b, `<div class="si-gc-leaf" tabindex="0" role="button" aria-pressed="false" aria-label="%s"><div class="si-gc-turn">`, label)
 	b.WriteString(`<div class="si-gc-face si-gc-front"><canvas class="si-gc-sky" aria-hidden="true"></canvas>`)
-	if art := gcArt[occ]; art != "" {
+	if photo != "" {
+		b.WriteString(`<div class="si-gc-photo"><img src="` + html.EscapeString(photo) + `" alt=""></div>`)
+	} else if art := gcArt[occ]; art != "" {
 		b.WriteString(`<div class="si-gc-art" aria-hidden="true"><svg viewBox="0 0 140 150">` + art + `</svg></div>`)
 	}
 	b.WriteString(`<div class="si-gc-greet">`)
@@ -108,6 +125,17 @@ func (dr *deckRenderer) greetingCard(d *deck.Deck, sc *slideCtx, button bool) st
 	b.WriteString(`</div><div class="si-gc-right">` + md(g.Inside))
 	if from := strings.TrimSpace(d.Meta.From); from != "" {
 		b.WriteString(`<p class="si-gc-from">` + html.EscapeString(from) + `</p>`)
+	}
+	if u := strings.TrimSpace(d.Meta.Message); u != "" {
+		if c, err := qr.Encode([]byte(u), qr.Options{Level: qr.M}); err != nil {
+			dr.problem(sc, "greeting: message: %v", err)
+		} else {
+			svg := c.SVG(qr.Style{Quiet: 2, Label: "QR code: " + u}, "", "", "")
+			if strings.HasPrefix(u, "https://") || strings.HasPrefix(u, "http://") {
+				svg = `<a href="` + html.EscapeString(u) + `">` + svg + `</a>`
+			}
+			b.WriteString(`<figure class="si-gc-qr">` + svg + `<figcaption>A video message for you: scan the code</figcaption></figure>`)
+		}
 	}
 	b.WriteString(`</div></div></div>`)
 	b.WriteString(`<div class="si-gc-face si-gc-back">` + md(g.Back) + `</div></div>`)

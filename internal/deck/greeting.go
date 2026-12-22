@@ -11,7 +11,7 @@ import (
 // `## Back` headings; text before any of them is the front.
 
 // Occasions are the card looks; none draws the card in the theme's colours.
-var Occasions = []string{"christmas", "halloween", "birthday", "new-year", "thanks", "wedding", "baby", "graduation", "none"}
+var Occasions = []string{"christmas", "halloween", "birthday", "new-year", "thanks", "wedding", "baby", "graduation", "valentine", "get-well", "farewell", "none"}
 
 // Greeting is a card's parts as Markdown.
 type Greeting struct {

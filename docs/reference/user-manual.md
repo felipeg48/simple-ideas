@@ -974,7 +974,7 @@ si build talk.md --handout # handouts/talk.pdf: slides only; =lines, =points, =n
 si check <dir>             # validate; exit 1 on a problem
 si task add "text"         # a task list in tasks.md: projects, priority, due dates, time per task (si task list)
 si new cards.md --type flashcard   # flash cards: study with spaced repetition, print, or put on a slide
-si new holidays --type greeting    # a greeting card: eight occasion looks that move, open, print and go on a slide
+si new holidays --type greeting    # a greeting card: eleven occasion looks that move, open, print and go on a slide
 si view <file>             # read a file in the terminal, like bat: an si file's card, Markdown in colour, links followed
 si demo test shop.md       # run a web demo script against a web app as a test (report.html, --junit, --webhook URL)
 si demo run shop.md        # the same, filmed and narrated: shop.mp4 with chapters; --with captions,subtitles,clips,report,… for more
@@ -1108,10 +1108,13 @@ from: The Northwind team
 Thank you for a year of promises kept.
 ```
 
-- `occasion:` picks the look: `christmas` (snow), `halloween` (bats), `birthday` (confetti), `new-year` (fireworks), `thanks` (falling leaves), `wedding` (petals), `baby` (twinkling stars), `graduation` (rising gold), or `none` for the theme's colours
+- `occasion:` picks the look: `christmas` (snow), `halloween` (bats), `birthday` (confetti), `new-year` (fireworks), `thanks` (falling leaves), `wedding` (petals), `baby` (twinkling stars), `graduation` (rising gold), `valentine` (hearts), `get-well` (bubbles), `farewell` (balloons), or `none` for the theme's colours
 - Parts: `## Front`, `## Inside`, `## Left` (the inside's left page; the occasion's drawing and word by default) and `## Back` (printed only)
 - `si play card.md`: the card moves; a click or **Open the card** opens it
 - `si build card.md --pdf`: A5 landscape sheets (front, inside, back); `--pdf=fold` (or `print: fold`): one A4 sheet printed on both sides and folded
+- `photo: ada.jpg` puts a picture on the front; `message: https://…` a QR code to a video message inside
+- `si build card.md --for names.csv`: a card per line (columns `to`, `from`, `occasion`, `photo`, `message`, `name`)
+- `si build card.md --png --mp4 --gif [--size square|story]`: the front and the inside as pictures, a film of the card opening
 - On a slide: `<!-- greeting: card.md -->`; opening it is one `[CLICK]`
 - AsciiDoc: `:occasion:`, `:to:`, `:from:` and `== Front`, `== Inside`
 - `si new holidays --type greeting` to start; `si --export example --type greeting` for all eight

@@ -5,6 +5,18 @@ description: si 6 records meetings and talks with a live transcript, turns writt
 
 # What's new in si 6
 
+## Cards for everyone, ready to post (unreleased)
+
+A greeting card can now carry a photo and a QR code to a video message, and
+one card becomes a card per person from a CSV file. Pictures and a film of
+the card opening are ready for a post. Three new looks: valentine,
+get-well and farewell.
+
+```bash
+si build card.md --for team.csv --pdf          # a card per line: to, from, occasion, photo, message
+si build card.md --png --mp4 --size square     # the front, the inside, and the card opening
+```
+
 ## Diagrams that travel, books with every picture (6.10.0)
 
 Bring a diagram from Mermaid, PlantUML or a SQL schema, and take it back out:

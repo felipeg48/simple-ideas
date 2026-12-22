@@ -229,6 +229,8 @@ type Meta struct {
 	To              string // greeting: who the card is for ("To Ada" over the front)
 	From            string // greeting: who sends it (the signature inside)
 	Print           string // greeting: flat (default) or fold: what si build --pdf prints
+	Photo           string // greeting: a picture on the front, in place of the occasion's drawing
+	Message         string // greeting: an address (a video message) as a QR code inside
 	ScriptFormat    string // playscript: modern (default) or traditional manuscript layout
 	Video           string // post: the video file to publish, beside the post
 	Audio           string // transcript: the recording its times play
@@ -804,7 +806,7 @@ func (d *Deck) setMeta(key, val string) bool {
 		"navigator": &m.Navigator, "logo": &m.Logo, "cta": &m.CTA,
 		"linkedin": &m.LinkedIn, "tags": &m.Tags, "canonical": &m.Canonical, "cover": &m.Cover, "poster": &m.Poster, "handout": &m.Handout, "handout-url": &m.HandoutURL, "speakers": &m.Speakers, "app": &m.App, "viewport": &m.Viewport, "timeout": &m.Timeout, "setup": &m.Setup, "voice": &m.Voice, "voices": &m.Voices, "voice-style": &m.VoiceStyle, "pronounce": &m.Pronounce, "start": &m.Start, "stop": &m.Stop, "shell": &m.Shell, "with": &m.With, "prepare": &m.Prepare, "step": &m.Prepare, "cleanup": &m.Cleanup,
 		"layout": &m.MapLayout, "lines": &m.MapLines, "nodes": &m.MapNodes, "map-theme": &m.MapTheme, "watermark-position": &m.WatermarkPos, "favicon": &m.Favicon, "touch-icon": &m.TouchIcon, "og-image": &m.OGImage,
-		"nav": &m.Nav, "level": &m.Level, "instructor-demos": &m.InstructorDemos, "certificate": &m.Certificate, "pass": &m.Pass, "look": &m.Look, "shuffle": &m.Shuffle, "pomodoro": &m.Pomodoro, "occasion": &m.Occasion, "to": &m.To, "from": &m.From, "print": &m.Print, "script-format": &m.ScriptFormat, "video": &m.Video, "audio": &m.Audio, "page-layout": &m.PageLayout, "subtitles": &m.Subtitles, "publish": &m.Publish, "thumbnail": &m.Thumbnail, "youtube": &m.YouTube, "instagram": &m.Instagram, "youtube-thumbnail": &m.YouTubeThumb, "captions": &m.Captions, "music": &m.Music, "minutes": &m.Minutes, "prerequisites": &m.Prerequisites, "instructor": &m.Instructor,
+		"nav": &m.Nav, "level": &m.Level, "instructor-demos": &m.InstructorDemos, "certificate": &m.Certificate, "pass": &m.Pass, "look": &m.Look, "shuffle": &m.Shuffle, "pomodoro": &m.Pomodoro, "occasion": &m.Occasion, "to": &m.To, "from": &m.From, "print": &m.Print, "photo": &m.Photo, "message": &m.Message, "script-format": &m.ScriptFormat, "video": &m.Video, "audio": &m.Audio, "page-layout": &m.PageLayout, "subtitles": &m.Subtitles, "publish": &m.Publish, "thumbnail": &m.Thumbnail, "youtube": &m.YouTube, "instagram": &m.Instagram, "youtube-thumbnail": &m.YouTubeThumb, "captions": &m.Captions, "music": &m.Music, "minutes": &m.Minutes, "prerequisites": &m.Prerequisites, "instructor": &m.Instructor,
 		"webhook": &m.Webhook, "webhook-format": &m.WebhookFormat, "webhook-events": &m.WebhookEvents, "webhook-token": &m.WebhookToken, "webhook-auth": &m.WebhookAuth, "webhook-learner": &m.WebhookLearner, "webhook-consent": &m.WebhookConsent, "webhook-notice": &m.WebhookNotice, "webhook-base": &m.WebhookBase,
 		"view": &m.MapView, "camera": &m.MapCamera, "floors": &m.MapFloors, "kind": &m.MapKind, "flow": &m.MapFlow,
 		"orientation": &m.Orientation, "sources": &m.Sources, "steps": &m.Steps, "animate": &m.Animate,

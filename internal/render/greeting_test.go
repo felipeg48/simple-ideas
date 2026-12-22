@@ -52,3 +52,28 @@ func TestGreetingOnASlide(t *testing.T) {
 		t.Errorf("problems: %v", res.Problems)
 	}
 }
+
+func TestGreetingPhotoAndMessage(t *testing.T) {
+	dir := writeFiles(t, map[string]string{
+		"card.md": "---\ntype: greeting\noccasion: valentine\nphoto: ada.png\nmessage: https://example.com/v/ada\n---\n\n# Hi\n",
+		"ada.png": "\x89PNG\r\n\x1a\n",
+		"gone.md": "---\ntype: greeting\noccasion: farewell\nphoto: nope.png\n---\n\n# Bye\n",
+	})
+	res, page := renderLab(t, filepath.Join(dir, "card.md"), Options{})
+	if len(res.Problems) != 0 {
+		t.Errorf("problems: %v", res.Problems)
+	}
+	for _, want := range []string{`<figure class="si-gc has-photo" data-occasion="valentine">`, `<div class="si-gc-photo"><img src="data:image/png;base64,`,
+		`<figure class="si-gc-qr"><a href="https://example.com/v/ada"><svg`, `<p>With all my heart</p>`, `font-family:"Great Vibes"`} {
+		if !strings.Contains(page, want) {
+			t.Errorf("page lacks %q", want)
+		}
+	}
+	if strings.Contains(page, `class="si-gc-art"`) {
+		t.Error("the photo takes the drawing's place")
+	}
+	res, page = renderLab(t, filepath.Join(dir, "gone.md"), Options{})
+	if len(res.Problems) != 1 || !strings.Contains(res.Problems[0].Msg, "photo: nope.png") || !strings.Contains(page, `class="si-gc-art"`) {
+		t.Errorf("a missing photo: a problem and the drawing; %v", res.Problems)
+	}
+}

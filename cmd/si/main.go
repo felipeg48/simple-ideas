@@ -202,6 +202,10 @@ Usage:
         a flash card page: --pdf prints cut-out sheets (backs lined up for double-sided
         paper), --mp4 films each card's front, turn and back (1920x1080; story 1080x1920);
         si play cards.md --terminal studies it in the terminal
+  si [build] <card.md> [--pdf[=fold]] [--png] [--mp4] [--gif] [--size square|story] [--for names.csv]
+        a greeting card: --pdf prints A5 sheets (fold: one A4 sheet), --png the front and the
+        inside, --mp4 / --gif a film of it opening; --for makes a card per line of the CSV
+        (columns to, from, occasion, photo, message, name) as <card>-<name>.html
   si code <file.md> [--id show] [--png [--scale 2]] [--svg] [--gif] [--mp4] [-o dir]
         code windows and shows: one <file>-<id>-<n>.png / .svg per step (window,
         backdrop and callouts) and <file>-<id>.gif / .mp4, the whole show animated
@@ -605,6 +609,7 @@ type options struct {
 	noInline, pdf, slides, dev, web, noOpen, noReload, private, force      bool
 	audio                                                                  bool     // book audiobook
 	pdfFold                                                                bool     // --pdf=fold: a greeting card printed to fold
+	forCSV                                                                 string   // si build card.md --for names.csv: a greeting card per row
 	argv                                                                   []string // the command line as given (si build: what changes the output)
 	bar                                                                    *buildBar
 	container, filesOnly, runIt, lab                                       bool   // si dist --container [--lab]
@@ -736,6 +741,7 @@ func parseArgs(argv []string, stderr io.Writer) (*options, error) {
 	fl.BoolVar(&o.plantuml, "plantuml", false, "")
 	fl.StringVar(&o.mapID, "map", "", "")
 	fl.BoolVar(&o.gif, "gif", false, "")
+	fl.StringVar(&o.forCSV, "for", "", "")
 	fl.IntVar(&o.fps, "fps", 0, "")
 	fl.StringVar(&o.showID, "id", "", "")
 	fl.StringVar(&o.url, "url", "", "")
@@ -1257,7 +1263,8 @@ func build(src string, o *options, stdout, stderr io.Writer) int {
 	var entries []render.IndexEntry
 	indexTheme := o.theme // the index page follows --theme; else the first deck's theme
 	decks := make([]*deck.Deck, len(files))
-	var labs []int // labs in name order, linked prev/next
+	var labs []int            // labs in name order, linked prev/next
+	var forCards []*deck.Deck // --for: the cards made from a CSV file
 	for i, f := range files {
 		if videdit.Is(f) {
 			if pr != nil {
@@ -1281,11 +1288,26 @@ func build(src string, o *options, stdout, stderr io.Writer) int {
 			}
 			continue
 		}
+		if o.forCSV != "" && d.IsGreeting() { // a card per row of the CSV file
+			vs, err := greetingVariants(d, o.forCSV)
+			if err != nil {
+				fmt.Fprintf(stderr, "si: %s: %v\n", d.Name, err)
+				failed = true
+				continue
+			}
+			forCards = append(forCards, vs...)
+			continue
+		}
 		decks[i] = d
 		if d.IsLab() {
 			labs = append(labs, i)
 		}
 	}
+	if o.forCSV != "" && len(forCards) == 0 && !failed {
+		fmt.Fprintf(stderr, "si: --for %s: no greeting card (type: greeting) to make\n", o.forCSV)
+		failed = true
+	}
+	decks = append(decks, forCards...)
 	// find (/) offers the other pages of this build, plus .html already in out
 	pages := render.Pages(decks, true, chrome != "", out, cfg)
 	units := len(guides)
@@ -1483,6 +1505,12 @@ func build(src string, o *options, stdout, stderr io.Writer) int {
 						fmt.Fprintf(stderr, "si: pdf %s failed\n", d.Name)
 						failed = true
 					}
+				}
+			}
+			if chrome != "" && d.IsGreeting() && (o.png || o.gif || o.mp4) { // the card's front and inside as pictures; a film of it opening
+				if err := exportGreeting(chrome, dest, out, d, o, stdout); err != nil {
+					fmt.Fprintf(stderr, "si: %s: %v\n", d.Name, err)
+					failed = true
 				}
 			}
 			if chrome != "" && o.mp4 && d.Meta.Type == "flashcard" { // a reel: each card's front, its turn, its back

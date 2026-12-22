@@ -16,6 +16,9 @@
 .si-gc[data-occasion="wedding"]{--si-gc-bg:#f7e6e3;--si-gc-ink:#4a3236;--si-gc-accent:#a9707a;--si-gc-accent-2:#7f9a83;--si-gc-paper:#fffaf8;--si-gc-ink-2:#4a3236;--si-gc-font:"Great Vibes","Snell Roundhand",cursive;--si-gc-weight:400;--si-gc-size:10.5cqi}
 .si-gc[data-occasion="baby"]{--si-gc-bg:#e3f1ec;--si-gc-ink:#2f4858;--si-gc-accent:#8a74c8;--si-gc-accent-2:#f5c45e;--si-gc-paper:#fff;--si-gc-ink-2:#2f4858;--si-gc-font:"Quicksand",Avenir,sans-serif}
 .si-gc[data-occasion="graduation"]{--si-gc-bg:#13284a;--si-gc-ink:#f4efe3;--si-gc-accent:#d7b24a;--si-gc-accent-2:#6f8fbf;--si-gc-paper:#f7f4ec;--si-gc-ink-2:#13284a;--si-gc-mark:#7a5c0c;--si-gc-font:"Cinzel","Trajan Pro",serif;--si-gc-weight:700;--si-gc-size:7.2cqi}
+.si-gc[data-occasion="valentine"]{--si-gc-bg:#8e1b3a;--si-gc-ink:#fff0f3;--si-gc-accent:#ff8fa8;--si-gc-accent-2:#f7c6d0;--si-gc-paper:#fff7f8;--si-gc-ink-2:#5a1428;--si-gc-mark:#a3213f;--si-gc-font:"Great Vibes","Snell Roundhand",cursive;--si-gc-weight:400;--si-gc-size:10.5cqi}
+.si-gc[data-occasion="get-well"]{--si-gc-bg:#fff4d6;--si-gc-ink:#33453a;--si-gc-accent:#f2a33a;--si-gc-accent-2:#7cb69d;--si-gc-paper:#fff;--si-gc-ink-2:#33453a;--si-gc-mark:#9a5408;--si-gc-font:"Quicksand",Avenir,sans-serif}
+.si-gc[data-occasion="farewell"]{--si-gc-bg:#1f4e5f;--si-gc-ink:#f2ede4;--si-gc-accent:#f2b84b;--si-gc-accent-2:#9cc5c9;--si-gc-paper:#fbf8f2;--si-gc-ink-2:#1f3d48;--si-gc-mark:#1f4e5f;--si-gc-font:"DM Serif Display",Georgia,serif;--si-gc-weight:400}
 
 .si-gc-leaf{position:relative;display:block;inline-size:100%;aspect-ratio:210/148;perspective:1600px;cursor:pointer;outline:none;
   animation:si-gc-in .9s cubic-bezier(.2,.7,.2,1) both}
@@ -29,7 +32,11 @@
 .si-gc-art{position:absolute;inset-inline-end:6%;inset-block-start:9%;inline-size:36%}
 .si-gc-art svg,.si-gc-mark svg{display:block;inline-size:100%;block-size:auto}
 .si-gc-greet{position:absolute;inset-inline-start:7%;inset-inline-end:44%;inset-block-end:10%;display:grid;gap:1.4cqi}
-.si-gc[data-occasion="none"] .si-gc-greet{inset-inline-end:7%}
+.si-gc[data-occasion="none"]:not(.has-photo) .si-gc-greet{inset-inline-end:7%}
+.si-gc-photo{position:absolute;inset-inline-end:7%;inset-block-start:9%;inline-size:34%;aspect-ratio:4/5;padding:1.2cqi 1.2cqi 4.2cqi;background:#fff;box-shadow:0 .4cqi 1.6cqi rgb(0 0 0 / .3);transform:rotate(3deg)}
+.si-gc-photo img{display:block;inline-size:100%;block-size:100%;object-fit:cover}
+.si-gc-qr{margin:0;display:flex;align-items:center;gap:2cqi;font:400 2.3cqi/1.35 var(--si-font-body)}
+.si-gc-qr svg{display:block;inline-size:15cqi;block-size:auto;background:#fff;color:#111;border-radius:.6cqi}
 .si-gc-to{font:500 2.6cqi/1 var(--si-font-body);letter-spacing:.14em;text-transform:uppercase;opacity:.8}
 .si-gc-say{display:grid;gap:1.6cqi;font:400 3.2cqi/1.4 var(--si-font-body)}
 .si-gc-say>*,.si-gc-right>*,.si-gc-left>*,.si-gc-back>*{margin:0}
