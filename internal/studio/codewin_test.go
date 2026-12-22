@@ -32,4 +32,10 @@ func TestCodewinEdit(t *testing.T) {
 	if code, _ = f.do("POST", "codewin/export", map[string]string{"path": "c.md", "format": "gif"}); code != 501 {
 		t.Errorf("export without the CLI: %d", code)
 	}
+	if code, _ = f.do("POST", "card/export", map[string]string{"path": "c.md", "format": "mp4"}); code != 501 {
+		t.Errorf("a card export without the CLI: %d", code)
+	}
+	if code, _ = f.do("POST", "card/export", map[string]string{"path": "c.md", "format": "bmp"}); code != 400 {
+		t.Errorf("a card export in an unknown format: %d", code)
+	}
 }

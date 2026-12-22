@@ -17,6 +17,10 @@ si build card.md --for team.csv --pdf          # a card per line: to, from, occa
 si build card.md --png --mp4 --size square     # the front, the inside, and the card opening
 ```
 
+In the Studio a card opens in its own **Card** view: pick the look, type the
+names and the words, choose a photo, and export pictures, a film or a PDF
+from there.
+
 Start a deck from the shape of a talk, a lesson, a live demo, a workshop or a
 pitch, with every slide's script ready to rewrite (also in the Studio's
 start gallery):

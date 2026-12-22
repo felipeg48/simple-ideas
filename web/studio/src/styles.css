@@ -869,3 +869,20 @@ button.link { color: var(--blue); text-decoration: underline; text-underline-off
 .meeting-live-at { font: 500 .8em/1 var(--mono, ui-monospace, monospace); opacity: .65; margin-inline-end: .4em; font-variant-numeric: tabular-nums; }
 .meeting-live-wait { opacity: .65; font-style: italic; }
 .meeting-live-err { color: var(--crit, #c53030); font-size: .9em; }
+
+/* the Card view: a greeting card designed with a form (card-editor.tsx) */
+.card-ed{flex:1;overflow:auto;padding:1rem 1.2rem 2rem;display:grid;gap:1.2rem;align-content:start}
+.card-ed h3{margin:0 0 .5rem;font-size:.8rem;text-transform:uppercase;letter-spacing:.08em;color:var(--mute)}
+.card-looks{display:grid;grid-template-columns:repeat(auto-fill,minmax(7.5rem,1fr));gap:.5rem}
+.card-look{display:flex;align-items:center;gap:.5rem;padding:.4rem .55rem;border:1px solid var(--line);border-radius:.5rem;background:transparent;color:inherit;font:inherit;cursor:pointer;text-align:start}
+.card-look.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.card-look:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.card-sw{flex:none;inline-size:1.6rem;aspect-ratio:210/148;border-radius:.25rem;display:grid;place-items:end;padding:.15rem;box-shadow:inset 0 0 0 1px rgb(0 0 0 / .15)}
+.card-sw i{inline-size:.4rem;aspect-ratio:1;border-radius:50%}
+.card-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(14rem,1fr));gap:.7rem 1rem}
+.card-field{display:grid;gap:.3rem;font-size:.85rem}
+.card-field>span{color:var(--mute)}
+.card-part{margin-block-end:.6rem}
+.card-part textarea{resize:vertical;font-family:var(--mono, ui-monospace, monospace);font-size:.85rem}
+.card-exports{display:flex;flex-wrap:wrap;gap:.5rem}
+.card-msg{margin:.6rem 0 0;font-size:.85rem;white-space:pre-wrap}

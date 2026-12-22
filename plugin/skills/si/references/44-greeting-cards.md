@@ -91,6 +91,12 @@ Printed for the Northwind operations team · December 2026
   the card opening (seven seconds); `--gif` is the same film as a looping
   GIF. `--size landscape` (1920 × 1080, the default), `square` (1080 × 1080)
   or `story` (1080 × 1920) sets the frame. `--mp4` and `--gif` need ffmpeg.
+- **In the Studio:** a card opens in the **Card** view (Card / Text above
+  the editor): the looks as swatches, To, From, the video message, a photo
+  from the folder, how it prints, and the four parts as boxes. Every change
+  is an edit of the Markdown (⌘Z undoes it), and the preview redraws the
+  card. **Pictures (PNG)**, **Film (MP4)**, **GIF** and **PDF to print** build
+  it into `exports/` beside it.
 - **Printed:** `si build card.md --pdf` writes `pdfs/card.pdf`: the front,
   then the inside, then the back when the card has one, each on a 210 × 148
   mm sheet. `--pdf=fold` (or `print: fold`) prints an A4 portrait sheet

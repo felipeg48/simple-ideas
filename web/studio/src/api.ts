@@ -93,6 +93,7 @@ export const api = {
   gitBranch: (name: string, create: boolean) => call<{ current: string }>("POST", "git/branch", { name, create }),
   gitPull: () => call<{ ok: boolean }>("POST", "git/pull", {}),
   gitPush: () => call<{ ok: boolean }>("POST", "git/push", {}),
+  cardExport: (path: string, format: string) => call<{ code: number; output: string; dir: string }>("POST", "card/export", { path, format }),
   codewinExport: (path: string, format: string, id: string) => call<{ code: number; output: string }>("POST", "codewin/export", { path, format, id }),
   /** themeSpec: token groups, tokens with their kind, the built-in themes' values. */
   themeSpec: () => call<any>("GET", "theme/spec"),
@@ -119,7 +120,7 @@ export const isSlides = (k?: Kind | null) => k === "deck";
 
 /** isMarkdownKind: an si source file (deck, any document, a nav file) or plain Markdown. */
 export const isMarkdownKind = (k: Kind) =>
-  ["deck", "lab", "article", "guide", "book", "demo", "site", "page", "mindmap", "nav", "markdown"].includes(k);
+  !["dir", "svg", "css", "json", "image", "other"].includes(k); // every page kind (greeting, flashcard, design, …) is Markdown text
 
 /** kindLabel names a kind for people. */
 export const kindLabel: Record<string, string> = {

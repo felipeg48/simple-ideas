@@ -25,6 +25,7 @@ import { DiagramEditor, diagramFenceAt } from "./diagram-editor";
 import { ThemeEditor } from "./theme-editor";
 import { MotionEditor, isMotionFile } from "./motion-editor";
 import { VideoEditor, isVideoEdit } from "./video-editor";
+import { CardEditor, isGreetingCard } from "./card-editor";
 import { isThemeFile } from "./theme-tokens";
 import { RunbookEditor } from "./runbook-editor";
 import { EMPTY_RB, isRunbookText, parseRunbook, serializeRunbook, type Runbook } from "./runbook";
@@ -95,6 +96,12 @@ const videoView = (path: string): "video" | "text" => {
   try { return localStorage.getItem(videoKey(path)) === "text" ? "text" : "video"; } catch { return "video"; }
 };
 const setVideoView = (path: string, v: "video" | "text") => { try { localStorage.setItem(videoKey(path), v); } catch { /* best effort */ } };
+// the Card / Text choice for a greeting card (type: greeting), remembered per file (Card by default)
+const cardKey = (path: string) => scoped("si-studio-cardview:" + path);
+const cardView = (path: string): "card" | "text" => {
+  try { return localStorage.getItem(cardKey(path)) === "text" ? "text" : "card"; } catch { return "card"; }
+};
+const setCardView = (path: string, v: "card" | "text") => { try { localStorage.setItem(cardKey(path), v); } catch { /* best effort */ } };
 // a file that becomes a runbook while you type (or starts empty) keeps the JSON view until you pick Visual
 const keepJson = (path: string) => { try { if (localStorage.getItem(viewKey(path)) === null) setRbView(path, "json"); } catch { /* best effort */ } };
 // the Visual toggle is offered for runbook-shaped JSON and for an empty file
@@ -473,6 +480,8 @@ export function Editor(p: Props) {
   const vidFile = !!d && isMarkdownKind(p.kind) && isVideoEdit(body);
   videoDoc.current = vidFile;
   const vidOn = vidFile && videoView(d!.path) === "video";
+  const cardFile = !!d && isMarkdownKind(p.kind) && isGreetingCard(body);
+  const cardOn = cardFile && cardView(d!.path) === "card";
   /** selectLine puts the cursor on line n of the open file (a marker clicked in the Video view). */
   function selectLine(n: number) {
     const v = view.current;
@@ -596,6 +605,19 @@ export function Editor(p: Props) {
           </div>
         </div>
       )}
+      {cardFile && (
+        <div class="rb-bar">
+          <span class="rb-kind"><Icon name="article" />Greeting card</span>
+          <div class="seg rb-mode" role="group" aria-label="Greeting card view">
+            <button class={cardOn ? "on" : ""} aria-pressed={cardOn} onClick={() => { setCardView(d!.path, "card"); rerender(); }}>Card</button>
+            <button class={cardOn ? "" : "on"} aria-pressed={!cardOn} onClick={() => { setCardView(d!.path, "text"); rerender(); requestAnimationFrame(() => view.current?.requestMeasure()); }}>Text</button>
+          </div>
+        </div>
+      )}
+      {cardOn && (
+        <CardEditor path={d!.path} text={body} images={p.files?.images ?? []} setText={editMap}
+          undo={(r) => view.current && (r ? redo : undo)(view.current)} />
+      )}
       {vidOn && (
         <VideoEditor path={d!.path} text={body} line={cursorLine.current} setText={editMap} select={selectLine}
           flush={async () => { await d!.auto.flush(); await d!.chain; }}
@@ -624,7 +646,7 @@ export function Editor(p: Props) {
         <RunbookEditor text={text(d!)} edit={editRunbook} toJson={(l, c) => showJson(d!.path, l, c)}
           undo={(r) => view.current && (r ? redo : undo)(view.current)} />
       )}
-      <div class={"ed-cm" + (vidOn ? " ed-cm-under" : "")} ref={host} hidden={!d || visual || mapOn || winOn || dgOn || themeOn || motionOn} />
+      <div class={"ed-cm" + (vidOn ? " ed-cm-under" : "")} ref={host} hidden={!d || visual || mapOn || winOn || dgOn || themeOn || motionOn || cardOn} />
     </div>
   );
 }

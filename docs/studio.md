@@ -273,6 +273,20 @@ clipboard's list. The editor draws the map in 2D, also for a `view: 3d` page
 (its preview pane shows 3D). Keys and drags: RULES.md §24, *Editing in the
 Studio*.
 
+## Greeting cards: the Card view
+
+A `type: greeting` page opens in **Card** (Card / Text in the bar above the
+editor; the choice is kept per file). The form
+(`web/studio/src/card-editor.tsx`) reads and writes the editor's text itself:
+the front matter's `occasion`, `to`, `from`, `message`, `photo` and `print`,
+and the `## Front`, `## Left`, `## Inside` and `## Back` parts (a `##` line in
+a code fence stays where it is). Each change goes into CodeMirror as one
+change, so ⌘Z / ⇧⌘Z, autosave and the preview work as for typing. The photo
+list is the folder's pictures, written relative to the card. The export
+buttons call `POST /_si/studio/api/card/export` (`internal/studio/card.go`),
+which runs `si build <card> --png|--mp4|--gif|--pdf|--pdf=fold -o exports/`
+beside the card. e2e: `web/studio/e2e/card.e2e.mjs`.
+
 ## Diagrams: the Diagram view
 
 A diagram fence under the cursor (```` ```flowchart ````, ```` ```activity ````,

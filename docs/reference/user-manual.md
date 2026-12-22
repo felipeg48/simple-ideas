@@ -1116,6 +1116,7 @@ Thank you for a year of promises kept.
 - `photo: ada.jpg` puts a picture on the front; `message: https://…` a QR code to a video message inside
 - `si build card.md --for names.csv`: a card per line (columns `to`, `from`, `occasion`, `photo`, `message`, `name`)
 - `si build card.md --png --mp4 --gif [--size square|story]`: the front and the inside as pictures, a film of the card opening
+- The Studio's **Card** view: looks, To, From, photo, message and the parts in a form; exports into `exports/`
 - On a slide: `<!-- greeting: card.md -->`; opening it is one `[CLICK]`
 - AsciiDoc: `:occasion:`, `:to:`, `:from:` and `== Front`, `== Inside`
 - `si new holidays --type greeting` to start; `si --export example --type greeting` for all eight
