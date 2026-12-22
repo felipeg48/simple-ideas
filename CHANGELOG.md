@@ -3,6 +3,15 @@
 What changed in each release of si, newest first. Every release, with its
 binaries and the Mac app: https://github.com/felipeg48/simple-ideas/releases
 
+- **v6.11.1:** `si publish <course> --to skilljar --file-urls urls.txt`
+  takes one `<file> <url>` line per file, so Skilljar fetches each video and
+  package from a signed URL of a private bucket, with no tunnel: the way to
+  publish behind a company proxy (quick tunnels are limited per network
+  address) and in CI (#57). A failed tunnel now names `--base-url` and
+  `--file-urls`, and RULES.md shows the Google Cloud Storage and S3 steps.
+  `si build --mp4` films a greeting card on a slide with its snow, confetti
+  or fireworks moving (it held one still picture), and the New Year
+  fireworks are bigger, brighter and more frequent, with short tails.
 - **v6.11.0:** Cards for everyone, decks from templates. A greeting card
   takes `photo:` (a picture on the front) and `message:` (a QR code inside to
   a video message), and three new looks: valentine, get-well and farewell.

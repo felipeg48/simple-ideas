@@ -5,7 +5,7 @@ description: si 6 records meetings and talks with a live transcript, turns writt
 
 # What's new in si 6
 
-## Skilljar behind a company proxy, cards that move on film (unreleased)
+## Skilljar behind a company proxy, cards that move on film (6.11.1)
 
 A course publishes to Skilljar from a private bucket: `--file-urls` gives
 each file its own signed address, so no tunnel and no public folder are
