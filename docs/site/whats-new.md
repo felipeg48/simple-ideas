@@ -5,7 +5,7 @@ description: si 6 records meetings and talks with a live transcript, turns writt
 
 # What's new in si 6
 
-## Cards for everyone, ready to post (unreleased)
+## Cards for everyone, decks from templates (unreleased)
 
 A greeting card can now carry a photo and a QR code to a video message, and
 one card becomes a card per person from a CSV file. Pictures and a film of
@@ -15,6 +15,14 @@ get-well and farewell.
 ```bash
 si build card.md --for team.csv --pdf          # a card per line: to, from, occasion, photo, message
 si build card.md --png --mp4 --size square     # the front, the inside, and the card opening
+```
+
+Start a deck from the shape of a talk, a lesson, a live demo, a workshop or a
+pitch, with every slide's script ready to rewrite (also in the Studio's
+start gallery):
+
+```bash
+si new q3-review --template pitch
 ```
 
 ## Diagrams that travel, books with every picture (6.10.0)

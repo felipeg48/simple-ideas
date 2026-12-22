@@ -4,8 +4,12 @@ import (
 	"fmt"
 	"net/http/httptest"
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/felipeg48/simple-ideas/internal/deck"
+	"github.com/felipeg48/simple-ideas/internal/render"
 )
 
 func TestStartersPassTheCheck(t *testing.T) {
@@ -80,5 +84,31 @@ func TestGalleryRendersEveryStarter(t *testing.T) {
 	}
 	if entries, _ := os.ReadDir(f.root); len(entries) != 0 {
 		t.Errorf("the gallery wrote into the workspace: %v", entries)
+	}
+}
+
+// si new --template and the gallery's template cards: each template is a
+// deck that checks clean, with the title filled in.
+func TestTemplates(t *testing.T) {
+	dir := t.TempDir()
+	for _, tpl := range Templates {
+		p := filepath.Join(dir, tpl+".md")
+		created, _, _, err := WriteStarter("template:"+tpl, p, "Q3 review", dir)
+		if err != nil || len(created) != 1 {
+			t.Fatalf("%s: %v %v", tpl, created, err)
+		}
+		d, err := deck.Parse(p)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if d.Title() != "Q3 review" || len(d.Slides) < 5 || d.IsDoc() {
+			t.Errorf("%s: %q, %d slides", tpl, d.Title(), len(d.Slides))
+		}
+		if res := render.Deck(d, render.Options{}); len(res.Problems) != 0 {
+			t.Errorf("%s: %v", tpl, res.Problems)
+		}
+	}
+	if len(starterFiles("template:keynote")) != 0 {
+		t.Error("an unknown template is no starter")
 	}
 }

@@ -35,6 +35,7 @@ import (
 	"os/signal"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strconv"
 	"strings"
 	"sync/atomic"
@@ -347,6 +348,11 @@ Usage:
         starter of that type (<name>.md, or a <name>/ folder for guide, book,
         course and site), added to the menu of the guide or site it is created in; a website
         starts from a kind with --type website --kind resume (or --type resume)
+  si new <name> --template talk|lesson|demo|workshop|pitch
+        <name>.md: a deck with the shape of a talk (story, number, before and after, a call to
+        action), a lesson (objectives, idea, exercise, recap), a live demo (terminal cues), a
+        workshop (agenda, labs, break) or a pitch (problem, traction, market, team, ask), with
+        Notes: and Points: to rewrite
   si new <name> --structure
         a project with a structure map: si.conf with the structure: block, its folders,
         the deck in md/ (plain si new does the same when <name>/si.conf has a structure:)
@@ -610,6 +616,7 @@ type options struct {
 	audio                                                                  bool     // book audiobook
 	pdfFold                                                                bool     // --pdf=fold: a greeting card printed to fold
 	forCSV                                                                 string   // si build card.md --for names.csv: a greeting card per row
+	template                                                               string   // si new --template talk|lesson|demo|workshop|pitch
 	argv                                                                   []string // the command line as given (si build: what changes the output)
 	bar                                                                    *buildBar
 	container, filesOnly, runIt, lab                                       bool   // si dist --container [--lab]
@@ -742,6 +749,7 @@ func parseArgs(argv []string, stderr io.Writer) (*options, error) {
 	fl.StringVar(&o.mapID, "map", "", "")
 	fl.BoolVar(&o.gif, "gif", false, "")
 	fl.StringVar(&o.forCSV, "for", "", "")
+	fl.StringVar(&o.template, "template", "", "")
 	fl.IntVar(&o.fps, "fps", 0, "")
 	fl.StringVar(&o.showID, "id", "", "")
 	fl.StringVar(&o.url, "url", "", "")
@@ -1041,6 +1049,16 @@ func run(argv []string, stdout, stderr io.Writer) int {
 			default:
 				return usageErr(stderr, "--kind goes with --type website")
 			}
+		}
+		if o.template != "" { // a deck with the shape of a talk, a lesson, a demo, a workshop or a pitch
+			t := strings.ToLower(o.template)
+			if !slices.Contains(studio.Templates, t) {
+				return usageErr(stderr, fmt.Sprintf("--template %s: use %s", o.template, strings.Join(studio.Templates, ", ")))
+			}
+			if o.kind != "" && o.kind != "deck" {
+				return usageErr(stderr, "--template makes a deck; leave out --type")
+			}
+			return newStarter(rest[0], "template:"+t, stdout, stderr)
 		}
 		if o.kind != "" {
 			return newStarter(rest[0], o.kind, stdout, stderr)
@@ -3349,7 +3367,7 @@ func newStarter(name, kind string, stdout, stderr io.Writer) int {
 		fmt.Fprintf(stdout, "si: added it to %s\n", rel(linked))
 	}
 	cmd := "si serve"
-	if kind == "deck" || kind == "infographic" {
+	if kind == "deck" || kind == "infographic" || strings.HasPrefix(kind, "template:") {
 		cmd = "si play"
 	}
 	fmt.Fprintf(stdout, "  edit %s, then: %s %s\n", rel(open), cmd, rel(filepath.Dir(open)))

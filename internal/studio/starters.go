@@ -48,6 +48,12 @@ func starterFiles(kind string) map[string]string {
 		})
 		return out
 	}
+	if t, ok := strings.CutPrefix(kind, "template:"); ok { // si new --template: a deck with a talk's shape
+		if _, err := fs.Stat(startersFS, "starters/templates/"+t+".md"); err == nil {
+			out["starters/templates/"+t+".md"] = ""
+		}
+		return out
+	}
 	if !StarterFolder(kind) {
 		if _, err := fs.Stat(startersFS, "starters/"+kind+".md"); err == nil {
 			out["starters/"+kind+".md"] = ""
@@ -71,6 +77,11 @@ var ErrStarterExists = errors.New("exists")
 
 // StarterKinds are the kinds WriteStarter knows.
 var StarterKinds = []string{"deck", "article", "lab", "demo", "page", "guide", "book", "site", "course", "resume", "portfolio", "landing", "mindmap", "mindmap3d", "codeshow", "infographic", "timeline", "architecture", "design", "status", "flashcard", "greeting", "screenplay", "playscript"}
+
+// Templates are the decks si new --template writes (kind "template:<name>"):
+// a talk, a lesson, a live demo, a workshop and a pitch, each with its
+// slides, Notes: and Points: ready to rewrite.
+var Templates = []string{"talk", "lesson", "demo", "workshop", "pitch"}
 
 // WriteStarter writes the starter for kind at abs (a .md file, or a folder for
 // guide, book, site and the website kinds), never overwriting. A page or folder made inside a

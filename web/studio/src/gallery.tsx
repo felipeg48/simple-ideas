@@ -7,6 +7,11 @@ import { slug } from "./new-dialog";
 
 export const galleryKinds: { kind: string; icon: IconName; label: string; what: string; folder?: boolean; name: string }[] = [
   { kind: "deck", icon: "deck", label: "A talk", what: "Slides with a teleprompter script", name: "My talk" },
+  { kind: "template:talk", icon: "deck", label: "A talk, shaped", what: "A story, a number, before and after, a call to action", name: "My talk" },
+  { kind: "template:lesson", icon: "deck", label: "A lesson", what: "Objectives, the idea, an exercise, a recap", name: "Lesson 1" },
+  { kind: "template:demo", icon: "deck", label: "A live demo", what: "What you will see, then the terminal runs it", name: "Live demo" },
+  { kind: "template:workshop", icon: "deck", label: "A workshop", what: "Agenda, setup, two labs, a break, show and tell", name: "Workshop" },
+  { kind: "template:pitch", icon: "deck", label: "A pitch", what: "Problem, traction, market, team, the ask", name: "Pitch" },
   { kind: "lab", icon: "lab", label: "A course lab", what: "Hands-on steps with commands", name: "First lab" },
   { kind: "guide", icon: "guide", label: "A tutorial", what: "Pages in order, with a sidebar", folder: true, name: "Tutorial" },
   { kind: "course", icon: "guide", label: "A course", what: "Modules: readings, slides, video, labs, quizzes", folder: true, name: "Course" },

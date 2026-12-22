@@ -975,6 +975,7 @@ si check <dir>             # validate; exit 1 on a problem
 si task add "text"         # a task list in tasks.md: projects, priority, due dates, time per task (si task list)
 si new cards.md --type flashcard   # flash cards: study with spaced repetition, print, or put on a slide
 si new holidays --type greeting    # a greeting card: eleven occasion looks that move, open, print and go on a slide
+si new q3 --template talk         # a deck shaped as a talk; also lesson, demo, workshop, pitch
 si view <file>             # read a file in the terminal, like bat: an si file's card, Markdown in colour, links followed
 si demo test shop.md       # run a web demo script against a web app as a test (report.html, --junit, --webhook URL)
 si demo run shop.md        # the same, filmed and narrated: shop.mp4 with chapters; --with captions,subtitles,clips,report,… for more
