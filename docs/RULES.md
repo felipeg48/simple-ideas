@@ -5717,6 +5717,33 @@ new one: its id, URL, domains and learning paths stay, and its curriculum is
 replaced (a lesson of the same title and kind keeps its id); the dry run
 says first what is kept and what goes.
 
+**Behind a company proxy, or in CI** (#57): put the files online yourself.
+A quick tunnel is limited per network address, so on a network whose
+traffic leaves through a shared proxy (a secure web gateway) or in a CI run
+that publishes many courses, Cloudflare refuses new tunnels (`429`) or stops
+answering for them, sometimes for hours. The dry run writes every file into
+`web-course/.si/publish/skilljar/` first; copy that folder to a bucket and
+give si the addresses. `--base-url` takes the folder's address in a public
+bucket; `--file-urls` takes a file of `<file> <url>` lines, one per file, so
+each can be a signed URL and the bucket stays private (Skilljar fetches
+anonymously until the signature expires):
+
+```text
+si publish web-course --to skilljar          # dry run: writes the files
+gcloud storage cp web-course/.si/publish/skilljar/* gs://course-files/web-course/
+for f in web-course/.si/publish/skilljar/*; do n=$(basename "$f")
+  echo "$n $(gcloud storage sign-url "gs://course-files/web-course/$n" --duration=6h \
+    --private-key-file=signer.json --format='value(signed_url)')"
+done > urls.txt
+si publish web-course --to skilljar --file-urls urls.txt --yes
+```
+
+With S3, `aws s3 cp --recursive` and `aws s3 presign s3://course-files/web-course/$n
+--expires-in 21600` print the same lines. A file with no line in
+`--file-urls` takes its `--base-url` address, or si refuses before sending
+anything. Delete the objects once Skilljar has them (it keeps its own
+copies).
+
 **Manage it from CI** (6.9.6): `si skilljar list`, `si skilljar get
 web-course/` (lessons, domains, slugs, addresses; `--json`), `si skilljar
 publish|unpublish web-course/ --domain D --yes`, `si skilljar rm web-course/

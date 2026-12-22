@@ -217,10 +217,12 @@ Usage:
         post assist, for editors with no API (LinkedIn articles, Medium): a Chrome window
         you log in to once (kept in ~/.si/assist/), si fills the title and the article,
         you read it and press Publish (si never sends your password or posts)
-  si publish <course> --to skilljar [--base-url URL] [--course-id ID] [--domain D [--slug S] [--catalog]] [--yes]
+  si publish <course> --to skilljar [--base-url URL | --file-urls FILE] [--course-id ID] [--domain D [--slug S] [--catalog]] [--yes]
         a course (_course.md) to Skilljar: sections, HTML lessons, videos and SCORM lessons; the videos
         and packages go to <course>/.si/publish/skilljar/; Skilljar fetches them through a temporary
-        tunnel (cloudflared) or from --base-url, else si uploads them; --domain also publishes it
+        tunnel (cloudflared), from --base-url (that folder online), or from --file-urls (a file of
+        "<file> <url>" lines: signed URLs of a private bucket; behind a company proxy and in CI),
+        else si uploads them; --domain also publishes it
         to that Skilljar domain (--slug its URL path, --catalog shown in the catalog); --course-id
         publishes into that existing course instead of a new one: its id, URL, domains and learning
         paths stay, its curriculum is replaced (lessons of the same title and kind keep their ids)
@@ -651,7 +653,7 @@ type options struct {
 	sizeSet, scaleSet                                                      bool       // --size, --scale given (an infographic's sizes; its GIF/MP4 width)
 	showID                                                                 string     // si code --id
 	url, token, clientID, clientSecret, user, clientFile, userID           string     // si publish
-	canonical, baseURL                                                     string     // si publish
+	canonical, baseURL, fileURLs                                           string     // si publish
 	letter                                                                 bool       // book.paper: letter in si.conf: document PDFs, .docx and .rtf on US Letter
 	domain, slug, courseID                                                 string     // si skilljar, si publish --to skilljar: the domain to publish to, its URL path; --course-id: publish into that existing course (#56)
 	catalog, json                                                          bool       // si skilljar: shown in the domain's catalog; JSON output
@@ -778,6 +780,7 @@ func parseArgs(argv []string, stderr io.Writer) (*options, error) {
 	fl.BoolVar(&o.lab, "lab", false, "")
 	fl.StringVar(&o.canonical, "canonical", "", "")
 	fl.StringVar(&o.baseURL, "base-url", "", "")
+	fl.StringVar(&o.fileURLs, "file-urls", "", "")
 	fl.StringVar(&o.domain, "domain", "", "")
 	fl.StringVar(&o.slug, "slug", "", "")
 	fl.StringVar(&o.courseID, "course-id", "", "")

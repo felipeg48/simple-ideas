@@ -196,9 +196,19 @@ func publishCourse(dir string, o *options, stdout, stderr io.Writer) int {
 		fmt.Fprintf(stderr, "si: %v\n", err)
 		return exitProblems
 	}
+	if o.fileURLs != "" { // each file's own address, a signed URL of a private bucket (#57)
+		if err := sjApplyFileURLs(c.Lessons, o.fileURLs); err != nil {
+			fmt.Fprintf(stderr, "si: --file-urls %s: %v\n", o.fileURLs, err)
+			return exitProblems
+		}
+	}
+	online := o.baseURL != "" || o.fileURLs != "" // Skilljar fetches the files from where they are online
 	if len(wrote) > 0 {
 		what := "for Skilljar to fetch from --base-url"
-		if o.baseURL == "" {
+		switch {
+		case o.fileURLs != "":
+			what = "for Skilljar to fetch from the --file-urls addresses"
+		case o.baseURL == "":
 			what = "to send to Skilljar"
 		}
 		fmt.Fprintf(stdout, "Wrote %d file(s) %s into %s:\n", len(wrote), what, deck.Rel(sjFiles(g.Dir)))
@@ -220,13 +230,13 @@ func publishCourse(dir string, o *options, stdout, stderr io.Writer) int {
 		fmt.Fprintln(stdout)
 	}
 	limit := 10 * time.Minute
-	if o.baseURL == "" && len(wrote) > 0 {
+	if !online && len(wrote) > 0 {
 		limit = 3 * time.Hour // uploads: a course's videos can be gigabytes
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), limit)
 	defer cancel()
 	sj := newSkillJar(firstNonBlank(creds.SkillJar.Key, "<not logged in>"))
-	if o.baseURL == "" && len(wrote) > 0 && sjTunnel() {
+	if !online && len(wrote) > 0 && sjTunnel() {
 		// Skilljar's upload endpoint refuses real videos (nginx 413, #51), so
 		// Skilljar fetches the files from si itself, through a temporary
 		// quick tunnel under a random path, and si waits for each one.
@@ -237,13 +247,13 @@ func publishCourse(dir string, o *options, stdout, stderr io.Writer) int {
 			key := hex.EncodeToString(raw[:])
 			u, stop, err := tunnelTo(sjFileServer(sjFiles(g.Dir), key))
 			if err != nil {
-				fmt.Fprintf(stderr, "si: %v\n", err)
+				fmt.Fprintf(stderr, "si: %v\n%s", err, sjNoTunnel)
 				return exitProblems
 			}
 			defer stop()
 			base = u + "/" + key
 			if err := waitReachable(ctx, base+"/"+wrote[0]); err != nil {
-				fmt.Fprintf(stderr, "si: the tunnel does not answer: %v (pass --base-url instead)\n", err)
+				fmt.Fprintf(stderr, "si: the tunnel does not answer: %v\n%s", err, sjNoTunnel)
 				return exitProblems
 			}
 			sj.WaitFetch = true
@@ -291,6 +301,55 @@ func publishCourse(dir string, o *options, stdout, stderr io.Writer) int {
 		return sjPublishTo(ctx, sj, id, o, dry, stdout, stderr)
 	}
 	return exitOK
+}
+
+// sjNoTunnel is what to do when a quick tunnel fails: behind a company proxy
+// (one shared address, rate-limited by Cloudflare) or in CI with many
+// courses, put the files online yourself (#57).
+const sjNoTunnel = `    Quick tunnels are limited per network address, so behind a company proxy or
+    in CI they often fail. Put the files online yourself instead: --base-url URL
+    (the folder at that address), or --file-urls FILE (a signed URL per file, so
+    the bucket stays private). See si help publish and docs/publish.md.
+`
+
+// sjApplyFileURLs gives each lesson's file the address the --file-urls file
+// names for it: one "<file> <url>" line per file (blank lines and # comments
+// skipped), the file as si wrote it into .si/publish/skilljar/. A file
+// without a line keeps its --base-url address; without one either, it is an
+// error naming every such file.
+func sjApplyFileURLs(lessons []publish.SJLesson, path string) error {
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		return err
+	}
+	urls := map[string]string{}
+	for n, line := range strings.Split(string(raw), "\n") {
+		line = strings.TrimSpace(line)
+		if line == "" || strings.HasPrefix(line, "#") {
+			continue
+		}
+		f := strings.Fields(line)
+		if len(f) != 2 || !strings.HasPrefix(f[1], "https://") {
+			return fmt.Errorf("line %d: want <file> <https://url>", n+1)
+		}
+		urls[filepath.Base(f[0])] = f[1]
+	}
+	var missing []string
+	for i := range lessons {
+		f := lessons[i].File
+		if f == "" {
+			continue
+		}
+		if u, ok := urls[filepath.Base(f)]; ok {
+			lessons[i].URL = u
+		} else if lessons[i].URL == "" {
+			missing = append(missing, filepath.Base(f))
+		}
+	}
+	if len(missing) > 0 {
+		return fmt.Errorf("no address for %s", strings.Join(missing, ", "))
+	}
+	return nil
 }
 
 // sjTunnel reports whether Skilljar can fetch the files through a quick tunnel.

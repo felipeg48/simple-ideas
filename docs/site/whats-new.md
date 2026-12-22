@@ -5,6 +5,20 @@ description: si 6 records meetings and talks with a live transcript, turns writt
 
 # What's new in si 6
 
+## Skilljar behind a company proxy, cards that move on film (unreleased)
+
+A course publishes to Skilljar from a private bucket: `--file-urls` gives
+each file its own signed address, so no tunnel and no public folder are
+needed, behind a company proxy or in CI:
+
+```bash
+si publish web-course --to skilljar --file-urls urls.txt --yes   # "<file> <signed url>" lines
+```
+
+A greeting card on a slide is filmed with its snow, confetti or fireworks
+moving (`si build --mp4`), and the New Year fireworks are bigger and
+brighter.
+
 ## Cards for everyone, decks from templates (6.11.0)
 
 A greeting card can now carry a photo and a QR code to a video message, and

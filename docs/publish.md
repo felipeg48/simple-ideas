@@ -215,6 +215,18 @@ Built from Skilljar's public OpenAPI description
   account.
 - **`--base-url`**: Skilljar fetches each video and package from
   `content_url` instead; put that folder online at that address first.
+- **`--file-urls urls.txt`** (#57): one `<file> <https://url>` line per
+  file in `.si/publish/skilljar/` (blank lines and `#` comments skipped);
+  each becomes that file's `content_url`, so it can be a signed URL of a
+  private bucket (`gcloud storage sign-url`, `aws s3 presign`). A file
+  without a line takes its `--base-url` address or is refused before
+  anything is sent. Neither option starts a tunnel. Recommended behind a
+  company proxy (a shared egress address hits Cloudflare's per-address
+  quick-tunnel limit: `429`, or a tunnel whose name never resolves) and in
+  CI; the full GCS example is in RULES.md, "Publish to SkillJar".
+- **When the tunnel fails** si says so and names `--base-url` and
+  `--file-urls`. A direct upload of large files is not possible: Skilljar's
+  upload endpoint refuses them (413, #51).
 - Ids are kept in `<course>/.si/publish/skilljar.json` (the course, each
   lesson, each asset or package with its file's SHA-256), so a re-publish
   updates in place and fetches only the files that changed. Instructor demos

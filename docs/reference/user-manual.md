@@ -849,6 +849,7 @@ Points:
 - `--scorm` one SCO per lesson, `--scorm=single` one for the course
 - `--pdf` workbook; `--instructor --pdf` the guide with answers and runbooks
 - si uploads videos and packages (or Skilljar fetches them from `--base-url`); dry run unless `--yes`
+- Behind a company proxy or in CI: `--file-urls urls.txt` (a signed URL per file, a private bucket) or `--base-url`
 - `si play --skilljar course/` previews it as Skilljar's learner view first (nothing written, nothing sent)
 - A quiz is a self-check: answers only as hashes, not a secure exam
 - RULES.md §28

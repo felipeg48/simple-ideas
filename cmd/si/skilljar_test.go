@@ -197,3 +197,41 @@ func TestPublishIntoCourse(t *testing.T) {
 		t.Error("a bad --course-id is refused")
 	}
 }
+
+// TestPublishCourseSkillJarFileURLs: --file-urls gives each file its own
+// address (a signed URL of a private bucket, #57): no tunnel, no upload; a
+// file without a line is refused before anything is sent.
+func TestPublishCourseSkillJarFileURLs(t *testing.T) {
+	tmp := t.TempDir()
+	t.Setenv("SI_PUBLISH_CONFIG", filepath.Join(tmp, "si.conf"))
+	src := filepath.Join(tmp, "web101")
+	var stdout, stderr bytes.Buffer
+	if code := run([]string{"new", src, "--type", "course"}, &stdout, &stderr); code != 0 {
+		t.Fatalf("new: %s", stderr.String())
+	}
+	sjTunnel = func() bool { return true } // even with cloudflared there, no tunnel
+	defer func() { sjTunnel = func() bool { return tools.Find("cloudflared") != "" } }()
+	run([]string{"publish", src, "--to", "skilljar"}, &stdout, &stderr) // the dry run writes the files
+	files, _ := filepath.Glob(filepath.Join(sjFiles(src), "*"))
+	var lines []string
+	for _, f := range files {
+		n := filepath.Base(f)
+		lines = append(lines, n+" https://storage.example/b/"+n+"?X-Goog-Signature=abc")
+	}
+	urls := filepath.Join(tmp, "urls.txt")
+	os.WriteFile(urls, []byte("# signed for two hours\n"+strings.Join(lines, "\n")+"\n"), 0o644)
+	stdout.Reset()
+	stderr.Reset()
+	if code := run([]string{"publish", src, "--to", "skilljar", "--file-urls", urls}, &stdout, &stderr); code != 0 {
+		t.Fatalf("dry run: %d %s", code, stderr.String())
+	}
+	out := stdout.String()
+	if !strings.Contains(out, `"content_url": "https://storage.example/b/01-web-page-load.mp4?X-Goog-Signature=abc"`) || strings.Contains(out, "tunnel") || strings.Contains(out, "uploaded)") {
+		t.Errorf("each file from its own address, no tunnel, no upload:\n%s", out)
+	}
+	os.WriteFile(urls, []byte(lines[0]+"\n"), 0o644)
+	stderr.Reset()
+	if code := run([]string{"publish", src, "--to", "skilljar", "--file-urls", urls}, &stdout, &stderr); code == 0 || !strings.Contains(stderr.String(), "no address for") {
+		t.Errorf("a file without an address is refused: %d %s", code, stderr.String())
+	}
+}
