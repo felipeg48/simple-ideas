@@ -58,15 +58,23 @@
   };
 
   function burst(c) {
-    var x = rnd(c.W * .1, c.W * .55), y = rnd(c.H * .12, c.H * .45), col = pick(['#e3b64a', '#7fb3ff', '#f5e6b8', '#ff8fa3']), n = 34, k = c.W / 500;
-    for (var i = 0; i < n; i++) { var a = i / n * Math.PI * 2, v = rnd(.8, 1.9) * k; c.ps.push({ x: x, y: y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 1, col: col }); }
+    var x = rnd(c.W * .1, c.W * .55), y = rnd(c.H * .12, c.H * .45), col = pick(['#ffd36b', '#8fc2ff', '#fff1c9', '#ff9db0', '#b9f2c5']), n = 44, k = c.W / 500;
+    for (var i = 0; i < n; i++) { var a = i / n * Math.PI * 2 + rnd(-.05, .05), v = rnd(2.2, 3.4) * k; c.ps.push({ x: x, y: y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 1, col: col }); }
   }
 
   function draw(c, t) {
     var g = c.g;
     g.clearRect(0, 0, c.W, c.H);
     if (c.k === 'new-year') {
-      c.ps.forEach(function (p) { g.globalAlpha = Math.max(0, p.life); g.fillStyle = p.col; g.beginPath(); g.arc(p.x, p.y, 1.6 * c.W / 500, 0, 7); g.fill(); });
+      /* a spark: a bright head and a short tail along its way, added light */
+      var k = c.W / 500;
+      g.globalCompositeOperation = 'lighter'; g.lineCap = 'round';
+      c.ps.forEach(function (p) {
+        g.globalAlpha = Math.max(0, Math.min(1, p.life * 1.4)); g.strokeStyle = g.fillStyle = p.col;
+        g.lineWidth = 1.8 * k; g.beginPath(); g.moveTo(p.x - p.vx * 4, p.y - p.vy * 4); g.lineTo(p.x, p.y); g.stroke();
+        g.beginPath(); g.arc(p.x, p.y, 2.2 * k, 0, 7); g.fill();
+      });
+      g.globalCompositeOperation = 'source-over';
     } else {
       var K = kinds[c.k];
       c.ps.forEach(function (p) { K.draw(g, p, t, c.H); });
@@ -76,8 +84,8 @@
 
   function move(c, t) {
     if (c.k === 'new-year') {
-      if (Math.random() < .018) burst(c);
-      c.ps = c.ps.filter(function (p) { p.x += p.vx; p.y += p.vy; p.vy += .018 * c.W / 500; p.vx *= .985; p.life -= .009; return p.life > 0; });
+      if (Math.random() < .03 || !c.ps.length) burst(c);
+      c.ps = c.ps.filter(function (p) { p.x += p.vx; p.y += p.vy; p.vx *= .955; p.vy = p.vy * .955 + .02 * c.W / 500; p.life -= .011; return p.life > 0; });
       return;
     }
     var K = kinds[c.k];
@@ -110,7 +118,7 @@
       c.W = r.width; c.H = r.height; cv.width = Math.round(r.width * d); cv.height = Math.round(r.height * d);
       c.g.setTransform(d, 0, 0, d, 0, 0);
       c.ps = [];
-      if (k === 'new-year') { burst(c); burst(c); c.ps.forEach(function (p) { for (var i = 0; i < 18; i++) { p.x += p.vx; p.y += p.vy; } p.life = .8; }); }
+      if (k === 'new-year') { burst(c); burst(c); c.ps.forEach(function (p) { for (var i = 0; i < 14; i++) { p.x += p.vx; p.y += p.vy; p.vx *= .955; p.vy *= .955; } p.life = .8; }); }
       else for (var i = 0; i < kinds[k].n; i++) c.ps.push(kinds[k].make(c.W, c.H, rnd(0, c.H)));
       draw(c, performance.now());
     };

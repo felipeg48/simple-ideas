@@ -457,9 +457,11 @@ el.querySelectorAll('.si-mm-tools').forEach(function(t){t.style.display='none'})
 }
 
 // moving reports whether the current slide has an animation still to run:
-// an infinite one, or one not finished yet.
+// an infinite one, one not finished yet, or a greeting card's motion (snow,
+// fireworks, confetti: drawn on a canvas, so no CSS animation shows it).
 func moving(c *cdp.Client) bool {
 	v, err := c.Eval(`(function(){var s=document.querySelector('.si-slide.si-current');if(!s||!document.getAnimations)return false;
+if(s.querySelector('.si-gc-sky'))return true;
 return document.getAnimations().some(function(a){var e=a.effect,t=e&&e.target;if(!t||!s.contains(t)||a.playState!=='running')return false;
 var g=e.getComputedTiming();return g.endTime===Infinity||(g.endTime-(a.currentTime||0))>50})})()`)
 	return err == nil && string(v) == "true"
