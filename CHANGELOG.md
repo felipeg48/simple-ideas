@@ -3,6 +3,20 @@
 What changed in each release of si, newest first. Every release, with its
 binaries and the Mac app: https://github.com/felipeg48/simple-ideas/releases
 
+- **v6.11.0:** Cards for everyone, decks from templates. A greeting card
+  takes `photo:` (a picture on the front) and `message:` (a QR code inside to
+  a video message), and three new looks: valentine, get-well and farewell.
+  `si build card.md --for names.csv` makes one card per row (columns to,
+  from, name, occasion, photo, message), and `--png`, `--mp4` and `--gif`
+  write pictures and a film of the card opening, sized by `--size`. `si new
+  talk --template talk|lesson|demo|workshop|pitch` writes a deck with the
+  shape of that kind of talk, its `Notes:` and `Points:` ready to rewrite; the
+  five are in the Studio's start gallery. The Studio's Card view designs a
+  greeting card with a form (look, To, From, photo, video message, print, the
+  four parts), each change an undoable edit of the Markdown, and exports PNG,
+  MP4, GIF or a PDF to print. Card motion keeps its speed on 120 Hz screens
+  and in films. The Studio now treats every page kind (greeting, flash card,
+  design, status) as Markdown, so its views appear on them.
 - **v6.10.0:** Diagrams travel. `si diagram import` turns Mermaid,
   PlantUML and SQL (`CREATE TABLE`) into si diagram fences, naming every
   line it drops, and `si diagram export page.md --mermaid|--plantuml` writes
