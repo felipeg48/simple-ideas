@@ -78,7 +78,9 @@ Printed for the Northwind operations team · December 2026
   card's front matter: `to`, `from`, `occasion`, `photo` (found beside the
   CSV file), `message`, and `name` (the file's name; without it, the `to`
   column). An empty cell keeps the card's own value. Every other option
-  applies to each card: `--pdf`, `--png`, `--mp4`.
+  applies to each card: `--pdf`, `--png`, `--mp4`. An `email` column is
+  for mailing them: `si publish card.md --to email --for names.csv` sends
+  each person their own card (§26).
 
   ```csv
   to,occasion,photo,message

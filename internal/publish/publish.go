@@ -60,6 +60,34 @@ type Creds struct {
 	SkillJar struct {
 		Key string `json:"key,omitempty"` // an API key (Skilljar dashboard: Organization › API Credentials)
 	} `json:"skilljar"`
+	EmailLogin struct {
+		Host     string `json:"host,omitempty"`
+		Port     string `json:"port,omitempty"`
+		User     string `json:"user,omitempty"`
+		Password string `json:"password,omitempty"` // a plain login: an app password
+		From     string `json:"from,omitempty"`     // "Ana <ana@acme.test>"; else the user
+		Provider string `json:"provider,omitempty"` // gmail or outlook: XOAUTH2
+		ClientID string `json:"client_id,omitempty"`
+		Secret   string `json:"client_secret,omitempty"`
+		Refresh  string `json:"refresh_token,omitempty"`
+	} `json:"email"`
+	S3 struct {
+		Bucket   string `json:"bucket,omitempty"`
+		Region   string `json:"region,omitempty"`
+		Key      string `json:"key,omitempty"`
+		Secret   string `json:"secret,omitempty"`
+		Endpoint string `json:"endpoint,omitempty"` // another S3-compatible service (R2, MinIO); else AWS
+	} `json:"s3"`
+	GCS struct {
+		Bucket string `json:"bucket,omitempty"`
+		Key    string `json:"key,omitempty"`    // an HMAC key (Cloud Storage › Settings › Interoperability)
+		Secret string `json:"secret,omitempty"` // its secret
+	} `json:"gcs"`
+	Azure struct {
+		Account   string `json:"account,omitempty"`
+		Key       string `json:"key,omitempty"` // a storage account access key
+		Container string `json:"container,omitempty"`
+	} `json:"azure"`
 }
 
 // Path is where the logins live: the user's own si.conf (~/.si/si.conf), as

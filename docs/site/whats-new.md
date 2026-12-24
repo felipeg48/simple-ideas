@@ -5,6 +5,22 @@ description: si 6 records meetings and talks with a live transcript, turns writt
 
 # What's new in si 6
 
+## Send it by email (6.12.0)
+
+Any page goes by email as one HTML file the recipient opens in a browser,
+with nothing to install and no link to follow; `--pdf` adds the PDF.
+
+```bash
+si publish login email --provider gmail --user me@gmail.com      # or --url smtp.host:587 --user … --token "<app password>"
+si publish talk.md --to email --mail-to ben@acme.test --pdf --yes
+si publish card.md --to email --for people.csv --subject "For {name}" --yes   # everyone their own card
+si publish talk.md --to email --mail-to ben@acme.test --upload s3 --yes      # a signed link for a big deck
+```
+
+Logins are a plain app password or XOAUTH2 (Gmail, Microsoft 365 / Outlook),
+in `~/.si/si.conf` or `SI_EMAIL_*` variables. Over 25 MB, `--upload
+s3|gcs|azure` sends a link from your own bucket that lasts up to 7 days.
+
 ## Skilljar behind a company proxy, cards that move on film (6.11.1)
 
 A course publishes to Skilljar from a private bucket: `--file-urls` gives

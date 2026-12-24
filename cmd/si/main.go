@@ -213,6 +213,10 @@ Usage:
   si publish <file.md> --to linkedin|devto|hashnode|ghost|wordpress [--url URL] [--base-url URL] [--canonical URL] [--public] [--copy] [--yes]
         a deck to LinkedIn as a document post (its PDF), an article as a LinkedIn link
         post or to dev.to / Hashnode; a dry run that prints the requests unless --yes
+  si publish <page.md> --to email --mail-to a@x[,b@y] | --for people.csv [--subject S] [--message M] [--from F] [--pdf] [--upload s3|gcs|azure [--link-days N]] [--yes]
+        the built page (and its PDF) by mail, one per person; --for: a CSV with an email column
+        ({column} fills the subject and message; a greeting card per line); --upload: signed links
+        from a bucket instead of attachments (big decks). Login: si publish login email
   si publish <article.md> --to linkedin|medium --assist [--base-url URL]
         post assist, for editors with no API (LinkedIn articles, Medium): a Chrome window
         you log in to once (kept in ~/.si/assist/), si fills the title and the article,
@@ -243,8 +247,9 @@ Usage:
         publish date from the folder's youtube.txt; private until that date; the .srt as subtitles
   si publish <video folder> --to instagram [--yes]
         the folder's 9:16 video as an Instagram Reel, captioned from its instagram.txt (or youtube.txt)
+  si publish login email --url smtp.host[:port] --user U --token PASSWORD | --provider gmail|outlook --user ADDRESS [--client-id ID]
   si publish login linkedin|devto|hashnode|ghost|wordpress|skilljar|youtube|instagram [--token T] [--user-id ID] [--client-id ID --client-secret S] [--client-file F] [--url site] [--user name]
-  si publish logout [linkedin|devto|hashnode|ghost|wordpress|skilljar|youtube|instagram]
+  si publish logout [email|s3|gcs|azure|linkedin|devto|hashnode|ghost|wordpress|skilljar|youtube|instagram]
         store or forget a login (publish.<service>.* lines in ~/.si/si.conf, mode 0600; see docs/publish.md)
   si qr <text|URL|-> [-o name[.png|.jpg|.svg|.pdf]] [--png --jpg --svg --pdf | --type png,svg] [--terminal]
         a QR code (default qr.png, 1024 px)
@@ -634,26 +639,28 @@ type options struct {
 	terminal, notes                                                        bool // si play --terminal [--notes]; si --terminal
 	dump                                                                   int  // si play --terminal --dump N
 	size                                                                   string
-	speaker                                                                string     // si play --terminal --notes --speaker Ana
-	serveMode                                                              bool       // si serve: play without the terminal (everything, for readers)
-	offline                                                                bool       // code: / diff: from the cache only
-	noInstructor                                                           bool       // si build: leave type: demo scripts out (a participant build)
-	instructor, zip, noFilm                                                bool       // si build course/: --instructor, --zip, --no-film
-	scorm                                                                  scormFlag  // si build course/ --scorm[=single]
-	svg, png                                                               bool       // si build: mind map pages also as SVG / PNG
-	scale                                                                  float64    // si build --png: device pixels per CSS pixel
-	dwell                                                                  float64    // si build deck.md --mp4: seconds on every slide view
-	budget                                                                 bool       // si check --budget: fail pages over the size budget
-	review                                                                 bool       // si serve / si play --review: a keyed listener for reviewers' comments
-	reviewAddr                                                             string     // --review-addr
-	to, mapID                                                              string     // si mindmap export --to, --map
-	mermaid, plantuml                                                      bool       // si diagram export --mermaid / --plantuml
-	gif                                                                    bool       // si code --gif; si build infographic.md --gif
-	fps                                                                    int        // si build infographic.md --gif --fps (15)
-	sizeSet, scaleSet                                                      bool       // --size, --scale given (an infographic's sizes; its GIF/MP4 width)
-	showID                                                                 string     // si code --id
-	url, token, clientID, clientSecret, user, clientFile, userID           string     // si publish
-	canonical, baseURL, fileURLs                                           string     // si publish
+	speaker                                                                string    // si play --terminal --notes --speaker Ana
+	serveMode                                                              bool      // si serve: play without the terminal (everything, for readers)
+	offline                                                                bool      // code: / diff: from the cache only
+	noInstructor                                                           bool      // si build: leave type: demo scripts out (a participant build)
+	instructor, zip, noFilm                                                bool      // si build course/: --instructor, --zip, --no-film
+	scorm                                                                  scormFlag // si build course/ --scorm[=single]
+	svg, png                                                               bool      // si build: mind map pages also as SVG / PNG
+	scale                                                                  float64   // si build --png: device pixels per CSS pixel
+	dwell                                                                  float64   // si build deck.md --mp4: seconds on every slide view
+	budget                                                                 bool      // si check --budget: fail pages over the size budget
+	review                                                                 bool      // si serve / si play --review: a keyed listener for reviewers' comments
+	reviewAddr                                                             string    // --review-addr
+	to, mapID                                                              string    // si mindmap export --to, --map
+	mermaid, plantuml                                                      bool      // si diagram export --mermaid / --plantuml
+	gif                                                                    bool      // si code --gif; si build infographic.md --gif
+	fps                                                                    int       // si build infographic.md --gif --fps (15)
+	sizeSet, scaleSet                                                      bool      // --size, --scale given (an infographic's sizes; its GIF/MP4 width)
+	showID                                                                 string    // si code --id
+	url, token, clientID, clientSecret, user, clientFile, userID           string    // si publish
+	canonical, baseURL, fileURLs                                           string    // si publish
+	mailTo, subject, message, from, provider, upload                       string    // si publish --to email
+	linkDays                                                               int
 	letter                                                                 bool       // book.paper: letter in si.conf: document PDFs, .docx and .rtf on US Letter
 	domain, slug, courseID                                                 string     // si skilljar, si publish --to skilljar: the domain to publish to, its URL path; --course-id: publish into that existing course (#56)
 	catalog, json                                                          bool       // si skilljar: shown in the domain's catalog; JSON output
@@ -781,6 +788,13 @@ func parseArgs(argv []string, stderr io.Writer) (*options, error) {
 	fl.StringVar(&o.canonical, "canonical", "", "")
 	fl.StringVar(&o.baseURL, "base-url", "", "")
 	fl.StringVar(&o.fileURLs, "file-urls", "", "")
+	fl.StringVar(&o.mailTo, "mail-to", "", "")
+	fl.StringVar(&o.subject, "subject", "", "")
+	fl.StringVar(&o.message, "message", "", "")
+	fl.StringVar(&o.from, "from", "", "")
+	fl.StringVar(&o.provider, "provider", "", "")
+	fl.StringVar(&o.upload, "upload", "", "")
+	fl.IntVar(&o.linkDays, "link-days", 7, "")
 	fl.StringVar(&o.domain, "domain", "", "")
 	fl.StringVar(&o.slug, "slug", "", "")
 	fl.StringVar(&o.courseID, "course-id", "", "")

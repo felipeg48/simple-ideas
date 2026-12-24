@@ -20,9 +20,9 @@ import (
 // --for names.csv makes a card per row, and --png, --gif and --mp4 make
 // pictures and films of a card.
 
-// gcColumns are the columns --for reads: the card's keys, and name (the
-// file's name; else the to: column).
-var gcColumns = []string{"name", "to", "from", "occasion", "photo", "message"}
+// gcColumns are the columns --for reads: the card's keys, name (the
+// file's name; else the to: column) and email (si publish --to email).
+var gcColumns = []string{"name", "to", "from", "occasion", "photo", "message", "email"}
 
 // greetingVariants is a copy of card d for each row of the CSV file: the
 // columns replace its front matter; each copy is written as <card>-<name>.

@@ -1,6 +1,7 @@
 # si publish
 
-`si publish` sends a deck or an article to LinkedIn, dev.to, Hashnode, Ghost or
+`si publish` mails a page to people (HTML and PDF attachments, or links from an
+S3, Cloud Storage or Azure bucket), sends a deck or an article to LinkedIn, dev.to, Hashnode, Ghost or
 WordPress, a course to Skilljar, and a filmed video to YouTube or Instagram. It is
 always a **dry run** (it prints the exact requests, secrets masked) unless you
 add `--yes`. Logins live in your own si.conf, `~/.si/si.conf`, as
@@ -32,8 +33,9 @@ si publish article.md --to wordpress --yes         # a draft on your WordPress s
 si publish web-course --to skilljar   # a course; see below
 si publish videos/flash-cards                      # a video folder's post.md: every platform in its to:
 si publish videos/flash-cards --to instagram --yes # only Instagram (a post, or an older instagram.txt / youtube.txt)
-si publish login linkedin|devto|hashnode|ghost|wordpress|skilljar|youtube|instagram …   # see below
-si publish logout [linkedin|devto|hashnode|ghost|wordpress|skilljar|youtube|instagram]
+si publish talk.md --to email --mail-to ben@acme.test --pdf --yes   # HTML + PDF by mail; see Email
+si publish login email|linkedin|devto|hashnode|ghost|wordpress|skilljar|youtube|instagram …   # see below
+si publish logout [email|s3|gcs|azure|linkedin|devto|hashnode|ghost|wordpress|skilljar|youtube|instagram]
 ```
 
 ## What is sent
@@ -54,6 +56,88 @@ post; default: the article's first local PNG, JPEG or GIF). The picture goes
 up through the Images API (`POST /rest/images?action=initializeUpload`, then
 a `PUT` of the bytes) and the post's `content.article.thumbnail` is its
 `urn:li:image:…`.
+
+## Email (SMTP, plain or XOAUTH2; 6.12.0)
+
+`--to email` sends the built page as an attachment (`<title>.html`; with
+`--pdf` also `<title>.pdf`), one mail per person, through your own mail
+server. Stdlib `net/smtp`: port 465 is TLS from the first byte, any other
+port must offer STARTTLS before si sends a login (only localhost may skip
+it).
+
+```bash
+si publish talk.md --to email --mail-to ben@acme.test            # dry run: server, login, headers, files, body
+si publish talk.md --to email --mail-to ben@acme.test,cy@acme.test --pdf --yes
+si publish card.md --to email --for people.csv --subject "For {name}" --message "Hi {name}!" --yes
+si publish talk.md --to email --mail-to ben@acme.test --upload gcs --link-days 3 --yes
+```
+
+`people.csv` has an `email` column; `name` makes the address `Name <email>`;
+every column fills `{column}` in `--subject` and `--message`. For a greeting
+card the same CSV makes each person's own card (the `si build --for`
+columns).
+
+**Logins.** Plain (an app password):
+
+```bash
+si publish login email --url smtp.fastmail.com:587 --user me@acme.test --token "<app password>" [--from "Me <me@acme.test>"]
+si publish login email --url smtps://smtp.mail.me.com --user me@icloud.com --token "<app-specific password>"
+```
+
+XOAUTH2, through the provider's consent page on a loopback redirect
+(`--port`, default 8723), with PKCE; si keeps the refresh token and gets a
+fresh access token on every run:
+
+- **Gmail**: a Google Cloud *Desktop app* OAuth client (the YouTube one works
+  too), the scope `https://mail.google.com/` on its consent screen; its JSON
+  in `~/.si/google-client.json` (or `--client-file`).
+  `si publish login email --provider gmail --user me@gmail.com`.
+- **Microsoft 365 / Outlook**: an Entra app registration with a *Mobile and
+  desktop* redirect `http://localhost` and the delegated permission
+  `SMTP.Send`; SMTP AUTH turned on for the mailbox.
+  `si publish login email --provider outlook --user me@acme.test --client-id <app id>`
+  (`--client-secret` only for a confidential client). Microsoft hands out a
+  new refresh token each time; si keeps it.
+
+**Settings** (`~/.si/si.conf`, written by the login, or by hand):
+
+```
+publish.email.host: smtp.fastmail.com
+publish.email.port: 587
+publish.email.user: me@acme.test
+publish.email.password: abcd efgh ijkl mnop
+publish.email.from: Me <me@acme.test>
+# or, for XOAUTH2:
+publish.email.provider: gmail          # gmail | outlook: sets host and port
+publish.email.client_id: …
+publish.email.client_secret: …
+publish.email.refresh_token: …
+```
+
+Environment variables win over them: `SI_EMAIL_HOST`, `SI_EMAIL_PORT`,
+`SI_EMAIL_USER`, `SI_EMAIL_PASSWORD`, `SI_EMAIL_FROM`, `SI_EMAIL_PROVIDER`,
+`SI_EMAIL_CLIENT_ID`, `SI_EMAIL_CLIENT_SECRET`, `SI_EMAIL_REFRESH_TOKEN`, and
+`SI_EMAIL_TOKEN` (a ready access token, for CI; never stored).
+
+**Limits.** A mail over 25 MB is refused (`--force` to try anyway); at most
+100 mails a run (`--force`), one a second. Some company gateways hold `.html`
+attachments: send `--pdf` too, or a link.
+
+### Big files: links from a bucket (`--upload s3|gcs|azure`)
+
+The files go to `si/<random>/<name>` in the bucket and the mail carries a
+signed read link that lasts `--link-days` (1–7; 7 is SigV4's limit), so the
+bucket stays private. Each file is uploaded once, whoever it goes to.
+
+| `--upload` | Settings (si.conf) | Environment | Signing |
+|---|---|---|---|
+| `s3` | `publish.s3.bucket`, `region` (us-east-1), `key`, `secret`, `endpoint` (R2, MinIO; path style) | `SI_S3_BUCKET`, `AWS_REGION` / `AWS_DEFAULT_REGION`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `SI_S3_ENDPOINT` | SigV4 PUT, presigned GET |
+| `gcs` | `publish.gcs.bucket`, `key`, `secret`: an HMAC key (Cloud Storage › Settings › Interoperability) | `SI_GCS_BUCKET`, `SI_GCS_KEY`, `SI_GCS_SECRET` | SigV4 on `storage.googleapis.com` (region `auto`) |
+| `azure` | `publish.azure.account`, `key` (an access key), `container` | `AZURE_STORAGE_ACCOUNT`, `AZURE_STORAGE_KEY`, `SI_AZURE_CONTAINER` | Shared Key PUT (Block Blob), a read-only service SAS (`sp=r`, `spr=https`) |
+
+The key needs only write access to the bucket; the link reads one object.
+A single PUT takes up to 5 GB (S3, GCS) or 5000 MiB (Azure).
+`si publish logout email s3 gcs azure` removes the lines.
 
 ## LinkedIn (checked 2026-11-07)
 

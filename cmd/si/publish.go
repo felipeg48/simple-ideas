@@ -31,12 +31,12 @@ import (
 
 func runPublish(rest []string, o *options, stdout, stderr io.Writer) int {
 	if len(rest) == 0 {
-		return usageErr(stderr, "publish needs <file.md> --to linkedin|devto|hashnode|ghost|wordpress, <video folder> --to youtube|instagram, or login|logout <service>")
+		return usageErr(stderr, "publish needs <file.md> --to email|linkedin|devto|hashnode|ghost|wordpress, <video folder> --to youtube|instagram, or login|logout <service>")
 	}
 	switch rest[0] {
 	case "login":
 		if len(rest) != 2 {
-			return usageErr(stderr, "publish login needs linkedin, devto, hashnode, ghost, wordpress, skilljar, youtube or instagram")
+			return usageErr(stderr, "publish login needs email, linkedin, devto, hashnode, ghost, wordpress, skilljar, youtube or instagram")
 		}
 		return publishLogin(rest[1], o, stdout, stderr)
 	case "logout":
@@ -86,6 +86,8 @@ func runPublish(rest []string, o *options, stdout, stderr io.Writer) int {
 	defer cancel()
 	canonical := firstNonBlank(o.canonical, o.url, d.Meta.Canonical)
 	switch o.to {
+	case "email":
+		return publishEmail(path, d, o, creds, dry, ctx, stdout, stderr)
 	case "linkedin":
 		if o.copy {
 			return copyRich(d, stdout, stderr)
@@ -189,9 +191,9 @@ func runPublish(rest []string, o *options, stdout, stderr io.Writer) int {
 			fmt.Fprintf(stdout, "published: %s\n", u)
 		}
 	case "":
-		return usageErr(stderr, "publish needs --to linkedin, devto, hashnode, ghost, wordpress or skilljar")
+		return usageErr(stderr, "publish needs --to email, linkedin, devto, hashnode, ghost, wordpress or skilljar")
 	default:
-		return usageErr(stderr, fmt.Sprintf("unknown --to %q (use linkedin, devto, hashnode, ghost, wordpress or skilljar)", o.to))
+		return usageErr(stderr, fmt.Sprintf("unknown --to %q (use email, linkedin, devto, hashnode, ghost, wordpress or skilljar)", o.to))
 	}
 	return exitOK
 }
@@ -348,6 +350,10 @@ func publishLogin(svc string, o *options, stdout, stderr io.Writer) int {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
 	defer cancel()
 	switch svc {
+	case "email":
+		if code := emailLogin(ctx, &c, o, stdout, stderr); code >= 0 { // -1: logged in, save it
+			return code
+		}
 	case "linkedin":
 		l := publish.NewLinkedIn(o.token, "")
 		var expires int64
@@ -449,7 +455,7 @@ func publishLogin(svc string, o *options, stdout, stderr io.Writer) int {
 		}
 		c.SkillJar.Key = o.token
 	default:
-		return usageErr(stderr, fmt.Sprintf("unknown service %q (use linkedin, devto, hashnode, ghost, wordpress, skilljar, youtube or instagram)", svc))
+		return usageErr(stderr, fmt.Sprintf("unknown service %q (use email, linkedin, devto, hashnode, ghost, wordpress, skilljar, youtube or instagram)", svc))
 	}
 	if err := publish.Save(c); err != nil {
 		fmt.Fprintf(stderr, "si: %v\n", err)
@@ -520,10 +526,18 @@ func publishLogout(rest []string, stdout, stderr io.Writer) int {
 	}
 	svcs := rest
 	if len(svcs) == 0 {
-		svcs = []string{"linkedin", "devto", "hashnode", "ghost", "wordpress", "skilljar", "youtube", "instagram"}
+		svcs = []string{"email", "s3", "gcs", "azure", "linkedin", "devto", "hashnode", "ghost", "wordpress", "skilljar", "youtube", "instagram"}
 	}
 	for _, s := range svcs {
 		switch s {
+		case "email":
+			c.EmailLogin = publish.Creds{}.EmailLogin
+		case "s3":
+			c.S3 = publish.Creds{}.S3
+		case "gcs":
+			c.GCS = publish.Creds{}.GCS
+		case "azure":
+			c.Azure = publish.Creds{}.Azure
 		case "linkedin":
 			c.LinkedIn = publish.Creds{}.LinkedIn
 		case "devto":
