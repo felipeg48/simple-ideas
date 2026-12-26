@@ -10,6 +10,8 @@ binaries and the Mac app: https://github.com/felipeg48/simple-ideas/releases
   free port. An operator token from `$SI_OPERATOR_TOKEN` is never printed at
   start, so a filmed or shared terminal shows no secret. The `si new --type
   deck` starter passes its own `si check` (a `[CLICK]` cue per build step).
+  Book and architecture pages on a theme that numbers its own headings
+  (folio, swiss) no longer show two numbers per section.
 - **v6.12.0:** Send it by email. `si publish talk.md --to email --mail-to
   ben@acme.test` puts the page's text in the mail itself and attaches its
   Markdown (`--pdf` adds the PDF; `--gif` shows a greeting card opening, moving in the mail), one mail per person; `--for

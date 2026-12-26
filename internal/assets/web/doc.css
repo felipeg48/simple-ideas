@@ -892,3 +892,5 @@ pre.si-code :is(.si-diff-hunk,.si-diff-meta) .si-ln{display:none}
 .si-lab-pill:hover{background:color-mix(in srgb,var(--si-accent) 22%,var(--si-surface))}
 .si-lab-pill[data-kind="tab"]::before{content:">_";font-size:.85em;opacity:.75}
 .si-lab-pill[data-kind="file"]::before{content:"✎";opacity:.75}
+/* si numbers book and architecture sections itself: a theme's own h2 counter (folio, swiss, …) would number them twice; unlayered, so it wins over the theme layer */
+.si-doc-body h2:has(>.si-sec-num)::before,.si-doc-body h2:has(>.si-arch-n)::before,html:has(.si-book-bar) .si-doc-body h2::before{content:none}
