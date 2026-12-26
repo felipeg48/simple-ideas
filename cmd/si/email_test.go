@@ -90,9 +90,11 @@ func TestPublishEmailCards(t *testing.T) {
 		if !strings.Contains(m, "Subject: For "+who[0]+"\r\n") {
 			t.Fatalf("subject: %s", m[:300])
 		}
-		html := attachment(t, m)
-		if !strings.Contains(html, who[1]) {
-			t.Fatalf("the card for %s does not name them", who[1])
+		if md := attachment(t, m); !strings.Contains(md, "to: "+who[1]) {
+			t.Fatalf("the card's Markdown for %s does not name them:\n%s", who[1], md)
+		}
+		if !strings.Contains(m, "To "+who[1]) || !strings.Contains(m, "Another lap around the sun.") || strings.Contains(m, "<script") || strings.Contains(m, "filename=card.html") {
+			t.Fatalf("the card is not in the mail itself:\n%s", m)
 		}
 	}
 	if !strings.Contains(out.String(), "sent to Ben <ben@acme.test>") {
@@ -134,7 +136,7 @@ func TestPublishEmailUpload(t *testing.T) {
 		t.Fatalf("exit %d: %s", code, errb.String())
 	}
 	m := <-got
-	if !strings.HasPrefix(put, "PUT /decks/si/") || strings.Contains(m, "base64") || !strings.Contains(m, "X-Amz-Expires=3D259200") {
+	if !strings.HasPrefix(put, "PUT /decks/si/") || strings.Contains(m, "filename=Harbor.html") || !strings.Contains(m, "filename=Harbor.md") || !strings.Contains(m, "X-Amz-Expires=3D259200") {
 		t.Fatalf("put %q, mail:\n%s", put, m)
 	}
 }

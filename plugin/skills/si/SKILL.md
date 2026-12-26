@@ -531,7 +531,7 @@ Not everything is a slide deck. Pick the type by what the reader does:
   `si code file.md --png --svg --gif` exports them. Leave `at=` out unless the
   author placed the note: dragging it in `si play` or the Studio writes it.
 - **Publishing** (RULES.md §26): `linkedin:` (the post text), `tags:`,
-  `canonical:` and `cover:` (a link post's picture) in front matter feed `si publish` (LinkedIn, dev.to, Hashnode, Ghost, WordPress); `si publish page.md --to email --mail-to a@x` (or `--for people.csv`, `--pdf`, `--upload s3|gcs|azure`) mails the built page; it is a dry run unless `--yes`.
+  `canonical:` and `cover:` (a link post's picture) in front matter feed `si publish` (LinkedIn, dev.to, Hashnode, Ghost, WordPress); `si publish page.md --to email --mail-to a@x` (or `--for people.csv`, `--pdf`, `--upload s3|gcs|azure`) mails the page's text in the body with its .md (and PDF) attached; it is a dry run unless `--yes`.
   Never run it with `--yes` for the author.
 - **Web demos** (RULES.md §27): each `##` is a feature run in a fresh browser; steps
   name elements as a person reads them (`click "Sign in"`, `type "demo" into

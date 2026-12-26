@@ -264,8 +264,13 @@ func Message(m Mail, now time.Time) ([]byte, error) {
 			ctype = "application/octet-stream"
 		}
 		name := oneLine(f.Name)
+		mt, params, err := mime.ParseMediaType(ctype) // text/markdown; charset=utf-8 keeps its charset
+		if err != nil {
+			mt, params = "application/octet-stream", map[string]string{}
+		}
+		params["name"] = name
 		p, err := mixed.CreatePart(textproto.MIMEHeader{
-			"Content-Type":              {mime.FormatMediaType(ctype, map[string]string{"name": name})},
+			"Content-Type":              {mime.FormatMediaType(mt, params)},
 			"Content-Disposition":       {mime.FormatMediaType("attachment", map[string]string{"filename": name})},
 			"Content-Transfer-Encoding": {"base64"},
 		})

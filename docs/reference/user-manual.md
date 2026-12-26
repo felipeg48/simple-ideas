@@ -999,7 +999,7 @@ si publish course/ --to skilljar --domain academy.example.com --yes   # and publ
 si skilljar get course/            # its lessons and the domains it is on (list, publish, unpublish, rm too)
 si publish course/ --to skilljar --course-id 1abc23def --yes   # into an existing course: same id and URL, new curriculum
 si new <name> --type website --kind resume   # a website made for one job: resume, portfolio, landing
-si publish talk.md --to email --mail-to ben@acme.test --pdf   # by mail: HTML + PDF (a dry run; --yes sends; si publish login email first)
+si publish talk.md --to email --mail-to ben@acme.test --pdf   # by mail: text in the body, .md + PDF attached (a dry run; --yes sends; si publish login email first)
 si publish talk.md --to linkedin   # a dry run of the post; --yes sends it (also devto, hashnode, ghost, wordpress)
 si code show.md --mp4      # a code show as video (si build map.md --mp4: a mind map's Play; needs ffmpeg)
 si fix <dir> [--write]     # raw-HTML components (hl, pill, lockup, cards) into si syntax

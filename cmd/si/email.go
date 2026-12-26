@@ -10,6 +10,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"time"
 
@@ -19,11 +20,12 @@ import (
 	"github.com/felipeg48/simple-ideas/internal/render"
 )
 
-// si publish <page> --to email: the built page (and its PDF with --pdf) as
-// attachments, to the --mail-to addresses or one mail per line of --for
+// si publish <page> --to email: the page's text in the mail itself (plain
+// mail HTML: mail apps run no scripts), its Markdown and, with --pdf, its PDF
+// as attachments, to the --mail-to addresses or one mail per line of --for
 // people.csv (its email column; a greeting card is made for each line).
-// With --upload s3|gcs|azure the files go to a bucket and the mail carries
-// signed links instead. Always a dry run unless --yes.
+// With --upload s3|gcs|azure the built page and PDF go to a bucket and the
+// mail carries signed links to them instead. Always a dry run unless --yes.
 
 // maxRecipients keeps si from becoming a bulk mailer; --force goes past it.
 const maxRecipients = 100
@@ -32,7 +34,8 @@ const maxRecipients = 100
 type recipient struct {
 	to   string
 	vals map[string]string
-	page string // the built page's name (a greeting card's own copy)
+	page string     // the built page's name (a greeting card's own copy)
+	card *deck.Deck // that card (nil: the page itself)
 }
 
 func publishEmail(path string, d *deck.Deck, o *options, creds publish.Creds, dry io.Writer, ctx context.Context, stdout, stderr io.Writer) int {
@@ -124,11 +127,15 @@ func publishEmail(path string, d *deck.Deck, o *options, creds publish.Creds, dr
 	links := map[string]string{} // a file uploaded once, whoever it goes to
 	until := time.Now().AddDate(0, 0, o.linkDays).Format("2 January 2006")
 	for i, r := range rs {
+		page := d
+		if r.card != nil {
+			page = r.card
+		}
 		var files []publish.File
 		var paths []string
 		for _, f := range []string{r.page + ".html", filepath.Join("pdfs", r.page+".pdf")} {
-			if strings.HasSuffix(f, ".pdf") && !o.pdf {
-				continue
+			if (strings.HasSuffix(f, ".pdf") && !o.pdf) || (strings.HasSuffix(f, ".html") && bucket == nil) {
+				continue // the page itself only as a link: its text is in the mail
 			}
 			p := filepath.Join(tmp, f)
 			raw, err := os.ReadFile(p)
@@ -137,11 +144,7 @@ func publishEmail(path string, d *deck.Deck, o *options, creds publish.Creds, dr
 				return exitProblems
 			}
 			paths = append(paths, p)
-			files = append(files, publish.File{Name: d.Title() + filepath.Ext(f), Type: mime.TypeByExtension(filepath.Ext(f)), Data: raw})
-		}
-		files[0].Name = safeName(files[0].Name)
-		if len(files) > 1 {
-			files[1].Name = safeName(files[1].Name)
+			files = append(files, publish.File{Name: safeName(d.Title() + filepath.Ext(f)), Type: mime.TypeByExtension(filepath.Ext(f)), Data: raw})
 		}
 		var linkLines []string
 		if bucket != nil {
@@ -158,18 +161,24 @@ func publishEmail(path string, d *deck.Deck, o *options, creds publish.Creds, dr
 			}
 			files = nil
 		}
+		src, err := pageMarkdown(path, page)
+		if err != nil {
+			fmt.Fprintf(stderr, "si: %v\n", err)
+			return exitProblems
+		}
+		files = append([]publish.File{{Name: safeName(d.Title() + ".md"), Type: "text/markdown; charset=utf-8", Data: []byte(src)}}, files...)
 		m := publish.Mail{From: from, To: r.to, Subject: fill(firstNonBlank(o.subject, d.Title()), r.vals), Files: files}
 		body := fill(firstNonBlank(o.message, d.Meta.Description), r.vals)
-		switch {
-		case bucket != nil:
+		if bucket != nil {
 			body = strings.TrimSpace(body + "\n\nOpen it in any web browser (the links work until " + until + "):\n\n- " + strings.Join(linkLines, "\n- "))
-		case body == "":
-			body = "Here is " + d.Title() + ". Open the attached file in any web browser: nothing to install, and it works offline."
 		}
-		m.Text = body
-		var h bytes.Buffer
+		content := mailContent(page)
+		m.Text = strings.TrimSpace(body + "\n\n" + content)
+		var h, c bytes.Buffer
 		if err := render.NewParser().Convert([]byte(body), &h); err == nil {
-			m.HTML = h.String()
+			if err := render.NewParser().Convert([]byte(content), &c); err == nil {
+				m.HTML = h.String() + `<div style="max-width:36em;margin:1.5em auto;padding:1.5em 2em;border:1px solid #d9d4cc;border-radius:12px;font-family:Georgia,serif;line-height:1.5;text-align:` + map[bool]string{true: "center", false: "left"}[page.IsGreeting()] + `">` + c.String() + `</div>`
+			}
 		}
 		if m.Size() > publish.MaxMail && !o.force {
 			fmt.Fprintf(stderr, "si: the mail to %s weighs %s, more than most servers take (25 MB): send links instead with --upload s3|gcs|azure, or --force\n", r.to, publish.Bytes(m.Size()))
@@ -250,7 +259,7 @@ func mailRecipients(d *deck.Deck, o *options) ([]recipient, error) {
 				r.to = vals["name"] + " <" + r.to + ">"
 			}
 			if cards != nil {
-				r.page = cards[n].Name
+				r.page, r.card = cards[n].Name, cards[n]
 			}
 			out = append(out, r)
 		}
@@ -371,4 +380,69 @@ func emailLogin(ctx context.Context, c *publish.Creds, o *options, stdout, stder
 	e.Provider, e.User, e.From, e.ClientID, e.Secret, e.Refresh = strings.ToLower(o.provider), o.user, o.from, id, secret, refresh
 	fmt.Fprintf(stdout, "%s took the login\n", p.Host)
 	return -1
+}
+
+var (
+	mailCommentRE = regexp.MustCompile(`(?s)<!--.*?-->`)
+	mailImageRE   = regexp.MustCompile(`!\[[^\]]*\]\([^)]*\)`)
+)
+
+// mailContent is the page's text as Markdown for the mail itself: a card's
+// front, inside and back with its To and From, or every slide's heading and
+// body. Speaker text (Notes:, Points:) stays out, and so do directives.
+func mailContent(d *deck.Deck) string {
+	var b strings.Builder
+	for _, s := range d.Slides {
+		if !d.IsGreeting() && s.Title != "" {
+			b.WriteString("## " + s.Title + "\n\n")
+		}
+		b.WriteString(s.Body + "\n\n")
+	}
+	text := b.String()
+	if d.IsGreeting() {
+		g := deck.ParseGreeting(text)
+		var parts []string
+		if d.Meta.To != "" {
+			parts = append(parts, "*To "+d.Meta.To+"*")
+		}
+		parts = append(parts, g.Front, g.Left, g.Inside)
+		if d.Meta.From != "" {
+			parts = append(parts, "*"+d.Meta.From+"*")
+		}
+		parts = append(parts, g.Back)
+		text = strings.Join(parts, "\n\n")
+	}
+	text = mailCommentRE.ReplaceAllString(text, "")
+	text = mailImageRE.ReplaceAllString(text, "") // ponytail: pictures beside the page do not travel; the PDF has them
+	return strings.TrimSpace(regexp.MustCompile(`\n{3,}`).ReplaceAllString(text, "\n\n"))
+}
+
+// pageMarkdown is the source file, with a card's own To, From, Occasion and
+// Message in its front matter when it is one of a --for set.
+func pageMarkdown(path string, card *deck.Deck) (string, error) {
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		return "", err
+	}
+	src := string(raw)
+	if !card.IsGreeting() || !strings.HasPrefix(src, "---") {
+		return src, nil
+	}
+	end := strings.Index(src[3:], "\n---")
+	if end < 0 {
+		return src, nil
+	}
+	front, rest := src[:end+3], src[end+3:]
+	for _, kv := range [][2]string{{"to", card.Meta.To}, {"from", card.Meta.From}, {"occasion", card.Meta.Occasion}, {"message", card.Meta.Message}} {
+		if kv[1] == "" {
+			continue
+		}
+		re := regexp.MustCompile(`(?m)^` + kv[0] + `:.*$`)
+		if re.MatchString(front) {
+			front = re.ReplaceAllLiteralString(front, kv[0]+": "+kv[1])
+		} else {
+			front += "\n" + kv[0] + ": " + kv[1]
+		}
+	}
+	return front + rest, nil
 }

@@ -214,9 +214,9 @@ Usage:
         a deck to LinkedIn as a document post (its PDF), an article as a LinkedIn link
         post or to dev.to / Hashnode; a dry run that prints the requests unless --yes
   si publish <page.md> --to email --mail-to a@x[,b@y] | --for people.csv [--subject S] [--message M] [--from F] [--pdf] [--upload s3|gcs|azure [--link-days N]] [--yes]
-        the built page (and its PDF) by mail, one per person; --for: a CSV with an email column
+        the page's text in the mail, its .md (and PDF) attached, one per person; --for: a CSV with an email column
         ({column} fills the subject and message; a greeting card per line); --upload: signed links
-        from a bucket instead of attachments (big decks). Login: si publish login email
+        to the built page and PDF in a bucket (big decks). Login: si publish login email
   si publish <article.md> --to linkedin|medium --assist [--base-url URL]
         post assist, for editors with no API (LinkedIn articles, Medium): a Chrome window
         you log in to once (kept in ~/.si/assist/), si fills the title and the article,

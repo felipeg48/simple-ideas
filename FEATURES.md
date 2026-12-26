@@ -426,7 +426,7 @@ an example for every rule: [RULES.md](docs/RULES.md).
   writes each kind there, copies what is listed twice, rewrites every link,
   zips the bundles last; `si new <name> --structure`; `si check` warns about
   empty bundles and misplaced sources. No block: the flat layout.
-- **`si publish`:** by email (the page as HTML and PDF attachments, one mail
+- **`si publish`:** by email (the page's text in the mail, its Markdown and PDF attached, one mail
   per person or a CSV list with a card each, plain or XOAUTH2 logins for Gmail
   and Outlook, signed links from S3, Cloud Storage or Azure for big files),
   LinkedIn (a deck as a swipeable document post, an article

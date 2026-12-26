@@ -1,6 +1,6 @@
 # si publish
 
-`si publish` mails a page to people (HTML and PDF attachments, or links from an
+`si publish` mails a page to people (its text in the mail, Markdown and PDF attached, or links from an
 S3, Cloud Storage or Azure bucket), sends a deck or an article to LinkedIn, dev.to, Hashnode, Ghost or
 WordPress, a course to Skilljar, and a filmed video to YouTube or Instagram. It is
 always a **dry run** (it prints the exact requests, secrets masked) unless you
@@ -59,9 +59,13 @@ a `PUT` of the bytes) and the post's `content.article.thumbnail` is its
 
 ## Email (SMTP, plain or XOAUTH2; 6.12.0)
 
-`--to email` sends the built page as an attachment (`<title>.html`; with
-`--pdf` also `<title>.pdf`), one mail per person, through your own mail
-server. Stdlib `net/smtp`: port 465 is TLS from the first byte, any other
+`--to email` puts the page's text in the mail itself (plain mail HTML: a
+card's front, inside, back, To and From; a deck's slide headings and bodies,
+never `Notes:` or `Points:`; no pictures, no scripts, which mail apps drop)
+and attaches `<title>.md` (a card of a `--for` list gets its own `to:` and
+`from:`) and, with `--pdf`, `<title>.pdf`; one mail per person, through your
+own mail server. The animated page itself goes only as a link
+(`--upload`), since mail apps run no scripts. Stdlib `net/smtp`: port 465 is TLS from the first byte, any other
 port must offer STARTTLS before si sends a login (only localhost may skip
 it).
 

@@ -243,8 +243,8 @@ Every deck, map and code show as a file you can send, print or post.
 
 ### Publish · email, LinkedIn, dev.to, Hashnode, Ghost, WordPress
 
-A deck, a flash card or a greeting card goes by email as one file anyone
-opens in a browser; a deck becomes a carousel post, an article a post or a
+A deck, a flash card or a greeting card goes by email, its text in the mail
+and its PDF attached; a deck becomes a carousel post, an article a post or a
 full article, always a dry run first.
 
 ### Themes and fonts · your look
