@@ -334,7 +334,7 @@ func (s *SMTP) Send(ctx context.Context, m Mail, dry io.Writer) error {
 	if dry != nil {
 		fmt.Fprintf(dry, "SMTP %s:%d  login %s as %s", s.Host, s.Port, s.Method(), firstOr(s.User, "<no user>"))
 		if sec := firstOr(s.Token, s.Password); sec != "" {
-			fmt.Fprintf(dry, " (%s)", mask(sec))
+			fmt.Fprintf(dry, " (%s)", mask(strings.ReplaceAll(sec, " ", ""))) // an app password has spaces: mask keeps whatever is before the last one
 		}
 		fmt.Fprintf(dry, "\n  From: %s\n  To: %s\n  Subject: %s\n", m.From, m.To, oneLine(m.Subject))
 		for _, f := range m.Files {

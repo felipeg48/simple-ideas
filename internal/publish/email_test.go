@@ -173,11 +173,11 @@ func TestSendXOAUTH2(t *testing.T) {
 
 func TestSendDryRunMasks(t *testing.T) {
 	var out bytes.Buffer
-	s := &SMTP{Host: "smtp.gmail.com", Port: 587, User: "ana@acme.test", Password: "abcd-efgh-ijkl"}
+	s := &SMTP{Host: "smtp.gmail.com", Port: 587, User: "ana@acme.test", Password: "abcd efgh ijkl mnop"}
 	if err := s.Send(context.Background(), testMail(), &out); err != nil {
 		t.Fatal(err)
 	}
-	if strings.Contains(out.String(), "abcd-efgh") || !strings.Contains(out.String(), "Attachment: talk.pdf") {
+	if strings.Contains(out.String(), "abcd") || strings.Contains(out.String(), "ijkl") || !strings.Contains(out.String(), "Attachment: talk.pdf") {
 		t.Fatalf("dry run:\n%s", out.String())
 	}
 }
