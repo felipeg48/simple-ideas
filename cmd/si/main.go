@@ -2154,7 +2154,7 @@ func play(src string, o *options, stdout, stderr io.Writer) int {
 		}
 		if a, tok, stopOps := startOps(absOr(root), nil, o, ln.Addr().String(), stderr); a != "" {
 			defer stopOps()
-			fmt.Fprintf(stdout, "  operator     http://%s  (si ops; token %s, shown once)\n", a, tok)
+			fmt.Fprintf(stdout, "  operator     http://%s  (si ops; %s)\n", a, opsTokenNote(tok))
 		}
 	}
 	var classLinks []string

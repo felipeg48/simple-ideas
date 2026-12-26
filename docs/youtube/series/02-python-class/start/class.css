@@ -1,0 +1,4 @@
+/* si theme: Class · extends sunrise */
+/* Sunrise, with code windows big enough to read from the back of the room. */
+.si-slide { --si-cw-size: 2.4cqi; }
+.si-slide .si-cw { inline-size: min(78cqi, 100%) !important; margin-inline: auto !important; }

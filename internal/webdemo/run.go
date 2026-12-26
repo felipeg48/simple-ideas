@@ -344,6 +344,11 @@ func (r *runner) deliver(rep *Report, clips []*clip, out string) error {
 	}
 	if made[r.s.Name+".mp4"] {
 		rep.Video = r.s.Name + ".mp4"
+		if c := r.s.Name + ".credits.txt"; !made[c] { // a library track's credit goes with the film (si publish adds it)
+			if _, err := os.Stat(filepath.Join(work, c)); err == nil {
+				rep.Files = append(rep.Files, c)
+			}
+		}
 	}
 	for i := range rep.Features {
 		f := &rep.Features[i]

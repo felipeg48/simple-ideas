@@ -5030,7 +5030,10 @@ Say: Harbor puts the orders from every shop into one queue.
 - **`music: file · 20%`** is looped under the whole film (and the vertical
   and highlight cuts) at that level (25% when not given), fading in and out,
   and pressed down while the voice speaks (a sidechain compressor keyed by the
-  narration). `<script>.m4a` stays the narration alone.
+  narration). `<script>.m4a` stays the narration alone. In place of a file,
+  name a track of `si music list` (`music: carefree · 7%`), as a deck does:
+  fetched once and checked, and its credit written to `<script>.credits.txt`
+  beside the film, for `si publish` to add to the post.
 - **`Lower-third: Name · Role`** under a feature heading puts a name caption
   at the bottom left for its first 4 s; the `lower-third` step puts one at that
   moment. With `--region` (or `region:`) a lower third is drawn at the
@@ -7152,8 +7155,8 @@ progress cleared, the shells restarted.
 
 `si serve` and `si lab` answer a small API for whoever runs them, the
 operator, on **their own port, 7071** (`--ops-addr`; `--operator off` for
-none). Learners and readers never see it: it needs the operator token,
-printed once at start (or set with `$SI_OPERATOR_TOKEN`), and without it
+none; when 7071 is taken, by a second `si serve` for one, a free port, printed at start). Learners and readers never see it: it needs the operator token,
+printed once at start (or set with `$SI_OPERATOR_TOKEN`, and then never printed, so a filmed or shared terminal shows no secret), and without it
 every address answers 404. In an image the port is exposed but not
 published; `si dist --container --run` publishes it to this machine and
 prints the token.

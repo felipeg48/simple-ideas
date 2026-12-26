@@ -3,6 +3,13 @@
 What changed in each release of si, newest first. Every release, with its
 binaries and the Mac app: https://github.com/felipeg48/simple-ideas/releases
 
+- **Next release (not tagged yet):** A web demo's `music:` takes a track of
+  `si music list` by name (`music: carefree · 7%`), as a deck's does, and
+  writes its credit beside the film for `si publish`. A second `si serve`
+  no longer prints an error when the operator port 7071 is taken: it takes a
+  free port. An operator token from `$SI_OPERATOR_TOKEN` is never printed at
+  start, so a filmed or shared terminal shows no secret. The `si new --type
+  deck` starter passes its own `si check` (a `[CLICK]` cue per build step).
 - **v6.12.0:** Send it by email. `si publish talk.md --to email --mail-to
   ben@acme.test` puts the page's text in the mail itself and attaches its
   Markdown (`--pdf` adds the PDF; `--gif` shows a greeting card opening, moving in the mail), one mail per person; `--for

@@ -1,6 +1,7 @@
 package webdemo
 
 import (
+	"context"
 	"encoding/base64"
 	"fmt"
 	"html"
@@ -12,6 +13,7 @@ import (
 	"time"
 
 	"github.com/felipeg48/simple-ideas/internal/assets"
+	"github.com/felipeg48/simple-ideas/internal/music"
 )
 
 // The promo kit: the brand around a film (intro: and outro: cards, music:
@@ -23,6 +25,7 @@ import (
 type Brand struct {
 	Intro, Outro *Card
 	Music        string  // a sound file (absolute), looped under the whole film
+	Track        string  // or a track of si's music library (si music list), fetched once when filming
 	Volume       float64 // the music's level under the voice (0 to 1)
 	Logo         string  // an image (absolute) on the intro and outro cards
 	URL          string  // the address the outro shows
@@ -77,7 +80,12 @@ func (s *Script) brand(fm map[string]string, line func(string) int) {
 	b.Logo, b.URL = file("logo", fm["logo"]), strings.TrimSpace(fm["url"])
 	if v := fm["music"]; v != "" {
 		cs := clauses(v)
-		b.Music, b.Volume = file("music", cs[0]), defaultVolume
+		b.Volume = defaultVolume
+		if t := music.Find(strings.Trim(strings.TrimSpace(cs[0]), `"'`)); t != nil && !strings.ContainsAny(cs[0], "./") {
+			b.Track = t.Name // a library track, as a deck's music: takes
+		} else {
+			b.Music = file("music", cs[0])
+		}
 		if len(cs) > 1 {
 			if vol, ok := level(cs[1]); ok {
 				b.Volume = vol
@@ -520,6 +528,21 @@ func (r *runner) shorts(clips []*clip, cs []chapter) error {
 	end := 0.0
 	if n := len(cs); n > 0 {
 		end = cs[n-1].End
+	}
+	if b.Music == "" && b.Track != "" { // fetched once, checked; its credit beside the film for si publish
+		t := music.Find(b.Track)
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
+		f, err := music.Get(ctx, t)
+		cancel()
+		if err != nil {
+			return err
+		}
+		b.Music = f
+		if t.Credit != "" {
+			if err := os.WriteFile(at(".credits.txt"), []byte(t.Credit+"\n"), 0o644); err != nil {
+				return err
+			}
+		}
 	}
 	withMusic := func(file string, d float64) error {
 		if b.Music == "" {

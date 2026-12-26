@@ -25,7 +25,7 @@ Points:
 - What it costs today
 - What changes if we fix it
 
-Notes: Here is the problem as you meet it every week. [CLICK] It costs us more than it looks. [CLICK] And this is what changes once it is gone.
+Notes: [CLICK] Here is the problem as you meet it every week. [CLICK] It costs us more than it looks. [CLICK] And this is what changes once it is gone.
 
 Points:
 - One example per bullet

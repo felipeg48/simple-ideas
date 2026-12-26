@@ -44,6 +44,25 @@ description, and schedule it for Sunday 10:00.
 | 0 | Introducing Simple Ideas: a tour of simple-ideas.org (the channel trailer) | `docs/youtube/introducing-si.md` |
 | 1 | Getting started: a deck from the command line to the room | `docs/demos/decks.md` |
 
+## Getting started, the long series (YouTube only, not Shorts)
+
+About ten minutes each, always narrated by Kokoro `af_heart`. Each is a
+`type: demo` script whose `app:` is a deck: the slides explain, and si
+play's terminal drawer and browser windows (`embed-terminal`,
+`embed-browser`) show the real commands over them. Film with
+`SI_OPERATOR_TOKEN=film` so `si serve` prints no token.
+
+| # | Video | Script |
+|---|---|---|
+| 1 | What Simple Ideas is, how to install it, and your first slides | `series/01-getting-started.md` (deck `series/01-getting-started/slides.md`) |
+| 2 | A class with motion, built live: install Python, run programs, `si serve`, `si build` | `series/02-python-class.md` (deck and the class's start in `series/02-python-class/`) |
+
+```bash
+cd docs/youtube/series
+SI_OPERATOR_TOKEN=film si demo run 01-getting-started.md \
+  -o ~/Downloads/si-youtube/videos/series-01-getting-started --with captions,chapters,subtitles
+```
+
 ## A new feature every Sunday
 
 Every feature, a deck episode every other week. Script: `docs/youtube/<slug>.md`

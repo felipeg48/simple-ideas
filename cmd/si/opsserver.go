@@ -41,6 +41,10 @@ func startOps(root string, lab *serve.Lab, o *options, mainAddr string, stderr i
 		addr = net.JoinHostPort(host, "7071")
 	}
 	ln, err := net.Listen("tcp", addr)
+	if err != nil && o.opsAddr == "" { // 7071 taken (another si serve): any free port, printed below
+		host, _, _ := net.SplitHostPort(addr)
+		ln, err = net.Listen("tcp", net.JoinHostPort(host, "0"))
+	}
 	if err != nil {
 		fmt.Fprintf(stderr, "si: the operator API is off: %v (--ops-addr to choose another address)\n", err)
 		return "", "", stop
@@ -51,4 +55,14 @@ func startOps(root string, lab *serve.Lab, o *options, mainAddr string, stderr i
 	hs := &http.Server{Handler: ops.Handler(), ReadHeaderTimeout: 10 * time.Second}
 	go hs.Serve(ln)
 	return ln.Addr().String(), token, func() { hs.Close() }
+}
+
+// opsTokenNote is how the start lines name the operator token: a token si made
+// is printed once; one from $SI_OPERATOR_TOKEN is the user's own and stays
+// off the screen (a filmed or shared terminal shows no secret).
+func opsTokenNote(token string) string {
+	if os.Getenv("SI_OPERATOR_TOKEN") != "" {
+		return "token from $SI_OPERATOR_TOKEN"
+	}
+	return "token " + token + ", shown once"
 }

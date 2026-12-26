@@ -83,7 +83,7 @@ func runLab(args []string, o *options, stdout, stderr io.Writer) int {
 	if pr == nil || !ui.Terminal(os.Stdin) { // a container, a pipe: plain lines, Ctrl-C (the operator reads the key from the log)
 		fmt.Fprintf(stdout, "si lab %s · %s\n  files        %s\n  open         %s\n  key          %s\n", version, filepath.Base(absOr(src)), dir, link, key)
 		if opsAddr != "" {
-			fmt.Fprintf(stdout, "  operator     http://%s  (si ops; token %s, shown once)\n", opsAddr, opsToken)
+			fmt.Fprintf(stdout, "  operator     http://%s  (si ops; %s)\n", opsAddr, opsTokenNote(opsToken))
 		}
 		fmt.Fprintln(stdout, "  This page gives a shell to whoever has the key.\n  Ctrl-C stops the lab.")
 		<-sig
@@ -99,7 +99,7 @@ func runLab(args []string, o *options, stdout, stderr io.Writer) int {
 	pr.Item(ui.Info, "open", link, "the link carries the key")
 	pr.Item(ui.Info, "key", key, "anyone with it gets a shell here")
 	if opsAddr != "" {
-		pr.Item(ui.Info, "operator", "http://"+opsAddr, "si ops; token "+opsToken+" (shown once)")
+		pr.Item(ui.Info, "operator", "http://"+opsAddr, "si ops; "+opsTokenNote(opsToken))
 	}
 	pr.Hint("o open · r reset the lab (twice) · q quit")
 	restore := ui.Keys(os.Stdin)

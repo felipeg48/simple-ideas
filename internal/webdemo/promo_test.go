@@ -245,6 +245,11 @@ func TestParsePromo(t *testing.T) {
 	if len(s.Problems) != 5 {
 		t.Errorf("bad values: %v", s.Problems)
 	}
+	// a track of si's music library, by name, as a deck's music: takes it
+	s = Parse(p, "---\ntype: demo\napp: http://localhost:1\nmusic: carefree · 7%\n---\n\n## A\n\n- go /\n")
+	if len(s.Problems) > 0 || s.Brand.Track != "carefree" || s.Brand.Music != "" || s.Brand.Volume != 0.07 {
+		t.Errorf("library music: %v %+v", s.Problems, s.Brand)
+	}
 	// a theme .css file for the cards: the built-in it extends, under its own tokens
 	os.WriteFile(filepath.Join(dir, "harbor.css"), []byte("/* si theme: Harbor · extends forest */\n:root {\n  --si-accent: #c2410c;\n  --si-bg: #0b1020;\n}\n"), 0o644)
 	s = Parse(p, "---\ntype: demo\napp: http://localhost:1\ntheme: harbor.css\nvertical-fill: theme\n---\n\n## A\n\n- go /\n")

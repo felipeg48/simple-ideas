@@ -175,8 +175,8 @@ progress cleared, the shells restarted.
 
 `si serve` and `si lab` answer a small API for whoever runs them, the
 operator, on **their own port, 7071** (`--ops-addr`; `--operator off` for
-none). Learners and readers never see it: it needs the operator token,
-printed once at start (or set with `$SI_OPERATOR_TOKEN`), and without it
+none; when 7071 is taken, by a second `si serve` for one, a free port, printed at start). Learners and readers never see it: it needs the operator token,
+printed once at start (or set with `$SI_OPERATOR_TOKEN`, and then never printed, so a filmed or shared terminal shows no secret), and without it
 every address answers 404. In an image the port is exposed but not
 published; `si dist --container --run` publishes it to this machine and
 prints the token.
