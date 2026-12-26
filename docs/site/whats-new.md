@@ -15,8 +15,12 @@ opening, filmed as a looping GIF. The page itself goes as a link (`--upload`).
 si publish login email --provider gmail --user me@gmail.com      # or --url smtp.host:587 --user … --token "<app password>"
 si publish talk.md --to email --mail-to ben@acme.test --pdf --yes
 si publish card.md --to email --for people.csv --subject "For {name}" --yes   # everyone their own card
+si publish card.md --to email --mail-to ben@acme.test --gif --yes             # the card opening, moving in the mail
 si publish talk.md --to email --mail-to ben@acme.test --upload s3 --yes      # a signed link for a big deck
 ```
+
+Setting up Gmail, Outlook, iCloud, Yahoo, Fastmail or any server, and the
+buckets, step by step: [Send by email](features/email.md).
 
 Logins are a plain app password or XOAUTH2 (Gmail, Microsoft 365 / Outlook),
 in `~/.si/si.conf` or `SI_EMAIL_*` variables. Over 25 MB, `--upload

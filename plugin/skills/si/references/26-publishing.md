@@ -68,6 +68,11 @@ si publish login email --provider gmail --user ben@northwind.dev             # O
 si publish login email --provider outlook --user ben@northwind.dev --client-id APP
 ```
 
+Setting up each account (a Gmail app password or OAuth client, Outlook and
+Microsoft 365, iCloud, Yahoo, Fastmail, any SMTP server, and the S3, Cloud
+Storage and Azure buckets) is a page of its own on the docs site: Features ›
+Greeting cards › Send by email.
+
 - One mail per person: `--mail-to` takes a comma-separated list; `--for
   people.csv` takes a CSV with an `email` column (and `name`). Its columns
   fill `{column}` places in `--subject` and `--message`, and a greeting card

@@ -15,6 +15,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/felipeg48/simple-ideas/internal/brand"
 	"github.com/felipeg48/simple-ideas/internal/deck"
 	"github.com/felipeg48/simple-ideas/internal/home"
 	"github.com/felipeg48/simple-ideas/internal/publish"
@@ -318,7 +319,7 @@ func emailLogin(ctx context.Context, c *publish.Creds, o *options, stdout, stder
 	e := &c.EmailLogin
 	if o.provider == "" {
 		if o.url == "" || o.user == "" || o.token == "" {
-			fmt.Fprintln(stderr, "si: email login needs --url <smtp server[:port]> --user <name> --token <password or app password>,\n    or --provider gmail|outlook --user <address> for an OAuth login. See docs/publish.md.")
+			fmt.Fprintln(stderr, "si: email login needs --url <smtp server[:port]> --user <name> --token <password or app password>,\n    or --provider gmail|outlook --user <address> for an OAuth login. Each provider, step by step: "+brand.Site+"features/email.html")
 			return exitUsage
 		}
 		host, port, err := publish.ParseServer(o.url)
@@ -360,7 +361,7 @@ func emailLogin(ctx context.Context, c *publish.Creds, o *options, stdout, stder
 		}
 	}
 	if id == "" {
-		fmt.Fprintln(stderr, "si: an Outlook login needs your Microsoft Entra app's --client-id (a public client; --client-secret only for a confidential one). See docs/publish.md.")
+		fmt.Fprintln(stderr, "si: an Outlook login needs your Microsoft Entra app's --client-id (a public client; --client-secret only for a confidential one). Step by step: "+brand.Site+"features/email.html")
 		return exitUsage
 	}
 	host := "localhost"

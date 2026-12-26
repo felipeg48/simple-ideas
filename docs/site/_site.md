@@ -41,6 +41,7 @@ footer: simple-ideas
   - [Flash cards](features/flashcards.md)
   - [Task lists](features/tasks.md)
   - [Greeting cards](features/greetings.md)
+    - [Send by email](features/email.md)
   - [Code](features/code.md)
   - [Video player](features/player.md)
   - [Web Demos](features/webdemos.md)

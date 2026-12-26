@@ -59,6 +59,11 @@ a `PUT` of the bytes) and the post's `content.article.thumbnail` is its
 
 ## Email (SMTP, plain or XOAUTH2; 6.12.0)
 
+Step by step for Gmail, Outlook and Microsoft 365, iCloud, Yahoo, Fastmail,
+any SMTP server, and the S3, Cloud Storage and Azure buckets:
+[Send by email](site/features/email.md) (on the docs site under Greeting
+cards › Send by email).
+
 `--to email` puts the page's text in the mail itself (plain mail HTML: a
 card's front, inside, back, To and From; a deck's slide headings and bodies,
 never `Notes:` or `Points:`; no pictures, no scripts, which mail apps drop)

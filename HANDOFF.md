@@ -1544,6 +1544,10 @@ The image is local only, ready for `docker run --rm -p
 log into `http://127.0.0.1:8734/?token=TOKEN`. No source changes were made in
 this test task. No GHCR push was made.
 
+## 2026-12-25: si 6.12.0 released (email)
+
+The founder said "tag it". Version 6.12.0 (main.go, plugin.json, CHANGELOG), tag v6.12.0. New docs site page `docs/site/features/email.md` (menu: Features › Greeting cards › Send by email): step-by-step setup for Gmail (app password, OAuth client), Outlook.com / Microsoft 365 (Entra app, SMTP.Send, Authenticated SMTP), iCloud, Yahoo, Fastmail, any SMTP server and sending services, and the S3 / Cloud Storage / Azure buckets. Linked from RULES §26, docs/publish.md, whats-new, README, `si help` and the login errors (brand.Site + features/email.html). Verified for real: Gmail app-password send with `--gif` to the founder. Still unverified on real accounts: Gmail OAuth, Outlook OAuth, GCS HMAC, Azure SAS, S3 for real.
+
 ## 2026-12-25: a greeting card moves in the mail (`--gif`)
 
 The founder wanted the card animated in Gmail, like the cards they receive. Mail apps run no scripts or CSS motion; those cards are animated GIFs. `si publish card.md --to email --gif` builds with `--gif` (the existing card film, `exportGreeting`, about 900 KB, 800 px) and shows it inline at the top of the HTML body: `publish.File.ID` makes a Content-ID part inside multipart/related (`filePart`, `TestMessageInlinePicture`). `--gif` on a non-card is a usage error. Sent to the founder's Gmail. Still untagged 6.12.0.

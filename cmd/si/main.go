@@ -59,7 +59,7 @@ import (
 	"github.com/felipeg48/simple-ideas/internal/ui"
 )
 
-const version = "6.11.1"
+const version = "6.12.0"
 
 // Exit codes.
 const (
@@ -248,6 +248,7 @@ Usage:
   si publish <video folder> --to instagram [--yes]
         the folder's 9:16 video as an Instagram Reel, captioned from its instagram.txt (or youtube.txt)
   si publish login email --url smtp.host[:port] --user U --token PASSWORD | --provider gmail|outlook --user ADDRESS [--client-id ID]
+        a mail login; how to set up Gmail, Outlook, iCloud, Yahoo, Fastmail and the buckets: simple-ideas.org/features/email.html
   si publish login linkedin|devto|hashnode|ghost|wordpress|skilljar|youtube|instagram [--token T] [--user-id ID] [--client-id ID --client-secret S] [--client-file F] [--url site] [--user name]
   si publish logout [email|s3|gcs|azure|linkedin|devto|hashnode|ghost|wordpress|skilljar|youtube|instagram]
         store or forget a login (publish.<service>.* lines in ~/.si/si.conf, mode 0600; see docs/publish.md)

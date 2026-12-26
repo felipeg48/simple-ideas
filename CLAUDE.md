@@ -512,7 +512,7 @@ pass. The steps that matter:
   in the 3D tools (never call bricks by a toy brand name). Next: a
   phone layout for 3D (portrait maps are small), the visual builder in 3D,
   exports of the 3D view.
-- **Email (`si publish --to email`, built 2026-12-24 for v6.12.0):** HTML/PDF attachments over SMTP (plain or XOAUTH2 Gmail/Outlook), `--for` CSV mail merge with a card each, `--upload s3|gcs|azure` signed links (`internal/publish/email.go`, `bucket.go`, `cmd/si/email.go`). Next: try the three clouds and both OAuth providers on real accounts.
+- **Email (`si publish --to email`, DONE v6.12.0):** the page's text in the mail, .md/.pdf attached, `--gif` a card moving in the mail; setup guide `docs/site/features/email.md`; over SMTP (plain or XOAUTH2 Gmail/Outlook), `--for` CSV mail merge with a card each, `--upload s3|gcs|azure` signed links (`internal/publish/email.go`, `bucket.go`, `cmd/si/email.go`). Next: try the three clouds and both OAuth providers on real accounts.
 - **Publishing (`si publish`, DONE v2.3.0, see `docs/publish.md`):** LinkedIn
   document posts (a deck's PDF) and link posts, `--copy` rich text for the
   article editor, dev.to and Hashnode articles; always a dry run unless `--yes`.
