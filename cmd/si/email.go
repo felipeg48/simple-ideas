@@ -49,7 +49,8 @@ func publishEmail(path string, d *deck.Deck, o *options, creds publish.Creds, dr
 		return exitProblems
 	}
 	srv := &publish.SMTP{Host: firstNonBlank(conf.Host, "<smtp server>"), Port: conf.Port, User: conf.User, Password: conf.Password, Token: conf.Token}
-	if conf.Provider != "" && srv.Token == "" {
+	// provider + password and no refresh token: a plain login on that provider's server (a Gmail app password)
+	if conf.Provider != "" && srv.Token == "" && (conf.Refresh != "" || conf.Password == "") {
 		p := publish.MailProviders[conf.Provider]
 		srv.Password = ""
 		if !o.yes {

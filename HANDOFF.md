@@ -1544,6 +1544,10 @@ The image is local only, ready for `docker run --rm -p
 log into `http://127.0.0.1:8734/?token=TOKEN`. No source changes were made in
 this test task. No GHCR push was made.
 
+## 2026-12-25: Gmail by app password in si.conf
+
+`publish.email.provider: gmail` + `user` + `password` (no refresh token) now logs in plainly on smtp.gmail.com:587 (it used to clear the password and expect OAuth). Test `TestPublishEmailProviderAppPassword`; docs/publish.md shows the three lines. Still untagged 6.12.0.
+
 ## Current state (2026-12-08) — general-purpose container image
 
 - Implemented `packaging/container/Dockerfile`: Alpine runtime, static si, Git,

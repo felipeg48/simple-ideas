@@ -114,6 +114,15 @@ publish.email.client_secret: …
 publish.email.refresh_token: …
 ```
 
+Gmail with an app password, by hand (no host or port needed; a password and
+no refresh token means a plain login on the provider's server):
+
+```
+publish.email.provider: gmail
+publish.email.user: me@gmail.com
+publish.email.password: abcd efgh ijkl mnop
+```
+
 Environment variables win over them: `SI_EMAIL_HOST`, `SI_EMAIL_PORT`,
 `SI_EMAIL_USER`, `SI_EMAIL_PASSWORD`, `SI_EMAIL_FROM`, `SI_EMAIL_PROVIDER`,
 `SI_EMAIL_CLIENT_ID`, `SI_EMAIL_CLIENT_SECRET`, `SI_EMAIL_REFRESH_TOKEN`, and

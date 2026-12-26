@@ -187,3 +187,20 @@ func TestPublishEmailOAuthRefresh(t *testing.T) {
 		t.Fatalf("the new refresh token was not kept:\n%s", raw)
 	}
 }
+
+func TestPublishEmailProviderAppPassword(t *testing.T) {
+	port, got := mailSink(t)
+	dir := t.TempDir()
+	conf := filepath.Join(dir, "si.conf")
+	t.Setenv("SI_PUBLISH_CONFIG", conf)
+	os.WriteFile(conf, []byte("publish.email.provider: gmail\npublish.email.host: 127.0.0.1\npublish.email.port: "+port+"\npublish.email.user: ana@acme.test\npublish.email.password: app-pass\n"), 0o600)
+	talk := filepath.Join(dir, "talk.md")
+	os.WriteFile(talk, []byte("# Harbor\n"), 0o644)
+	var out, errb bytes.Buffer
+	if code := run([]string{"publish", talk, "--to", "email", "--mail-to", "ben@acme.test", "--yes"}, &out, &errb); code != exitOK {
+		t.Fatalf("exit %d: %s", code, errb.String())
+	}
+	if m := <-got; !strings.Contains(m, "Harbor") {
+		t.Fatalf("mail: %s", m)
+	}
+}
