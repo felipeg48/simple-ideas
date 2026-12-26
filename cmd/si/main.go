@@ -213,9 +213,9 @@ Usage:
   si publish <file.md> --to linkedin|devto|hashnode|ghost|wordpress [--url URL] [--base-url URL] [--canonical URL] [--public] [--copy] [--yes]
         a deck to LinkedIn as a document post (its PDF), an article as a LinkedIn link
         post or to dev.to / Hashnode; a dry run that prints the requests unless --yes
-  si publish <page.md> --to email --mail-to a@x[,b@y] | --for people.csv [--subject S] [--message M] [--from F] [--pdf] [--upload s3|gcs|azure [--link-days N]] [--yes]
+  si publish <page.md> --to email --mail-to a@x[,b@y] | --for people.csv [--subject S] [--message M] [--from F] [--pdf] [--gif] [--upload s3|gcs|azure [--link-days N]] [--yes]
         the page's text in the mail, its .md (and PDF) attached, one per person; --for: a CSV with an email column
-        ({column} fills the subject and message; a greeting card per line); --upload: signed links
+        ({column} fills the subject and message; a greeting card per line; --gif: the card opening, moving in the mail); --upload: signed links
         to the built page and PDF in a bucket (big decks). Login: si publish login email
   si publish <article.md> --to linkedin|medium --assist [--base-url URL]
         post assist, for editors with no API (LinkedIn articles, Medium): a Chrome window

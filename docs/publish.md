@@ -65,14 +65,17 @@ never `Notes:` or `Points:`; no pictures, no scripts, which mail apps drop)
 and attaches `<title>.md` (a card of a `--for` list gets its own `to:` and
 `from:`) and, with `--pdf`, `<title>.pdf`; one mail per person, through your
 own mail server. The animated page itself goes only as a link
-(`--upload`), since mail apps run no scripts. Stdlib `net/smtp`: port 465 is TLS from the first byte, any other
+(`--upload`), since mail apps run no scripts. A greeting card with `--gif`
+moves in the mail anyway: si films it opening (as `si build card.md --gif`)
+and shows the looping GIF above the text (an inline `cid:` picture, about
+1 MB; needs Chrome and ffmpeg). Stdlib `net/smtp`: port 465 is TLS from the first byte, any other
 port must offer STARTTLS before si sends a login (only localhost may skip
 it).
 
 ```bash
 si publish talk.md --to email --mail-to ben@acme.test            # dry run: server, login, headers, files, body
 si publish talk.md --to email --mail-to ben@acme.test,cy@acme.test --pdf --yes
-si publish card.md --to email --for people.csv --subject "For {name}" --message "Hi {name}!" --yes
+si publish card.md --to email --for people.csv --subject "For {name}" --message "Hi {name}!" --gif --yes
 si publish talk.md --to email --mail-to ben@acme.test --upload gcs --link-days 3 --yes
 ```
 

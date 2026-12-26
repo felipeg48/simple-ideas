@@ -301,3 +301,18 @@ func TestBucketFromEnv(t *testing.T) {
 		t.Fatal(a.Missing())
 	}
 }
+
+func TestMessageInlinePicture(t *testing.T) {
+	m := testMail()
+	m.HTML = `<img src="cid:si-card">`
+	m.Files = append(m.Files, File{Name: "card.gif", Type: "image/gif", Data: []byte("GIF89a"), ID: "si-card"})
+	raw, err := Message(m, time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := string(raw)
+	rel, att := strings.Index(s, "multipart/related"), strings.Index(s, "filename=talk.pdf")
+	if rel < 0 || att < rel || !strings.Contains(s, "Content-Id: <si-card>") || !strings.Contains(s, "Content-Disposition: inline; filename=card.gif") {
+		t.Fatalf("message:\n%s", s)
+	}
+}

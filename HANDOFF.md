@@ -1544,6 +1544,10 @@ The image is local only, ready for `docker run --rm -p
 log into `http://127.0.0.1:8734/?token=TOKEN`. No source changes were made in
 this test task. No GHCR push was made.
 
+## 2026-12-25: a greeting card moves in the mail (`--gif`)
+
+The founder wanted the card animated in Gmail, like the cards they receive. Mail apps run no scripts or CSS motion; those cards are animated GIFs. `si publish card.md --to email --gif` builds with `--gif` (the existing card film, `exportGreeting`, about 900 KB, 800 px) and shows it inline at the top of the HTML body: `publish.File.ID` makes a Content-ID part inside multipart/related (`filePart`, `TestMessageInlinePicture`). `--gif` on a non-card is a usage error. Sent to the founder's Gmail. Still untagged 6.12.0.
+
 ## 2026-12-25: email puts the page in the mail itself
 
 The founder: the HTML belongs in the body, only PDF/MD as attachments. `--to email` now writes the page's text into the mail (plain mail HTML from the Markdown: a card's front/inside/back with To and From, or slide headings and bodies; never Notes/Points, no pictures, no scripts: `mailContent` in cmd/si/email.go) and attaches `<title>.md` (a `--for` card gets its own to/from/occasion/message in the front matter: `pageMarkdown`) plus the PDF with `--pdf`. The built HTML page goes only as an `--upload` link. Attachments keep media-type params (`text/markdown; charset=utf-8`). The dry-run login mask now hides app passwords with spaces. Sent a real test to the founder's Gmail (before this change). Still untagged 6.12.0.

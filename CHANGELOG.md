@@ -5,7 +5,7 @@ binaries and the Mac app: https://github.com/felipeg48/simple-ideas/releases
 
 - **v6.12.0 (next release, not tagged yet):** Send it by email. `si publish talk.md --to email --mail-to
   ben@acme.test` puts the page's text in the mail itself and attaches its
-  Markdown (`--pdf` adds the PDF), one mail per person; `--for
+  Markdown (`--pdf` adds the PDF; `--gif` shows a greeting card opening, moving in the mail), one mail per person; `--for
   people.csv` mails everyone on a list (an `email` column, `{name}` places in
   `--subject` and `--message`) and makes a greeting card for each. Logins
   are plain (app passwords) or XOAUTH2 for Gmail and Microsoft 365 / Outlook

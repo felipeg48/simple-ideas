@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/csv"
 	"fmt"
+	"html"
 	"io"
 	"mime"
 	"net/url"
@@ -116,6 +117,12 @@ func publishEmail(path string, d *deck.Deck, o *options, creds publish.Creds, dr
 	if o.pdf {
 		args = append(args, "--pdf")
 	}
+	if o.gif {
+		if !d.IsGreeting() {
+			return usageErr(stderr, "--gif in a mail is for greeting cards: the card opening, moving in the mail itself")
+		}
+		args = append(args, "--gif")
+	}
 	if d.IsGreeting() && o.forCSV != "" {
 		args = append(args, "--for", o.forCSV)
 	}
@@ -167,6 +174,16 @@ func publishEmail(path string, d *deck.Deck, o *options, creds publish.Creds, dr
 			return exitProblems
 		}
 		files = append([]publish.File{{Name: safeName(d.Title() + ".md"), Type: "text/markdown; charset=utf-8", Data: []byte(src)}}, files...)
+		gif := ""
+		if o.gif { // the card opening as a looping GIF in the mail: what mail apps animate (no scripts, no CSS motion)
+			raw, err := os.ReadFile(filepath.Join(tmp, r.page+".gif"))
+			if err != nil {
+				fmt.Fprintf(stderr, "si: no %s.gif after the build (--gif needs Google Chrome or Chromium and ffmpeg)\n", r.page)
+				return exitProblems
+			}
+			files = append(files, publish.File{Name: safeName(d.Title() + ".gif"), Type: "image/gif", Data: raw, ID: "si-card"})
+			gif = `<p style="text-align:center;margin:0 0 1em"><img src="cid:si-card" alt="` + html.EscapeString(d.Title()) + `" width="600" style="width:100%;max-width:600px;height:auto;border-radius:12px"></p>`
+		}
 		m := publish.Mail{From: from, To: r.to, Subject: fill(firstNonBlank(o.subject, d.Title()), r.vals), Files: files}
 		body := fill(firstNonBlank(o.message, d.Meta.Description), r.vals)
 		if bucket != nil {
@@ -177,7 +194,7 @@ func publishEmail(path string, d *deck.Deck, o *options, creds publish.Creds, dr
 		var h, c bytes.Buffer
 		if err := render.NewParser().Convert([]byte(body), &h); err == nil {
 			if err := render.NewParser().Convert([]byte(content), &c); err == nil {
-				m.HTML = h.String() + `<div style="max-width:36em;margin:1.5em auto;padding:1.5em 2em;border:1px solid #d9d4cc;border-radius:12px;font-family:Georgia,serif;line-height:1.5;text-align:` + map[bool]string{true: "center", false: "left"}[page.IsGreeting()] + `">` + c.String() + `</div>`
+				m.HTML = h.String() + gif + `<div style="max-width:36em;margin:1.5em auto;padding:1.5em 2em;border:1px solid #d9d4cc;border-radius:12px;font-family:Georgia,serif;line-height:1.5;text-align:` + map[bool]string{true: "center", false: "left"}[page.IsGreeting()] + `">` + c.String() + `</div>`
 			}
 		}
 		if m.Size() > publish.MaxMail && !o.force {

@@ -4016,14 +4016,17 @@ si publish logout
 `si publish <page> --to email` puts the page's text in the mail itself (a
 card's front, inside and back; a deck's slide headings and bodies, never its
 `Notes:` or `Points:`) and attaches its Markdown; `--pdf` attaches its PDF
-too. Mail apps run no scripts, so the animated page itself travels only as a
-link (`--upload`). A deck, an article, a flash card or a greeting card all go
+too. Mail apps run no scripts and no CSS motion, so a card moves in the mail
+as a picture: `--gif` films it opening and shows that looping GIF at the top
+of the mail (about 1 MB; needs Chrome and ffmpeg). The animated page itself
+travels only as a link (`--upload`). A deck, an article, a flash card or a greeting card all go
 the same way.
 
 ```bash
 si publish talk.md --to email --mail-to ben@northwind.dev,cy@northwind.dev   # dry run
 si publish talk.md --to email --mail-to ben@northwind.dev --pdf --yes        # text in the mail, .md + .pdf attached
 si publish card.md --to email --for people.csv --subject "For {name}" --yes  # a card per person
+si publish card.md --to email --mail-to ben@northwind.dev --gif --yes         # the card opening, moving in the mail
 si publish talk.md --to email --mail-to ben@northwind.dev --upload s3 --yes   # links to the page and PDF
 si publish login email --url smtp.fastmail.com:587 --user ben@northwind.dev --token "<app password>"
 si publish login email --provider gmail --user ben@northwind.dev             # OAuth (XOAUTH2)

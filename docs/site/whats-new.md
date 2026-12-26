@@ -8,7 +8,8 @@ description: si 6 records meetings and talks with a live transcript, turns writt
 ## Send it by email (6.12.0)
 
 Any page goes by email: its text in the mail itself, its Markdown attached,
-and `--pdf` adds the PDF. The animated page goes as a link (`--upload`).
+and `--pdf` adds the PDF. A greeting card with `--gif` moves in the mail: its
+opening, filmed as a looping GIF. The page itself goes as a link (`--upload`).
 
 ```bash
 si publish login email --provider gmail --user me@gmail.com      # or --url smtp.host:587 --user … --token "<app password>"

@@ -173,6 +173,7 @@ func ParseServer(s string) (string, int, error) {
 type File struct {
 	Name, Type string
 	Data       []byte
+	ID         string // set: shown in the HTML body (<img src="cid:ID">), not attached
 }
 
 // Mail is one message to one person.
@@ -252,40 +253,79 @@ func Message(m Mail, now time.Time) ([]byte, error) {
 		}
 	}
 	aw.Close()
-	p, err := mixed.CreatePart(textproto.MIMEHeader{"Content-Type": {`multipart/alternative; boundary="` + aw.Boundary() + `"`}})
-	if err != nil {
-		return nil, err
-	}
-	p.Write(alt.Bytes())
-
+	body := alt.Bytes()
+	btype := `multipart/alternative; boundary="` + aw.Boundary() + `"`
+	var inline []File
 	for _, f := range m.Files {
-		ctype := f.Type
-		if ctype == "" {
-			ctype = "application/octet-stream"
+		if f.ID != "" {
+			inline = append(inline, f)
 		}
-		name := oneLine(f.Name)
-		mt, params, err := mime.ParseMediaType(ctype) // text/markdown; charset=utf-8 keeps its charset
-		if err != nil {
-			mt, params = "application/octet-stream", map[string]string{}
-		}
-		params["name"] = name
-		p, err := mixed.CreatePart(textproto.MIMEHeader{
-			"Content-Type":              {mime.FormatMediaType(mt, params)},
-			"Content-Disposition":       {mime.FormatMediaType("attachment", map[string]string{"filename": name})},
-			"Content-Transfer-Encoding": {"base64"},
-		})
+	}
+	if len(inline) > 0 { // pictures the HTML shows: multipart/related around the text and HTML
+		var rel bytes.Buffer
+		rw := multipart.NewWriter(&rel)
+		p, err := rw.CreatePart(textproto.MIMEHeader{"Content-Type": {btype}})
 		if err != nil {
 			return nil, err
 		}
-		enc := base64.StdEncoding.EncodeToString(f.Data)
-		for len(enc) > 76 {
-			io.WriteString(p, enc[:76]+"\r\n")
-			enc = enc[76:]
+		p.Write(body)
+		for _, f := range inline {
+			if err := filePart(rw, f); err != nil {
+				return nil, err
+			}
 		}
-		io.WriteString(p, enc+"\r\n")
+		rw.Close()
+		body, btype = rel.Bytes(), `multipart/related; boundary="`+rw.Boundary()+`"`
+	}
+	p, err := mixed.CreatePart(textproto.MIMEHeader{"Content-Type": {btype}})
+	if err != nil {
+		return nil, err
+	}
+	p.Write(body)
+	for _, f := range m.Files {
+		if f.ID == "" {
+			if err := filePart(mixed, f); err != nil {
+				return nil, err
+			}
+		}
 	}
 	mixed.Close()
 	return b.Bytes(), nil
+}
+
+// filePart writes f as a base64 part: an attachment, or inline with its
+// Content-ID when f.ID is set.
+func filePart(w *multipart.Writer, f File) error {
+	ctype := f.Type
+	if ctype == "" {
+		ctype = "application/octet-stream"
+	}
+	name := oneLine(f.Name)
+	mt, params, err := mime.ParseMediaType(ctype) // text/markdown; charset=utf-8 keeps its charset
+	if err != nil {
+		mt, params = "application/octet-stream", map[string]string{}
+	}
+	params["name"] = name
+	h := textproto.MIMEHeader{
+		"Content-Type":              {mime.FormatMediaType(mt, params)},
+		"Content-Disposition":       {mime.FormatMediaType("attachment", map[string]string{"filename": name})},
+		"Content-Transfer-Encoding": {"base64"},
+	}
+	if f.ID != "" {
+		h.Set("Content-Disposition", mime.FormatMediaType("inline", map[string]string{"filename": name}))
+		h.Set("Content-ID", "<"+oneLine(f.ID)+">")
+	}
+	p, err := w.CreatePart(h)
+	if err != nil {
+		return err
+	}
+	enc := base64.StdEncoding.EncodeToString(f.Data)
+	for len(enc) > 76 {
+		io.WriteString(p, enc[:76]+"\r\n")
+		enc = enc[76:]
+	}
+	io.WriteString(p, enc+"\r\n")
+	return nil
 }
 
 // SMTP is one mail server and its login: Password (PLAIN) or Token
@@ -343,7 +383,11 @@ func (s *SMTP) Send(ctx context.Context, m Mail, dry io.Writer) error {
 		}
 		fmt.Fprintf(dry, "\n  From: %s\n  To: %s\n  Subject: %s\n", m.From, m.To, oneLine(m.Subject))
 		for _, f := range m.Files {
-			fmt.Fprintf(dry, "  Attachment: %s (%s, %s)\n", f.Name, f.Type, Bytes(len(f.Data)))
+			kind := "Attachment"
+			if f.ID != "" {
+				kind = "In the mail"
+			}
+			fmt.Fprintf(dry, "  %s: %s (%s, %s)\n", kind, f.Name, f.Type, Bytes(len(f.Data)))
 		}
 		fmt.Fprintf(dry, "  Body:\n    %s\n  <%s in all>\n\n", strings.ReplaceAll(maskQuery(strings.TrimSpace(m.Text)), "\n", "\n    "), Bytes(len(msg)))
 		return nil
