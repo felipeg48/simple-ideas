@@ -1,0 +1,4 @@
+/* si theme: Lean book · extends monograph */
+/* The long series on a lean, light theme: one sans, a strict grid, big type for video. */
+:root { --si-scale: 1.3; }
+.cmd { font-family: var(--si-font-mono, ui-monospace, monospace); color: var(--si-accent); font-size: 2.4cqi; }
