@@ -3,7 +3,7 @@
 What changed in each release of si, newest first. Every release, with its
 binaries and the Mac app: https://github.com/felipeg48/simple-ideas/releases
 
-- **Next release (v7.0.0, not tagged yet):** 3D models in plain text. A
+- **v7.0.0:** 3D models in plain text. A
   ```` ```3d ```` fence draws lit models that turn and can be dragged round:
   `stack` (layers, with notes and numbers), `house` (blocks in floor units
   with doors, windows, glass, bays, lattices and a water tank), `building`
