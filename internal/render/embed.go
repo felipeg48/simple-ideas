@@ -260,6 +260,9 @@ func (dr *deckRenderer) adopt(body string) {
 	if strings.Contains(body, `<figure class="si-figure si-scene"`) {
 		dr.scene = true
 	}
+	if strings.Contains(body, `<figure class="si-figure si-m3d"`) {
+		dr.model3d = true
+	}
 	if strings.Contains(body, `<figure class="si-figure si-dg `) {
 		dr.diagram = true
 	}

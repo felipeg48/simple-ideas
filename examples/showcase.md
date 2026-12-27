@@ -345,6 +345,52 @@ Points:
 
 ---
 
+## Four layers keep the promise
+
+```3d spin=slow
+stack The Thursday promise · numbers
+  - Checkout {note="Promise date shown"}
+  - Payment {note="Bank answers in 2 s"}
+  - Warehouse {note="Picked by 6 pm"}
+  - Delivery {note="Dusk departure"}
+step explode
+step lift Warehouse
+step packet Checkout -> Delivery
+```
+
+Notes: (1 min)
+Every promise rests on four layers, and each one leans on the one below. [CLICK] Pulled apart, you can see them one by one. [CLICK] The warehouse is where Thursday is won or lost: if the order is picked by six, it makes the dusk van. [CLICK] And every order goes down through all four, from the checkout to the door.
+
+Points: 3D model
+- Drag it round if someone asks about a layer
+- Warehouse is the layer we changed in March
+
+---
+
+## From a phone to the van
+
+```3d camera=iso
+phone Mrs. Okafor
+server Shop
+database Orders
+container Dusk van
+Mrs. Okafor -> Shop
+Shop -> Orders
+Orders -> Dusk van
+step packet Mrs. Okafor -> Orders
+step focus Orders
+step packet Orders -> Dusk van
+```
+
+Notes: (1 min)
+Here is the same trip as machines. [CLICK] Mrs. Okafor taps Buy now, and the order reaches the shop and lands in the orders database. [CLICK] That database is the one place that knows the promise date. [CLICK] At six it hands the picked orders to the dusk van.
+
+Points:
+- The database is the single source of the promise date
+- If asked: the van's list is printed at 5:45
+
+---
+
 ## Who hears about order.placed
 
 ```scene title="order.placed"

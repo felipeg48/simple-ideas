@@ -1,0 +1,21 @@
+/* ```3d fences (render/model3d.go, web/model3d.js): a stage that keeps a
+   16:9 box (lower on a slide when the figure height says so); the canvas
+   fills it. Without the script the stage shows the list the fence was
+   written as. */
+.si-figure.si-m3d{flex-direction:column;align-items:center;gap:.4em;inline-size:100%}
+.si-doc-body .si-figure.si-m3d{margin-inline:0}
+.si-slide .si-figure.si-m3d{min-inline-size:min(60em,84cqi)}
+.si-m3d-stage{position:relative;inline-size:100%;aspect-ratio:16/9;max-block-size:calc(var(--si-figure-max,60cqb) * var(--_figfit,1))}
+.si-doc-body .si-m3d-stage{max-block-size:70vh}
+.si-m3d-stage>canvas,.si-m3d-stage>img{position:absolute;inset:0;inline-size:100%;block-size:100%;display:block}
+.si-m3d-stage>img{object-fit:contain}
+.si-m3d-stage>canvas{cursor:grab;touch-action:pan-y}
+.si-m3d.is-live .si-m3d-src{display:none}
+.si-m3d-src{margin:0;padding:1em 1.4em;list-style:none;font-weight:700;color:var(--si-fg)}
+.si-m3d-src .si-m3d-sub{padding-inline-start:1.2em;font-weight:500;color:var(--si-muted)}
+.si-m3d figcaption{color:var(--si-muted);font-size:.85em;text-align:center}
+.si-m3d-nav{display:flex;flex-wrap:wrap;gap:.5em;align-items:center;justify-content:center;font-size:.85em}
+.si-m3d-nav button{font:inherit;cursor:pointer;border-radius:.5em;padding:.3em .8em;color:var(--si-fg);background:var(--si-surface);border:.06em solid var(--si-line)}
+.si-m3d-nav button[aria-pressed="true"]{border-color:var(--si-accent);color:var(--si-accent)}
+.si-m3d-nav output{min-inline-size:4em;text-align:center;color:var(--si-muted);font-variant-numeric:tabular-nums}
+@media print{.si-m3d-nav{display:none}.si-m3d-stage>canvas{display:none}}

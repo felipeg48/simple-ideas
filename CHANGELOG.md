@@ -3,7 +3,17 @@
 What changed in each release of si, newest first. Every release, with its
 binaries and the Mac app: https://github.com/felipeg48/simple-ideas/releases
 
-- **Next release (not tagged yet):** A web demo's `music:` takes a track of
+- **Next release (v7.0.0, not tagged yet):** 3D models in plain text. A
+  ```` ```3d ```` fence draws lit models that turn and can be dragged round:
+  `stack` (layers, with notes and numbers), `house` (blocks in floor units
+  with doors, windows, glass, bays, lattices and a water tank), `building`
+  (floors, windows, an entrance, trees), and 20 small models (laptop,
+  monitor, phone, server, rack, router, switch, firewall, antenna, database,
+  cloud, container, lock, person, tree, box, sphere, cylinder, cone, pyramid)
+  joined by `A -> B` arrows. Steps are clicks: `explode`, `lift`, `packet`,
+  `focus`, `spin`. three.js is inlined only into pages with a 3D fence or a
+  3D map; a slide's model uses WebGL only while it is on screen. RULES §47.
+  A web demo's `music:` takes a track of
   `si music list` by name (`music: carefree · 7%`), as a deck's does, and
   writes its credit beside the film for `si publish`. A second `si serve`
   no longer prints an error when the operator port 7071 is taken: it takes a

@@ -68,3 +68,4 @@ reference and `si help --format json|tab|html` exports it.
 44. [Greeting cards](#44-greeting-cards)
 45. [Meetings: evidence before follow-up](#45-meetings-evidence-before-follow-up)
 46. [Screenplays and stage plays](#46-screenplays-and-stage-plays)
+47. [3D models](#47-3d-models)

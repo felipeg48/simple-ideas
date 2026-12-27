@@ -1,7 +1,34 @@
 ---
-title: What's new in si 6
-description: si 6 records meetings and talks with a live transcript, turns written books into chaptered audiobooks and meetings into cited notes and actions. si 5 writes design specs; si 4 taught classes; si 3 finished web demos.
+title: What's new in si 7
+description: si 7 draws 3D models from plain text: network layers, houses, buildings, servers and databases. si 6 records meetings and talks with a live transcript, turns written books into chaptered audiobooks and meetings into cited notes and actions. si 5 writes design specs; si 4 taught classes; si 3 finished web demos.
 ---
+
+# What's new in si 7
+
+## 3D models in plain text (7.0.0)
+
+A ```` ```3d ```` fence draws lit 3D models that turn slowly and that you
+can drag round, and its steps are clicks: the OSI layers pull apart and
+Transport lifts out with its note, a house of white blocks and blue glass
+comes apart floor by floor, a packet travels from the browser to the
+database.
+
+````markdown
+```3d spin=slow
+stack The OSI model · numbers
+  - Application {note="HTTP, DNS"}
+  - Transport {note="TCP, UDP"}
+  - Physical
+step explode
+step lift Transport
+step packet Application -> Physical
+```
+````
+
+`stack`, `house` (blocks, doors, windows, glass, bays, lattices, a water
+tank), `building` (floors, windows, an entrance, trees) and 20 small models,
+from servers and firewalls to clouds, people and trees, joined by arrows.
+See them move: [3D models](features/models3d.md).
 
 # What's new in si 6
 

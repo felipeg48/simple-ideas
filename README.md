@@ -90,6 +90,13 @@ Prefer AsciiDoc? Name the file `.adoc`: every feature works the same
 ([docs/asciidoc.md](docs/asciidoc.md)), and every example on the site has an
 AsciiDoc tab.
 
+## What's new in si 7
+
+**3D models (7.0.0).** A ```` ```3d ```` fence draws the OSI layers that pull
+apart, a house of white blocks and blue glass, a building with floors and
+trees, or servers and databases joined by arrows, with steps you click
+through. See [3D models](docs/RULES.md#47-3d-models).
+
 ## What's new in si 6
 
 **Audiobooks (6.1.0).** `si build book/ --audio` narrates the
@@ -139,6 +146,13 @@ running chapter titles and page numbers. `--docx` writes a Word document
 (styles, pictures, a contents field), `--md` clean Markdown (one file and
 one per chapter, pictures beside), `--rtf` and `--epub` the rest. From
 Markdown or AsciiDoc chapters alike.
+
+**3D models (7.0).** A ```` ```3d ```` fence draws lit 3D models from plain
+lines: `stack The OSI model` with one `- Layer` line each, a `house` built
+from `block 3x2x1 · window · door` lines, `building Town hall · floors=3
+windows=4 entrance trees`, and servers, databases, routers, firewalls,
+clouds and more joined by `A -> B` arrows. Steps are clicks: `explode`,
+`lift Transport`, `packet A -> B`, `focus Orders`, `spin`.
 
 **Scenes (3.39).** A ```` ```scene ```` fence moves things between blocks,
 one click per line, in plain words: `parcel flies Shop → Customer`,

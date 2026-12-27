@@ -441,6 +441,9 @@ func (dr *deckRenderer) docPage(body string, toc []tocEntry, problems []deck.Pro
 	if dr.scene {
 		mmCSS += assets.SceneCSS
 	}
+	if dr.model3d {
+		mmCSS += assets.Model3DCSS
+	}
 	if dr.motion {
 		mmCSS += assets.BuildCSS
 	}

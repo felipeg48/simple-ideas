@@ -95,6 +95,16 @@ var SceneCSS string
 //go:embed web/scene.js
 var SceneJS string
 
+// Model3DCSS and Model3DJS draw and play ```3d fences (render/model3d.go):
+// stacks, houses, buildings and small models in three.js (ThreeJS), with
+// explode, lift, packet, focus and spin steps. Only pages with one carry them.
+//
+//go:embed web/model3d.css
+var Model3DCSS string
+
+//go:embed web/model3d.js
+var Model3DJS string
+
 // DiagramCSS and DiagramJS draw and play the delivery diagrams (```kanban,
 // ```gantt, ```sequence; render/diagram.go): elements that glide, grow and
 // draw between steps. Only pages with one carry them.

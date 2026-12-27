@@ -29,7 +29,7 @@ var designFences = map[string]bool{"layers": true, "steps": true, "tree": true, 
 // drawsPicture reports whether a fence of this language renders a drawing.
 func drawsPicture(lang string) bool {
 	switch lang {
-	case "mindmap", "chart", "scene", "flow", "stage", "mermaid", "timeline", "infographic":
+	case "mindmap", "chart", "scene", "3d", "flow", "stage", "mermaid", "timeline", "infographic":
 		return true
 	}
 	return deck.IsDiagramKind(lang)

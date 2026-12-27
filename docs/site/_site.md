@@ -13,7 +13,7 @@ footer: simple-ideas
 ---
 
 - [Home](index.md)
-- [What's new in si 6](whats-new.md)
+- [What's new in si 7](whats-new.md)
 - [CLI help](help.md)
 - Features
   - [Decks](features/decks.md)
@@ -30,6 +30,7 @@ footer: simple-ideas
   - [Infographics](features/infographics.md)
     - [Animated charts](rules/33-animated-charts.md)
     - [Scenes](rules/34-scenes-objects-that-move.md)
+  - [3D models](features/models3d.md)
   - [Architecture pages](features/architecture.md)
   - [Design pages](features/design.md)
   - [Status boards](features/status.md)
@@ -56,6 +57,7 @@ footer: simple-ideas
   - [▶ One parcel, ten hand-overs](features/showcase/transitions.md)
   - [▶ Thursday, by the numbers](features/showcase/animations.md)
   - [▶ Where order #4711 went](features/showcase/motion.md)
+  - [▶ Models in 3D](features/showcase/models3d.md)
 - [Studio](features/studio.md)
 - Examples
   - [All examples](examples.md)
