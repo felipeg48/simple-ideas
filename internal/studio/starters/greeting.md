@@ -1,7 +1,7 @@
 ---
 type: greeting
 title: {{title}}
-occasion: christmas      # christmas, halloween, birthday, new-year, thanks, wedding, baby, graduation, none
+occasion: christmas      # christmas, halloween, birthday, new-year, thanks, wedding, baby, graduation, valentine, get-well, farewell, none
 to: Ada
 from: Grace, Linus and the Northwind support team
 print: flat              # flat or fold: what si build --pdf prints

@@ -440,7 +440,7 @@ Not everything is a slide deck. Pick the type by what the reader does:
   terminal; `> [!WARNING]` and `> [!IMPORTANT]` are notes. Same in AsciiDoc.
 - **Greeting cards** (RULES.md §44): `type: greeting`, `occasion:` (one of
   christmas, halloween, birthday, new-year, thanks, wedding, baby,
-  graduation, none), `to:`, `from:`, optional `print: fold`; the parts are
+  graduation, valentine, get-well, farewell, none), `to:`, `from:`, optional `print: fold`; the parts are
   `## Front` (one `# ` heading: the big words), `## Inside` (a few short
   sentences), optional `## Left` and `## Back`. Write the message the person
   asked for; never invent names. On a slide `<!-- greeting: card.md -->` is
