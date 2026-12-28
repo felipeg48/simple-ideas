@@ -228,6 +228,7 @@
     this.marks = Array.prototype.slice.call(fig.querySelectorAll('.si-m3d-mark'));
     this.userSpin = null;
     if (still) { this.k = this.n; this.freeze(); return; }
+    if (this.spec.controls && this.spec.controls !== 'off') this.hud();
     if (this.slide) this.slideMode(); else this.pageMode();
     window.addEventListener('beforeprint', function () { if (self.gl) { self.snap(); self.render(); self.picture(); } });
     window.addEventListener('afterprint', function () { var img = self.stage.querySelector('img.si-m3d-print'); if (img) img.remove(); });
@@ -391,6 +392,7 @@
         if (pts.length > 1) { var o = ball(.13, glow('#ffb400', .8)); o.castShadow = false; self.root.add(o); self.packets.push({ obj: o, pts: pts, t0: performance.now() }); }
       }
     });
+    this.spinLabel();
   };
   /* jump to the state (no tween) */
   M.snap = function () {
@@ -462,6 +464,28 @@
     this.timer = setTimeout(next, wait || 0);
   };
   M.halt = function () { clearTimeout(this.timer); this.timer = 0; if (this.playBtn) this.playBtn.setAttribute('aria-pressed', 'false'); };
+  /* the Rotate/Stop HUD: shows on hover or tap, hides 5 s after the last move */
+  M.hud = function () {
+    var self = this, h = document.createElement('div'), t = 0;
+    h.className = 'si-m3d-hud';
+    h.setAttribute('data-at', this.spec.controls);
+    h.innerHTML = '<button type="button" aria-label="Stop rotating"></button>';
+    var btn = this.hudBtn = h.querySelector('button');
+    this.stage.appendChild(h);
+    var hide = function () { h.classList.remove('is-on'); };
+    var show = function () { self.spinLabel(); h.classList.add('is-on'); clearTimeout(t); t = setTimeout(hide, 5000); };
+    ['pointermove', 'pointerdown', 'focusin'].forEach(function (e) { self.stage.addEventListener(e, show); });
+    this.stage.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse') { clearTimeout(t); t = setTimeout(hide, 1200); } });
+    ['click', 'pointerdown', 'mousedown', 'touchstart'].forEach(function (e) { btn.addEventListener(e, function (ev) { ev.stopPropagation(); }); });
+    btn.addEventListener('click', function () { self.toggleSpin(); show(); });
+  };
+  M.toggleSpin = function () { this.userSpin = !this.spin; this.spin = this.userSpin; this.spinLabel(); };
+  M.spinLabel = function () {
+    if (!this.hudBtn) return;
+    var on = this.spin && !reduce;
+    this.hudBtn.textContent = on ? '\u275A\u275A Stop' : '\u25B6 Rotate';
+    this.hudBtn.setAttribute('aria-label', on ? 'Stop rotating' : 'Rotate');
+  };
   M.nav = function () {
     var self = this, nav = document.createElement('div');
     nav.className = 'si-m3d-nav';
@@ -473,7 +497,7 @@
       var b = e.target.closest('button');
       if (!b) return;
       var a = b.getAttribute('data-a');
-      if (a === 'spin') { self.userSpin = !self.spin; self.spin = self.userSpin; return; }
+      if (a === 'spin') { self.toggleSpin(); return; }
       if (a === 'play') { if (self.timer) { self.halt(); return; } if (self.k >= self.n) self.set(0); self.auto(200); return; }
       self.halt();
       if (a === 'next' && self.k < self.n) self.set(self.k + 1);

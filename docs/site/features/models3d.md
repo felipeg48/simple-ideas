@@ -60,4 +60,9 @@ house Studio
 | `step focus Name` | the camera flies to one model |
 | `step spin` | starts or stops the turning |
 
+While the model is on screen, move the pointer over it (or tap it) for a
+Rotate / Stop button; it hides 5 seconds after the pointer stops.
+`controls=top`, `bottom`, a corner (`bottom-right`) or `off` moves or
+removes it.
+
 Every rule, with every option: [3D models](../rules/47-3d-models.md).

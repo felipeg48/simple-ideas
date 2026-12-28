@@ -3,6 +3,12 @@
 What changed in each release of si, newest first. Every release, with its
 binaries and the Mac app: https://github.com/felipeg48/simple-ideas/releases
 
+- **Next release (v7.0.1, not tagged yet):** a Rotate / Stop button on 3D
+  models. Move the pointer over a ```` ```3d ```` model (or tap it) and the
+  button shows in the middle of the scene, hiding 5 seconds after the
+  pointer stops; `controls=top|bottom|top-left|top-right|bottom-left|bottom-right`
+  moves it, `controls=off` leaves it out. `si check` reports other values.
+
 - **v7.0.0:** 3D models in plain text. A
   ```` ```3d ```` fence draws lit models that turn and can be dragged round:
   `stack` (layers, with notes and numbers), `house` (blocks in floor units

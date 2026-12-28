@@ -3,12 +3,13 @@ package deck
 import (
 	"fmt"
 	"regexp"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
 )
 
-// 3D models: a ```3d fence in a slide or a document page (RULES §45). Each
+// 3D models: a ```3d fence in a slide or a document page (RULES §47). Each
 // line is a model (stack, house, building, or a small model such as a server
 // or a database), a part of the model above it (indented: a stack's layers, a
 // house's blocks and tanks), an arrow between two models (A -> B), or a step
@@ -23,17 +24,22 @@ var (
 	Model3DFaces = []string{"door", "window", "glass", "bay", "lattice"}
 	Model3DSides = []string{"front", "back", "left", "right"}
 	Model3DSteps = []string{"explode", "lift", "packet", "focus", "spin"}
+	// Model3DControls are the places of the Rotate/Stop HUD.
+	Model3DControls = []string{"center", "top", "bottom", "top-left", "top-right", "bottom-left", "bottom-right", "off"}
 )
 
 // Model3D is one ```3d fence, read.
 type Model3D struct {
-	Camera string     `json:"camera"` // iso | perspective
-	Spin   string     `json:"spin"`   // off | slow | on
-	Ground string     `json:"ground"` // shadow | plate | none
-	Title  string     `json:"title,omitempty"`
-	Models []M3DModel `json:"models"`
-	Links  []M3DLink  `json:"links,omitempty"`
-	Steps  []M3DStep  `json:"steps,omitempty"`
+	Camera string `json:"camera"` // iso | perspective
+	Spin   string `json:"spin"`   // off | slow | on
+	Ground string `json:"ground"` // shadow | plate | none
+	// Controls is where the Rotate/Stop HUD shows on hover: center (the
+	// default), top, bottom, a corner, or off.
+	Controls string     `json:"controls"`
+	Title    string     `json:"title,omitempty"`
+	Models   []M3DModel `json:"models"`
+	Links    []M3DLink  `json:"links,omitempty"`
+	Steps    []M3DStep  `json:"steps,omitempty"`
 }
 
 // M3DModel is one model line and its parts.
@@ -132,7 +138,7 @@ var model3dOpts = map[string][]string{
 // ParseModel3D reads a ```3d fence. Problems are si check errors, each with
 // its line in the fence.
 func ParseModel3D(attrs map[string]string, body string) (*Model3D, []string) {
-	m := &Model3D{Camera: "perspective", Spin: "off", Ground: "shadow", Title: attrs["title"]}
+	m := &Model3D{Camera: "perspective", Spin: "off", Ground: "shadow", Controls: "center", Title: attrs["title"]}
 	var probs []string
 	bad := func(n int, f string, a ...any) {
 		probs = append(probs, fmt.Sprintf("3d line %d: ", n)+fmt.Sprintf(f, a...))
@@ -163,9 +169,15 @@ func ParseModel3D(attrs map[string]string, body string) (*Model3D, []string) {
 			} else {
 				m.Ground = v
 			}
+		case "controls":
+			if !slices.Contains(Model3DControls, v) {
+				probs = append(probs, "3d: controls="+v+" (use "+strings.Join(Model3DControls, ", ")+")")
+			} else {
+				m.Controls = v
+			}
 		case "title":
 		default:
-			probs = append(probs, "3d: unknown option "+k+" (use camera=, spin=, ground=, title=)")
+			probs = append(probs, "3d: unknown option "+k+" (use camera=, spin=, ground=, controls=, title=)")
 		}
 	}
 	type stepAt struct {

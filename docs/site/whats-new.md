@@ -5,6 +5,19 @@ description: si 7 draws 3D models from plain text: network layers, houses, build
 
 # What's new in si 7
 
+## Stop the turning (7.0.1)
+
+Move the pointer over a 3D model, or tap it, and a Rotate / Stop button
+shows in the middle of the scene; it hides again 5 seconds after the pointer
+stops. `controls=` puts it elsewhere (`top`, `bottom`, a corner such as
+`bottom-right`) or leaves it out (`off`).
+
+````markdown
+```3d spin=slow controls=bottom-right
+building Town hall · floors=3 windows=4 entrance trees
+```
+````
+
 ## 3D models in plain text (7.0.0)
 
 A ```` ```3d ```` fence draws lit 3D models that turn slowly and that you

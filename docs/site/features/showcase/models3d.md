@@ -47,7 +47,7 @@ Notes: Six blocks and a water tank, written as text. [CLICK] Pull the floors apa
 
 ## A building in one line
 
-```3d camera=iso spin=slow
+```3d camera=iso spin=slow controls=bottom-right
 building Town hall · floors=3 windows=4 entrance trees
 ```
 

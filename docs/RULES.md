@@ -8636,6 +8636,7 @@ part of the model above it. `A -> B` draws an arrow between two models.
 | `camera` | `perspective` (depth), `iso` (a flat, technical look) | `perspective` |
 | `spin` | `off`, `slow`, `on` (faster) | `off` |
 | `ground` | `shadow` (only the shadow), `plate` (a white base plate), `none` | `shadow` |
+| `controls` | where the Rotate / Stop button shows when the pointer is over the model: `center`, `top`, `bottom`, `top-left`, `top-right`, `bottom-left`, `bottom-right`, or `off` (no button) | `center` |
 | `title` | a caption under the figure | none |
 
 **Models.**
@@ -8685,7 +8686,9 @@ On a slide the steps are the slide's build steps. In a document the model
 plays its steps once when it is scrolled into view, then ← →, Play and Spin
 sit under it. The model is drawn only while it is on screen (on a slide,
 while that slide is the current one), so a deck with many 3D slides keeps
-one WebGL context at a time; thumbnails, handouts and print get a still
+one WebGL context at a time. Move the pointer over a model (or tap it) and a
+Rotate / Stop button shows where `controls=` puts it; it hides 5 seconds after
+the pointer stops, and pressing it never changes the slide; thumbnails, handouts and print get a still
 picture of the last step. Without JavaScript the figure is the list it was
 written as. three.js (r128, MIT) is inlined only into pages that have a
 3D fence or a 3D mind map (`--share-assets` writes it once into `_si/`).

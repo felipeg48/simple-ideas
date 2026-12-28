@@ -25,7 +25,7 @@ step spin`)
 	if len(probs) > 0 {
 		t.Fatalf("problems: %v", probs)
 	}
-	if m.Spin != "slow" || m.Camera != "iso" || m.Ground != "shadow" {
+	if m.Spin != "slow" || m.Camera != "iso" || m.Ground != "shadow" || m.Controls != "center" {
 		t.Errorf("options: %+v", m)
 	}
 	if len(m.Models) != 5 {
@@ -64,6 +64,7 @@ func TestParseModel3DProblems(t *testing.T) {
 		{nil, "", "no models"},
 		{map[string]string{"spin": "fast"}, "box A", "spin=fast"},
 		{map[string]string{"zoom": "2"}, "box A", "unknown option zoom"},
+		{map[string]string{"controls": "middle"}, "box A", "controls=middle"},
 		{nil, "teapot Tea", `unknown model "teapot"`},
 		{nil, "stack S", "has no layers"},
 		{nil, "stack S\n  Transport", "a stack's layer"},

@@ -18,4 +18,10 @@
 .si-m3d-nav button{font:inherit;cursor:pointer;border-radius:.5em;padding:.3em .8em;color:var(--si-fg);background:var(--si-surface);border:.06em solid var(--si-line)}
 .si-m3d-nav button[aria-pressed="true"]{border-color:var(--si-accent);color:var(--si-accent)}
 .si-m3d-nav output{min-inline-size:4em;text-align:center;color:var(--si-muted);font-variant-numeric:tabular-nums}
-@media print{.si-m3d-nav{display:none}.si-m3d-stage>canvas{display:none}}
+.si-m3d-hud{position:absolute;z-index:2;display:flex;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .25s,visibility 0s .25s;inset:0;padding:.8em;align-items:center;justify-content:center}
+.si-m3d-hud.is-on{opacity:1;visibility:visible;transition:opacity .25s}
+.si-m3d-hud[data-at^="top"]{align-items:flex-start}.si-m3d-hud[data-at^="bottom"]{align-items:flex-end}
+.si-m3d-hud[data-at$="left"]{justify-content:flex-start}.si-m3d-hud[data-at$="right"]{justify-content:flex-end}
+.si-m3d-hud button{pointer-events:auto;font:inherit;font-size:clamp(.8rem,1.6cqi,1.1rem);font-weight:600;cursor:pointer;border-radius:999px;padding:.45em 1.1em;color:var(--si-fg);background:color-mix(in srgb,var(--si-surface,#fff) 82%,transparent);border:.06em solid var(--si-line);box-shadow:0 .3em 1.2em rgb(0 0 0/.18);backdrop-filter:blur(.4em)}
+.si-m3d-hud button:focus-visible{outline:2px solid var(--si-accent);outline-offset:2px}
+@media print{.si-m3d-hud{display:none}.si-m3d-nav{display:none}.si-m3d-stage>canvas{display:none}}
