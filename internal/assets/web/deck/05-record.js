@@ -74,8 +74,8 @@
     if (!after) return;
     recBtn = document.createElement('button'); recBtn.type = 'button'; recBtn.setAttribute('data-si-action', 'record');
     recPauseBtn = document.createElement('button'); recPauseBtn.type = 'button'; recPauseBtn.setAttribute('data-si-action', 'record-pause');
-    after.parentNode.insertBefore(recPauseBtn, after.nextSibling);
-    after.parentNode.insertBefore(recBtn, after.nextSibling);
+    after.parentNode.insertBefore(recBtn, after);
+    after.parentNode.insertBefore(recPauseBtn, after);
     recBtn.addEventListener('click', function () { recToggle(); recBtn.blur(); });
     recPauseBtn.addEventListener('click', function () { recPause(); recPauseBtn.blur(); });
     recPaint();

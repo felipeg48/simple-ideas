@@ -12,9 +12,11 @@ binaries and the Mac app: https://github.com/felipeg48/simple-ideas/releases
   tunnel, fold, blinds, fall) on a click, or one click per item; an
   all-bold item is the highlight; a page plays it when scrolled into view
   (RULES §48). Lighter deck controls: the
-  bar is a small see-through pill that stays in sight (full strength under
+  bar is one see-through pill (counter, ← →, Overview, Presenter, Draw,
+  Theme, Full screen, keys, with icons; Auto-play the filled main button;
+  icons only on narrow screens) that stays in sight (full strength under
   the pointer), in the body font; a theme sets `--si-font-ui` for another.
-  A "Made with simple-ideas.org" link sits at the left of the bar;
+  The simple-ideas logo, a link to simple-ideas.org, sits at the left of the bar;
   `made-with: off` in the front matter removes it, and pictures, films,
   thumbnails, handouts and print never show it. A Rotate / Stop button on 3D
   models. Move the pointer over a ```` ```3d ```` model (or tap it) and the

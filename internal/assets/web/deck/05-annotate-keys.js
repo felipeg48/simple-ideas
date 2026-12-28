@@ -292,7 +292,7 @@
     var _ba = document.querySelector('[data-si-action="autoplay"]');
     if (_ba) [['browser', 'Window', 'Browser window over the slides (' + cmd.browser + ')'], ['terminal', 'Terminal', 'Terminal (' + cmd.terminal + ')']].forEach(function (x) {
       var b = document.createElement('button'); b.type = 'button'; b.setAttribute('data-si-action', x[0]); b.title = x[2]; b.textContent = x[1];
-      _ba.parentNode.insertBefore(b, _ba.nextSibling);
+      _ba.parentNode.insertBefore(b, _ba);
     });
   }
   if (!feat.overview) { var _bo = document.querySelector('[data-si-action="overview"]'); if (_bo) _bo.style.display = 'none'; }

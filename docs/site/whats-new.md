@@ -31,12 +31,14 @@ all-bold item is the highlight. See [Arrangements](features/arrangements.md).
 
 ## Lighter deck controls (7.1.0)
 
-The deck's controls are a small see-through bar at the bottom right that
-stays in sight and comes to full strength under the pointer, in the theme's
-body font (a theme sets `--si-font-ui` for another). At the left of the bar a
-small "Made with simple-ideas.org" link tells the audience how the deck was
-made; `made-with: off` in the front matter removes it. Pictures, films and
-print leave it out.
+The deck's controls are one rounded, see-through bar at the bottom right:
+the slide counter, ← →, Overview and Presenter, Draw, Theme, Full screen and
+the keys, each with an icon, and Auto-play as the filled main button. It
+stays in sight, comes to full strength under the pointer, and shows only the
+icons on a narrow screen. It is in the theme's body font (a theme sets
+`--si-font-ui` for another). At the left of the bar the simple-ideas logo
+links to simple-ideas.org; `made-with: off` in the front matter removes it.
+Pictures, films and print leave it out.
 
 ## Stop the turning (7.1.0)
 

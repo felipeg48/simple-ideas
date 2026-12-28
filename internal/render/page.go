@@ -348,17 +348,19 @@ const liveStreamJS = `var es,pos=window.SI_POS&&!/[?&]si-view=/.test(location.se
 	`var gen=null;function live(){es=new EventSource(url);es.addEventListener('reload',onReload);es.addEventListener('gen',function(e){if(gen!==null&&gen!==e.data)onReload();gen=e.data});if(pos)es.addEventListener('cmd',function(e){try{if(window.SI&&SI.cmd)SI.cmd(JSON.parse(e.data))}catch(x){}})}` +
 	`document.addEventListener('visibilitychange',function(){if(document.hidden){if(es){es.close();es=null}}else if(!es)live()});if(!document.hidden)live();`
 
-// madeWithHTML is the badge at the left of the deck bar; front matter
+// madeWithHTML is the Stack logo at the left of the deck bar, a link to
+// simple-ideas.org; front matter
 // made-with: off leaves it out.
-var madeWithHTML = `<a class="si-made" href="` + brand.Site + `" target="_blank" rel="noopener"><span>Made with </span><b>simple-ideas.org</b></a>`
+var madeWithHTML = `<a class="si-made" href="` + brand.Site + `" target="_blank" rel="noopener" title="Made with simple-ideas.org" aria-label="Made with simple-ideas.org"><svg viewBox="0 0 64 64" aria-hidden="true"><g fill="currentColor"><path d="M32 30l22 11-22 11-22-11z" opacity="0.55"/><path d="M10 41v5l22 11v-5z" opacity="0.4125"/><path d="M54 41v5L32 57v-5z" opacity="0.3025"/></g><g fill="currentColor"><path d="M32 19l22 11-22 11-22-11z" opacity="0.85"/><path d="M10 30v5l22 11v-5z" opacity="0.6375"/><path d="M54 30v5L32 46v-5z" opacity="0.4675"/></g><g fill="currentColor"><path d="M32 8l22 11-22 11-22-11z" opacity="1"/><path d="M10 19v5l22 11v-5z" opacity="0.75"/><path d="M54 19v5L32 35v-5z" opacity="0.55"/></g></svg></a>`
 
 const chromeHTML = `<nav class="si-bar" aria-label="Deck controls">
 <span class="si-controls">
-<button type="button" data-si-action="prev" aria-label="Previous">&larr;</button><button type="button" data-si-action="next" aria-label="Next">&rarr;</button>
-<button type="button" data-si-action="overview" title="Overview (o)">Overview</button><button type="button" data-si-action="presenter" title="Presenter teleprompter (p)">Presenter</button><button type="button" data-si-action="draw" title="Annotate (a)">Draw</button><button type="button" data-si-action="autoplay" title="Auto-play: the deck reads its notes aloud (v)">&#9654; Auto-play</button>
-<button type="button" data-si-action="mode" title="Light / dark (d)">Theme</button><button type="button" data-si-action="fullscreen" title="Full screen (f)">Full screen</button><button type="button" data-si-action="help" title="Keys (?)">?</button>
-</span>
 <span class="si-counter" aria-live="polite"></span>
+<button type="button" data-si-action="prev" aria-label="Previous"><svg class="si-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button><button type="button" data-si-action="next" aria-label="Next"><svg class="si-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><span class="si-bar-sep" aria-hidden="true"></span>
+<button type="button" data-si-action="overview" title="Overview (o)" aria-label="Overview"><svg class="si-ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg><span>Overview</span></button><button type="button" data-si-action="presenter" title="Presenter teleprompter (p)" aria-label="Presenter"><svg class="si-ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg><span>Presenter</span></button><span class="si-bar-sep" aria-hidden="true"></span>
+<button type="button" data-si-action="draw" title="Annotate (a)" aria-label="Draw"><svg class="si-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l4-1L19 8l-3-3L5 16z"/><path d="M14 7l3 3"/></svg><span>Draw</span></button><button type="button" data-si-action="mode" title="Light / dark (d)" aria-label="Theme"><svg class="si-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg><span>Theme</span></button><button type="button" data-si-action="fullscreen" title="Full screen (f)" aria-label="Full screen"><svg class="si-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg><span>Full screen</span></button><button type="button" data-si-action="help" title="Keys (?)" aria-label="Keys">?</button>
+<button type="button" data-si-action="autoplay" class="si-bar-main" title="Auto-play: the deck reads its notes aloud (v)" aria-label="Auto-play"><svg class="si-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 7-11 7z" fill="currentColor" stroke="none"/></svg><span>Auto-play</span></button>
+</span>
 </nav>
 <div class="si-progress"></div>
 <div class="si-help" role="dialog" aria-label="Keyboard shortcuts"><div>

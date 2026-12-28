@@ -266,13 +266,14 @@ img,svg,video{max-width:100%}
   font:clamp(11px,.5vw + 8px,15px)/1.2 var(--si-font-ui,var(--si-font-body));color:var(--si-muted)}
 body:has(.si-footer-band) .si-bar{background:var(--si-bg);border-top:1px solid var(--si-line)}
 .si-bar>*{pointer-events:auto}
-.si-controls{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:.2rem;padding:.2rem;border-radius:.7rem;opacity:.5;transition:opacity .2s;
-  background:color-mix(in srgb,var(--si-surface) 55%,transparent);border:1px solid color-mix(in srgb,var(--si-line) 60%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
-.si-counter{white-space:nowrap;font-variant-numeric:tabular-nums}
-.si-made{margin-inline-end:auto;color:var(--si-muted);text-decoration:none;opacity:.7;white-space:nowrap}
-.si-made b{font-weight:600;color:var(--si-fg)}
-.si-made:hover,.si-made:focus-visible{opacity:1;color:var(--si-accent)}
-@media (max-width:36rem){.si-made span{display:none}}
+.si-controls{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:.15rem;padding:.25rem;border-radius:1.4em;opacity:.55;transition:opacity .2s;
+  background:color-mix(in srgb,var(--si-surface) 72%,transparent);border:1px solid color-mix(in srgb,var(--si-line) 70%,transparent);box-shadow:0 .3em 1.2em rgb(0 0 0 / .12);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.si-counter{white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:600;color:var(--si-fg);padding:.45em .8em;border-radius:99em;background:color-mix(in srgb,var(--si-fg) 9%,transparent)}
+.si-bar-sep{align-self:stretch;inline-size:1px;margin:.45em .3em;background:color-mix(in srgb,var(--si-line) 90%,transparent)}
+.si-ic{inline-size:1.15em;block-size:1.15em;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.si-made{margin-inline-end:auto;display:inline-grid;place-items:center;padding:.3em;border-radius:.6em;color:var(--si-fg);opacity:.55;transition:opacity .2s,color .2s}
+.si-made svg{inline-size:2em;block-size:2em}
+.si-made:hover,.si-made:focus-visible{opacity:1;color:var(--si-accent);outline:none}
 :root.si-still .si-made{display:none}
 :root.si-still .si-controls{opacity:0}
 body:has(.si-slide.si-current .si-footer-band) .si-counter{display:none}
@@ -280,9 +281,16 @@ body:has(.si-slide.si-current .si-footer-band) .si-counter{display:none}
 :root[data-si-role="audience"] .si-controls [data-si-action]:not([data-si-action="fullscreen"]):not([data-si-action="mode"]){display:none}
 .si-bar:hover .si-controls,.si-bar:focus-within .si-controls,.si-deck.si-overview~.si-bar .si-controls,body.si-ui .si-controls{opacity:1}
 @media (hover:none){.si-controls{opacity:.8}}
-.si-controls button{font:inherit;color:var(--si-fg);background:transparent;border:1px solid transparent;border-radius:.5em;padding:.35em .6em;min-height:2em;cursor:pointer}
-.si-controls button:hover{background:color-mix(in srgb,var(--si-surface) 80%,transparent)}
-.si-controls button:hover,.si-controls button:focus-visible{border-color:var(--si-accent);outline:none}
+.si-controls button{display:inline-flex;align-items:center;gap:.45em;font:inherit;font-weight:500;color:var(--si-fg);background:transparent;border:1px solid transparent;border-radius:99em;padding:.45em .85em;min-height:2.2em;cursor:pointer;white-space:nowrap}
+.si-controls button:has(>.si-ic:only-child){padding-inline:.55em}
+.si-controls button:hover{background:color-mix(in srgb,var(--si-fg) 7%,transparent)}
+.si-controls button:focus-visible{border-color:var(--si-accent);outline:none}
+.si-controls button[aria-pressed="true"],body.si-drawing .si-controls [data-si-action="draw"]{background:color-mix(in srgb,var(--si-fg) 13%,transparent);font-weight:600}
+.si-controls .si-bar-main{background:var(--si-fg);color:var(--si-bg);font-weight:600;margin-inline-start:.2em}
+.si-controls .si-bar-main:hover,.si-controls .si-bar-main[aria-pressed="true"]{background:color-mix(in srgb,var(--si-fg) 85%,var(--si-accent))}
+@media (max-width:52rem){.si-controls button>.si-ic+span{display:none}.si-controls button:has(>.si-ic){padding-inline:.55em}}
+@media (max-width:36rem){.si-controls{flex-wrap:nowrap;gap:0;padding:.2rem}.si-controls button,.si-controls button:has(>.si-ic){padding-inline:.42em;min-height:2.4em}.si-bar-sep{margin-inline:.15em}.si-counter{padding-inline:.6em}}
+:root[data-si-role="audience"] .si-bar-sep{display:none}
 .si-progress{position:fixed;left:0;bottom:0;height:3px;width:0;z-index:11;background:var(--si-accent);transition:width .3s ease}
 .si-help{position:fixed;inset:0;z-index:20;display:none;place-items:center;padding:1rem;background:color-mix(in srgb,var(--si-bg) 80%,transparent);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 .si-help.is-open{display:grid}
