@@ -6,7 +6,8 @@
    is scrolled into view. An item written all in bold is the highlight. */
 (function () {
 'use strict';
-var still = document.documentElement.classList.contains('si-still') || /si-view=thumb|si-handout=/.test(location.search);
+/* thumbnails and handouts get the placed cards at once; films (headless, si-still) keep the motion */
+var still = /si-view=thumb|si-handout=/.test(location.search);
 /* where item i of n goes for arrangement k */
 function place(k, i, n) {
   var m = (n - 1) / 2, c = i - m, p = { zi: i + 1 };
@@ -73,6 +74,7 @@ function Arrange(ul) {
     return p;
   });
   ul.classList.add('is-live');
+  if (still) ul.classList.add('is-still');
   this.show(still ? this.n : 0, true);
   if (still) return;
   var slide = ul.closest('.si-slide');

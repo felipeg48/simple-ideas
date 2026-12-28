@@ -166,3 +166,4 @@
 
 /* arrangements (reel 12): a taller box in the 9:16 frame, so the cards read */
 .si-arrange.is-live { aspect-ratio: 1 !important; max-block-size: 60cqb !important; scale: 1.5; margin-block: 10cqb; }
+.si-arrange.is-live[data-arrange="ring"] { scale: 1.25; }

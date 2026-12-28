@@ -30,6 +30,6 @@
 .si-arrange.is-live[data-arrange="tunnel"]>li{--ar:1.6;background:transparent;box-shadow:none;border:.4cqi solid var(--si-line);justify-content:flex-start;align-items:flex-start;text-align:start;font-size:2cqi}
 .si-arrange.is-live[data-arrange="tunnel"]>li:last-child{background:var(--si-surface);border-color:var(--si-accent)}
 .si-arrange.is-live:is([data-arrange="blinds"],[data-arrange="fold"])>li{border-radius:.4cqi}
-:root.si-still .si-arrange.is-live>li{transition:none!important;animation:none!important}
+.si-arrange.is-still>li{transition:none!important;animation:none!important}
 @media (prefers-reduced-motion:reduce){.si-arrange.is-live>li{transition:none;animation:none}}
 @media print{.si-arrange.is-live>li{transition:none;animation:none}}
