@@ -151,7 +151,7 @@ func Catalog() AuthoringCatalog {
 			vals = []string{"hide", "show-placeholder"}
 		case "number":
 			vals = []string{"on", "off", "true", "false"}
-		case "rail":
+		case "rail", "made-with":
 			vals = deck.OnOff
 		case "pomodoro":
 			vals = []string{"25/5", "off"}

@@ -14,6 +14,7 @@ import (
 	"strings"
 
 	"github.com/felipeg48/simple-ideas/internal/assets"
+	"github.com/felipeg48/simple-ideas/internal/brand"
 	"github.com/felipeg48/simple-ideas/internal/config"
 	"github.com/felipeg48/simple-ideas/internal/deck"
 )
@@ -81,7 +82,11 @@ func (dr *deckRenderer) page(slides string, problems []deck.Problem, opt Options
 	if m.Rail == "on" { // after the deck: the runtime's slide copies never come first in the document
 		b.WriteString(dr.rail())
 	}
-	b.WriteString(chromeHTML)
+	if m.MadeWith == "off" {
+		b.WriteString(chromeHTML)
+	} else {
+		b.WriteString(strings.Replace(chromeHTML, "<span class=\"si-controls\">", madeWithHTML+"\n<span class=\"si-controls\">", 1))
+	}
 	dr.problemsBanner(&b, problems)
 	plan := make([]float64, len(d.Slides))
 	for i, s := range d.Slides {
@@ -339,6 +344,10 @@ const PositionJS = `<script>window.SI_LIVE=true;window.SI_POS=true;window.SI_STR
 const liveStreamJS = `var es,pos=window.SI_POS&&!/[?&]si-view=/.test(location.search),url='/_si/events?role='+role+(pos?'&page='+encodeURIComponent(location.pathname):'');` +
 	`var gen=null;function live(){es=new EventSource(url);es.addEventListener('reload',onReload);es.addEventListener('gen',function(e){if(gen!==null&&gen!==e.data)onReload();gen=e.data});if(pos)es.addEventListener('cmd',function(e){try{if(window.SI&&SI.cmd)SI.cmd(JSON.parse(e.data))}catch(x){}})}` +
 	`document.addEventListener('visibilitychange',function(){if(document.hidden){if(es){es.close();es=null}}else if(!es)live()});if(!document.hidden)live();`
+
+// madeWithHTML is the badge at the left of the deck bar; front matter
+// made-with: off leaves it out.
+var madeWithHTML = `<a class="si-made" href="` + brand.Site + `" target="_blank" rel="noopener"><span>Made with </span><b>simple-ideas.org</b></a>`
 
 const chromeHTML = `<nav class="si-bar" aria-label="Deck controls">
 <span class="si-controls">

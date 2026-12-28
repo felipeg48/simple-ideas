@@ -133,6 +133,7 @@ lang: en
 | `version` | text (e.g. `v1.2.0`) | none | an outlined version badge on the index tile / list row |
 | `footer` | text | none | small text in a corner of every slide; a slide's own `<!-- footer: … -->` overrides it, `<!-- footer: off -->` hides it (e.g. the title slide) |
 | `footer-band` | `left \| center \| right` | none | a three-part footer across the bottom; `{slide}` and `{total}` become numbers. It replaces the single `footer`; `<!-- footer-band: … -->` changes one slide, and `off` hides it. On narrow and portrait screens the center line wraps below the outside labels. |
+| `made-with` | `on`, `off` | `on` | a small "Made with simple-ideas.org" link at the left of the deck bar, beside the controls; `off` removes it. Pictures, films, thumbnails, handouts and print never show it. |
 | `rail` | `on`, `off` | `off` | keep a slide navigator and Reset button beside the deck on wide landscape screens: a small picture of each slide at its last step, with its number and title. The rail hides on narrow or portrait displays, in print, and in audience/preview roles. The deck itself remains fluid. |
 | `footer-position` | `bottom-right` (default), `bottom-left`, `bottom-center`, `top-right`, `top-left`, `top-center` (short: `br`, `bl`, `bc`, `tr`, `tl`, `tc`) | `bottom-right` | which corner the footer sits in |
 | `watermark` | text, or an image path | none | a faint layer behind every slide — literal text (e.g. `Draft`) is drawn large and angled; an image path is inlined once and centred. In every document type too (labs, articles, guides, books, demos): a fixed layer over the page, on every printed page; a guide or book sets it once in `_nav.md`. |
@@ -2368,6 +2369,7 @@ finer control are listed by `si --export css-rules` (`.si-doc[data-si-doc]`,
   --si-font-body: "Iowan Old Style", Georgia, serif;
   --si-font-heading: ui-sans-serif, system-ui, sans-serif;
   --si-font-mono: ui-monospace, Menlo, monospace;
+  --si-font-ui: ui-sans-serif, system-ui, sans-serif; /* the deck controls; the body font by default */
   --si-heading-weight: 700; --si-heading-tracking: -0.01em; --si-heading-case: none;
   --si-radius: .4em; --si-shadow: none;
   /* documents */

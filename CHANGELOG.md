@@ -3,7 +3,12 @@
 What changed in each release of si, newest first. Every release, with its
 binaries and the Mac app: https://github.com/felipeg48/simple-ideas/releases
 
-- **Next release (v7.0.1, not tagged yet):** a Rotate / Stop button on 3D
+- **Next release (v7.1.0, not tagged yet):** lighter deck controls: the
+  bar is a small see-through pill that stays in sight (full strength under
+  the pointer), in the body font; a theme sets `--si-font-ui` for another.
+  A "Made with simple-ideas.org" link sits at the left of the bar;
+  `made-with: off` in the front matter removes it, and pictures, films,
+  thumbnails, handouts and print never show it. A Rotate / Stop button on 3D
   models. Move the pointer over a ```` ```3d ```` model (or tap it) and the
   button shows in the middle of the scene, hiding 5 seconds after the
   pointer stops; `controls=top|bottom|top-left|top-right|bottom-left|bottom-right`

@@ -5,7 +5,16 @@ description: si 7 draws 3D models from plain text: network layers, houses, build
 
 # What's new in si 7
 
-## Stop the turning (7.0.1)
+## Lighter deck controls (7.1.0)
+
+The deck's controls are a small see-through bar at the bottom right that
+stays in sight and comes to full strength under the pointer, in the theme's
+body font (a theme sets `--si-font-ui` for another). At the left of the bar a
+small "Made with simple-ideas.org" link tells the audience how the deck was
+made; `made-with: off` in the front matter removes it. Pictures, films and
+print leave it out.
+
+## Stop the turning (7.1.0)
 
 Move the pointer over a 3D model, or tap it, and a Rotate / Stop button
 shows in the middle of the scene; it hides again 5 seconds after the pointer

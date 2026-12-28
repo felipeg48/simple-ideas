@@ -506,7 +506,8 @@ func TestAcemqThemeSelfContained(t *testing.T) {
 		t.Errorf("problems: %v", res.Problems)
 	}
 	resRE := regexp.MustCompile(`(?i)(src|href)="(https?:)?//|url\((["']?)(https?:)?//|@import`)
-	if m := resRE.FindString(page); m != "" {
+	// the made-with badge is a link the reader may follow, never loaded
+	if m := resRE.FindString(strings.Replace(page, madeWithHTML, "", 1)); m != "" {
 		t.Errorf("acemq deck loads a network resource: %q", m)
 	}
 	for _, want := range []string{`data-si-theme="acemq"`, `url("data:font/woff2;base64,`, `--si-brand-logo:url("data:image/png;base64,`, `class="si-kicker"`} {
@@ -574,5 +575,24 @@ func TestUILang(t *testing.T) {
 	}
 	if uiLang(nil, "es") != "es" || len(assets.L10n["es"]) == 0 {
 		t.Error("no si.conf: lang: es should give the es phrasebook")
+	}
+}
+
+func TestMadeWithBadge(t *testing.T) {
+	for _, c := range []struct {
+		front string
+		want  bool
+	}{{"", true}, {"made-with: on\n", true}, {"made-with: off\n", false}} {
+		p := filepath.Join(t.TempDir(), "a.md")
+		if err := os.WriteFile(p, []byte("---\ntitle: T\n"+c.front+"---\n# T\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		d, err := deck.Parse(p)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := strings.Contains(string(Deck(d, Options{}).HTML), `class="si-made"`); got != c.want {
+			t.Errorf("%q: badge %v, want %v", c.front, got, c.want)
+		}
 	}
 }

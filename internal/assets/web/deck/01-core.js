@@ -23,6 +23,9 @@
   /* ?si-view=thumb: a still picture of one slide (si --web storyboard): every
      build step shown, no sync, no live reload */
   if (!role && /[?&]si-view=thumb(?:&|$)/.test(location.search)) role = 'thumb';
+  /* pictures and films (headless Chrome, thumbnails, handouts) leave out the
+     bar's badge and keep the controls hidden until hovered */
+  if (role === 'thumb' || /HeadlessChrome/.test(navigator.userAgent) || /[?&]si-handout=/.test(location.search)) document.documentElement.classList.add('si-still');
   /* si play --remote on the presenting laptop: q shows the role links as QR codes */
   var remoteQR = !role && window.SI_REMOTE_QR && window.SI_REMOTE_QR.links && window.SI_REMOTE_QR.links.length ? window.SI_REMOTE_QR : null;
   if (remoteQR) cmd.remote = 'q';

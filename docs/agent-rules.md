@@ -90,6 +90,9 @@ Points: Talking points
 ```
 
 - `---` on its own line separates slides; front matter comes first.
+- A deck shows a small "Made with simple-ideas.org" link at the left of its
+  controls; `made-with: off` in the front matter removes it (for a client deck,
+  ask or follow the owner's habit).
 - `# H1` makes a title or section slide; `## H2` starts a content slide.
 - Directives are HTML comments on their own line: `<!-- layout: two-col -->`,
   `<!-- column -->`, `<!-- steps -->`, `<!-- svg: assets/flow.svg words -->`,

@@ -216,6 +216,7 @@ finer control are listed by `si --export css-rules` (`.si-doc[data-si-doc]`,
   --si-font-body: "Iowan Old Style", Georgia, serif;
   --si-font-heading: ui-sans-serif, system-ui, sans-serif;
   --si-font-mono: ui-monospace, Menlo, monospace;
+  --si-font-ui: ui-sans-serif, system-ui, sans-serif; /* the deck controls; the body font by default */
   --si-heading-weight: 700; --si-heading-tracking: -0.01em; --si-heading-case: none;
   --si-radius: .4em; --si-shadow: none;
   /* documents */

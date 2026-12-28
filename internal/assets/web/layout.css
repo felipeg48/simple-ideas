@@ -263,17 +263,25 @@ img,svg,video{max-width:100%}
 /* chrome */
 .si-bar{position:fixed;left:0;right:0;bottom:0;z-index:10;display:flex;justify-content:flex-end;align-items:center;gap:.5rem;
   padding:.35rem max(.7rem,env(safe-area-inset-right,0px)) max(.4rem,env(safe-area-inset-bottom,0px));pointer-events:none;
-  font:clamp(11px,.5vw + 8px,15px)/1.2 var(--si-font-mono);color:var(--si-muted)}
+  font:clamp(11px,.5vw + 8px,15px)/1.2 var(--si-font-ui,var(--si-font-body));color:var(--si-muted)}
 body:has(.si-footer-band) .si-bar{background:var(--si-bg);border-top:1px solid var(--si-line)}
 .si-bar>*{pointer-events:auto}
-.si-controls{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:.3rem;opacity:0;transition:opacity .2s}
-.si-counter{white-space:nowrap}
+.si-controls{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:.2rem;padding:.2rem;border-radius:.7rem;opacity:.5;transition:opacity .2s;
+  background:color-mix(in srgb,var(--si-surface) 55%,transparent);border:1px solid color-mix(in srgb,var(--si-line) 60%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.si-counter{white-space:nowrap;font-variant-numeric:tabular-nums}
+.si-made{margin-inline-end:auto;color:var(--si-muted);text-decoration:none;opacity:.7;white-space:nowrap}
+.si-made b{font-weight:600;color:var(--si-fg)}
+.si-made:hover,.si-made:focus-visible{opacity:1;color:var(--si-accent)}
+@media (max-width:36rem){.si-made span{display:none}}
+:root.si-still .si-made{display:none}
+:root.si-still .si-controls{opacity:0}
 body:has(.si-slide.si-current .si-footer-band) .si-counter{display:none}
 /* an audience phone (si play --audience) follows the talk: no prev/next, draw, overview or teleprompter */
 :root[data-si-role="audience"] .si-controls [data-si-action]:not([data-si-action="fullscreen"]):not([data-si-action="mode"]){display:none}
 .si-bar:hover .si-controls,.si-bar:focus-within .si-controls,.si-deck.si-overview~.si-bar .si-controls,body.si-ui .si-controls{opacity:1}
 @media (hover:none){.si-controls{opacity:.8}}
-.si-controls button{font:inherit;color:var(--si-fg);background:var(--si-surface);border:1px solid var(--si-line);border-radius:.45em;padding:.4em .65em;min-height:2.1em;cursor:pointer}
+.si-controls button{font:inherit;color:var(--si-fg);background:transparent;border:1px solid transparent;border-radius:.5em;padding:.35em .6em;min-height:2em;cursor:pointer}
+.si-controls button:hover{background:color-mix(in srgb,var(--si-surface) 80%,transparent)}
 .si-controls button:hover,.si-controls button:focus-visible{border-color:var(--si-accent);outline:none}
 .si-progress{position:fixed;left:0;bottom:0;height:3px;width:0;z-index:11;background:var(--si-accent);transition:width .3s ease}
 .si-help{position:fixed;inset:0;z-index:20;display:none;place-items:center;padding:1rem;background:color-mix(in srgb,var(--si-bg) 80%,transparent);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
