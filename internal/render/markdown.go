@@ -350,7 +350,7 @@ func (dr *deckRenderer) transform(doc ast.Node, src []byte, sc *slideCtx) {
 	type pend struct{ name, val string }
 	var pending *pend
 	var img *deck.ImageAttrs
-	morphID, anim := "", ""
+	morphID, anim, arrange := "", "", ""
 	staggerMS, staggerOrder := 0, 0
 	col, explicit := 0, false
 	var out []placed
@@ -388,6 +388,9 @@ func (dr *deckRenderer) transform(doc ast.Node, src []byte, sc *slideCtx) {
 					continue
 				case "animate":
 					anim = val // the parser reports a bad name
+					continue
+				case "arrange":
+					arrange = val
 					continue
 				case "stagger":
 					staggerMS = 0
@@ -441,6 +444,11 @@ func (dr *deckRenderer) transform(doc ast.Node, src []byte, sc *slideCtx) {
 			c = markBlock(c, "data-si-anim", anim, "si-animate")
 			anim = ""
 		}
+		marks := ""
+		if arrange != "" {
+			marks = dr.arrangeList(c, arrange, sc, true)
+			arrange = ""
+		}
 		if grid, ok := c.(*divNode); ok && grid.cardSteps >= 0 && strings.Contains(grid.class, "si-cards") {
 			if pending != nil {
 				dr.problem(sc, "cards: steps cannot follow a separate step or steps directive")
@@ -470,6 +478,9 @@ func (dr *deckRenderer) transform(doc ast.Node, src []byte, sc *slideCtx) {
 			staggerOrder++
 		}
 		out = append(out, placed{c, col})
+		if marks != "" {
+			out = append(out, placed{&rawNode{html: marks}, col})
+		}
 	}
 	stateOnly()
 

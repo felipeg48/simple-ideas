@@ -5,6 +5,23 @@ description: si 7 draws 3D models from plain text: network layers, houses, build
 
 # What's new in si 7
 
+## Arrangements (7.1.0)
+
+`<!-- arrange: NAME -->` above a list lays its items out as cards in one of
+twelve arrangements, and they move there from a stack on a click (or one
+click per item with `· one by one`): `fan`, `stairs`, `spiral`, `iso`,
+`zigzag`, `ring`, `flip`, `ripple`, `tunnel`, `fold`, `blinds`, `fall`. An
+all-bold item is the highlight. See [Arrangements](features/arrangements.md).
+
+````markdown
+<!-- arrange: stairs -->
+- Plan
+- Design
+- **Build**
+- Test
+- Ship
+````
+
 ## Lighter deck controls (7.1.0)
 
 The deck's controls are a small see-through bar at the bottom right that

@@ -31,6 +31,7 @@ footer: simple-ideas
     - [Animated charts](rules/33-animated-charts.md)
     - [Scenes](rules/34-scenes-objects-that-move.md)
   - [3D models](features/models3d.md)
+  - [Arrangements](features/arrangements.md)
   - [Architecture pages](features/architecture.md)
   - [Design pages](features/design.md)
   - [Status boards](features/status.md)
@@ -58,6 +59,7 @@ footer: simple-ideas
   - [▶ Thursday, by the numbers](features/showcase/animations.md)
   - [▶ Where order #4711 went](features/showcase/motion.md)
   - [▶ Models in 3D](features/showcase/models3d.md)
+  - [▶ Arrangements](features/showcase/arrangements.md)
 - [Studio](features/studio.md)
 - Examples
   - [All examples](examples.md)

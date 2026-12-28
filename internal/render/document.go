@@ -126,8 +126,13 @@ func (dr *deckRenderer) docBody(s *deck.Slide, sl slugger, title *string) (strin
 	dr.plugins(doc, src, s, sc)
 	var img *deck.ImageAttrs
 	anim, list := "", []string(nil) // animate: and steps: focus|deal|reorder|carousel, for the next block
+	arrange := ""                   // arrange: for the next list
 	for c := doc.FirstChild(); c != nil; {
 		next := c.NextSibling()
+		if _, isHTML := c.(*ast.HTMLBlock); !isHTML && arrange != "" {
+			dr.arrangeList(c, arrange, sc, false)
+			arrange = ""
+		}
 		if _, isHTML := c.(*ast.HTMLBlock); !isHTML && (anim != "" || list != nil) {
 			c = dr.docMotion(doc, c, anim, list, src, sc)
 			anim, list = "", nil
@@ -156,6 +161,8 @@ func (dr *deckRenderer) docBody(s *deck.Slide, sl slugger, title *string) (strin
 		case *ast.HTMLBlock:
 			if name, val, ok := deck.ParseDirective(blockText(n, src)); ok && name == "slides" {
 				doc.ReplaceChild(doc, n, &rawNode{html: dr.embedSlides(val, s, sc)})
+			} else if ok && name == "arrange" { // played once when scrolled into view (web/arrange.js)
+				arrange = val
 			} else if ok && name == "animate" { // played once when scrolled into view (web/build.js)
 				anim = val
 			} else if f := strings.Fields(val); ok && name == "steps" && len(f) > 0 && slices.Contains(deck.StepModes, f[0]) {
@@ -443,6 +450,9 @@ func (dr *deckRenderer) docPage(body string, toc []tocEntry, problems []deck.Pro
 	}
 	if dr.model3d {
 		mmCSS += assets.Model3DCSS
+	}
+	if dr.arrange {
+		mmCSS += assets.ArrangeCSS
 	}
 	if dr.motion {
 		mmCSS += assets.BuildCSS

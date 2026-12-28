@@ -574,6 +574,9 @@ func (dr *deckRenderer) timelineJS(b *bytes.Buffer) {
 		b.WriteString("<script>\n" + assets.SceneJS + "</script>\n")
 	}
 	b.WriteString(dr.model3dJS())
+	if dr.arrange {
+		b.WriteString("<script>\n" + assets.ArrangeJS + "</script>\n")
+	}
 	if dr.diagram {
 		b.WriteString("<script>\n" + assets.DiagramJS + "</script>\n")
 	}

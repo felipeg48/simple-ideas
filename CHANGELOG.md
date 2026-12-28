@@ -3,7 +3,12 @@
 What changed in each release of si, newest first. Every release, with its
 binaries and the Mac app: https://github.com/felipeg48/simple-ideas/releases
 
-- **Next release (v7.1.0, not tagged yet):** lighter deck controls: the
+- **v7.1.0:** arrangements: `<!-- arrange: NAME [· one by one] -->` above a
+  list lays its items out as cards that move from a stack into one of twelve
+  arrangements (fan, stairs, spiral, iso, zigzag, ring, flip, ripple,
+  tunnel, fold, blinds, fall) on a click, or one click per item; an
+  all-bold item is the highlight; a page plays it when scrolled into view
+  (RULES §48). Lighter deck controls: the
   bar is a small see-through pill that stays in sight (full strength under
   the pointer), in the body font; a theme sets `--si-font-ui` for another.
   A "Made with simple-ideas.org" link sits at the left of the bar;

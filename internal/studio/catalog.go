@@ -198,6 +198,8 @@ func Catalog() AuthoringCatalog {
 			example = "<!-- process: 5 -->"
 		case "stagger":
 			example = "<!-- stagger: 120ms -->"
+		case "arrange":
+			example = "<!-- arrange: fan -->"
 		case "footer-band":
 			example = "<!-- footer-band: Brand | Section | {slide}/{total} -->"
 		}

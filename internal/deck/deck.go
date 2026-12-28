@@ -42,6 +42,8 @@ var (
 	// Animations), forward and mirrored back; they and morph take a length.
 	MotionTransitions = []string{"cube", "flip", "iris", "wipe", "shatter", "depth", "blinds", "portal", "glitch", "stack"}
 	// Animates are the `<!-- animate: -->` build animations (the next block).
+	// Arranges are the arrangements of <!-- arrange: NAME [· one by one] -->.
+	Arranges = []string{"fan", "stairs", "spiral", "iso", "zigzag", "ring", "flip", "ripple", "tunnel", "fold", "blinds", "fall"}
 	Animates = []string{"type", "words", "highlight", "count", "draw", "decode", "confetti", "tilt", "explode", "flap", "flyin", "orbit"}
 	// StepModes lead a `<!-- steps: -->` value on a list: how its items arrive.
 	StepModes = []string{"focus", "deal", "reorder", "carousel"}
@@ -111,6 +113,7 @@ var Directives = map[string]string{
 	"id":          "body",  // name the next block, so transition: morph matches it on the next slide
 	"animate":     "body",  // a build animation for the next block: type, words, highlight, count, draw, decode, confetti, tilt, explode, flap, flyin, orbit
 	"stagger":     "body",  // reveal following blocks in order when a slide arrives (ms, or off)
+	"arrange":     "body",  // lay the next list out as one of the Arranges, moving there from a stack
 }
 
 // Meta is the deck-level front matter.
@@ -443,6 +446,11 @@ func (d *Deck) buildLab(lines []srcLine) {
 		if ok && name == "animate" { // played once when scrolled into view
 			if msg := oneOf("animate", val, Animates); msg != "" {
 				d.problem(l.file, l.no, "%s", msg)
+			}
+		}
+		if ok && name == "arrange" { // played once when scrolled into view
+			if _, _, err := ParseArrange(val); err != "" {
+				d.problem(l.file, l.no, "%s", err)
 			}
 		}
 		if f := strings.Fields(val); ok && name == "steps" && len(f) > 0 && contains(StepModes, f[0]) {
@@ -1446,6 +1454,10 @@ func (d *Deck) slideDirective(s *Slide, l srcLine, name, val string) bool {
 		if val != "" {
 			d.problem(l.file, l.no, "column takes no value")
 		}
+	case "arrange":
+		if _, _, err := ParseArrange(val); err != "" {
+			d.problem(l.file, l.no, "%s", err)
+		}
 	case "animate":
 		if msg := oneOf("animate", val, Animates); msg != "" {
 			d.problem(l.file, l.no, "%s", msg)
@@ -1585,7 +1597,7 @@ var durationRE = regexp.MustCompile(`(\d+(?:\.\d+)?)\s*min`)
 
 // docDirectives are the directives a document uses (the rest are deck-only).
 var docDirectives = map[string]bool{"tabs": true, "callout": true, "slides": true, "alert": true, "badge": true, "logo": true, "qr": true, "poll": true, "cloud": true, "cards": true, "process": true, "accordion": true,
-	"modal": true, "solution": true, "check": true, "hint": true, "open": true, "shell": true, "end": true, "carousel": true, "event": true, "embed": true, "image": true, "animate": true, "flashcard": true, "greeting": true}
+	"modal": true, "solution": true, "check": true, "hint": true, "open": true, "shell": true, "end": true, "carousel": true, "event": true, "embed": true, "image": true, "animate": true, "arrange": true, "flashcard": true, "greeting": true}
 
 // HasFeature reports whether the front matter's feature: list names f
 // (none, anywhere in the list, turns every inherited feature off).
@@ -1600,4 +1612,24 @@ func (m Meta) HasFeature(f string) bool {
 		}
 	}
 	return on
+}
+
+// ParseArrange reads an arrange directive's value: NAME, then optionally
+// "· one by one" (each click places one more item). err is a problem.
+func ParseArrange(val string) (kind string, each bool, err string) {
+	f := strings.Fields(strings.ReplaceAll(val, "·", " "))
+	if len(f) == 0 {
+		return "", false, "arrange needs one of " + strings.Join(Arranges, ", ")
+	}
+	if msg := oneOf("arrange", f[0], Arranges); msg != "" {
+		return "", false, msg
+	}
+	switch strings.Join(f[1:], " ") {
+	case "":
+	case "one by one":
+		each = true
+	default:
+		return "", false, "arrange: after the name only \"· one by one\" (got " + strings.Join(f[1:], " ") + ")"
+	}
+	return f[0], each, ""
 }

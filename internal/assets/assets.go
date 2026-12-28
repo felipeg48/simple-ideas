@@ -105,6 +105,16 @@ var Model3DCSS string
 //go:embed web/model3d.js
 var Model3DJS string
 
+// ArrangeCSS and ArrangeJS lay a list out as one of twelve arrangements
+// (<!-- arrange: fan --> …, render/arrange.go): the items move from a stack
+// into place. Only pages with one carry them.
+//
+//go:embed web/arrange.css
+var ArrangeCSS string
+
+//go:embed web/arrange.js
+var ArrangeJS string
+
 // DiagramCSS and DiagramJS draw and play the delivery diagrams (```kanban,
 // ```gantt, ```sequence; render/diagram.go): elements that glide, grow and
 // draw between steps. Only pages with one carry them.

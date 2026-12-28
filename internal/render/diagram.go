@@ -226,6 +226,9 @@ func DiagramPage(d *deck.Deck, opt Options) Result {
 	if dr.model3d {
 		b.WriteString(assets.Model3DCSS)
 	}
+	if dr.arrange {
+		b.WriteString(assets.ArrangeCSS)
+	}
 	b.WriteString("</style>\n")
 	dr.userAndMode(&b, modeAttr)
 	fmt.Fprintf(&b, "</head>\n<body class=\"si-doc si-dg-page\" data-si-doc=\"diagram\">\n<main>\n<div class=\"si-ig-frame si-dg-frame\" data-orient=\"%s\">\n", orient)

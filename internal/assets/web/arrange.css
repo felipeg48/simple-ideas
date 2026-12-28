@@ -1,0 +1,35 @@
+/* <!-- arrange: NAME --> (render/arrange.go, web/arrange.js): the list's
+   items are cards. Without the script they sit in a row; with it the list
+   becomes a box (container units) and each item is placed by its --x/--y/
+   --z (cqi, cqb), --rx/--ry/--rz (deg), --s and --op, so it reflows. */
+.si-arrange{list-style:none;margin:0 auto;padding:0;display:flex;flex-wrap:wrap;gap:1em;justify-content:center;inline-size:100%}
+.si-arrange>li{flex:0 1 12em;margin:0;padding:.7em;border-radius:.7em;background:var(--si-surface);border:1px solid var(--si-line);box-shadow:var(--si-shadow,0 .3em 1em rgb(0 0 0/.12));display:flex;flex-direction:column;gap:.45em;overflow:hidden;color:var(--si-fg);line-height:1.2}
+.si-arrange>li::before,.si-arrange>li::marker{content:none}
+.si-arrange>li :is(p,figure){margin:0}
+.si-arrange>li img{display:block;inline-size:100%;block-size:auto;aspect-ratio:4/3;object-fit:cover;border-radius:.45em}
+.si-arrange>li.si-ar-hl{background:var(--si-accent);border-color:var(--si-accent);color:var(--si-on-accent,#fff)}
+.si-arrange>li.si-ar-hl :is(strong,b){color:inherit}
+.si-arrange.is-live{position:relative;display:block;aspect-ratio:16/10;max-block-size:calc(var(--si-figure-max,62cqb) * var(--_figfit,1));container-type:size;perspective:110cqi;overflow:visible}
+.si-doc-body .si-arrange.is-live{max-block-size:70vh;margin-block:1.2em}
+.si-arrange.is-live>li{--w:22cqi;--ar:.75;position:absolute;left:50%;top:50%;inline-size:var(--w);block-size:calc(var(--w) / var(--ar));
+  margin:calc(var(--w) / var(--ar) / -2) 0 0 calc(var(--w) / -2);padding:1.2cqi;gap:.8cqi;border-radius:1.1cqi;font-size:calc(var(--w) * .1);
+  transform-origin:var(--o,50% 50%);z-index:var(--zi,1);opacity:var(--op,1);
+  transform:translate3d(calc(var(--x,0) * 1cqi),calc(var(--y,0) * 1cqb),calc(var(--z,0) * 1cqi)) rotateX(calc(var(--rx,0) * 1deg)) rotateY(calc(var(--ry,0) * 1deg)) rotateZ(calc(var(--rz,0) * 1deg)) scale(var(--s,1));
+  transition:transform .8s cubic-bezier(.2,.8,.2,1) var(--d,0ms),opacity .5s ease var(--d,0ms)}
+.si-arrange.is-live>li img{flex:1;min-block-size:0;aspect-ratio:auto;border-radius:.7cqi}
+.si-arrange.is-live>li:has(img) :is(p,figure):has(img){flex:1;min-block-size:0;display:flex}
+.si-arrange.is-live>li:not(:has(img)){justify-content:center;text-align:center;font-weight:650;font-size:calc(var(--w) * .16)}
+.si-arrange.is-live[data-arrange="fan"]>li:not(:has(img)){justify-content:flex-start;text-align:start;padding:2.2cqi 1.6cqi}
+.si-arrange.is-live>li.si-ar-back{color:transparent;transition-property:transform,opacity,color}
+.si-arrange.is-live>li.si-ar-back>*{opacity:0}
+.si-arrange.is-live[data-arrange="fall"]>li{transition-timing-function:cubic-bezier(.3,1.5,.5,1),ease}
+.si-arrange.is-live:is([data-arrange="ripple"],[data-arrange="fall"],[data-arrange="iso"])>li{--ar:1}
+.si-arrange.is-live[data-arrange="ripple"]>li{border-radius:50%;padding:0;justify-content:center;align-items:center;font-size:calc(var(--w) * .16)}
+.si-arrange.is-live[data-arrange="ripple"].is-on>li:not(.si-ar-hl){animation:si-ar-ripple 1.4s ease var(--d,0ms) both}
+@keyframes si-ar-ripple{0%,100%{background:var(--si-surface)}35%{background:var(--si-accent);color:var(--si-on-accent,#fff)}}
+.si-arrange.is-live[data-arrange="tunnel"]>li{--ar:1.6;background:transparent;box-shadow:none;border:.4cqi solid var(--si-line);justify-content:flex-start;align-items:flex-start;text-align:start;font-size:2cqi}
+.si-arrange.is-live[data-arrange="tunnel"]>li:last-child{background:var(--si-surface);border-color:var(--si-accent)}
+.si-arrange.is-live:is([data-arrange="blinds"],[data-arrange="fold"])>li{border-radius:.4cqi}
+:root.si-still .si-arrange.is-live>li{transition:none!important;animation:none!important}
+@media (prefers-reduced-motion:reduce){.si-arrange.is-live>li{transition:none;animation:none}}
+@media print{.si-arrange.is-live>li{transition:none;animation:none}}

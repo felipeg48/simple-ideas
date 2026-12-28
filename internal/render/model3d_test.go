@@ -1,8 +1,12 @@
 package render
 
 import (
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/felipeg48/simple-ideas/internal/deck"
 )
 
 func TestModel3DFence(t *testing.T) {
@@ -46,5 +50,40 @@ func TestModel3DFence(t *testing.T) {
 	bad := chartMD(t, "# Bad\n\n```3d\nteapot Tea\n```\n")
 	if len(bad.Problems) == 0 || !strings.Contains(bad.Problems[0].Msg, `unknown model "teapot"`) {
 		t.Errorf("problems = %v", bad.Problems)
+	}
+}
+
+func TestArrangeDirective(t *testing.T) {
+	page := func(md string) (string, []deck.Problem) {
+		p := filepath.Join(t.TempDir(), "a.md")
+		if err := os.WriteFile(p, []byte(md), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		d, err := deck.Parse(p)
+		if err != nil {
+			t.Fatal(err)
+		}
+		res := Deck(d, Options{})
+		return string(res.HTML), res.Problems
+	}
+	html, probs := page("---\ntitle: T\n---\n# T\n\n---\n\n## A\n\n<!-- arrange: fan · one by one -->\n- One\n- **Two**\n- Three\n\nNotes: a [CLICK] b [CLICK] c [CLICK] d\n")
+	if len(probs) > 0 {
+		t.Errorf("problems: %v", probs)
+	}
+	for _, want := range []string{`class="si-arrange"`, `data-arrange="fan"`, `data-arrange-each`, `data-arrange-steps="1 2 3"`, `si-arrange-mark`, `function place(k, i, n)`} {
+		if !strings.Contains(html, want) {
+			t.Errorf("page lacks %q", want)
+		}
+	}
+	if n := strings.Count(html, `class="si-step si-arrange-mark"`); n != 3 {
+		t.Errorf("%d marks, want 3", n)
+	}
+	plain, _ := page("---\ntitle: T\n---\n# T\n\n---\n\n## A\n\n- One\n")
+	if strings.Contains(plain, "function place(k, i, n)") {
+		t.Error("arrange.js on a page without an arrangement")
+	}
+	_, probs = page("---\ntitle: T\n---\n# T\n\n---\n\n## A\n\n<!-- arrange: fan -->\nJust words.\n")
+	if len(probs) == 0 {
+		t.Error("arrange on a paragraph: no problem")
 	}
 }

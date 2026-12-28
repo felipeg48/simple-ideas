@@ -97,6 +97,12 @@ apart, a house of white blocks and blue glass, a building with floors and
 trees, or servers and databases joined by arrows, with steps you click
 through. See [3D models](docs/RULES.md#47-3d-models).
 
+**Arrangements (7.1.0).** `<!-- arrange: fan -->` above a list lays its
+items out as cards that move from a stack into one of twelve arrangements:
+a hand of cards, steps that climb, a golden spiral, a team round its lead,
+falling blocks. Also in 7.1: a Rotate / Stop button on 3D models and
+lighter deck controls. See [Arrangements](docs/RULES.md#48-arrangements).
+
 ## What's new in si 6
 
 **Audiobooks (6.1.0).** `si build book/ --audio` narrates the

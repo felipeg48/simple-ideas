@@ -53,6 +53,9 @@ func (dr *deckRenderer) page(slides string, problems []deck.Problem, opt Options
 	if dr.model3d {
 		b.WriteString(assets.Model3DCSS)
 	}
+	if dr.arrange {
+		b.WriteString(assets.ArrangeCSS)
+	}
 	b.WriteString("</style>\n")
 	dr.codewinCSS(&b)
 	dr.videoplayerCSS(&b)

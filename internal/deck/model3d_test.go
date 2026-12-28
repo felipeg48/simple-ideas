@@ -89,3 +89,16 @@ func TestParseModel3DProblems(t *testing.T) {
 		}
 	}
 }
+
+func TestParseArrange(t *testing.T) {
+	for _, c := range []struct {
+		val, kind string
+		each, bad bool
+	}{{"fan", "fan", false, false}, {"ripple · one by one", "ripple", true, false}, {"fall one by one", "fall", true, false},
+		{"", "", false, true}, {"teapot", "", false, true}, {"fan · twice", "", false, true}} {
+		k, e, err := ParseArrange(c.val)
+		if k != c.kind || e != c.each || (err != "") != c.bad {
+			t.Errorf("%q: %q %v %q", c.val, k, e, err)
+		}
+	}
+}

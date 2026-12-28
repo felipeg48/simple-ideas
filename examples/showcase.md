@@ -391,6 +391,24 @@ Points:
 
 ---
 
+## Five stops before the door
+
+<!-- arrange: stairs -->
+- Basket
+- Payment
+- **Packing**
+- Van
+- Door
+
+Notes: (0.5 min)
+Every order climbs the same five stops. [CLICK] The basket, the payment, the packing table, the van and the door. Packing is the stop where Thursday promises are won or lost.
+
+Points:
+- Packing is the slowest stop on a Thursday; say why in one sentence
+- Arrangement: stairs, one click
+
+---
+
 ## Who hears about order.placed
 
 ```scene title="order.placed"
