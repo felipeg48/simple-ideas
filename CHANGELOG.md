@@ -3,6 +3,12 @@
 What changed in each release of si, newest first. Every release, with its
 binaries and the Mac app: https://github.com/felipeg48/simple-ideas/releases
 
+- **v7.1.1:** the teleprompter reads in the deck's own fonts and colours,
+  also when a theme file sets its fonts on its own selectors (it fell back
+  to the browser's serif, and the active tab lost its text colour);
+  `teleprompter.font: system|serif|mono|<font list>` in si.conf gives it
+  another font. 3D models show in the teleprompter's Now and Next previews
+  (a picture of the model; a canvas copies blank).
 - **v7.1.0:** card styles: `style=NAME` on `<!-- cards -->` or on one
   `### card` gives it one of fifteen looks (simple, outline, accent, stacked,
   floating, split, fold, ticket, dashed, offset, glass, gradient, inset,

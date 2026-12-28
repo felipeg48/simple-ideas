@@ -76,6 +76,10 @@ audience.save: on
 # teleprompter: any (default) or turn (only the speaker whose turn it is)
 speakers.control: any
 
+# the teleprompter's font (default: the deck's body font): a CSS font list,
+# or system, serif, mono; the font must be on this computer or in the deck
+# teleprompter.font: system
+
 # auto-play (v): how long a slide with no Notes: stays, in seconds (its
 # Notes: (N min) share when it has one); voice.<Name>: a speaker's own voice
 autoplay.dwell: 3
@@ -170,6 +174,7 @@ type Config struct {
 	UILang                   string            // ui.lang: en or es, the language of the deck's buttons ("" = from the deck's lang:)
 	AudienceOff              bool              // audience.save: off: keep no poll counts or questions
 	SpeakersTurn             bool              // speakers.control: turn: only the speaker whose turn it is advances
+	TeleprompterFont         string            // teleprompter.font: the teleprompter's font as a CSS font list ("" = the deck's body font)
 	Voice                    string            // voice: engine:name for si demo run and si voice say
 	VoiceStyle               string            // voice.style: a tone for engines that take one (openai)
 	DemoWith                 string            // demo.with: what si demo run writes besides <script>.mp4 (a comma list)
@@ -417,6 +422,12 @@ func (c *Config) parse(r io.Reader) {
 			} else {
 				c.Warnings = append(c.Warnings, fmt.Sprintf("line %d: audience.save wants on or off, got %q", ln, v))
 			}
+		case k == "teleprompter.font":
+			if f, ok := teleprompterFont(v); ok {
+				c.TeleprompterFont = f
+			} else {
+				c.Warnings = append(c.Warnings, fmt.Sprintf("line %d: teleprompter.font wants a font list (\"Inter\", sans-serif) or system, serif, mono; got %q", ln, v))
+			}
 		case k == "speakers.control":
 			switch strings.ToLower(v) {
 			case "turn":
@@ -629,4 +640,24 @@ func Percent(v string) (int, bool) {
 		f *= 100
 	}
 	return int(f + 0.5), true
+}
+
+// teleprompterFont turns a teleprompter.font value into a CSS font list:
+// system, serif and mono are shorthands; anything else is a font list
+// without the characters that could end the declaration.
+func teleprompterFont(v string) (string, bool) {
+	switch strings.ToLower(strings.TrimSpace(v)) {
+	case "":
+		return "", false
+	case "system":
+		return `system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`, true
+	case "serif":
+		return `Georgia, "Times New Roman", serif`, true
+	case "mono":
+		return `ui-monospace, "SF Mono", Menlo, Consolas, monospace`, true
+	}
+	if strings.ContainsAny(v, ";{}<>\\") {
+		return "", false
+	}
+	return strings.TrimSpace(v), true
 }

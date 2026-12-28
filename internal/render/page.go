@@ -175,6 +175,9 @@ func (dr *deckRenderer) page(slides string, problems []deck.Problem, opt Options
 	if l := uiLang(opt.Config, dr.d.Meta.Lang); l != "en" {
 		conf["l10n"] = assets.L10n[l] // the buttons' phrasebook (ui.lang, or the deck's lang:)
 	}
+	if opt.Config != nil && opt.Config.TeleprompterFont != "" {
+		conf["tpFont"] = opt.Config.TeleprompterFont // si.conf teleprompter.font
+	}
 	if opt.Config != nil && opt.Config.SpeakersTurn {
 		conf["turn"] = true // si.conf speakers.control: turn; read by the teleprompter
 	}

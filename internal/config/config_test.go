@@ -194,3 +194,17 @@ func TestBookPaper(t *testing.T) {
 		t.Errorf("legal is refused: %q %v", c.BookPaper, c.Warnings)
 	}
 }
+
+func TestTeleprompterFont(t *testing.T) {
+	for _, c := range []struct{ in, want string }{
+		{"system", `system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`},
+		{`"Atkinson Hyperlegible", sans-serif`, `"Atkinson Hyperlegible", sans-serif`},
+	} {
+		if got := Parse(strings.NewReader("teleprompter.font: " + c.in + "\n")).TeleprompterFont; got != c.want {
+			t.Errorf("%q: got %q, want %q", c.in, got, c.want)
+		}
+	}
+	if c := Parse(strings.NewReader("teleprompter.font: x;}body{color:red\n")); c.TeleprompterFont != "" || len(c.Warnings) != 1 {
+		t.Errorf("a font that ends the declaration: %q, %v", c.TeleprompterFont, c.Warnings)
+	}
+}

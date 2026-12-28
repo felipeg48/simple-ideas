@@ -482,6 +482,10 @@ short cue, a **→ Felipe** banner when the turn passes, and your own clock.
 `speakers.control: turn` in `si.conf` lets only the speaker whose turn it is
 advance. In the terminal: `si play talk.md --terminal --notes --speaker Ana`.
 
+The teleprompter reads in the deck's own fonts; `teleprompter.font: system`
+(or `serif`, `mono`, a font list) in `si.conf` gives it another. 3D models
+show in its Now and Next previews.
+
 Auto-play: **▶ Auto-play** (or `v`) lets the deck present itself, for a
 kiosk, a rehearsal you listen to, or a talk to share. Under `si play` each
 part is voiced with the deck's voice (Kokoro `af_heart` when installed,

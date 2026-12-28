@@ -113,6 +113,17 @@ static HTML (`file://`), and either window drives both. It has two tabs:
 
 Settings (tab, size, speed, fit time, focus, mirror, notes only) are remembered per browser. The buttons speak English or Spanish: si.conf `ui.lang: es` (§16), or a deck with `lang: es`.
 
+The teleprompter uses the deck's fonts and colours, as the slides show them,
+even when a theme file sets its fonts on its own selectors. Another font for
+it alone goes in si.conf:
+
+```
+teleprompter.font: system          # or serif, mono, or a font list: "Atkinson Hyperlegible", sans-serif
+```
+
+The font must be on the computer or in the deck. 3D models show in the Now
+and Next previews as a picture of the model.
+
 **Two (or more) presenters.** A talk given by two people names them in the
 front matter and gives each one a script: `Notes[Name]:` is that speaker's
 verbatim script (spoken sentences, `[CLICK]` cues included), `Points[Name]:`

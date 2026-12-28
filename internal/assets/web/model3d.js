@@ -281,6 +281,21 @@
     this.stage.appendChild(img);
     return img;
   };
+  /* a picture for the teleprompter's previews (WebGL does not copy): the live
+     view, or one from a short-lived context at step k, kept per step */
+  M.shot = function (k) {
+    if (this.gl) { this.render(); return this.gl.domElement.toDataURL('image/png'); }
+    if (k == null) k = this.k;
+    this.shots = this.shots || {};
+    if (this.shots[k]) return this.shots[k];
+    var was = this.k;
+    this.k = k; this.live();
+    if (!this.gl) { this.k = was; return ''; }
+    this.snap(); this.render();
+    var url = this.gl.domElement.toDataURL('image/png');
+    this.kill(); this.k = was;
+    return (this.shots[k] = url);
+  };
   M.freeze = function () {
     var self = this, go = function () {
       self.live();

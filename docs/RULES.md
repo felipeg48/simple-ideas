@@ -899,6 +899,17 @@ static HTML (`file://`), and either window drives both. It has two tabs:
 
 Settings (tab, size, speed, fit time, focus, mirror, notes only) are remembered per browser. The buttons speak English or Spanish: si.conf `ui.lang: es` (§16), or a deck with `lang: es`.
 
+The teleprompter uses the deck's fonts and colours, as the slides show them,
+even when a theme file sets its fonts on its own selectors. Another font for
+it alone goes in si.conf:
+
+```
+teleprompter.font: system          # or serif, mono, or a font list: "Atkinson Hyperlegible", sans-serif
+```
+
+The font must be on the computer or in the deck. 3D models show in the Now
+and Next previews as a picture of the model.
+
 **Two (or more) presenters.** A talk given by two people names them in the
 front matter and gives each one a script: `Notes[Name]:` is that speaker's
 verbatim script (spoken sentences, `[CLICK]` cues included), `Points[Name]:`
@@ -2450,6 +2461,7 @@ front matter — no new syntax. Blank lines and `#` comments are ignored.
 | `book.paper: letter` | the paper of book, guide, article and page PDFs (`--pdf`) and of `--docx` / `--rtf`: `a4` (default) or `letter` |
 | `terminal.opacity: 85%` | the opacity of `si play`'s terminal drawer, 40 % to 100 % (default 100 %): below 100 % the slide shows through, dimmed, and the text stays opaque; the drawer's slider changes it (remembered until this value changes). `terminal.blur: 6px` blurs the slide behind it too (§14) |
 | `terminal.prompt: clean` | the shells of `si play`'s terminal drawer: `real` (default: your own `$SHELL` with its rc files and prompt) or `clean` (si's neutral prompt, the folder's name and `$`, no rc files; `PATH` and the environment kept). A deck asks for its own with `shell:` in its front matter: `shell: zsh` (a name on `PATH` or a path), `shell: clean`, `shell: bash · clean` (§14). Filming always uses `clean`: `si demo test`/`run` and `si build --mp4` with `[TERM …]` cues |
+| `teleprompter.font: system` | the teleprompter's font: `system`, `serif`, `mono` or a CSS font list (unset: the deck's body font) |
 | `ui.lang: es` | the language of the deck's and the teleprompter's buttons, help and labels: `en` or `es` (unset: `es` for a deck with `lang: es`, else `en`); slides and notes stay as written |
 | `draw.hold: shift` | the key you hold in draw mode to draw with the cursor, no click: `alt` (⌥ Option, the default), `shift`, `ctrl`, `meta` (⌘ Command), or `off` |
 | `links.<label>: <url>` | a page outside the build that find (`/`) offers, e.g. `links.Team wiki: https://wiki.example.com`; relative paths work too |

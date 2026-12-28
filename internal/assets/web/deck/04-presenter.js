@@ -31,6 +31,18 @@
     c.classList.add('si-current');
     c.removeAttribute('id');
     c.removeAttribute('aria-hidden');
+    /* 3D models: a canvas copies blank, so the copy gets a picture of the model */
+    var figs = s.querySelectorAll('.si-m3d');
+    each(c.querySelectorAll('.si-m3d'), function (f, i) {
+      var m = figs[i] && figs[i].siModel3D, url = '';
+      try { url = m ? m.shot(m.gl ? null : 0) : ''; } catch (e) {}
+      each(f.querySelectorAll('canvas,.si-m3d-hud,img.si-m3d-print'), function (x) { x.remove(); });
+      var st = f.querySelector('.si-m3d-stage');
+      if (!url || !st) return;
+      var img = document.createElement('img'); img.className = 'si-m3d-print'; img.alt = ''; img.src = url;
+      img.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:contain';
+      st.appendChild(img); f.classList.add('is-live');
+    });
     var nt = c.querySelector('.si-notes'); if (nt) nt.parentNode.removeChild(nt);
     var pt = c.querySelector('.si-points'); if (pt) pt.parentNode.removeChild(pt);
     var inner = c.querySelector('.si-inner'); if (inner) { inner.style.removeProperty('--_fit'); inner.style.removeProperty('--_figfit'); }
@@ -81,8 +93,27 @@
     else if (m.cmd === 'go' && typeof m.i === 'number') go(m.i, 0);
   }
   chans.forEach(function (c) { c.onmessage = onMsg; });
+  /* the tokens the teleprompter reads, as the deck shows them: a CSS-file theme
+     may scope its tokens to the deck or set fonts on its own selectors, and the
+     teleprompter page has neither, so it would fall back to the browser's serif.
+     In the first cascade layer, so a token the deck's CSS defines still wins. */
+  function presenterTokens() {
+    var el = document.querySelector('.si-slide.si-current') || document.querySelector('.si-slide') || document.body;
+    var cs = getComputedStyle(el), out = [];
+    var tok = function (n) { return cs.getPropertyValue(n).trim(); };
+    var p = el.querySelector('.si-content p, .si-content li, p, li') || el;
+    var body = tok('--si-font-body') || getComputedStyle(p).fontFamily || 'system-ui, sans-serif';
+    out.push('--si-font-body:' + body, '--si-font-heading:' + (tok('--si-font-heading') || body),
+      '--si-font-mono:' + (tok('--si-font-mono') || 'ui-monospace, "SF Mono", Menlo, Consolas, monospace'));
+    var dark = effectiveDark(), fall = { '--si-bg': dark ? '#111318' : '#ffffff', '--si-fg': dark ? '#eceef3' : '#16171b', '--si-muted': dark ? '#99a0ad' : '#5d626c',
+      '--si-accent': dark ? '#7d9bff' : '#3657d6', '--si-on-accent': dark ? '#0f1116' : '#ffffff', '--si-surface': dark ? '#1a1d25' : '#f6f6f4',
+      '--si-line': dark ? '#2c313c' : '#d9d6ce', '--si-crit': '#c8462e', '--si-warn': '#b7791f' };
+    Object.keys(fall).forEach(function (n) { out.push(n + ':' + (tok(n) || fall[n])); });
+    if (cfg.tpFont) out.push('--pv-font:' + cfg.tpFont);
+    return '@layer si.pv{:root{' + out.join(';').replace(/</g, '') + '}}\n'; /* the first layer: the lowest, under the theme's own */
+  }
   function presenterDoc(relay, channel) {
-    var css = Array.prototype.map.call(document.querySelectorAll('style'), function (s) { return s.textContent; }).join('\n');
+    var css = presenterTokens() + Array.prototype.map.call(document.querySelectorAll('style'), function (s) { return s.textContent; }).join('\n');
     var rl = relay && document.getElementById('si-relay');
     /* the buttons' language: the same phrasebook, run in the teleprompter (never on the script, the previews or questions) */
     var lx = cfg.l10n ? '<script>(' + siL10n.toString() + ')(document,' + JSON.stringify(cfg.l10n).replace(/</g, '\\u003c') + ',"#notes,#points,.pv-screen,.pv-q p,#title");<\/script>' : '';

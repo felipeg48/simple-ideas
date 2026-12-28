@@ -5,6 +5,13 @@ description: si 7 draws 3D models from plain text: network layers, houses, build
 
 # What's new in si 7
 
+## A clearer teleprompter (7.1.1)
+
+The teleprompter reads in the deck's own fonts and colours, also with a theme
+file that sets its fonts on its own selectors. `teleprompter.font: system`
+(or `serif`, `mono`, or a font list) in si.conf gives it a font of its own.
+3D models now show in the Now and Next previews.
+
 ## Card styles (7.1.0)
 
 `style=NAME` gives cards one of fifteen looks: `simple`, `outline`,

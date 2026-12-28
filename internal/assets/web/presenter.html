@@ -5,9 +5,9 @@
 __CSS__
 body{overflow:hidden;height:100%}
 .pv{--pv-size:1;display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;gap:clamp(.5rem,1vw,.9rem);
-  height:100vh;height:100dvh;padding:clamp(.5rem,1vw,.9rem);font-family:var(--si-font-body);color:var(--si-fg);background:var(--si-bg)}
+  height:100vh;height:100dvh;padding:clamp(.5rem,1vw,.9rem);font-family:var(--pv-font,var(--si-font-body));color:var(--si-fg);background:var(--si-bg)}
 .pv-top{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:.3rem 1.4rem;font-family:var(--si-font-mono);font-size:clamp(12px,.55vw + 8px,17px);color:var(--si-muted)}
-.pv-top b{color:var(--si-fg);font-family:var(--si-font-body);font-size:1.2em;font-weight:700}
+.pv-top b{color:var(--si-fg);font-family:var(--pv-font,var(--si-font-body));font-size:1.2em;font-weight:700}
 .pv-clocks{margin-left:auto;display:flex;flex-wrap:wrap;gap:.3rem 1.2rem;align-items:baseline}
 .pv-clocks strong{font-size:1.5em;color:var(--si-fg);font-variant-numeric:tabular-nums}
 .pv-clocks .over strong{color:var(--si-warn)}.pv-clocks .late strong{color:var(--si-crit)}
