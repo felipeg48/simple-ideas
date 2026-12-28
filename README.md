@@ -97,6 +97,10 @@ apart, a house of white blocks and blue glass, a building with floors and
 trees, or servers and databases joined by arrows, with steps you click
 through. See [3D models](docs/RULES.md#47-3d-models).
 
+**Card styles (7.1.0).** `<!-- cards: 3 · style=ticket -->` (or `### Team ·
+style=glow` on one card) gives cards one of fifteen looks: outline, accent,
+stacked, floating, fold, ticket, glass, glow and more.
+
 **Arrangements (7.1.0).** `<!-- arrange: fan -->` above a list lays its
 items out as cards that move from a stack into one of twelve arrangements:
 a hand of cards, steps that climb, a golden spiral, a team round its lead,

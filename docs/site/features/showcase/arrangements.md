@@ -83,3 +83,23 @@ Notes: Four layers, [CLICK] with the data in the middle of them.
 - Cache
 
 Notes: A query is built from blocks: [CLICK] rows, [CLICK] indexes, [CLICK] a plan, [CLICK] and the cache on top.
+
+---
+
+## Three plans
+
+<!-- cards: 3 · style=offset -->
+
+### Free · style=outline
+
+For one person.
+
+### Team · style=glow · hi
+
+For five people.
+
+### Company · teal
+
+For everyone.
+
+Notes: Three plans, each card in its own style.

@@ -3,6 +3,7 @@ package render
 import (
 	"fmt"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -26,6 +27,17 @@ import (
 var cardColours = map[string]bool{"teal": true, "orange": true, "ok": true, "crit": true, "hi": true}
 var cardEnters = map[string]bool{"fade": true, "rise": true, "pop": true, "slide-left": true, "slide-right": true, "flip": true}
 var cardSpan = regexp.MustCompile(`^span=([1-4])x([1-4])$`)
+
+// CardStyles are the looks of style=NAME, on a grid or on one card.
+var CardStyles = []string{"simple", "outline", "accent", "stacked", "floating", "split", "fold", "ticket", "dashed", "offset", "glass", "gradient", "inset", "cut", "glow"}
+
+func (dr *deckRenderer) cardStyle(v string, sc *slideCtx) string {
+	if slices.Contains(CardStyles, v) {
+		return v
+	}
+	dr.problem(sc, "cards: style needs one of %s", strings.Join(CardStyles, ", "))
+	return ""
+}
 
 // cardsPass replaces every cards directive and the cards it owns with one
 // grid node, so a <!-- step --> before it reveals the whole grid.
@@ -63,6 +75,16 @@ func (dr *deckRenderer) cardsPass(doc ast.Node, src []byte, sc *slideCtx) {
 		grid := &divNode{class: class, cardSteps: -1}
 		enter := "rise"
 		stagger := 0
+		style := ""
+		rest := parts[:1]
+		for _, option := range parts[1:] { // style= works in documents too
+			if o := strings.TrimSpace(option); strings.HasPrefix(o, "style=") {
+				style = dr.cardStyle(strings.TrimPrefix(o, "style="), sc)
+			} else {
+				rest = append(rest, option)
+			}
+		}
+		parts = rest
 		if sc != nil && !dr.doc { // reveal options apply only to a deck
 			for _, option := range parts[1:] {
 				option = strings.TrimSpace(option)
@@ -125,7 +147,7 @@ func (dr *deckRenderer) cardsPass(doc ast.Node, src []byte, sc *slideCtx) {
 				}
 			}
 			if h, ok := k.(*ast.Heading); ok && h.Level == 3 {
-				card = dr.cardOf(strings.TrimSpace(blockText(h, src)), enter, grid.cardSteps >= 0 || stagger > 0, gridCols, sc) // the source, so a title can be a link
+				card = dr.cardOf(strings.TrimSpace(blockText(h, src)), enter, style, grid.cardSteps >= 0 || stagger > 0, gridCols, sc) // the source, so a title can be a link
 				if stagger > 0 {
 					if len(card.attrs) > 0 && card.attrs[0][0] == "style" {
 						card.attrs[0][1] += fmt.Sprintf(";--si-card-order:%d", grid.ChildCount())
@@ -154,7 +176,7 @@ func (dr *deckRenderer) cardsPass(doc ast.Node, src []byte, sc *slideCtx) {
 }
 
 // cardOf makes one card from its heading: "Title · tag · colour".
-func (dr *deckRenderer) cardOf(heading, enter string, stepped bool, gridCols int, sc *slideCtx) *divNode {
+func (dr *deckRenderer) cardOf(heading, enter, style string, stepped bool, gridCols int, sc *slideCtx) *divNode {
 	parts := strings.Split(heading, "·")
 	title, tag, colour := strings.TrimSpace(parts[0]), "", ""
 	cols, rows := 1, 1
@@ -166,6 +188,10 @@ func (dr *deckRenderer) cardOf(heading, enter string, stepped bool, gridCols int
 				rows, _ = strconv.Atoi(m[2])
 			} else {
 				dr.problem(sc, "cards: span needs columns x rows, like span=2x2 (1–4 each)")
+			}
+		} else if strings.HasPrefix(p, "style=") {
+			if v := dr.cardStyle(strings.TrimPrefix(p, "style="), sc); v != "" {
+				style = v
 			}
 		} else if strings.HasPrefix(p, "enter=") && !stepped {
 			continue
@@ -188,6 +214,9 @@ func (dr *deckRenderer) cardOf(heading, enter string, stepped bool, gridCols int
 	class := "si-cell card"
 	if colour != "" {
 		class += " " + colour
+	}
+	if style != "" {
+		class += " si-cs-" + style
 	}
 	if stepped {
 		class += " si-card-enter-" + enter

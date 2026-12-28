@@ -87,3 +87,20 @@ func TestArrangeDirective(t *testing.T) {
 		t.Error("arrange on a paragraph: no problem")
 	}
 }
+
+func TestCardStyles(t *testing.T) {
+	res := chartMD(t, "# T\n\n<!-- cards: 2 · style=ticket -->\n\n### One\nA.\n\n### Two · style=glow · teal\nB.\n\n<!-- cards: 2 · style=teapot -->\n\n### Three\nC.\n")
+	page := string(res.HTML)
+	for _, want := range []string{`class="si-cell card si-cs-ticket"`, `class="si-cell card teal si-cs-glow"`, `.si-cell.si-cs-ticket`} {
+		if !strings.Contains(page, want) {
+			t.Errorf("page lacks %q", want)
+		}
+	}
+	found := false
+	for _, p := range res.Problems {
+		found = found || strings.Contains(p.Msg, "style needs one of")
+	}
+	if !found {
+		t.Errorf("no problem for style=teapot: %v", res.Problems)
+	}
+}

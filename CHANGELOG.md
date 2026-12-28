@@ -3,7 +3,10 @@
 What changed in each release of si, newest first. Every release, with its
 binaries and the Mac app: https://github.com/felipeg48/simple-ideas/releases
 
-- **v7.1.0:** arrangements: `<!-- arrange: NAME [· one by one] -->` above a
+- **v7.1.0:** card styles: `style=NAME` on `<!-- cards -->` or on one
+  `### card` gives it one of fifteen looks (simple, outline, accent, stacked,
+  floating, split, fold, ticket, dashed, offset, glass, gradient, inset,
+  cut, glow), from the theme's colours. Arrangements: `<!-- arrange: NAME [· one by one] -->` above a
   list lays its items out as cards that move from a stack into one of twelve
   arrangements (fan, stairs, spiral, iso, zigzag, ring, flip, ripple,
   tunnel, fold, blinds, fall) on a click, or one click per item; an

@@ -85,7 +85,7 @@ Of two thousand four hundred baskets in a week, thirteen hundred reach checkout 
 
 ## Three changes that ==held==
 
-<!-- cards: 3 · steps · enter=pop · focus -->
+<!-- cards: 3 · steps · enter=pop · focus · style=floating -->
 
 ### Retry once, after 30 s · Payments · teal
 

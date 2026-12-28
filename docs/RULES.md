@@ -3185,6 +3185,43 @@ Payments retry once, and warehouse picks the evening wave. [CLICK]
 The courier takes every picked parcel at 21:40.
 ```
 
+Card styles: `style=NAME` gives every card of a grid one of fifteen looks
+(`<!-- cards: 3 · style=ticket -->`), or one card its own
+(`### Team · style=glow`). They work on slides and pages, follow the theme's
+colours and dark mode, and a card's colour word (`teal`, `ok`, `crit`) tints
+the styles that use the accent.
+
+```markdown
+<!-- cards: 3 · style=offset -->
+
+### Free · style=outline
+For one person.
+
+### Team · style=glow · hi
+For five people.
+
+### Company · teal
+For everyone.
+```
+
+| Style | Look |
+|---|---|
+| `simple` | no border, a soft shadow |
+| `outline` | a coloured outline, no fill |
+| `accent` | a coloured stripe down the left edge |
+| `stacked` | two more cards peeking from behind |
+| `floating` | lifted, a coloured shadow under it |
+| `split` | a tinted band across the top |
+| `fold` | a folded top-right corner |
+| `ticket` | round notches on both sides, like a ticket |
+| `dashed` | a dashed coloured outline |
+| `offset` | a solid coloured block offset behind it |
+| `glass` | see-through, with a soft glow inside |
+| `gradient` | a slanted coloured band across the top |
+| `inset` | pressed into the page |
+| `cut` | corners cut off, a coloured outline (not in `<!-- process -->`, whose numbers use the same corner) |
+| `glow` | a coloured outline that glows |
+
 On a cover slide:
 
 ```markdown

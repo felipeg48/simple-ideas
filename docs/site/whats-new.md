@@ -5,6 +5,13 @@ description: si 7 draws 3D models from plain text: network layers, houses, build
 
 # What's new in si 7
 
+## Card styles (7.1.0)
+
+`style=NAME` gives cards one of fifteen looks: `simple`, `outline`,
+`accent`, `stacked`, `floating`, `split`, `fold`, `ticket`, `dashed`,
+`offset`, `glass`, `gradient`, `inset`, `cut` and `glow`. Put it on the grid
+(`<!-- cards: 3 · style=ticket -->`) or on one card (`### Team · style=glow`).
+
 ## Arrangements (7.1.0)
 
 `<!-- arrange: NAME -->` above a list lays its items out as cards in one of
