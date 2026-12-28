@@ -404,10 +404,14 @@
     var t = e.changedTouches[0], dx = t.clientX - tx0, dy = t.clientY - ty0;
     if (Date.now() - t0 < 700 && Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.4) { if (dx < 0) forward(); else backward(); }
   }, { passive: true });
+  /* the controls show on a mouse move or a tap and fade again; a key (presenting) hides them at once */
   var uiTimer = 0;
-  document.addEventListener('mousemove', function () {
+  function uiShow(ms) {
     document.body.classList.add('si-ui');
     clearTimeout(uiTimer);
-    uiTimer = setTimeout(function () { document.body.classList.remove('si-ui'); }, 1600);
-  });
+    uiTimer = setTimeout(function () { document.body.classList.remove('si-ui'); }, ms);
+  }
+  document.addEventListener('mousemove', function () { uiShow(1600); });
+  document.addEventListener('touchstart', function () { uiShow(3000); }, { passive: true });
+  document.addEventListener('keydown', function () { clearTimeout(uiTimer); document.body.classList.remove('si-ui'); });
 

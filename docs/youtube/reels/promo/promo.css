@@ -163,3 +163,6 @@
 .si-body p[data-si-anim="count"] strong { font: 900 22cqi/1 var(--si-font-heading); color: #2dd4bf; letter-spacing: -.04em; }
 .si-body p[data-si-anim="confetti"] strong { font: 800 10cqi/1.1 var(--si-font-heading); color: #fff; }
 .si-steps-carousel { font-size: 7cqi !important; font-weight: 800; }
+
+/* arrangements (reel 12): a taller box in the 9:16 frame, so the cards read */
+.si-arrange.is-live { aspect-ratio: 1 !important; max-block-size: 60cqb !important; scale: 1.5; margin-block: 10cqb; }

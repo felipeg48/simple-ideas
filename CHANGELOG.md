@@ -14,8 +14,10 @@ binaries and the Mac app: https://github.com/felipeg48/simple-ideas/releases
   (RULES §48). Lighter deck controls: the
   bar is one see-through pill (counter, ← →, Overview, Presenter, Draw,
   Theme, Full screen, keys, with icons; Auto-play the filled main button;
-  icons only on narrow screens) that stays in sight (full strength under
-  the pointer), in the body font; a theme sets `--si-font-ui` for another.
+  icons only on narrow screens) that hides while presenting (it shows on a
+  mouse move or a tap, fades after a moment, and a key hides it at once; it
+  stays under the pointer or keyboard focus), in the body font; the pen
+  tools match it; a theme sets `--si-font-ui` for another.
   The simple-ideas logo, a link to simple-ideas.org, sits at the left of the bar;
   `made-with: off` in the front matter removes it, and pictures, films,
   thumbnails, handouts and print never show it. A Rotate / Stop button on 3D

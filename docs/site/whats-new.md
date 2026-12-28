@@ -34,8 +34,9 @@ all-bold item is the highlight. See [Arrangements](features/arrangements.md).
 The deck's controls are one rounded, see-through bar at the bottom right:
 the slide counter, ← →, Overview and Presenter, Draw, Theme, Full screen and
 the keys, each with an icon, and Auto-play as the filled main button. It
-stays in sight, comes to full strength under the pointer, and shows only the
-icons on a narrow screen. It is in the theme's body font (a theme sets
+keeps out of the way while you present: it shows when the mouse moves or the
+screen is tapped and fades again, and a key press hides it at once. On a
+narrow screen it shows only the icons. The pen tools that Draw opens match it. It is in the theme's body font (a theme sets
 `--si-font-ui` for another). At the left of the bar the simple-ideas logo
 links to simple-ideas.org; `made-with: off` in the front matter removes it.
 Pictures, films and print leave it out.
