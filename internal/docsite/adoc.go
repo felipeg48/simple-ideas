@@ -162,6 +162,7 @@ const titleSlide = "# Example\n\n---\n\n"
 // asLivePage makes an example a page of its own: a deck unless its front
 // matter names a type (pages of the site are documents by default).
 func asLivePage(md string) string {
+	md = strings.TrimRight(md, "\n") + "\n" // a front matter alone ends at its closing ---
 	fm, body := "---\ntitle: Example\ntype: deck\n---\n\n", md
 	if f, rest, ok := strings.Cut(md, "\n---\n"); ok && strings.TrimSpace(strings.SplitN(md, "\n", 2)[0]) == "---" {
 		fm, body = f+"\n---\n", rest
@@ -170,6 +171,13 @@ func asLivePage(md string) string {
 		} else if !regexp.MustCompile(`(?m)^type:\s*deck\s*$`).MatchString(f) {
 			return md // a document
 		}
+	}
+	if strings.TrimSpace(body) == "" { // only settings (theme: restaurant): show the title slide in them
+		title := "Example"
+		if m := regexp.MustCompile(`(?m)^title:\s*(.+)$`).FindStringSubmatch(fm); m != nil {
+			title = strings.Trim(strings.TrimSpace(m[1]), `"'`)
+		}
+		return fm + "# " + title + "\n"
 	}
 	if !strings.HasPrefix(strings.TrimLeft(body, "\n"), "# ") {
 		body = titleSlide + body
