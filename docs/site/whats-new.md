@@ -5,6 +5,14 @@ description: si 7 draws 3D models from plain text: network layers, houses, build
 
 # What's new in si 7
 
+## Faster books, examples that show what they make (7.1.2)
+
+Books and guides render about three times faster, so the first page of a big
+book in `si play` or `si serve` opens sooner, also after each edit. On this
+site, every example's Result shows what that example makes: an example of
+settings alone shows its title slide in its theme, and fragments and
+templates show only their code.
+
 ## A clearer teleprompter (7.1.1)
 
 The teleprompter reads in the deck's own fonts and colours, also with a theme
