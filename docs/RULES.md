@@ -207,7 +207,7 @@ Questions are welcome.
 
 Directives are HTML comments on a line of their own:
 
-```markdown
+```text
 <!-- name: value -->
 <!-- name -->
 ```
@@ -381,7 +381,7 @@ With `prefers-reduced-motion: reduce` every transition and animation is off.
 
 ## 7. Backgrounds
 
-```markdown
+```text
 <!-- background: VALUE [fit=cover|contain] [position=center|left-top|...]
                         [opacity=0..1] [blur=N] [overlay=auto|dark|light|none]
                         [poster=image] -->
@@ -775,7 +775,7 @@ per frame (coordinates in `viewBox` units, colours as tokens):
 
 Frame 1 stays on; each click adds the next frame and takes the one before off:
 
-```markdown
+```text
 <!-- svg: anim/token.svg frame1 -->
 <!-- step: +frame2 -->
 <!-- step: -frame2 +frame3 -->
@@ -1439,7 +1439,7 @@ becomes a code block, highlighted by the file's extension:
 
 **Fence attributes.** After the language of a code fence:
 
-````markdown
+````text
 ```java title="Retry.java" hl="3,5-6" linenos start=12
 ````
 
@@ -1536,7 +1536,7 @@ file, then **Copy permalink**), or name the repo, path and commit:
 **Slides in a document.** A document (lab, article, guide page) can show a
 deck, or some of its slides, playable in place:
 
-```markdown
+```text
 <!-- slides: ../decks/talk.md -->                     the whole deck
 <!-- slides: ../decks/talk.md 23-24 -->               slides 23 to 24 (or one: 23)
 <!-- slides: ../decks/talk.md#live-a-first-broker --> the slide with that heading id
@@ -3406,6 +3406,10 @@ breadcrumb leads back. One big file works too: separate the maps with `---`
 and give each a `# Title {#id}`:
 
 ```markdown
+---
+type: mindmap
+---
+
 # Payment
 
 - Refunds → #refunds
@@ -7798,7 +7802,7 @@ picture (`![Route 7](route.png)`) or a canvas in one of its states (§10):
 `lock` state on, from the card file's folder, so a card can ask about a part
 of a diagram. The picture fills the card's width.
 
-````markdown
+````text
 ## Which limit ends the part in red? · tag=Picture
 <!-- svg: waits.svg +lock -->
 ?

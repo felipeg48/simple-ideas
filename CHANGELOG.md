@@ -3,6 +3,11 @@
 What changed in each release of si, newest first. Every release, with its
 binaries and the Mac app: https://github.com/felipeg48/simple-ideas/releases
 
+- **v7.1.2:** the docs site's "Result" under each example shows what the
+  example makes: an example of front matter alone (`theme: restaurant`) shows
+  its title slide in that theme, not its settings as text; syntax templates,
+  a fence's inner lines, a slide's `Notes:` alone and video-edit lines show
+  no Result; the one-file mind map example is a real mind map.
 - **v7.1.1:** the teleprompter reads in the deck's own fonts and colours,
   also when a theme file sets its fonts on its own selectors (it fell back
   to the browser's serif, and the active tab lost its text colour);

@@ -33,7 +33,7 @@ CART-7 → Review
 + SHIP-10 Locker map · Backlog · @mo
 ```
 
-```markdown
+```text
 columns: Backlog, Doing, Review, Done
 wip: Doing 2, Review 2
 LOGIN-12 Password reset · Backlog · @ada · bug
@@ -67,7 +67,7 @@ today 2026-12-10 · Design done, Locker API 60%, Web map done
 today 2026-12-16 · Locker API 90%, Tests 20%
 ```
 
-```markdown
+```text
 Design · 5d
 Locker API · 8d · after Design
 Tests · 4d · after Locker API, Web map
@@ -90,7 +90,7 @@ note Shop: stock reserved
 Shop --> Browser: 201 Created · 520 ms
 ```
 
-```markdown
+```text
 Browser → Shop: POST /orders
 Shop → Payments: authorise €84 · 380 ms
 Payments --> Shop: ok
@@ -125,7 +125,7 @@ SHIP-11 · 2026-12-11 · 4d
 CART-9 · 2026-12-12 · 7d
 ```
 
-```markdown
+```text
 | Day | Backlog | Doing | Review | Done |
 |-----|---------|-------|--------|------|
 | Mon | 30 | 4 | 2 | 0 |
@@ -220,7 +220,7 @@ release MVP: Map, Label, Code by SMS
 release 2: Opening hours, Size check, QR code, Chat
 ```
 
-```markdown
+```text
 Placed → Paid on authorised
 event authorised
 

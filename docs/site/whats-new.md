@@ -381,7 +381,10 @@ navigator with Reset on wide screens. The content becomes a vertical reading
 order on a phone or portrait display.
 
 ```markdown
+---
+title: Coverage model
 footer-band: Northwind | Coverage model | {slide}/{total}
+---
 
 <!-- process: 5 · stagger=120ms -->
 

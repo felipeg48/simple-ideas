@@ -1,6 +1,6 @@
 # 7. Backgrounds
 
-```markdown
+```text
 <!-- background: VALUE [fit=cover|contain] [position=center|left-top|...]
                         [opacity=0..1] [blur=N] [overlay=auto|dark|light|none]
                         [poster=image] -->

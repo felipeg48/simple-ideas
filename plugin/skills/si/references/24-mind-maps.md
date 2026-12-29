@@ -103,6 +103,10 @@ breadcrumb leads back. One big file works too: separate the maps with `---`
 and give each a `# Title {#id}`:
 
 ```markdown
+---
+type: mindmap
+---
+
 # Payment
 
 - Refunds → #refunds

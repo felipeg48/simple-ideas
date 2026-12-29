@@ -127,7 +127,7 @@ picture (`![Route 7](route.png)`) or a canvas in one of its states (§10):
 `lock` state on, from the card file's folder, so a card can ask about a part
 of a diagram. The picture fills the card's width.
 
-````markdown
+````text
 ## Which limit ends the part in red? · tag=Picture
 <!-- svg: waits.svg +lock -->
 ?

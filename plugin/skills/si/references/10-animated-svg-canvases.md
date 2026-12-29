@@ -95,7 +95,7 @@ per frame (coordinates in `viewBox` units, colours as tokens):
 
 Frame 1 stays on; each click adds the next frame and takes the one before off:
 
-```markdown
+```text
 <!-- svg: anim/token.svg frame1 -->
 <!-- step: +frame2 -->
 <!-- step: -frame2 +frame3 -->

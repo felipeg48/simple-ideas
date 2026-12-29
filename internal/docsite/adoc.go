@@ -112,6 +112,9 @@ func (l *liveExamples) result(dir string) func(string) string {
 		if demoScriptRE.MatchString(md) { // a demo script's result is a test run and a film, not a page
 			return ""
 		}
+		if videoEditRE.MatchString(md) || notesOnlyRE.MatchString(md) { // a video's timeline lines, a slide's script alone: no page to show
+			return ""
+		}
 		md = audienceQRRE.ReplaceAllString(md, "<!-- qr: "+brand.Site+"features/audience-demo.html") // a live link only under si play --audience: a sample here
 		forms := []string{asLivePage(md)}
 		if !strings.HasPrefix(md, "---\n") { // slides, or a document's part (alert, carousel)
@@ -151,6 +154,12 @@ func (l *liveExamples) try(src, up string) string {
 	return "<!-- embed: " + up + "live/" + name + " bare -->"
 }
 
+// videoEditRE: a video edit (type: video) or its timeline lines (- 0:03 · trim start).
+var videoEditRE = regexp.MustCompile(`(?m)\A---\n(?s:.*?)^type:\s*["']?video\b|^- (?:\d+:\d\d(?::\d\d)?(?:[–-]\d+:\d\d(?::\d\d)?)?|at (?:chapter|said) ".*?"(?: [+-] ?[\d.]+s)?) · `)
+
+// notesOnlyRE: an example that is only a slide's Notes: or Points: (the teleprompter's text).
+var notesOnlyRE = regexp.MustCompile(`\A\s*(Notes|Points)(\[[^\]]*\])?:`)
+
 var audienceQRRE = regexp.MustCompile(`<!--\s*qr:\s*audience\b`)
 
 var pageLinkRE = regexp.MustCompile(`\]\([^)#:\s]+(\.md|/)(#[^)]*)?\)`)
@@ -172,12 +181,12 @@ func asLivePage(md string) string {
 			return md // a document
 		}
 	}
-	if strings.TrimSpace(body) == "" { // only settings (theme: restaurant): show the title slide in them
-		title := "Example"
-		if m := regexp.MustCompile(`(?m)^title:\s*(.+)$`).FindStringSubmatch(fm); m != nil {
-			title = strings.Trim(strings.TrimSpace(m[1]), `"'`)
+	if strings.TrimSpace(body) == "" { // only settings: with a title (theme: restaurant) its slide in them; else nothing to show
+		m := regexp.MustCompile(`(?m)^title:\s*(.+)$`).FindStringSubmatch(fm)
+		if m == nil {
+			return fm
 		}
-		return fm + "# " + title + "\n"
+		return fm + "# " + strings.Trim(strings.TrimSpace(m[1]), `"'`) + "\n"
 	}
 	if !strings.HasPrefix(strings.TrimLeft(body, "\n"), "# ") {
 		body = titleSlide + body

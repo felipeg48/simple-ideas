@@ -2,7 +2,7 @@
 
 Directives are HTML comments on a line of their own:
 
-```markdown
+```text
 <!-- name: value -->
 <!-- name -->
 ```

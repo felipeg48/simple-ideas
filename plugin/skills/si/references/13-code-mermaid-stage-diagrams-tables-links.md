@@ -146,7 +146,7 @@ becomes a code block, highlighted by the file's extension:
 
 **Fence attributes.** After the language of a code fence:
 
-````markdown
+````text
 ```java title="Retry.java" hl="3,5-6" linenos start=12
 ````
 
@@ -243,7 +243,7 @@ file, then **Copy permalink**), or name the repo, path and commit:
 **Slides in a document.** A document (lab, article, guide page) can show a
 deck, or some of its slides, playable in place:
 
-```markdown
+```text
 <!-- slides: ../decks/talk.md -->                     the whole deck
 <!-- slides: ../decks/talk.md 23-24 -->               slides 23 to 24 (or one: 23)
 <!-- slides: ../decks/talk.md#live-a-first-broker --> the slide with that heading id
