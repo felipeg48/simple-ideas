@@ -52,12 +52,14 @@ type Server struct {
 	ClassKey    string     // --class: the key of the dashboard link for other devices (the loopback needs none)
 	watchMu     sync.Mutex // Watch's baseline, also moved by quietly
 	watchSig    uint64
-	outside     map[string]bool  // files a page includes from outside dir (../code/x.yaml): watched too; under watchMu
-	Dev         bool             // --dev: in-place hot reload instead of full-page reload
-	Remote      bool             // --remote: decks join the relay (see remote.go)
-	RemoteQR    *render.RemoteQR // --remote: the role links and QR codes the q key shows (loopback pages)
-	AudienceKey string           // --audience: the key of the audience pages (follow along), not the presenter's
-	Title       string           // --title / --site: the index page title; empty uses the directory name
+	guideMu     sync.Mutex             // one guide render at a time: tabs reloading together share it
+	guides      map[string]guideRender // the last render of each guide, by guideKey
+	outside     map[string]bool        // files a page includes from outside dir (../code/x.yaml): watched too; under watchMu
+	Dev         bool                   // --dev: in-place hot reload instead of full-page reload
+	Remote      bool                   // --remote: decks join the relay (see remote.go)
+	RemoteQR    *render.RemoteQR       // --remote: the role links and QR codes the q key shows (loopback pages)
+	AudienceKey string                 // --audience: the key of the audience pages (follow along), not the presenter's
+	Title       string                 // --title / --site: the index page title; empty uses the directory name
 	Interval    time.Duration
 	Autoplay    bool                // --autoplay: decks open with the Auto-play bar ready
 	Instructor  bool                // a course renders for the instructor (si play; si serve --instructor), else the learner
@@ -324,14 +326,51 @@ func (s *Server) bookPage(w http.ResponseWriter, p string) bool {
 	return true
 }
 
-// writeBookPage renders the whole book and writes the page whose output file
-// (inside the book folder) is file.
-// ponytail: renders every chapter per request; fine for a reference-sized book.
-func (s *Server) writeBookPage(w http.ResponseWriter, g *deck.Guide, opt render.Options, file string) {
+// guideRender is a whole guide, rendered once for a state of the files.
+type guideRender struct {
+	sig   uint64
+	pages []render.GuidePage
+}
+
+// guideKey names a guide render: its folder and every option the pages
+// depend on (the audience's pages, without speaker text, never share the
+// presenter's). Config and RemoteQR go by value; files go by signature.
+func guideKey(g *deck.Guide, opt render.Options) string {
+	cfg, _ := json.Marshal(opt.Config)
+	qr, _ := json.Marshal(opt.RemoteQR)
+	o := opt
+	o.Config, o.RemoteQR, o.UserCSS, o.Pages, o.VoiceAudio, o.Guide = nil, nil, nil, nil, nil, nil
+	return fmt.Sprintf("%s\x00%+v\x00%s\x00%s", g.Dir, o, cfg, qr)
+}
+
+// guidePages renders the whole guide, or gives the last render when no file
+// the watcher sees has changed since (a book renders every chapter for any
+// one page: numbers, cross-references, the index and search span them all).
+func (s *Server) guidePages(g *deck.Guide, opt render.Options) []render.GuidePage {
+	s.watchMu.Lock()
+	sig := s.signature()
+	s.watchMu.Unlock()
+	key := guideKey(g, opt)
+	s.guideMu.Lock()
+	defer s.guideMu.Unlock()
+	if c, ok := s.guides[key]; ok && c.sig == sig {
+		return c.pages
+	}
 	pages, probs, _ := render.RenderGuide(g, opt)
 	for _, pr := range probs {
 		log.Printf("si: %s", pr)
 	}
+	if s.guides == nil {
+		s.guides = map[string]guideRender{}
+	}
+	s.guides[key] = guideRender{sig, pages}
+	return pages
+}
+
+// writeBookPage writes the page of the whole book (or guide) whose output
+// file (inside the book folder) is file.
+func (s *Server) writeBookPage(w http.ResponseWriter, g *deck.Guide, opt render.Options, file string) {
+	pages := s.guidePages(g, opt)
 	rel, _ := filepath.Rel(g.Dir, file)
 	for _, pg := range pages {
 		if pg.Rel == filepath.ToSlash(rel) {

@@ -12,6 +12,9 @@ file that sets its fonts on its own selectors. `teleprompter.font: system`
 (or `serif`, `mono`, or a font list) in si.conf gives it a font of its own.
 3D models now show in the Now and Next previews.
 
+Big books open fast in `si play` and `si serve`: the book renders once, and
+every other chapter comes from that render until you change a file.
+
 ## Card styles (7.1.0)
 
 `style=NAME` gives cards one of fifteen looks: `simple`, `outline`,

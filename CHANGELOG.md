@@ -8,7 +8,10 @@ binaries and the Mac app: https://github.com/felipeg48/simple-ideas/releases
   to the browser's serif, and the active tab lost its text colour);
   `teleprompter.font: system|serif|mono|<font list>` in si.conf gives it
   another font. 3D models show in the teleprompter's Now and Next previews
-  (a picture of the model; a canvas copies blank).
+  (a picture of the model; a canvas copies blank). `si play` and `si serve`
+  render a book or guide once for a state of its files: every other page
+  comes from that render until a file changes (a 40-chapter book: 0.65 s
+  a page before, about 10 ms now).
 - **v7.1.0:** card styles: `style=NAME` on `<!-- cards -->` or on one
   `### card` gives it one of fifteen looks (simple, outline, accent, stacked,
   floating, split, fold, ticket, dashed, offset, glass, gradient, inset,
