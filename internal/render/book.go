@@ -104,14 +104,48 @@ func indexTerms(h, rel, chapterLoc string, labels map[string]string, n *int) (st
 	}
 	// raw blocks (style, script, pre, …) are copied whole: their text is not
 	// HTML, and a `<` in CSS or JS must not be read as a tag
-	last := 0
-	for _, m := range rawBlockRE.FindAllStringIndex(h, -1) {
-		out.WriteString(termsInHTML(h[last:m[0]], labels, &loc, add))
-		out.WriteString(h[m[0]:m[1]])
-		last = m[1]
-	}
-	out.WriteString(termsInHTML(h[last:], labels, &loc, add))
+	out.WriteString(outsideScripts(h, func(seg string) string {
+		var o strings.Builder
+		last := 0
+		for _, m := range rawBlockRE.FindAllStringIndex(seg, -1) {
+			o.WriteString(termsInHTML(seg[last:m[0]], labels, &loc, add))
+			o.WriteString(seg[m[0]:m[1]])
+			last = m[1]
+		}
+		o.WriteString(termsInHTML(seg[last:], labels, &loc, add))
+		return o.String()
+	}))
 	return out.String(), entries
+}
+
+// outsideScripts applies fn to the parts of h outside <style> and <script>
+// elements and copies those elements as they are. A page's inlined CSS and JS
+// are most of its bytes: the regexes that read its text skip them this way.
+func outsideScripts(h string, fn func(string) string) string {
+	var out strings.Builder
+	for {
+		i, end := len(h), ""
+		if j := strings.Index(h, "<style"); j >= 0 {
+			i, end = j, "</style>"
+		}
+		if j := strings.Index(h[:i], "<script"); j >= 0 {
+			i, end = j, "</script>"
+		}
+		if end == "" {
+			out.WriteString(fn(h))
+			return out.String()
+		}
+		k := strings.Index(h[i:], end)
+		if k < 0 {
+			out.WriteString(fn(h[:i]))
+			out.WriteString(h[i:])
+			return out.String()
+		}
+		k += i + len(end)
+		out.WriteString(fn(h[:i]))
+		out.WriteString(h[i:k])
+		h = h[k:]
+	}
 }
 
 var rawBlockRE = regexp.MustCompile(`(?is)<(script|style|pre|textarea|title)\b.*?</(?:script|style|pre|textarea|title)\s*>`)
@@ -151,27 +185,29 @@ func termsInHTML(h string, labels map[string]string, loc *string, add func(strin
 // bookLinks fills empty links ([](#fig-flow), [](03-queues.md#quorum-queues),
 // [](03-queues.md)) with the target's label; a target without one is a problem.
 func bookLinks(h, rel string, labels map[string]string, chapters map[string]string, file string, probs *[]deck.Problem) string {
-	return emptyARE.ReplaceAllStringFunc(h, func(m string) string {
-		href := html.UnescapeString(emptyARE.FindStringSubmatch(m)[1])
-		if strings.Contains(href, ":") {
-			return m
-		}
-		path, frag, _ := strings.Cut(href, "#")
-		target := rel
-		if path != "" {
-			target = filepath.ToSlash(filepath.Clean(filepath.Join(filepath.Dir(rel), path)))
-		}
-		l := ""
-		if frag != "" {
-			l = labels[target+"#"+frag]
-		} else {
-			l = chapters[target]
-		}
-		if l == "" { // reported once, and shown as plain text so the link checks do not report it again
-			*probs = append(*probs, deck.Problem{File: deck.Rel(file), Msg: fmt.Sprintf("cross-reference %s: no numbered section, figure, table or chapter there", href)})
-			return `<span class="si-xref">` + html.EscapeString(href) + `</span>`
-		}
-		return fmt.Sprintf(`<a href="%s" class="si-xref">%s</a>`, html.EscapeString(href), html.EscapeString(l))
+	return outsideScripts(h, func(seg string) string {
+		return emptyARE.ReplaceAllStringFunc(seg, func(m string) string {
+			href := html.UnescapeString(emptyARE.FindStringSubmatch(m)[1])
+			if strings.Contains(href, ":") {
+				return m
+			}
+			path, frag, _ := strings.Cut(href, "#")
+			target := rel
+			if path != "" {
+				target = filepath.ToSlash(filepath.Clean(filepath.Join(filepath.Dir(rel), path)))
+			}
+			l := ""
+			if frag != "" {
+				l = labels[target+"#"+frag]
+			} else {
+				l = chapters[target]
+			}
+			if l == "" { // reported once, and shown as plain text so the link checks do not report it again
+				*probs = append(*probs, deck.Problem{File: deck.Rel(file), Msg: fmt.Sprintf("cross-reference %s: no numbered section, figure, table or chapter there", href)})
+				return `<span class="si-xref">` + html.EscapeString(href) + `</span>`
+			}
+			return fmt.Sprintf(`<a href="%s" class="si-xref">%s</a>`, html.EscapeString(href), html.EscapeString(l))
+		})
 	})
 }
 

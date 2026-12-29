@@ -8,6 +8,10 @@ binaries and the Mac app: https://github.com/felipeg48/simple-ideas/releases
   its title slide in that theme, not its settings as text; syntax templates,
   a fence's inner lines, a slide's `Notes:` alone and video-edit lines show
   no Result; the one-file mind map example is a real mind map.
+  Books and guides render about three times faster (a 40-chapter book: 0.43 s
+  to 0.12 s, the first page of `si play`/`si serve` and every `si build`):
+  the cross-reference, index and link passes skip the page's inlined CSS and
+  JS, and shared pictures are found without a regex over the whole page.
 - **v7.1.1:** the teleprompter reads in the deck's own fonts and colours,
   also when a theme file sets its fonts on its own selectors (it fell back
   to the browser's serif, and the active tab lost its text colour);

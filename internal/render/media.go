@@ -392,11 +392,31 @@ var mediaAttrRE = regexp.MustCompile(`(src|href|poster|xlink:href)="(data:[^"]+)
 // the URI back. html comes back unchanged, with no script, when nothing
 // repeats.
 func shareMedia(html string) (string, string) {
-	count := map[string]int{}
-	for _, m := range mediaAttrRE.FindAllStringSubmatch(html, -1) {
-		if len(m[2]) >= 1024 { // small ones cost less than the script
-			count[m[2]]++
+	if strings.Count(html, `="data:`) < 2 { // nothing can repeat: skip the regex over the page
+		return html, ""
+	}
+	count := map[string]int{} // by hand, not mediaAttrRE: this pass reads the whole page
+	for rest := html; ; {
+		i := strings.Index(rest, `="data:`)
+		if i < 0 {
+			break
 		}
+		rest = rest[i+2:]
+		j := strings.IndexByte(rest, '"')
+		if j < 0 {
+			break
+		}
+		if j >= 1024 { // small ones cost less than the script
+			count[rest[:j]]++
+		}
+		rest = rest[j:]
+	}
+	shared := false
+	for _, c := range count {
+		shared = shared || c >= 2
+	}
+	if !shared { // the common case: no second pass over the page
+		return html, ""
 	}
 	index := map[string]int{}
 	var uris []string

@@ -267,11 +267,15 @@ var (
 // links to other files (images, PDFs, outside URLs), are not checked here.
 func checkGuideLinks(pages []GuidePage, skip []string) []deck.Problem {
 	ids := map[string]map[string]bool{}
-	decks := map[string]bool{} // a deck's slides are #3 and #3.2: the runtime reads them from the hash
+	text := map[string]string{} // the HTML outside <style> and <script>
+	decks := map[string]bool{}  // a deck's slides are #3 and #3.2: the runtime reads them from the hash
 	for _, p := range pages {
 		decks[p.Rel] = p.Deck != nil && !p.Deck.IsDoc()
 		set := map[string]bool{}
-		for _, m := range idAttrRE.FindAllStringSubmatch(string(p.Result.HTML), -1) {
+		var b strings.Builder
+		outsideScripts(string(p.Result.HTML), func(seg string) string { b.WriteString(seg + "\n"); return "" })
+		text[p.Rel] = b.String()
+		for _, m := range idAttrRE.FindAllStringSubmatch(text[p.Rel], -1) {
 			set[html.UnescapeString(m[1])] = true
 		}
 		ids[p.Rel] = set
@@ -279,7 +283,7 @@ func checkGuideLinks(pages []GuidePage, skip []string) []deck.Problem {
 	var out []deck.Problem
 	for _, p := range pages {
 		seen := map[string]bool{}
-		for _, m := range hrefRE.FindAllStringSubmatch(string(p.Result.HTML), -1) {
+		for _, m := range hrefRE.FindAllStringSubmatch(text[p.Rel], -1) {
 			href := html.UnescapeString(m[1])
 			if seen[href] || strings.Contains(href, ":") || strings.HasPrefix(href, "/") {
 				continue
