@@ -70,3 +70,4 @@ reference and `si help --format json|tab|html` exports it.
 46. [Screenplays and stage plays](#46-screenplays-and-stage-plays)
 47. [3D models](#47-3d-models)
 48. [Arrangements](#48-arrangements)
+49. [House style and extensions](#49-house-style-and-extensions)

@@ -3,6 +3,7 @@ package render
 import (
 	"bytes"
 	"fmt"
+	"github.com/felipeg48/simple-ideas/internal/config"
 	"html"
 	"math"
 	"path/filepath"
@@ -337,7 +338,22 @@ func (dr *deckRenderer) toHTML(md string, sc *slideCtx) string {
 	if err := dr.md.Renderer().Render(&buf, src, doc); err != nil {
 		dr.problem(sc, "render: %v", err)
 	}
-	return buf.String()
+	return dr.userPost(buf.String())
+}
+
+// userPost runs the project's si.conf postprocess.NAME rules (RULES §49)
+// on a rendered block of the page: find and replace, never code.
+func (dr *deckRenderer) userPost(h string) string {
+	if dr.post == nil {
+		dr.post = []config.Postprocess{}
+		if dr.d != nil && dr.d.Path != "" {
+			dr.post = deck.ProjectExtensions(dr.d.Path).Postprocess
+		}
+	}
+	for _, p := range dr.post {
+		h = p.Find.ReplaceAllString(h, p.Replace)
+	}
+	return h
 }
 
 // slideBlocks gives a slide's headings ids (their own {#id}, else a slug

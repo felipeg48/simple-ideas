@@ -155,6 +155,7 @@ func (dr *deckRenderer) slideAnchor(s *deck.Slide) string {
 }
 
 type deckRenderer struct {
+	post          []config.Postprocess // the project's postprocess.NAME rules (nil: not read yet)
 	d             *deck.Deck
 	opt           Options
 	md            goldmark.Markdown

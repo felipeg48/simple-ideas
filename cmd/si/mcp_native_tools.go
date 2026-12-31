@@ -181,7 +181,11 @@ func nativeRelDiag(ws *studio.Workspace, fallback string, ps []deck.Problem, sev
 		if r == "" || strings.HasPrefix(r, "..") || filepath.IsAbs(r) {
 			r = fallback
 		}
-		out = append(out, map[string]any{"file": r, "line": p.Line, "severity": severity, "message": p.Msg})
+		d := map[string]any{"file": r, "line": p.Line, "severity": severity, "message": p.Msg}
+		if p.Col > 0 { // a lint finding's range (1-based columns, end exclusive)
+			d["column"], d["end_column"] = p.Col, p.EndCol
+		}
+		out = append(out, d)
 	}
 	return out
 }
@@ -631,12 +635,12 @@ func nativeSlideTool(root string) mcp.Tool {
 // nativeTools are the versioned tools for native clients.
 func nativeTools(root string) []mcp.Tool {
 	return []mcp.Tool{nativePreviewTool(root), nativeMotionTool(root), nativeMindmapTool(root),
-		nativeThemeTool(root), nativeOutlineTool(root), nativeSlideTool(root), nativeCatalogTool()}
+		nativeThemeTool(root), nativeOutlineTool(root), nativeSlideTool(root), nativeCatalogTool(root)}
 }
 
-func nativeCatalogTool() mcp.Tool {
+func nativeCatalogTool(root string) mcp.Tool {
 	t := mcp.Tool{Name: "si_native_catalog", Title: "Native authoring catalog", ReadOnly: true,
-		Description: "Versioned, read-only properties, directives, insertable blocks, and document types from si's rules. Needs no workspace file or network.",
+		Description: "Versioned, read-only properties, directives, insertable blocks, document types, the AsciiDoc catalog (blocks, styles, admonitions, macros, attributes, table and list options, each with where it applies and an Asciidoctor docs link), lint rules and extensions (si's and the workspace si.conf's) from si's rules. Needs no workspace file or network.",
 		Input: map[string]any{"type": "object", "required": []string{"protocol_version"}, "properties": map[string]any{
 			"protocol_version": map[string]any{"type": "integer", "description": "must be 1"},
 		}},
@@ -650,8 +654,9 @@ func nativeCatalogTool() mcp.Tool {
 			if a.ProtocolVersion != 1 {
 				return mcp.Result{Structured: map[string]any{"ok": false, "protocol_version": 1, "engine_version": version, "error": map[string]any{"code": "incompatible_protocol", "message": "native catalog protocol version 1 required"}}}, nil
 			}
-			catalog := studio.Catalog()
-			return mcp.Result{Text: "authoring catalog", Structured: map[string]any{"ok": true, "protocol_version": 1, "engine_version": version, "revision": catalog.Revision, "properties": catalog.Properties, "directives": catalog.Directives, "blocks": catalog.Blocks, "types": catalog.Types}}, nil
+			catalog := studio.CatalogFor(root) // the project's si.conf lint rules and extensions too
+			return mcp.Result{Text: "authoring catalog", Structured: map[string]any{"ok": true, "protocol_version": 1, "engine_version": version, "revision": catalog.Revision, "properties": catalog.Properties, "directives": catalog.Directives, "blocks": catalog.Blocks, "types": catalog.Types,
+				"asciidoc": catalog.AsciiDoc, "lint": catalog.Lint, "extensions": catalog.Extensions}}, nil
 		}}
 	return t
 }

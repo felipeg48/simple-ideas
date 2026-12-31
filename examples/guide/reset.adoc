@@ -11,7 +11,8 @@ curl -X POST localhost:8083/admin/pickers -d '{"count": 1}'
 ----
 
 The tracking page for order #4711 now answers *Not found*: you can
-place it again.
+place it again. The term:SLA[service-level agreement] clock starts from
+zero too (issue:118[] keeps it that way).
 
 .What each service forgets
 [cols="1,3",options=header,stripes=even]
@@ -30,9 +31,20 @@ promise tile then turns amber for reasons this run did not cause.
 
 == Step 2: Stop the lab
 
+[tabs]
+====
+Docker::
++
 [source,bash]
 ----
 docker compose down
 ----
+Podman::
++
+[source,bash]
+----
+podman compose down
+----
+====
 
 `docker compose down -v` also removes the order history.

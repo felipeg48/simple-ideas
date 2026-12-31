@@ -53,8 +53,14 @@ func TestAuthoringCatalogCoverageAndSnippets(t *testing.T) {
 	for _, d := range c.Directives {
 		names = append(names, "d:"+d.Name)
 	}
+	for _, e := range c.AsciiDoc.Entries {
+		names = append(names, "a:"+e.Kind+":"+e.Name)
+	}
+	for _, e := range append(c.Lint, c.Extensions...) {
+		names = append(names, "x:"+e.Name)
+	}
 	hash := sha256.Sum256([]byte(strings.Join(names, "\n")))
-	if hex.EncodeToString(hash[:]) != "d300b680805e7f622203501ae6c4303263d0d05143961f6666b2bb1b1c0a343c" {
+	if hex.EncodeToString(hash[:]) != "6eac4eb2bd1c256d13924b236c3b7ab8722ae66321cbfc7b638f373495ffca68" {
 		t.Errorf("accepted front-matter keys or directives changed; review catalog descriptions and update this schema hash to %x", hash)
 	}
 	for _, typ := range deck.Types {
@@ -84,5 +90,69 @@ func TestAuthoringCatalogCoverageAndSnippets(t *testing.T) {
 				}
 			}
 		}
+	}
+}
+
+// TestAdocCatalogConverts converts every AsciiDoc entry's snippet: each one
+// must be a block or macro si's converter reads, with no AsciiDoc: warning.
+func TestAdocCatalogConverts(t *testing.T) {
+	c := Catalog().AsciiDoc
+	if c.Version < 1 || len(c.Entries) < 80 {
+		t.Fatalf("version %d, %d entries", c.Version, len(c.Entries))
+	}
+	dir := t.TempDir()
+	os.WriteFile(filepath.Join(dir, "part.adoc"), []byte("A part.\n"), 0o600)
+	placeholder := regexp.MustCompile(`\$\{\d+:([^}]+)\}`)
+	seen := map[string]bool{}
+	for _, e := range c.Entries {
+		if e.Name == "" || e.Kind == "" || e.Description == "" || e.Snippet == "" || len(e.Where) == 0 || !strings.HasPrefix(e.Doc, "https://") {
+			t.Errorf("incomplete entry %+v", e)
+		}
+		if seen[e.Kind+e.Name] {
+			t.Errorf("duplicate entry %s", e.Name)
+		}
+		seen[e.Kind+e.Name] = true
+		body := placeholder.ReplaceAllString(e.Snippet, "$1")
+		src := "= Doc\n:type: article\n:experimental:\n\n" + body + "\n"
+		if e.Where[0] == InHeader {
+			src = "= Doc\n:type: article\n" + body + "\n\nBody.\n"
+		}
+		file := filepath.Join(dir, "x.adoc")
+		d, err := deck.ParseSource(file, src, deck.Meta{})
+		if err != nil {
+			t.Errorf("%s: %v", e.Name, err)
+			continue
+		}
+		for _, w := range d.Warnings {
+			if strings.Contains(w.Msg, "AsciiDoc:") {
+				t.Errorf("%s %s: %s\n%s", e.Kind, e.Name, w.Msg, src)
+			}
+		}
+		if md := deck.AdocToMarkdown(src); e.Kind == "block-macro" && strings.Contains(md, strings.SplitN(body, "[", 2)[0]+"[") {
+			t.Errorf("%s: written as text", e.Name)
+		}
+	}
+	for _, s := range c.Snippets {
+		if s.Title == "" || s.Body == "" || len(s.Types) == 0 {
+			t.Errorf("incomplete snippet %+v", s)
+		}
+	}
+}
+
+func TestCatalogForProject(t *testing.T) {
+	dir := t.TempDir()
+	os.WriteFile(filepath.Join(dir, "si.conf"), []byte("lint.banned: simply · error\ninline-macro.issue: [#{target}](x)\n"), 0o600)
+	c := CatalogFor(dir)
+	if c.Revision == Catalog().Revision {
+		t.Error("the project's rules should change the revision")
+	}
+	found := 0
+	for _, e := range append(c.Lint, c.Extensions...) {
+		if e.Source == "si.conf" && (e.Name == "lint.banned" || e.Name == "issue") {
+			found++
+		}
+	}
+	if found != 2 {
+		t.Errorf("project entries: %d", found)
 	}
 }

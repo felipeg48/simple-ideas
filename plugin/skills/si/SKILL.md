@@ -36,6 +36,7 @@ that writes or edits the decks. The full, authoritative format is printed by
 si rules                        # the complete markdown format (RULES.md)
 si check <dir|file.md>          # validate; fix every problem before you finish
 si check <dir> --budget         # also fail pages over 1 MB (3D maps: 1.5 MB); budget.* in si.conf
+                                # si.conf lint.* rules (house style, RULES §49) report as problems or warnings: fix them too
 si doctor                       # which optional programs (Chrome, ffmpeg, git, …) are installed, and how to add one
 si serve <dir> --review         # a keyed link where reviewers comment on slides and sections (--https: over HTTPS)
 si play <dir|file.md> --open    # live preview with reload (http://127.0.0.1:7070/)
@@ -722,3 +723,4 @@ Not everything is a slide deck. Pick the type by what the reader does:
 - [46. Screenplays and stage plays](references/46-screenplays-and-stage-plays.md)
 - [47. 3D models](references/47-3d-models.md)
 - [48. Arrangements](references/48-arrangements.md)
+- [49. House style and extensions](references/49-house-style-and-extensions.md)

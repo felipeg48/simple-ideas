@@ -15,8 +15,10 @@
 - a malformed `stage` block (unknown node, impossible `dot`/`flow` route, bad `dir`)
 - an authored canvas SVG with a `<` inside its `<style>`, or with no `viewBox`
   and no `width`+`height` to derive one
+- a house-style finding of a `lint.*` rule with severity `error` (§49)
 
-Warnings (exit 0): inlined files above 2 MB; slide or body directives in a lab.
+Warnings (exit 0): inlined files above 2 MB; slide or body directives in a
+lab; `lint.*` findings with severity `warn` (§49), printed with their column.
 
 **Size budgets.** `si check --budget` also fails a page whose built HTML is
 over its budget: 1 MB for a page, 1.5 MB for a page that draws a 3D mind map

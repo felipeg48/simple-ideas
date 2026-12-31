@@ -306,8 +306,10 @@ func (p *adocPre) lines(src []string, n0 int) []aline {
 		}
 		if verbatim != "" {
 			if t == verbatim {
+				if verbatim[0] != '/' { // a comment block's closing line goes with its opening one
+					out = append(out, aline{line, n})
+				}
 				verbatim, substIn = "", false
-				out = append(out, aline{line, n})
 				continue
 			}
 			if verbatim[0] == '/' { // a comment block: dropped

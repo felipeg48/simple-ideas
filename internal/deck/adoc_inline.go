@@ -198,6 +198,7 @@ func (in *adocInl) run(s string) string {
 	}
 
 	// macros that must not see quote marks in their targets (URLs with _ and *)
+	s = in.userInline(s) // the project's (si.conf inline-macro.NAME) and si's own (term:)
 	s = in.macros(s)
 
 	// 3. quotes
