@@ -3,6 +3,8 @@
 Read this, then `FEATURES.md`, `CLAUDE.md`, and `MEMORY.md`. This is a Go CLI (`si`) that turns
 Markdown/AsciiDoc into animated, self-contained HTML slide decks.
 
+**2026-12-31 si 7.2.0 TAGGED (founder: "tag it"), installed; issues #58-#70 closed.** Release, container image and docs-site workflows started on the tag.
+
 **2026-12-31 7.2.0 #66 (DONE, not tagged): project index and rename for the native app.** `internal/srcindex` (stdlib): a line scanner per file (Markdown and AsciiDoc) for definitions (heading ids, anchors, attributes, footnotes, link reference defs) and references (xrefs, `#id` links, `{attr}`, `ifdef::`, footnote uses, `[t][x]`, includes (in listings too), images), rune ranges 1-based end exclusive; `Index` caches each file by size+mtime or buffer hash, `Update(root, buffers, only)`; `Resolve`, `At`, `Rename` (refuses auto heading ids, invalid or taken names), `Apply`. Tools in `cmd/si/mcp_index.go`: `si_native_index` / `si_native_rename`, protocol 1, one index per workspace for the life of si mcp. Every native diagnostic now has `column`/`end_line`/`end_column` (`nativeRange`: lint columns, else the line's text). Includes inside AsciiDoc listings were already expanded by the preprocessor. Docs: `docs/native-preview.md` section, `si mcp` help. Limit: AsciiDoc heading ids use only their own file's idprefix/idseparator; a diagnostic for an unsaved main buffer reads its line from disk.
 All 13 issues #58-#70 are now built and on main. Remaining for 7.2.0: CHANGELOG/whats-new, status board, close the issues, then wait for the founder's "tag it" (bump `const version` + plugin.json, tag, `make install`).
 
