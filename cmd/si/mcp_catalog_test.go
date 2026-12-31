@@ -8,7 +8,7 @@ import (
 )
 
 func TestNativeCatalog(t *testing.T) {
-	tool := nativeCatalogTool()
+	tool := nativeCatalogTool(t.TempDir())
 	if !tool.ReadOnly {
 		t.Fatal("catalog should be read only")
 	}
@@ -27,6 +27,9 @@ func TestNativeCatalog(t *testing.T) {
 		}
 		if got["ok"] != true || got["engine_version"] != version || got["revision"] != studio.Catalog().Revision {
 			t.Errorf("catalog envelope: %+v", got)
+		}
+		if _, ok := got["asciidoc"].(studio.AdocCatalog); !ok || got["lint"] == nil || got["extensions"] == nil {
+			t.Errorf("catalog sections missing: %v", got["asciidoc"] != nil)
 		}
 	}
 }

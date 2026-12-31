@@ -29,6 +29,9 @@ also names what it keeps as plain text or does not apply: a block or list
 style it does not know, an inline macro such as `foo:bar[]`, the
 `:leveloffset:`, `:doctype:`, `:hide-uri-scheme:` and `:showtitle:`
 attributes, and the `leveloffset` and `indent` options of `include::`.
+The native app's catalog lists everything below, each entry with where it
+applies (the header, a block attribute line, the start of a line, inline,
+inside a table) and a link to the Asciidoctor documentation.
 
 ## The header becomes front matter
 
@@ -167,6 +170,50 @@ is short of cells is a `si check` warning.
 the math as MathML when it builds the page, so math needs no script and prints
 the same in a PDF. Math that does not parse is drawn in red, and `si check`
 says why.
+
+## Diagrams, tabs and glossary terms
+
+si reads the syntax of two Asciidoctor extensions and one of its own:
+
+| AsciiDoc | Becomes |
+|---|---|
+| `[mermaid]`, `[sequence]`, `[flowchart]`, `[class]`, `[state]`, `[activity]`, `[er]`, `[kanban]`, `[gantt]`, `[chart]`, `[stage]`, `[flow]`, `[mindmap]`, `[timeline]` … + a `....` or `----` block | si's fence of that name (Asciidoctor Diagram's syntax); named attributes and a `.Title` become fence options |
+| `[tabs]` + a `====` block with one `Term::` per tab, each holding a code block | si's `<!-- tabs -->`, the term as the tab's label (Asciidoctor Tabs' syntax); a tab with no code block is written after the tabs, and `si check` warns |
+| `term:API[Application Programming Interface]` | a glossary term: `<abbr>`, with its meaning on hover |
+
+```asciidoc
+[sequence,title=Checkout]
+....
+Shop → Bank: charge 42.00
+Bank --> Shop: approved
+....
+```
+
+## Your own macros
+
+A project's `si.conf` adds block macros, inline macros and block styles as
+templates, and HTML postprocessors as find and replace (RULES.md §49):
+
+```text
+block-macro.youtube: [▶ Watch the talk](https://youtu.be/{target})
+inline-macro.issue: [issue {target}](https://github.com/acme/lab/issues/{target})
+block-style.shout: <p class="shout">{body}</p>
+postprocess.wide: <table> => <table class="wide">
+```
+
+`youtube::dQw4w9WgXcQ[]`, `issue:118[]` and `[shout]` then work in every
+`.adoc` page of the project, in `si play`, `si build`, `si check` and the
+native app. A template is text: si runs no code for it and reaches no
+network. A project template with the name of a built-in one replaces it.
+
+## House style
+
+`lint.*` lines in `si.conf` check the page's own text (RULES.md §49):
+heading depth (`=` counted), banned and preferred words, required header
+attributes (`lint.require: description` wants `:description:`), link style
+(`reference` wants `{url-name}[text]` rather than `https://…[text]`), and
+sentence length. `si check` prints each finding with the `.adoc` line and
+column.
 
 ## Notes and si directives
 

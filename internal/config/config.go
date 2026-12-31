@@ -18,6 +18,7 @@ import (
 	"fmt"
 	"github.com/felipeg48/simple-ideas/internal/assets"
 	"github.com/felipeg48/simple-ideas/internal/home"
+	"github.com/felipeg48/simple-ideas/internal/lint"
 	"io"
 	"os"
 	"path/filepath"
@@ -188,10 +189,14 @@ type Config struct {
 	ElevenLabsKey, OpenAIKey string            // voice.<engine>.key: kept from the user's si.conf only
 	Publish                  map[string]string // publish.<service>.<field>: si publish logins, keyed "<service>.<field>"; user si.conf only
 	Structure                *Structure        // structure: the project structure map (nil: today's flat build layout)
+	Lint                     []lint.Rule       // lint.<rule>: house-style rules si check reports (RULES §49)
+	LintVale                 bool              // lint.vale: on: also the existence and substitution rules of the .vale.ini beside si.conf
+	Ext                      Extensions        // block-macro.*, inline-macro.*, block-style.*, postprocess.*: the project's extensions (RULES §49)
 	Path                     string            // the project si.conf Load read ("" when none)
 	Warnings                 []string          // unknown keys / bad values, for the caller to report
 
-	secretLines []string // "line N: key" of each API key the files set
+	secretLines   []string // "line N: key" of each API key the files set
+	templateFiles []string // the @file templates of the extensions read
 }
 
 // Budget is the largest a built page may be, in KB (0: not set).
@@ -524,6 +529,10 @@ func (c *Config) parse(r io.Reader) {
 			} else {
 				c.TermBlur = n
 			}
+		case strings.HasPrefix(k, "lint."):
+			c.setLint(strings.TrimPrefix(k, "lint."), v, ln)
+		case strings.HasPrefix(k, "block-macro."), strings.HasPrefix(k, "inline-macro."), strings.HasPrefix(k, "block-style."), strings.HasPrefix(k, "postprocess."):
+			c.setExt(k, v, ln)
 		case strings.HasPrefix(k, "keys."):
 			c.setKey(strings.TrimPrefix(k, "keys."), v, ln)
 		case strings.HasPrefix(k, "feature."), strings.HasPrefix(k, "features."):
@@ -549,6 +558,7 @@ func (c *Config) readFile(p string) bool {
 	defer f.Close()
 	n, theme := len(c.Warnings), c.Theme
 	c.parse(f)
+	c.resolveTemplates(filepath.Dir(p))
 	for i := n; i < len(c.Warnings); i++ {
 		c.Warnings[i] = p + ": " + c.Warnings[i]
 	}

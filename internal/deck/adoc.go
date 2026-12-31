@@ -8,6 +8,8 @@ import (
 	"strconv"
 	"strings"
 	"unicode"
+
+	"github.com/felipeg48/simple-ideas/internal/config"
 )
 
 // AsciiDoc decks and documents: si reads `.adoc` / `.asciidoc` files by
@@ -39,10 +41,13 @@ type adocResult struct {
 }
 
 type adocConv struct {
-	pre   *adocPre
-	warns []Problem
-	out   []string
-	from  []int
+	ext     config.Extensions // the project's macros and block styles (si.conf)
+	inlRE   *regexp.Regexp    // its inline macros and si's
+	inlNone bool
+	pre     *adocPre
+	warns   []Problem
+	out     []string
+	from    []int
 	// rawHeads: a page whose headings name things (timeline eras, posts,
 	// quiz questions …), read as plain text: no {#id} after them
 	rawHeads    bool
@@ -151,6 +156,7 @@ func adocConvert(src, path string, inherit map[string]string, doc bool) adocResu
 		dir, file = filepath.Dir(path), filepath.Base(path)
 	}
 	c.pre = newAdocPre(dir, file, c.warnf)
+	c.ext = ProjectExtensions(path)
 	for k, v := range inherit {
 		c.pre.attrs[k] = v
 	}
@@ -1120,6 +1126,10 @@ func (c *adocConv) paragraph(lines []aline, ba *battrs, prefix string, depth int
 		return
 	case "", "normal", "abstract", "partintro", "sidebar", "example", "open":
 	default:
+		if tpl, ok := c.blockStyle(strings.ToLower(ba.style)); ok {
+			c.styledBlock(tpl, lines, ba, prefix, n)
+			return
+		}
 		if !c.script {
 			c.warnf(ba.line, "AsciiDoc: block style [%s] is not converted (written as a paragraph)", ba.style)
 		}
@@ -1347,6 +1357,14 @@ func (c *adocConv) wrapped(cls string, ba *battrs, kind string, inner []aline, p
 
 func (c *adocConv) delimited(kind, delim string, inner []aline, ba *battrs, prefix string, depth int, line int) {
 	style := strings.ToLower(ba.style)
+	if style == "tabs" && kind == "example" {
+		c.tabs(inner, prefix, depth, line)
+		return
+	}
+	if tpl, ok := c.blockStyle(style); ok && style != "" && kind != "table" && kind != "comment" && kind != "fence" {
+		c.styledBlock(tpl, inner, ba, prefix, line)
+		return
+	}
 	if ok := adocBlockStyles[kind]; ok != nil && style != "" && !ok[style] && !adocAdmonStyles[style] && !c.script {
 		c.warnf(ba.line, "AsciiDoc: block style [%s] is not converted (written as a plain %s block)", ba.style, kind)
 	}
@@ -1598,6 +1616,9 @@ var adocYouTubeIDRE = regexp.MustCompile(`^[\w-]{6,}$`)
 // blockMacro handles image::, video::, audio:: and toc::; false: not a
 // macro si knows (the line is then a paragraph, with a warning).
 func (c *adocConv) blockMacro(name, target, attrs string, ba *battrs, prefix string, line int) bool {
+	if c.userBlockMacro(name, target, attrs, prefix, line) {
+		return true
+	}
 	pos, named := attrList(attrs)
 	for k, v := range named {
 		if ba.named == nil {

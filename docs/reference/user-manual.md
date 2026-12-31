@@ -952,6 +952,24 @@ structure:
 
 ---
 
+## House style and extensions
+
+```text
+lint.banned: obviously, basically · warn
+lint.prefer: utilize => use · warn
+lint.sentence-length: 30 · error
+inline-macro.issue: [issue {target}](https://github.com/acme/lab/issues/{target})
+postprocess.wide: <table> => <table class="wide">
+```
+
+- `lint.*` lines in si.conf: heading depth, banned and preferred words, required front matter, link style, sentence length, and a `.vale.ini`'s rules
+- `si check` and the native app report each finding with its line and column
+- AsciiDoc macros and block styles as templates, HTML rewrites as find and replace: no code, no network
+- Built in: `[mermaid]` and si's diagram blocks, `[tabs]`, `term:API[…]`
+- RULES.md §49
+
+---
+
 ## The CLI
 
 Start with `si` (or `si help`, `si --help`): every command, in groups (make

@@ -212,7 +212,7 @@ func (dr *deckRenderer) docBody(s *deck.Slide, sl slugger, title *string) (strin
 	if err := dr.md.Renderer().Render(&buf, src, doc); err != nil {
 		dr.problem(sc, "render: %v", err)
 	}
-	h := dr.postprocess(buf.String(), s.Dir, sc)
+	h := dr.userPost(dr.postprocess(buf.String(), s.Dir, sc))
 	var toc []tocEntry
 	h = docHeadRE.ReplaceAllStringFunc(h, func(m string) string {
 		g := docHeadRE.FindStringSubmatch(m)

@@ -10,7 +10,9 @@ import (
 
 	docs "github.com/felipeg48/simple-ideas/docs"
 	"github.com/felipeg48/simple-ideas/internal/assets"
+	"github.com/felipeg48/simple-ideas/internal/config"
 	"github.com/felipeg48/simple-ideas/internal/deck"
+	"github.com/felipeg48/simple-ideas/internal/lint"
 )
 
 // CatalogEntry is one native editor completion. Descriptions and defaults
@@ -24,6 +26,7 @@ type CatalogEntry struct {
 	Types       []string `json:"types"`
 	Values      []string `json:"values,omitempty"`
 	Default     string   `json:"default,omitempty"`
+	Source      string   `json:"source,omitempty"` // lint rules and extensions: si (built in) or si.conf (the project's)
 }
 
 type CatalogSnippet struct {
@@ -44,6 +47,9 @@ type AuthoringCatalog struct {
 	Directives []CatalogEntry   `json:"directives"`
 	Blocks     []CatalogSnippet `json:"blocks"`
 	Types      []CatalogType    `json:"types"`
+	AsciiDoc   AdocCatalog      `json:"asciidoc"`
+	Lint       []CatalogEntry   `json:"lint"`       // the si.conf lint.* rules (RULES §49)
+	Extensions []CatalogEntry   `json:"extensions"` // macros, block styles and postprocessors: si's and the project's
 	Revision   string           `json:"revision"`
 }
 
@@ -238,8 +244,103 @@ func Catalog() AuthoringCatalog {
 		}
 		c.Types = append(c.Types, CatalogType{Name: name, Description: desc, Starter: starter})
 	}
+	c.AsciiDoc = adocCatalog()
+	c.Lint, c.Extensions = lintCatalog(), extensionCatalog()
+	c.revise()
+	return c
+}
+
+func (c *AuthoringCatalog) revise() {
+	c.Revision = ""
 	raw, _ := json.Marshal(c)
 	h := sha256.Sum256(raw)
 	c.Revision = "sha256:" + hex.EncodeToString(h[:])
+}
+
+// CatalogFor is Catalog with the lint rules and extensions of the project
+// si.conf nearest root (source si.conf), so a client lists them too.
+func CatalogFor(root string) AuthoringCatalog {
+	c := Catalog()
+	cfg := config.Project(root)
+	if cfg == nil {
+		return c
+	}
+	all := deck.Types
+	for _, r := range cfg.Lint {
+		name := "lint." + r.Kind
+		if strings.HasPrefix(r.Kind, "vale:") {
+			name = "Vale " + strings.TrimPrefix(r.Kind, "vale:")
+		}
+		c.Lint = append(c.Lint, CatalogEntry{Name: name, Description: "This project's rule (" + r.Severity + ").", Example: name + ": " + r.Value, Arguments: r.Value, Types: all, Default: r.Severity, Source: "si.conf"})
+	}
+	add := func(kind string, m map[string]string, example func(string) string) {
+		names := make([]string, 0, len(m))
+		for n := range m {
+			names = append(names, n)
+		}
+		sort.Strings(names)
+		for _, n := range names {
+			c.Extensions = append(c.Extensions, CatalogEntry{Name: n, Description: "This project's " + kind + " (si.conf " + kind + "." + n + ").", Example: example(n), Arguments: m[n], Types: all, Source: "si.conf"})
+		}
+	}
+	add("block-macro", cfg.Ext.BlockMacros, func(n string) string { return n + "::target[]" })
+	add("inline-macro", cfg.Ext.InlineMacros, func(n string) string { return n + ":target[]" })
+	add("block-style", cfg.Ext.BlockStyles, func(n string) string { return "[" + n + "]\n----\n…\n----" })
+	for _, p := range cfg.Ext.Postprocess {
+		c.Extensions = append(c.Extensions, CatalogEntry{Name: p.Name, Description: "This project's postprocessor: a find and replace on the page's HTML.", Example: "postprocess." + p.Name + ": " + p.Find.String() + " => " + p.Replace, Types: all, Source: "si.conf"})
+	}
+	c.revise()
 	return c
+}
+
+// lintCatalog describes the lint.* rules si.conf can set.
+func lintCatalog() []CatalogEntry {
+	sev := []string{"error", "warn", "off"}
+	rows := []struct{ kind, desc, ex string }{
+		{"heading-depth", "No heading deeper than N (# or = counted).", "lint.heading-depth: 3 · warn"},
+		{"banned", "Words or phrases the text must not use (case ignored, whole words).", "lint.banned: simply, obviously · warn"},
+		{"prefer", "A better word for each word: word => better.", "lint.prefer: utilize => use, e-mail => email · warn"},
+		{"require", "Front matter keys (or AsciiDoc header attributes) every page must set.", "lint.require: description · error"},
+		{"link-style", "How links are written: inline, reference or labelled (no bare URLs).", "lint.link-style: labelled · warn"},
+		{"sentence-length", "No sentence longer than N words.", "lint.sentence-length: 30 · warn"},
+		{"vale", "Also read the existence and substitution rules of the .vale.ini beside si.conf.", "lint.vale: on"},
+	}
+	out := make([]CatalogEntry, 0, len(rows))
+	for _, r := range rows {
+		e := CatalogEntry{Name: "lint." + r.kind, Description: r.desc, Example: r.ex, Types: deck.Types, Values: sev, Default: "warn", Source: "si"}
+		if r.kind == "link-style" {
+			e.Values = lint.LinkStyles
+		}
+		if r.kind == "vale" {
+			e.Values, e.Default = deck.OnOff, "off"
+		}
+		out = append(out, e)
+	}
+	return out
+}
+
+// extensionCatalog describes the extension kinds and si's built-in ones.
+func extensionCatalog() []CatalogEntry {
+	all := deck.Types
+	out := []CatalogEntry{
+		{Name: "block-macro", Description: "si.conf block-macro.NAME: a template for NAME::target[attrs] on its own line ({target} {1}…{9} {key} {text} {attrs}); @file reads it from a project file.", Example: "block-macro.youtube: [▶ Watch](https://youtu.be/{target})", Types: all, Source: "si"},
+		{Name: "inline-macro", Description: "si.conf inline-macro.NAME: a template for NAME:target[attrs] in text.", Example: "inline-macro.issue: [#{target}](https://github.com/acme/app/issues/{target})", Types: all, Source: "si"},
+		{Name: "block-style", Description: "si.conf block-style.NAME: a template for a [NAME] block or paragraph; {body} is its lines as written.", Example: `block-style.shout: <p class="shout">{body}</p>`, Types: all, Source: "si"},
+		{Name: "postprocess", Description: "si.conf postprocess.NAME: REGEX => REPLACEMENT, on each rendered block of HTML ($1 for groups).", Example: `postprocess.wide: <table> => <table class="wide">`, Types: all, Source: "si"},
+	}
+	for _, n := range []string{"tabs"} {
+		out = append(out, CatalogEntry{Name: n, Description: "Built in: [tabs] on a ==== block, one tab per term (si's <!-- tabs -->).", Example: "[tabs]\n====\nJava::\n+\n[source,java]\n----\n…\n----\n====", Types: all, Source: "si"})
+	}
+	for n, tpl := range deck.BuiltinInlineMacros {
+		out = append(out, CatalogEntry{Name: n, Description: "Built in: inline macro " + n + ":target[text].", Example: n + ":API[Application Programming Interface]", Arguments: tpl, Types: all, Source: "si"})
+	}
+	styles := make([]string, 0, len(deck.BuiltinBlockStyles))
+	for k := range deck.BuiltinBlockStyles {
+		styles = append(styles, k)
+	}
+	sort.Strings(styles)
+	for _, k := range styles {
+		out = append(out, CatalogEntry{Name: "[" + k + "]", Description: "Built in: a [" + k + "] block becomes si's ```" + k + " fence.", Example: "[" + k + "]\n....\n…\n....", Arguments: deck.BuiltinBlockStyles[k], Types: all, Source: "si"})
+	}
+	return out
 }

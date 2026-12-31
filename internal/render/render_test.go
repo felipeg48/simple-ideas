@@ -596,3 +596,18 @@ func TestMadeWithBadge(t *testing.T) {
 		}
 	}
 }
+
+func TestPostprocessRules(t *testing.T) {
+	dir := t.TempDir()
+	os.WriteFile(filepath.Join(dir, "si.conf"), []byte("postprocess.wide: <table> => <table class=\"wide\">\npostprocess.ext: <a href=\"(https://[^\"]+)\" => <a rel=\"external\" href=\"$1\"\n"), 0o644)
+	file := filepath.Join(dir, "a.md")
+	os.WriteFile(file, []byte("---\ntype: article\ntitle: T\n---\n\n# T\n\n| a | b |\n|---|---|\n| 1 | 2 |\n\n[x](https://example.com)\n"), 0o644)
+	d, err := deck.Parse(file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	h := string(Document(d, Options{}).HTML)
+	if !strings.Contains(h, `<table class="wide">`) || !strings.Contains(h, `<a rel="external" href="https://example.com"`) {
+		t.Error("postprocess rules not applied")
+	}
+}

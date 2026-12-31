@@ -358,12 +358,16 @@ func (m Meta) SpeakerList() []string {
 
 // Problem is a deck error (or warning) at a source position.
 type Problem struct {
-	File string
-	Line int
-	Msg  string
+	File        string
+	Line        int
+	Col, EndCol int // 1-based character columns of the range, when known (lint findings); 0 otherwise
+	Msg         string
 }
 
 func (p Problem) String() string {
+	if p.Line > 0 && p.Col > 0 {
+		return fmt.Sprintf("%s:%d:%d: %s", p.File, p.Line, p.Col, p.Msg)
+	}
 	if p.Line > 0 {
 		return fmt.Sprintf("%s:%d: %s", p.File, p.Line, p.Msg)
 	}
@@ -600,7 +604,8 @@ func ParseSource(path, text string, def Meta) (*Deck, error) {
 	}
 	lines := splitLines(src)
 	start := d.frontMatter(abs, lines)
-	if d.Meta.Type == "task" { // a task list: its summary, boards and tables (internal/tasks)
+	d.lintPage(abs, text, frontKeys(lines, start, adocAttrs)) // si.conf lint.* rules, on the page's own text
+	if d.Meta.Type == "task" {                                // a task list: its summary, boards and tables (internal/tasks)
 		lines = splitLines(tasks.Page(src, time.Now().Format(tasks.DateFmt)))
 	}
 	var out []srcLine
