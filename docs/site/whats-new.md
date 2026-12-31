@@ -5,6 +5,21 @@ description: si 7 draws 3D models from plain text: network layers, houses, build
 
 # What's new in si 7
 
+## AsciiDoc and Markdown as their specs read them (7.2.0)
+
+Markdown is one dialect on every page: footnotes, definition lists, heading
+ids and attributes, and math drawn as MathML, on slides too. AsciiDoc pages
+read the way Asciidoctor reads them, from attributes and conditionals to
+tables with spans and cell styles. Every push checks si against the
+CommonMark and GFM spec examples and against Asciidoctor's own output, and
+`si check` names any AsciiDoc it does not convert. A project's si.conf can
+add house-style lint rules (or read a Vale project's) and its own AsciiDoc
+macros and block styles.
+
+The Mac app previews a deck in a few milliseconds after the first, updates
+only the slides you changed, plays the preview it already shows, and gets
+go to definition, find references and rename across a whole book.
+
 ## Faster books, examples that show what they make (7.1.2)
 
 Books and guides render about three times faster, so the first page of a big

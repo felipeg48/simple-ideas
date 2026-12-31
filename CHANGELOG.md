@@ -3,6 +3,32 @@
 What changed in each release of si, newest first. Every release, with its
 binaries and the Mac app: https://github.com/felipeg48/simple-ideas/releases
 
+- **v7.2.0:** one Markdown dialect everywhere (footnotes, definition lists,
+  heading attributes, math as MathML, an opt-in typographer; alerts and
+  heading ids on slides; YAML block scalars in front matter). AsciiDoc is
+  read the way Asciidoctor reads it: attributes in document order, counters,
+  conditionals, includes with lines and tags, Asciidoctor's substitution
+  order and section ids, tables with widths, spans and cell styles, lists,
+  footnotes, math, keys and menus; blocks with no Markdown form keep
+  Asciidoctor's classes, styled by the theme. Conformance runs on every
+  push: CommonMark 0.31.2 (647 of 652 examples), GFM 0.29 (656 of 672) and
+  71 AsciiDoc files checked against Asciidoctor 2.0.26 (69 match; the two
+  others differ on purpose). `si check` names AsciiDoc it does not convert
+  (unknown block and list styles, inline macros, `:leveloffset:`, include
+  options). House style and extensions in si.conf: `lint.*` rules (heading
+  depth, banned and preferred words, sentence length, link style, a Vale
+  project's existence and substitution rules) and declarative AsciiDoc
+  macros, block styles and postprocessors (RULES §49); `[tabs]`, `term:` and
+  `[mermaid]` built in. For the native app: an AsciiDoc section in the
+  authoring catalog, a long-lived `si mcp` session (preview protocol 3:
+  cancel, release, invalidate, a kept workspace copy, content-addressed
+  media, slide and section hashes, `SI.patch` to update a page in place; a
+  40-slide deck previews in 4 ms after the first), `si_native_index` and
+  `si_native_rename` (definitions and references with ranges, rename edits,
+  about 1 ms for a changed buffer in a 200-file book), a range on every
+  diagnostic, and `si play --bundle` / `--ready` to play the preview the app
+  already shows (first slide in 57-91 ms, was 169 ms). Guide pages with a
+  page layout fit phones again.
 - **v7.1.2:** the docs site's "Result" under each example shows what the
   example makes: an example of front matter alone (`theme: restaurant`) shows
   its title slide in that theme, not its settings as text; syntax templates,
