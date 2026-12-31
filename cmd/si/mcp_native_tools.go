@@ -12,6 +12,7 @@ import (
 	"slices"
 	"strings"
 	"sync/atomic"
+	"unicode/utf8"
 
 	"github.com/felipeg48/simple-ideas/internal/deck"
 	"github.com/felipeg48/simple-ideas/internal/mcp"
@@ -181,13 +182,35 @@ func nativeRelDiag(ws *studio.Workspace, fallback string, ps []deck.Problem, sev
 		if r == "" || strings.HasPrefix(r, "..") || filepath.IsAbs(r) {
 			r = fallback
 		}
-		d := map[string]any{"file": r, "line": p.Line, "severity": severity, "message": p.Msg}
-		if p.Col > 0 { // a lint finding's range (1-based columns, end exclusive)
-			d["column"], d["end_column"] = p.Col, p.EndCol
-		}
-		out = append(out, d)
+		out = append(out, nativeRange(map[string]any{"file": r, "line": p.Line, "severity": severity, "message": p.Msg}, p, file))
 	}
 	return out
+}
+
+// nativeRange gives a diagnostic its range (issue #66): the problem's own
+// columns when it has them (lint findings), else its line's text from the
+// first to the last character that is not a space; file is where the line
+// is read (an included file's problem is that file's). No line: no range.
+func nativeRange(d map[string]any, p deck.Problem, file string) map[string]any {
+	if p.Line <= 0 {
+		return d
+	}
+	d["end_line"] = p.Line
+	if p.Col > 0 { // 1-based columns, end exclusive
+		d["column"], d["end_column"] = p.Col, p.EndCol
+		return d
+	}
+	d["column"], d["end_column"] = 1, 1
+	if b, err := os.ReadFile(file); err == nil {
+		lines := strings.Split(string(b), "\n")
+		if p.Line <= len(lines) {
+			l := strings.TrimRight(lines[p.Line-1], " \t\r")
+			lead := len(l) - len(strings.TrimLeft(l, " \t"))
+			d["column"] = lead + 1
+			d["end_column"] = utf8.RuneCountInString(l) + 1
+		}
+	}
+	return d
 }
 
 // nativeParse parses the document at abs (src when the request sent source,
@@ -636,7 +659,7 @@ func nativeSlideTool(root string) mcp.Tool {
 func nativeTools(root string) []mcp.Tool {
 	return append([]mcp.Tool{nativePreviewTool(root), nativeMotionTool(root), nativeMindmapTool(root),
 		nativeThemeTool(root), nativeOutlineTool(root), nativeSlideTool(root), nativeCatalogTool(root)},
-		nativeSessionTools(root)...)
+		append(nativeSessionTools(root), nativeIndexTools(root)...)...)
 }
 
 func nativeCatalogTool(root string) mcp.Tool {

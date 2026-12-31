@@ -458,3 +458,47 @@ by parsing the result: it must keep the slide count, set the field on that
 slide and add no error, else `unsupported` or `invalid_value` (with the
 diagnostics). Other codes: `invalid_locator`, `ambiguous_locator`,
 `invalid_field`.
+
+### `si_native_index` and `si_native_rename` (7.2.0)
+
+A project index for go to definition, find references and rename, over
+every `.md`, `.adoc` and `.asciidoc` file of the workspace, with unsaved
+`buffers` (path to text) read in place of the saved files. Protocol 1:
+`protocol_version: 1` and an optional `request_id`, echoed back.
+
+`si_native_index` answers `definitions` and `references`, each with `kind`,
+`file`, `line`, `column`, `end_line` and `end_column` (1-based, columns in
+characters, the end exclusive):
+
+| Definitions | References |
+|---|---|
+| `heading`: a title and its id (`auto: true` when si makes the id from the title) | `xref`: `<<id>>`, `xref:file.adoc#id[]`, `[text](#id)`, `[text](file.md#id)` |
+| `anchor`: `[[id]]`, `[#id]`, `anchor:id[]`, `{#id}`, `id="…"` | `attribute`: `{name}`, `ifdef::name[]` |
+| `attribute`: `:name: value` | `footnote`: `[^x]`, `footnote:x[]` |
+| `footnote`: `[^x]: text`, `footnote:x[text]` | `linkref`: `[text][x]` |
+| `linkref`: `[x]: url` | `include` and `image`, by `target` (includes inside listings too) |
+
+A reference that names a definition carries it as `definition`. With `file`,
+`line` and `column`, the answer is only the symbol there: its `definition`
+and every reference to it. The index stays in memory for the life of
+`si mcp`: a file is read again only when its size or time changes, a buffer
+when its text does. Send `changed: [path]` after a typing pause to re-read
+that one buffer and trust the rest: about 1 ms in a 200-file book. `read`
+says how many files the call read.
+
+`si_native_rename` takes `file`, `line`, `column` (a definition or a use of
+it) and `new_name`, and answers `edits` (`file`, the range, `new_text`) for
+the definition and every reference in every file. It writes nothing; every
+other byte stays as it is. An attribute set in several files is renamed in
+all of them. Codes: `not_renamable` (a heading id made from its title: give
+the heading an explicit id first), `invalid_name`, `name_taken`,
+`nothing_here`, `outside_workspace`, `incompatible_protocol`.
+
+Every diagnostic of the native tools now has a range: `line`, `column`,
+`end_line` and `end_column`. A lint finding has its own columns; any other
+problem covers its line's text. A problem in an included file names that
+file and its line.
+
+Limits: the index reads lines, not the converted page. An AsciiDoc heading's
+id uses the `:idprefix:` and `:idseparator:` of its own file, not those of a
+file that includes it.

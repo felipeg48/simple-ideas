@@ -530,7 +530,7 @@ func nativeDiagnostic(p deck.Problem, snapshot, rel, severity string) map[string
 	if e != nil || r == ".." || strings.HasPrefix(r, ".."+string(filepath.Separator)) {
 		r = rel
 	}
-	return map[string]any{"file": filepath.ToSlash(r), "line": p.Line, "severity": severity, "message": p.Msg}
+	return nativeRange(map[string]any{"file": filepath.ToSlash(r), "line": p.Line, "severity": severity, "message": p.Msg}, p, f)
 }
 
 // nativeGuidePage previews file as si build <guide folder> writes it: the

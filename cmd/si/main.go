@@ -279,7 +279,9 @@ Usage:
         si_native_preview (HTML; protocol 2 adds a media bundle; protocol 3, a long-lived
         session: kept workspace copy, content-addressed media, slide and section hashes,
         patches for SI.patch), si_native_release, si_native_invalidate, si_native_motion,
-        si_native_mindmap, si_native_theme_preview, si_native_outline, si_native_slide
+        si_native_mindmap, si_native_theme_preview, si_native_outline, si_native_slide,
+        si_native_index (definitions and references with ranges), si_native_rename
+        (edits, nothing written)
         (docs/native-preview.md) and si_native_review (a keyed review link over files the
         client sends, docs/native-review.md). Claude Code: claude mcp add si -- si mcp
   si ca [trust|untrust]
