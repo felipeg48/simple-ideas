@@ -143,6 +143,52 @@ the answer arrives and verify `size`/`sha256` if you need to. `supported_protoco
 in every answer lists `[1, 2]`; any other version returns
 `incompatible_protocol`.
 
+## Play from the preview (7.2.0)
+
+Starting Play used to load the preview bundle in the window, then start `si
+play`, which drew the same deck again, then reload the window from it: two
+page loads before the talk. Instead, start si play on the bundle and load its
+page once:
+
+```text
+si play talk.md --bundle <bundle.dir> --ready --addr 127.0.0.1:0
+si-ready {"bundle":true,"url":"http://127.0.0.1:52144/talk.html"}
+```
+
+- `--bundle <dir>` serves the bundle's page for the deck (`<dir>/talk.html`
+  for `talk.md`; the `page` of the bundle) as the play page: si play adds
+  only its own settings and scripts (live reload, the terminal drawer, the
+  remote relay, the runbook, voices), the slides are not drawn again. Every
+  other file is looked up in the bundle first, then beside the deck, so a
+  media path the bundle does not hold still works.
+- The bundle is the play page until the first change on disk (a reload
+  sent) and only while neither the deck nor an include is newer than the
+  bundle's page; after that si play renders the deck itself, as without
+  `--bundle`. A bundle removed meanwhile (released, or four newer ones
+  published) is the same: si play renders. Copy it first and pass the copy
+  if the files it alone holds must stay.
+- Slide decks only. Articles, guide and book pages, and the `--audience`
+  page (which must not carry the notes) are rendered as before.
+- `--ready` prints the `si-ready` line on stdout once pages are served (after
+  a deck's `setup:` steps, if it has any). `GET /_si/ready` answers
+  `{"ready":true,"url":…,"bundle":true}`, `"ready":false` with the steps while
+  they run. Start si play when the deck opens (warm) and the Play button only
+  loads the URL.
+
+Time from Play to the first slide on screen, a generated 40-slide deck (10
+svg canvases, 10 code windows, 10 build-step lists, 10 tables; a 400 KB page),
+headless Chromium 1440×900 on an Apple-silicon Mac, median of 7:
+
+| Flow | Page loads | Play to first slide |
+|---|---|---|
+| Before: bundle in the window, start si play, wait for it, reload from it | 2 | 169 ms |
+| `si play --bundle --ready` started at Play, page loaded on the `si-ready` line | 1 | 91 ms |
+| Warm: the same started before Play, Play only loads the page | 1 | 57 ms |
+
+si play draws this deck in about 10 ms, so most of the saving is the second
+page load and waiting for the server; the warm start also takes the process
+start off the Play button.
+
 ## Native editing tools (protocol 1)
 
 `si_native_catalog` is a read-only authoring catalog. It takes only

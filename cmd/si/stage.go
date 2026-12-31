@@ -60,11 +60,12 @@ func stageProblems(f string, d *deck.Deck) []webdemo.Problem {
 // readyGate serves a "getting ready" page, with each setup step's progress,
 // until the decks' setup: and start: lines have run; then the talk.
 type readyGate struct {
-	next  http.Handler
-	mu    sync.Mutex
-	open  bool
-	fail  string
-	steps []gateStep
+	next    http.Handler
+	mu      sync.Mutex
+	open    bool
+	fail    string
+	steps   []gateStep
+	onReady func() // si play --ready: the si-ready line once the setup passed
 }
 
 type gateStep struct {
@@ -123,6 +124,9 @@ func (g *readyGate) ready() {
 	g.mu.Lock()
 	g.open = true
 	g.mu.Unlock()
+	if g.onReady != nil {
+		g.onReady()
+	}
 }
 
 func (g *readyGate) failed(msg string) {

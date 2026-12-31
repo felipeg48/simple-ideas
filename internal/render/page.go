@@ -133,6 +133,42 @@ func (dr *deckRenderer) page(slides string, problems []deck.Problem, opt Options
 	}
 	data, _ := json.Marshal(pd)
 	fmt.Fprintf(&b, "<script type=\"application/json\" id=\"si-data\">%s</script>\n", data)
+	cfg, _ := json.Marshal(dr.siConfig())
+	fmt.Fprintf(&b, "<script>window.SI_CONFIG=%s;</script>\n", cfg)
+	dr.playScripts(&b)
+	if len(dr.anims) > 0 {
+		var js []string
+		for _, a := range dr.anims {
+			if a.kind == "js" {
+				js = append(js, strconv.Quote(a.name)+":("+a.code+"\n)")
+			} else {
+				fmt.Fprintf(&b, "<template id=\"si-anim-svg-%s\">%s</template>\n", html.EscapeString(a.name), a.code)
+			}
+		}
+		if len(js) > 0 {
+			b.WriteString("<script>window.__siAnims={" + strings.Join(js, ",") + "};</script>\n")
+		}
+	}
+	dr.mermaidScript(&b)
+	presenter, _ := json.Marshal(assets.PresenterHTML)
+	b.WriteString("<script>\nwindow.SI_PRESENTER = " + strings.ReplaceAll(string(presenter), "</", `<\/`) + ";\n")
+	b.WriteString(assets.DeckJS)
+	b.WriteString("</script>\n")
+	if dr.mindmap {
+		b.WriteString(dr.mindmapScripts())
+	}
+	dr.codewinJS(&b)
+	dr.videoplayerJS(&b)
+	dr.timelineJS(&b)
+	dr.reload(&b)
+	b.WriteString("</body>\n</html>\n")
+	return b.Bytes()
+}
+
+// siConfig is window.SI_CONFIG: keys, features, the timer and what si play
+// turns on (terminal, remote, live reload, voices).
+func (dr *deckRenderer) siConfig() map[string]any {
+	opt := dr.opt
 	keys := map[string]string{}
 	feats := map[string]bool{}
 	var timer any
@@ -182,55 +218,33 @@ func (dr *deckRenderer) page(slides string, problems []deck.Problem, opt Options
 	if opt.Config != nil && opt.Config.SpeakersTurn {
 		conf["turn"] = true // si.conf speakers.control: turn; read by the teleprompter
 	}
-	cfg, _ := json.Marshal(conf)
-	fmt.Fprintf(&b, "<script>window.SI_CONFIG=%s;</script>\n", cfg)
+	return conf
+}
+
+// playScripts are the si play globals after SI_CONFIG: the remote relay, the
+// QR links, the runbook, the browser windows and the demos (all off in a build).
+func (dr *deckRenderer) playScripts(b *bytes.Buffer) {
+	opt := dr.opt
 	if opt.Remote {
 		b.WriteString(RelayJS)
 	}
 	if opt.Terminal && opt.RemoteQR != nil { // loopback play only: the links carry the key
 		j, _ := json.Marshal(opt.RemoteQR)
-		fmt.Fprintf(&b, "<script>window.SI_REMOTE_QR=%s;</script>\n", strings.ReplaceAll(string(j), "</", `<\/`))
+		fmt.Fprintf(b, "<script>window.SI_REMOTE_QR=%s;</script>\n", strings.ReplaceAll(string(j), "</", `<\/`))
 	}
 	// Runbook cheat-sheet: play-only + loopback-only, like the terminal it rides
 	// in. Never injected into a built deck (opt.Terminal is false for build).
 	if opt.Terminal && dr.runbookJSON != "" {
-		fmt.Fprintf(&b, "<script>window.SI_RUNBOOK=%s;</script>\n", strings.ReplaceAll(dr.runbookJSON, "</", `<\/`))
+		fmt.Fprintf(b, "<script>window.SI_RUNBOOK=%s;</script>\n", strings.ReplaceAll(dr.runbookJSON, "</", `<\/`))
 	}
 	// Floating browser windows (w): play-only + loopback-only, like the terminal.
 	if opt.Terminal {
 		j, _ := json.Marshal(browserLinks(dr.d.Meta.Browser))
-		fmt.Fprintf(&b, "<script>window.SI_BROWSER=%s;</script>\n", strings.ReplaceAll(string(j), "</", `<\/`))
+		fmt.Fprintf(b, "<script>window.SI_BROWSER=%s;</script>\n", strings.ReplaceAll(string(j), "</", `<\/`))
 	}
 	if opt.Terminal && dr.demosJSON != "" {
-		fmt.Fprintf(&b, "<script>window.SI_DEMOS=%s;</script>\n", strings.ReplaceAll(dr.demosJSON, "</", `<\/`))
+		fmt.Fprintf(b, "<script>window.SI_DEMOS=%s;</script>\n", strings.ReplaceAll(dr.demosJSON, "</", `<\/`))
 	}
-	if len(dr.anims) > 0 {
-		var js []string
-		for _, a := range dr.anims {
-			if a.kind == "js" {
-				js = append(js, strconv.Quote(a.name)+":("+a.code+"\n)")
-			} else {
-				fmt.Fprintf(&b, "<template id=\"si-anim-svg-%s\">%s</template>\n", html.EscapeString(a.name), a.code)
-			}
-		}
-		if len(js) > 0 {
-			b.WriteString("<script>window.__siAnims={" + strings.Join(js, ",") + "};</script>\n")
-		}
-	}
-	dr.mermaidScript(&b)
-	presenter, _ := json.Marshal(assets.PresenterHTML)
-	b.WriteString("<script>\nwindow.SI_PRESENTER = " + strings.ReplaceAll(string(presenter), "</", `<\/`) + ";\n")
-	b.WriteString(assets.DeckJS)
-	b.WriteString("</script>\n")
-	if dr.mindmap {
-		b.WriteString(dr.mindmapScripts())
-	}
-	dr.codewinJS(&b)
-	dr.videoplayerJS(&b)
-	dr.timelineJS(&b)
-	dr.reload(&b)
-	b.WriteString("</body>\n</html>\n")
-	return b.Bytes()
 }
 
 // rail gives a wide-screen deck a persistent slide navigator: a button per

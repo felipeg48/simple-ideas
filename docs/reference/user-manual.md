@@ -467,6 +467,12 @@ Six build animations add depth: `tilt`, `steps: carousel`, `explode`,
 
 Open on a phone: `si play --addr 0.0.0.0:7070` prints a LAN URL + QR.
 
+Play from an app without drawing the deck twice: `si play talk.md --bundle <dir> --ready`
+serves the app's preview bundle (or a `si build` folder) as the play page until the first
+change on disk, and prints `si-ready {"url":…}` once it serves (also `GET /_si/ready`), so the
+app can start si play before its window opens and load the page once. Live reload, the
+teleprompter, the drawer and the remote roles work as usual.
+
 Teleprompter or pen on a tablet: `si play talk.md --remote` keeps the deck on
 loopback and opens a keyed second port (play port + 1) with one QR per role:
 `tp` (the teleprompter, drives the deck) and `draw` (a pen pad whose strokes
