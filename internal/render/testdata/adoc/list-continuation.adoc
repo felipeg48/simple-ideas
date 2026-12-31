@@ -1,0 +1,7 @@
+// doc: `+` between an item and a block
+* Step
++
+----
+run it
+----
+* Next

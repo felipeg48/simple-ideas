@@ -1,0 +1,9 @@
+// doc: `//` line, `////` block
+One.
+// not this
+
+////
+nor this
+////
+
+Two.

@@ -14,6 +14,12 @@ var Rules string
 // AgentRules is the CLAUDE.md / AGENTS.md written by `si --export
 // agent-rules`: how an AI agent should write and check si decks.
 //
+// AsciiDoc is the AsciiDoc reference, docs/asciidoc.md (its tables are
+// checked against the converter's fixture corpus).
+//
+//go:embed asciidoc.md
+var AsciiDoc string
+
 //go:embed agent-rules.md
 var AgentRules string
 

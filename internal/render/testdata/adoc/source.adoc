@@ -1,0 +1,5 @@
+// doc: `[source,go]` + `----`
+[source,go]
+----
+func main() {}
+----

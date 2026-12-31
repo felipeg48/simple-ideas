@@ -1,0 +1,5 @@
+// doc: paragraph
+First line
+same paragraph.
+
+Second paragraph.

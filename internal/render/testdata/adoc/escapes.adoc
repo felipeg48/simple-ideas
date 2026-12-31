@@ -1,0 +1,2 @@
+// doc: `\*not bold*`
+\*not bold* and \(C).

@@ -1,0 +1,2 @@
+// doc: `` "`double`" ``
+"`Double`" and '`single`'.

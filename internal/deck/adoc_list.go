@@ -290,6 +290,9 @@ var olTypes = map[string]string{"arabic": "1", "decimal": "1", "loweralpha": "a"
 
 func (c *adocConv) emitList(l *alist, prefix string, depth int) {
 	line := l.line
+	if st := strings.ToLower(l.ba.style); st != "" && !adocListStyles[st] && !c.script {
+		c.warnf(l.ba.line, "AsciiDoc: list style [%s] is not converted (written as a plain list)", l.ba.style)
+	}
 	if l.ba.id != "" {
 		c.defineID(l.ba.id, l.ba.reftext, line)
 	}

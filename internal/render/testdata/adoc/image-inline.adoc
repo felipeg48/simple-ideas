@@ -1,0 +1,2 @@
+// doc: `image:icon.svg[Icon,20]`
+An image:icon.svg[Icon,20] here.

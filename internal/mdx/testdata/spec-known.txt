@@ -1,0 +1,24 @@
+# Spec examples si's Markdown renders differently (go test ./internal/mdx -run TestSpec -update).
+# si: an si extension reads the text on purpose; gfm: a GFM extension does; spec: the specs disagree;
+# goldmark: the parser itself differs.
+commonmark 226  gfm: GFM's own rule (autolinks: a bare URL or email is a link; spaces before a hard break kept, drawn the same) · Paragraphs
+commonmark 608  gfm: GFM's own rule (autolinks: a bare URL or email is a link; spaces before a hard break kept, drawn the same) · Autolinks
+commonmark 611  gfm: GFM's own rule (autolinks: a bare URL or email is a link; spaces before a hard break kept, drawn the same) · Autolinks
+commonmark 612  gfm: GFM's own rule (autolinks: a bare URL or email is a link; spaces before a hard break kept, drawn the same) · Autolinks
+commonmark 635  gfm: GFM's own rule (autolinks: a bare URL or email is a link; spaces before a hard break kept, drawn the same) · Hard line breaks
+gfm 196  goldmark: differs from the spec · Paragraphs
+gfm 199  goldmark: differs from the spec · Tables (extension)
+gfm 398  spec: GFM 0.29 predates CommonMark 0.30's emphasis rules, which goldmark follows · Emphasis and strong emphasis
+gfm 426  spec: GFM 0.29 predates CommonMark 0.30's emphasis rules, which goldmark follows · Emphasis and strong emphasis
+gfm 434  spec: GFM 0.29 predates CommonMark 0.30's emphasis rules, which goldmark follows · Emphasis and strong emphasis
+gfm 435  spec: GFM 0.29 predates CommonMark 0.30's emphasis rules, which goldmark follows · Emphasis and strong emphasis
+gfm 436  spec: GFM 0.29 predates CommonMark 0.30's emphasis rules, which goldmark follows · Emphasis and strong emphasis
+gfm 473  spec: GFM 0.29 predates CommonMark 0.30's emphasis rules, which goldmark follows · Emphasis and strong emphasis
+gfm 474  spec: GFM 0.29 predates CommonMark 0.30's emphasis rules, which goldmark follows · Emphasis and strong emphasis
+gfm 475  spec: GFM 0.29 predates CommonMark 0.30's emphasis rules, which goldmark follows · Emphasis and strong emphasis
+gfm 477  spec: GFM 0.29 predates CommonMark 0.30's emphasis rules, which goldmark follows · Emphasis and strong emphasis
+gfm 616  goldmark: differs from the spec · Autolinks
+gfm 619  goldmark: differs from the spec · Autolinks
+gfm 620  goldmark: differs from the spec · Autolinks
+gfm 652  goldmark: differs from the spec · Disallowed Raw HTML (extension)
+gfm 655  goldmark: differs from the spec · Hard line breaks

@@ -1,0 +1,2 @@
+// doc: `latexmath:[\frac{a}{b}]`
+latexmath:[\frac{a}{b}]

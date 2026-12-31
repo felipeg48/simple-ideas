@@ -1,0 +1,6 @@
+// doc: `cols="1,3"`
+[cols="1,3",options=header]
+|===
+|A |B
+|1 |2
+|===

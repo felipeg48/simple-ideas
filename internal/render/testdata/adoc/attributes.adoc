@@ -1,0 +1,5 @@
+// doc: `:name: value`
+:product: Harbor
+:v: 2
+
+{product} v{v} ships today.

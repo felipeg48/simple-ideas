@@ -1,0 +1,10 @@
+// doc: `ifdef::a[]`
+:a:
+
+ifdef::a[]
+Shown.
+endif::[]
+
+ifndef::a[]
+Hidden.
+endif::[]

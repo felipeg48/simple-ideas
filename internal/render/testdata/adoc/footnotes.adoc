@@ -1,0 +1,2 @@
+// doc: `footnote:[text]`
+One.footnote:[First note.] Two.footnote:n[Named.] Three.footnote:n[]

@@ -1,0 +1,4 @@
+// doc: `[horizontal]`
+[horizontal]
+Reset:: clears data
+Down:: stops it

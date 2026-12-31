@@ -1,0 +1,6 @@
+// doc: `a|` AsciiDoc inside a cell
+[cols="1,1"]
+|===
+a|* item
+s|strong
+|===

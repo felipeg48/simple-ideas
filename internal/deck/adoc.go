@@ -93,7 +93,13 @@ const (
 )
 
 func (c *adocConv) warnf(line int, format string, a ...any) {
-	c.warns = append(c.warns, Problem{Line: line, Msg: fmt.Sprintf(format, a...)})
+	p := Problem{Line: line, Msg: fmt.Sprintf(format, a...)}
+	for _, w := range c.warns { // text read twice (a title, then its id) warns once
+		if w == p {
+			return
+		}
+	}
+	c.warns = append(c.warns, p)
 }
 
 func (c *adocConv) emit(prefix, text string, line int) {
@@ -241,7 +247,7 @@ func (c *adocConv) header(lines []string) int {
 			k++
 			m[4] = strings.TrimSuffix(m[4], " \\") + " " + strings.TrimSpace(lines[k])
 		}
-		c.pre.set(m)
+		c.pre.entry(m, k+1)
 	}
 	if title == "" && !c.anyMeta() {
 		return k
@@ -1012,6 +1018,26 @@ func (c *adocConv) stemBlock(kind, src string, ba *battrs, line int) string {
 	return `<div class="` + html.EscapeString(ba.classes("stemblock")) + `"` + ba.idAttr() + `>` + t + m + `</div>`
 }
 
+// adocBlockStyles: the styles si reads on each kind of delimited block
+// (admonition styles are read on every kind that can hold blocks).
+var adocBlockStyles = map[string]map[string]bool{
+	"listing": {"listing": true, "source": true, "literal": true},
+	"literal": {"literal": true, "listing": true, "source": true, "verse": true},
+	"example": {"example": true},
+	"sidebar": {"sidebar": true},
+	"quote":   {"quote": true, "verse": true},
+	"open":    {"open": true, "abstract": true, "partintro": true, "comment": true, "pass": true, "source": true, "listing": true, "quote": true, "verse": true, "example": true, "sidebar": true, "literal": true},
+	"pass":    {"pass": true, "stem": true, "latexmath": true, "asciimath": true},
+}
+
+// adocListStyles: the styles si reads on a list.
+var adocListStyles = map[string]bool{"arabic": true, "decimal": true, "loweralpha": true, "upperalpha": true, "lowerroman": true,
+	"upperroman": true, "lowergreek": true, "horizontal": true, "qanda": true, "glossary": true, "bibliography": true, "checklist": true}
+
+// adocUnread: attributes whose effect si does not apply (a warning, not silence).
+var adocUnread = map[string]string{"leveloffset": "headings keep their level", "doctype": "si reads the page type from type:",
+	"hide-uri-scheme": "links show their scheme", "showtitle": "the title shows as si shows it"}
+
 var adocFlowRE = regexp.MustCompile(`·\s*flow\b`)
 
 var adocRawHeads = map[string]bool{"timeline": true, "infographic": true, "status": true, "post": true, "quiz": true,
@@ -1321,6 +1347,9 @@ func (c *adocConv) wrapped(cls string, ba *battrs, kind string, inner []aline, p
 
 func (c *adocConv) delimited(kind, delim string, inner []aline, ba *battrs, prefix string, depth int, line int) {
 	style := strings.ToLower(ba.style)
+	if ok := adocBlockStyles[kind]; ok != nil && style != "" && !ok[style] && !adocAdmonStyles[style] && !c.script {
+		c.warnf(ba.line, "AsciiDoc: block style [%s] is not converted (written as a plain %s block)", ba.style, kind)
+	}
 	if adocAdmonStyles[style] && (kind == "example" || kind == "open" || kind == "quote" || kind == "sidebar") {
 		c.admonition(strings.ToUpper(style), inner, false, ba, prefix, depth, line)
 		return
@@ -1550,7 +1579,9 @@ func (c *adocConv) includeDirective(target, attrs, prefix string, line int) {
 			opts += " lines=" + adocRanges(v)
 		case "tag", "tags":
 			opts += " tag=" + strings.ReplaceAll(v, ";", ",")
-		case "", "leveloffset", "indent", "opts", "encoding":
+		case "", "opts", "encoding":
+		case "leveloffset", "indent":
+			c.warnf(line, "AsciiDoc: include:: option %s is not read (the part's headings and indents stay as written)", k)
 		default:
 			c.warnf(line, "AsciiDoc: include:: option %s is not read", k)
 		}

@@ -1,0 +1,7 @@
+// doc: `.Title` caption
+.Ports
+|===
+|svc |port
+
+|web |80
+|===

@@ -1,0 +1,2 @@
+// doc: `label^`
+Open https://example.com[in a tab^].

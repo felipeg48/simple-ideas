@@ -185,3 +185,31 @@ func TestAdocForms(t *testing.T) {
 		}
 	}
 }
+
+// TestAdocWarnsOnWhatIsNotConverted: si check names, with its line, every
+// construct si reads as plain text or drops (#65).
+func TestAdocWarnsOnWhatIsNotConverted(t *testing.T) {
+	src := "= T\n:leveloffset: +1\n\n[foo]\n====\nx\n====\n\n[bar]\n* item\n\nsee foo:bar[baz], kbd:[Ctrl], C:\\dir[x] and https://x.org[x]\n\ninclude::part.adoc[leveloffset=+1]\n\n[source,go]\n----\na := b\n----\n\n[loweralpha]\n. one\n"
+	r := adocConvert(src, "", nil, false)
+	got := map[string]int{}
+	for _, w := range r.warns {
+		got[w.Msg] = w.Line
+	}
+	want := map[string]int{
+		"AsciiDoc: :leveloffset: is not applied (headings keep their level)":                                   2,
+		"AsciiDoc: block style [foo] is not converted (written as a plain example block)":                      4,
+		"AsciiDoc: list style [bar] is not converted (written as a plain list)":                                9,
+		"AsciiDoc: inline macro foo:[] is not converted (shown as written)":                                    12,
+		"AsciiDoc: include:: option leveloffset is not read (the part's headings and indents stay as written)": 14,
+	}
+	for msg, line := range want {
+		if l, ok := got[msg]; !ok || l != line {
+			t.Errorf("want %q at line %d, got line %d (all: %v)", msg, line, l, r.warns)
+		}
+	}
+	for msg := range got {
+		if strings.Contains(msg, "C:") || strings.Contains(msg, "https:") || strings.Contains(msg, "loweralpha") || strings.Contains(msg, "source") {
+			t.Errorf("unexpected warning %q", msg)
+		}
+	}
+}

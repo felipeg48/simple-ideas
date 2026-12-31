@@ -1,0 +1,5 @@
+// doc: `[.lead]` paragraph
+[.lead]
+The opening paragraph.
+
+The rest.

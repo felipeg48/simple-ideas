@@ -1,0 +1,4 @@
+// doc: `[start=4]`
+[start=4]
+. four
+. five

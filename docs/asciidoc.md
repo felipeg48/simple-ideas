@@ -24,7 +24,11 @@ written for Asciidoctor still finds these blocks.
 
 `si check` reports what the converter could not read, with the `.adoc` line:
 an undefined attribute, an xref to an id that does not exist, a duplicate id, a
-short table row, an unknown block macro, or math that does not parse.
+short table row, an unknown block macro, or math that does not parse. It
+also names what it keeps as plain text or does not apply: a block or list
+style it does not know, an inline macro such as `foo:bar[]`, the
+`:leveloffset:`, `:doctype:`, `:hide-uri-scheme:` and `:showtitle:`
+attributes, and the `leveloffset` and `indent` options of `include::`.
 
 ## The header becomes front matter
 
@@ -177,3 +181,14 @@ The docs site shows every Markdown example of the rules with an **AsciiDoc**
 tab, and a test builds each one both ways and checks that the pages are the
 same. When a Markdown feature has no AsciiDoc syntax, the AsciiDoc tab keeps
 si's own syntax, which an `.adoc` page reads too.
+
+## How close to Asciidoctor
+
+si's tests carry a corpus of AsciiDoc files, one per construct on this page,
+with the HTML that Asciidoctor 2.0.26 writes for each. Every run compares the
+structure of si's page with Asciidoctor's: 69 of the 71 files match. The two
+that differ do so on purpose: footnotes are one numbered list at the end, as
+in a Markdown page, and a figure's caption has no "Figure 1." (books and
+guides number figures themselves). The Markdown side runs the CommonMark
+0.31.2 and GFM 0.29 spec examples the same way; CI prints the three pass
+rates on every push.

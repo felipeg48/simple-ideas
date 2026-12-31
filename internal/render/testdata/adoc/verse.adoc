@@ -1,0 +1,6 @@
+// doc: `[verse, …]` + `____`
+[verse, Rhyme]
+____
+Scan the box,
+weigh the box.
+____

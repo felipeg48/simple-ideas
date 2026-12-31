@@ -1,0 +1,10 @@
+// doc: `ifdef::a,b[]` (any)
+:a:
+
+ifdef::a,b[]
+Any.
+endif::[]
+
+ifdef::a+b[]
+All.
+endif::[]

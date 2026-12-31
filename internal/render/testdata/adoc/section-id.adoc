@@ -1,0 +1,6 @@
+// doc: `[[id]]`
+[[pay]]
+== Payment
+
+[#ship.big]
+== Shipping

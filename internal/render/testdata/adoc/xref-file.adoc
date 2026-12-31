@@ -1,0 +1,2 @@
+// doc: `xref:other.adoc#id[text]`
+See xref:other.adoc#setup[setup].

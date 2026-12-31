@@ -1,0 +1,8 @@
+// doc: `<.>` is numbered in order
+[source,go]
+----
+a() // <.>
+b() // <.>
+----
+<.> First
+<.> Second

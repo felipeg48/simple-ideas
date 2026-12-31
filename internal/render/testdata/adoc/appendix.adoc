@@ -1,0 +1,9 @@
+// doc: `[appendix]`
+== Body
+
+Text.
+
+[appendix]
+== Extra
+
+More.

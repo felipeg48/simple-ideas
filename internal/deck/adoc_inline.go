@@ -145,6 +145,27 @@ func (c *adocConv) inlinePlain(text string) string {
 	return s
 }
 
+// literal is text shown exactly as written: HTML-escaped, and in Markdown
+// every mark Markdown would read escaped too (+*this*+ stays *this*).
+func (in *adocInl) literal(t string) string {
+	t = html.EscapeString(t)
+	if in.plain {
+		return t
+	}
+	return adocMDPunctRE.ReplaceAllString(t, `\$0`)
+}
+
+// adocUnknownMacroRE finds a name:target[...] left after the macros si reads
+// were converted (and held); adocKnownMacros are the names never warned on.
+var adocUnknownMacroRE = regexp.MustCompile(`(^|[^\w\\:/.])([a-z][\w-]+):(?:[^\s\[\]:]*)\[`)
+
+var adocKnownMacros = map[string]bool{"link": true, "mailto": true, "image": true, "footnote": true, "footnoteref": true,
+	"kbd": true, "btn": true, "menu": true, "xref": true, "anchor": true, "pass": true, "stem": true, "latexmath": true,
+	"asciimath": true, "indexterm": true, "indexterm2": true, "icon": true, "http": true, "https": true, "ftp": true,
+	"irc": true, "file": true, "include": true}
+
+var adocMDPunctRE = regexp.MustCompile("[\\\\`*_\\[\\]#!=~$|{}]")
+
 func (in *adocInl) run(s string) string {
 	c := in.c
 	// 1. passthroughs: +++raw+++, pass:[raw], ++text++, +text+
@@ -187,8 +208,8 @@ func (in *adocInl) run(s string) string {
 		}
 		return g[1] + in.hold(code) + g[4]
 	})
-	s = adocDoublePassRE.ReplaceAllStringFunc(s, func(m string) string { return in.hold(html.EscapeString(m[2 : len(m)-2])) })
-	s = replaceGroups(adocSinglePassRE, s, func(g []string) string { return g[1] + in.hold(html.EscapeString(g[2])) + g[3] })
+	s = adocDoublePassRE.ReplaceAllStringFunc(s, func(m string) string { return in.hold(in.literal(m[2 : len(m)-2])) })
+	s = replaceGroups(adocSinglePassRE, s, func(g []string) string { return g[1] + in.hold(in.literal(g[2])) + g[3] })
 
 	// 2. special characters
 	if in.plain {
@@ -199,6 +220,13 @@ func (in *adocInl) run(s string) string {
 
 	// macros that must not see quote marks in their targets (URLs with _ and *)
 	s = in.macros(s)
+	if !in.plain && in.line > 0 {
+		for _, g := range adocUnknownMacroRE.FindAllStringSubmatch(s, -1) {
+			if !adocKnownMacros[strings.ToLower(g[2])] {
+				c.warnf(in.line, "AsciiDoc: inline macro %s:[] is not converted (shown as written)", g[2])
+			}
+		}
+	}
 
 	// 3. quotes
 	s = in.quotes(s)

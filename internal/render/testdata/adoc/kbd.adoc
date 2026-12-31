@@ -1,0 +1,4 @@
+// doc: `kbd:[Ctrl+C]`
+:experimental:
+
+Press kbd:[Ctrl+C], then btn:[OK], then menu:File[Save].

@@ -1,0 +1,2 @@
+// doc: `https://example.com[label]`
+See https://example.com[the site] and link:page.html[a page] and https://bare.example.

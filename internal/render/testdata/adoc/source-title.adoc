@@ -1,0 +1,6 @@
+// doc: `.Title` as `title=`
+.main.go
+[source,go]
+----
+func main() {}
+----

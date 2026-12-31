@@ -1,0 +1,5 @@
+// doc: `<<id>>`
+[[pay]]
+== Payment
+
+See <<pay>> and <<pay,the payment>>.

@@ -1,0 +1,3 @@
+// doc: `a +` hard break
+Roses are red, +
+violets are blue.

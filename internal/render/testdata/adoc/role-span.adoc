@@ -1,0 +1,2 @@
+// doc: `[.role]#text#`
+A [.red]#warning# here.

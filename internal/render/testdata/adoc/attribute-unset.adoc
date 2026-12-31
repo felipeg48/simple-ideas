@@ -1,0 +1,6 @@
+// doc: `:name!:`
+:beta:
+:beta!:
+
+ifdef::beta[Beta.]
+ifndef::beta[Stable.]

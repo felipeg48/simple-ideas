@@ -1,0 +1,3 @@
+// doc: `image::floor.svg[Floor plan,width=50%,align=center]`
+.Six aisles
+image::floor.svg[Floor plan]

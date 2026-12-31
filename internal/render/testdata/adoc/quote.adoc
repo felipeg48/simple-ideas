@@ -1,0 +1,5 @@
+// doc: `[quote, Ada Reyes, Warehouse lead]` + `____`
+[quote, Ada Reyes, Warehouse lead]
+____
+Start from empty.
+____

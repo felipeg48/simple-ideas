@@ -1,0 +1,2 @@
+// doc: `{empty}`
+A{sp}B {startsb}x{endsb} {plus}1 {caret} {deg}

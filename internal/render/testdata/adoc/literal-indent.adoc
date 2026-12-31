@@ -1,0 +1,6 @@
+// doc: an indented paragraph
+Text.
+
+  indented literal
+
+More.

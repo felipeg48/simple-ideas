@@ -1,0 +1,3 @@
+// doc: `Term:: text`
+Rate:: the price per kilo
+Zone:: where it goes

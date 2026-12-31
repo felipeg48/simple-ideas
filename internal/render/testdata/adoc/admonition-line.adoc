@@ -1,0 +1,4 @@
+// doc: `NOTE:`
+NOTE: Mind the gap.
+
+TIP: Weigh first.

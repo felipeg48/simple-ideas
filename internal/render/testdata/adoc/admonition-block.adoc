@@ -1,0 +1,7 @@
+// doc: `[NOTE]` + `====`
+[WARNING]
+====
+Two
+
+paragraphs.
+====

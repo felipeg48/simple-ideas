@@ -1,0 +1,9 @@
+// doc: `ifeval::[{v} > 1]`
+:v: 2
+
+ifeval::[{v} > 1]
+New.
+endif::[]
+ifeval::[{v} < 1]
+Old.
+endif::[]

@@ -1,0 +1,8 @@
+// doc: `<1>` or `<.>` markers
+[source,go]
+----
+a() // <1>
+b() // <2>
+----
+<1> First
+<2> Second

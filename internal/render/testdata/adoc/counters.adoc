@@ -1,0 +1,2 @@
+// doc: `{counter:fig}`
+Step {counter:s}, step {counter:s}, step {counter:s}.

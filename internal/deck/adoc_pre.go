@@ -75,6 +75,14 @@ func newAdocPre(dir, file string, warn func(int, string, ...any)) *adocPre {
 }
 
 // set applies an attribute entry (:name: value / :name!: / :!name:).
+// entry sets an attribute entry read at line, warning on one si does not apply.
+func (p *adocPre) entry(m []string, line int) {
+	if why, ok := adocUnread[strings.ToLower(m[2])]; ok && p.warn != nil && m[1] != "!" && m[3] != "!" {
+		p.warn(line, "AsciiDoc: :%s: is not applied (%s)", m[2], why)
+	}
+	p.set(m)
+}
+
 func (p *adocPre) set(m []string) {
 	name := strings.ToLower(m[2])
 	if m[1] == "!" || m[3] == "!" {
@@ -306,8 +314,10 @@ func (p *adocPre) lines(src []string, n0 int) []aline {
 		}
 		if verbatim != "" {
 			if t == verbatim {
+				if verbatim[0] != '/' { // a comment block's end goes too, or it would open another
+					out = append(out, aline{line, n})
+				}
 				verbatim, substIn = "", false
-				out = append(out, aline{line, n})
 				continue
 			}
 			if verbatim[0] == '/' { // a comment block: dropped
@@ -349,7 +359,7 @@ func (p *adocPre) lines(src []string, n0 int) []aline {
 				v = strings.TrimSuffix(strings.TrimSuffix(v, " \\"), " +") + " " + strings.TrimSpace(src[i])
 			}
 			m[4] = v
-			p.set(m)
+			p.entry(m, n)
 			continue // an attribute entry is not content (prevBlank stays: entries may follow each other)
 		}
 		if strings.HasPrefix(t, "[") && strings.HasSuffix(t, "]") && strings.Contains(t, "subs=") && strings.Contains(t, "attributes") {

@@ -1,0 +1,2 @@
+// doc: `*strong*`
+*bold* and _emphasis_ and **un**con and __un__con.

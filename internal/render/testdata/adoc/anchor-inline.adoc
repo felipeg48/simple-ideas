@@ -1,0 +1,2 @@
+// doc: `[[id]]`, `anchor:id[]`
+Here [[mark1]] and anchor:mark2[] too.

@@ -1,0 +1,2 @@
+// doc: `mailto:a@b.c[mail]`
+Write mailto:ada@example.com[Ada] or ada@example.com.
