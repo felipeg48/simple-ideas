@@ -276,4 +276,22 @@ Which timeout ends an idle open transaction?
 
 ---
 
+## Cost of a parcel {#cost}
+
+> [!TIP]
+> Weigh it first.
+
+Price
+: $p = w \cdot r$ for weight $w$ and rate $r$[^rate].
+
+$$
+\sum_{i=1}^{n} w_i
+$$
+
+[^rate]: The rate card of the day.
+
+See [the cost slide](#cost).
+
+---
+
 # The end

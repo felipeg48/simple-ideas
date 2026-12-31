@@ -1,22 +1,20 @@
 package render
 
 import (
+	"github.com/felipeg48/simple-ideas/internal/mdx"
 	"github.com/yuin/goldmark"
 	"github.com/yuin/goldmark/ast"
-	"github.com/yuin/goldmark/extension"
 )
 
 // What other front ends (the terminal renderer in internal/tui) share with
 // the HTML renderer: the same markdown dialect and the same highlighter.
 
 // KindHighlight is the AST node kind of a ==highlight==.
-var KindHighlight = kindHighlight
+var KindHighlight = mdx.KindHighlight
 
-// NewParser is si's markdown dialect (GFM plus ==highlight==) for walking the
-// AST; its HTML renderer is not si's.
-func NewParser() goldmark.Markdown {
-	return goldmark.New(goldmark.WithExtensions(extension.GFM, highlightExt{}))
-}
+// NewParser is si's markdown dialect (internal/mdx) for walking the AST;
+// its HTML renderer is not si's.
+func NewParser() goldmark.Markdown { return mdx.New(mdx.Options{}) }
 
 // Highlight is si's code highlighter: HTML with <span class="si-tk-KIND"> tokens
 // (c comment, s string, k keyword, n number, f function, v variable, m meta, y type).

@@ -637,3 +637,25 @@ func TestWebDemoTransition(t *testing.T) {
 		t.Error("a deck's unknown transition must still be a problem")
 	}
 }
+
+// Front matter is flat key: value lines; YAML block scalars are read, nested
+// maps and TOML are named, never silently dropped.
+func TestFrontMatterYAMLSubset(t *testing.T) {
+	dir := write(t, map[string]string{
+		"a.md": "---\ntitle: T\ndescription: |\n  Line one\n  line two\n\nsubtitle: >\n  folded\n  text\n---\n\n# T\n",
+		"b.md": "---\ntitle: T\nauthor:\n  name: Ada\n  email: a@x\n---\n\n# T\n",
+		"c.md": "+++\ntitle = \"T\"\n+++\n\n# T\n",
+	})
+	d, _ := Parse(filepath.Join(dir, "a.md"))
+	if d.Meta.Description != "Line one\nline two" || d.Meta.Subtitle != "folded text" {
+		t.Errorf("block scalars: %q %q", d.Meta.Description, d.Meta.Subtitle)
+	}
+	d, _ = Parse(filepath.Join(dir, "b.md"))
+	if d.Meta.Title != "T" || len(d.Warnings) != 2 || !strings.Contains(d.Warnings[0].Msg, "nested YAML") || d.Warnings[0].Line != 4 {
+		t.Errorf("nested: %+v", d.Warnings)
+	}
+	d, _ = Parse(filepath.Join(dir, "c.md"))
+	if len(d.Problems) == 0 || !strings.Contains(d.Problems[0].Msg, "TOML") {
+		t.Errorf("toml: %+v", d.Problems)
+	}
+}

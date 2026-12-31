@@ -3,6 +3,7 @@ package render
 import (
 	"bytes"
 	"encoding/json"
+	"github.com/felipeg48/simple-ideas/internal/mdx"
 	"html"
 	"os"
 	"path/filepath"
@@ -11,9 +12,6 @@ import (
 	"strings"
 
 	"github.com/felipeg48/simple-ideas/internal/deck"
-	"github.com/yuin/goldmark"
-	"github.com/yuin/goldmark/extension"
-	gmhtml "github.com/yuin/goldmark/renderer/html"
 )
 
 // Demos are instructor demo scripts (plain markdown) shown in the `si play`
@@ -34,7 +32,7 @@ type demoDoc struct {
 // else (text, output, json, …) is shown as plain output.
 var runLangs = map[string]bool{"bash": true, "sh": true, "shell": true, "zsh": true, "console": true, "sql": true, "powershell": true, "ps1": true, "pwsh": true, "fish": true}
 
-var demoMD = goldmark.New(goldmark.WithExtensions(extension.GFM), goldmark.WithRendererOptions(gmhtml.WithUnsafe()))
+var demoMD = mdx.New(mdx.Options{})
 
 var demoCodeRE = regexp.MustCompile(`(?s)<pre><code(?: class="language-([^"]+)")?>(.*?)</code></pre>`)
 

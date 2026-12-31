@@ -175,7 +175,18 @@
     syncVideos();
     announce();
   }
+  /* #some-id (a heading id, an AsciiDoc anchor, an xref): the slide holding it */
+  function anchorSlide(h) {
+    if (!h || h.length < 2 || /^#\d/.test(h) || /^#(print|autoplay)$/.test(h)) return -1;
+    var el = null;
+    try { el = document.getElementById(decodeURIComponent(h.slice(1))); } catch (e) {}
+    var sec = el && el.closest ? el.closest('.si-slide') : null;
+    for (var j = 0; sec && j < slides.length; j++) if (slides[j] === sec) return j;
+    return -1;
+  }
   function fromHash(instant) {
+    var a = anchorSlide(location.hash);
+    if (a >= 0) { go(a, 0, instant); return; }
     var m = /^#(\d+)(?:\.(\d+))?$/.exec(location.hash), i = m ? +m[1] - 1 : 0, k = m && m[2] ? +m[2] : 0;
     /* ?play (a link that shows an effect): open one step before #N and move on,
        so the slide's transition and its build animations play */
@@ -187,6 +198,8 @@
     go(i, k, instant);
   }
   window.addEventListener('hashchange', function () {
+    var a = anchorSlide(location.hash);
+    if (a >= 0) { if (a !== cur) go(a, 0, false); return; }
     var m = /^#(\d+)(?:\.(\d+))?$/.exec(location.hash);
     if (m && (+m[1] - 1 !== cur || +(m[2] || 0) !== step)) fromHash(false);
   });

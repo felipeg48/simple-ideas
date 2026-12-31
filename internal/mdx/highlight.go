@@ -1,4 +1,4 @@
-package render
+package mdx
 
 import (
 	"github.com/yuin/goldmark"
@@ -14,11 +14,12 @@ import (
 // Exactly two = on each side, like ~~strikethrough~~, so `a = b` and `==`
 // in code are left alone.
 
-var kindHighlight = ast.NewNodeKind("Highlight")
+// KindHighlight is the AST node kind of a ==highlight==.
+var KindHighlight = ast.NewNodeKind("Highlight")
 
 type highlightNode struct{ ast.BaseInline }
 
-func (n *highlightNode) Kind() ast.NodeKind { return kindHighlight }
+func (n *highlightNode) Kind() ast.NodeKind { return KindHighlight }
 func (n *highlightNode) Dump(src []byte, level int) {
 	ast.DumpHelper(n, src, level, nil, nil)
 }
@@ -51,7 +52,7 @@ func (highlightParser) CloseBlock(parent ast.Node, pc parser.Context) {}
 type highlightRenderer struct{}
 
 func (highlightRenderer) RegisterFuncs(reg renderer.NodeRendererFuncRegisterer) {
-	reg.Register(kindHighlight, func(w util.BufWriter, src []byte, n ast.Node, entering bool) (ast.WalkStatus, error) {
+	reg.Register(KindHighlight, func(w util.BufWriter, src []byte, n ast.Node, entering bool) (ast.WalkStatus, error) {
 		if entering {
 			w.WriteString(`<span class="hl">`)
 		} else {

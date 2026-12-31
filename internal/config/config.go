@@ -173,6 +173,8 @@ type Config struct {
 	UIView                   string            // ui.view: ledger, badges, checklist or steps ("" = ledger)
 	UILang                   string            // ui.lang: en or es, the language of the deck's buttons ("" = from the deck's lang:)
 	AudienceOff              bool              // audience.save: off: keep no poll counts or questions
+	Typographer              bool              // markdown.typographer: on: curly quotes, dashes and ellipses in every page (a page's typographer: wins)
+	NoMath                   bool              // markdown.math: off: $ is only a dollar sign (a page's math: wins)
 	SpeakersTurn             bool              // speakers.control: turn: only the speaker whose turn it is advances
 	TeleprompterFont         string            // teleprompter.font: the teleprompter's font as a CSS font list ("" = the deck's body font)
 	Voice                    string            // voice: engine:name for si demo run and si voice say
@@ -421,6 +423,15 @@ func (c *Config) parse(r io.Reader) {
 				c.AudienceOff = !on
 			} else {
 				c.Warnings = append(c.Warnings, fmt.Sprintf("line %d: audience.save wants on or off, got %q", ln, v))
+			}
+		case k == "markdown.typographer" || k == "markdown.math":
+			on, ok := parseBool(v)
+			if !ok {
+				c.Warnings = append(c.Warnings, fmt.Sprintf("line %d: %s wants on or off, got %q", ln, k, v))
+			} else if k == "markdown.typographer" {
+				c.Typographer = on
+			} else {
+				c.NoMath = !on
 			}
 		case k == "teleprompter.font":
 			if f, ok := teleprompterFont(v); ok {

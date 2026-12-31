@@ -130,6 +130,8 @@ type Meta struct {
 	Transition  string // default slide transition
 	Aspect      string // aspect hint for overview cards and print pages
 	Mermaid     string // "" (CDN default), "off", or a script URL
+	Typographer string // typographer: on — curly quotes, en/em dashes, ellipses (Markdown)
+	Math        string // math: off — $ is only a dollar sign
 	Background  string // default background of every slide
 	Lang        string
 	Status      string // optional course status badge on the index (e.g. beta, preview, new)
@@ -283,7 +285,10 @@ var DemoKeys = []string{"region", "header-offset", "intro", "outro", "music", "u
 func init() { MetaKeys = append(MetaKeys, DemoKeys...) }
 
 // MetaKeys are the accepted front matter keys.
-var MetaKeys = []string{"title", "author", "date", "theme", "mode", "accent", "transition", "aspect", "mermaid", "lang", "background", "status", "version", "year", "copyright", "footer", "footer-band", "footer-position", "rail", "made-with", "watermark", "watermark-opacity", "labs-label", "runbook", "demos", "browser", "type", "description", "edit-url", "header", "footer-page", "repo", "subtitle", "edition", "session", "slides", "duration", "navigator", "logo", "cta", "fonts", "fonts-subset", "layout", "lines", "nodes", "map-theme", "watermark-position", "favicon", "touch-icon", "og-image", "view", "camera", "floors", "kind", "flow", "linkedin", "tags", "canonical", "cover", "handout", "handout-url", "speakers", "app", "viewport", "timeout", "setup", "voice", "voices", "voice-style", "pronounce", "start", "stop", "shell", "with", "prepare", "step", "cleanup", "nav", "level", "instructor-demos", "certificate", "pass", "minutes", "prerequisites", "instructor", "webhook", "webhook-format", "webhook-events", "webhook-token", "webhook-auth", "webhook-learner", "webhook-consent", "webhook-notice", "webhook-base", "orientation", "sources", "steps", "animate", "files", "number", "updated", "meta", "tiles", "sandbox", "sandbox-files", "sandbox-setup", "sandbox-cleanup", "sandbox-ports", "sandbox-limits", "sandbox-start", "lab-base", "lab-layout", "lab-tabs", "feature", "features", "t2s-highlight", "t2s-rate", "t2s-voice", "look", "shuffle", "pomodoro", "occasion", "to", "from", "print", "script-format", "video", "subtitles", "publish", "captions", "music", "thumbnail", "youtube", "instagram", "youtube-thumbnail", "audio", "page-layout"}
+// titleIDRE is a heading's own id at its end: "## Jitter {#jitter}".
+var titleIDRE = regexp.MustCompile(`\s*\{#([A-Za-z_][\w.:-]*)\}\s*$`)
+
+var MetaKeys = []string{"title", "author", "date", "theme", "mode", "accent", "transition", "aspect", "mermaid", "typographer", "math", "lang", "background", "status", "version", "year", "copyright", "footer", "footer-band", "footer-position", "rail", "made-with", "watermark", "watermark-opacity", "labs-label", "runbook", "demos", "browser", "type", "description", "edit-url", "header", "footer-page", "repo", "subtitle", "edition", "session", "slides", "duration", "navigator", "logo", "cta", "fonts", "fonts-subset", "layout", "lines", "nodes", "map-theme", "watermark-position", "favicon", "touch-icon", "og-image", "view", "camera", "floors", "kind", "flow", "linkedin", "tags", "canonical", "cover", "handout", "handout-url", "speakers", "app", "viewport", "timeout", "setup", "voice", "voices", "voice-style", "pronounce", "start", "stop", "shell", "with", "prepare", "step", "cleanup", "nav", "level", "instructor-demos", "certificate", "pass", "minutes", "prerequisites", "instructor", "webhook", "webhook-format", "webhook-events", "webhook-token", "webhook-auth", "webhook-learner", "webhook-consent", "webhook-notice", "webhook-base", "orientation", "sources", "steps", "animate", "files", "number", "updated", "meta", "tiles", "sandbox", "sandbox-files", "sandbox-setup", "sandbox-cleanup", "sandbox-ports", "sandbox-limits", "sandbox-start", "lab-base", "lab-layout", "lab-tabs", "feature", "features", "t2s-highlight", "t2s-rate", "t2s-voice", "look", "shuffle", "pomodoro", "occasion", "to", "from", "print", "script-format", "video", "subtitles", "publish", "captions", "music", "thumbnail", "youtube", "instagram", "youtube-thumbnail", "audio", "page-layout"}
 
 // MetaLine is one front matter line kept as written: its key, its value and
 // its line in the file.
@@ -306,6 +311,7 @@ type Lab struct {
 type Slide struct {
 	Kind       Kind
 	Title      string  // heading text (inline markdown), may be empty on a content slide
+	Anchor     string  // the heading's own id ({#id} after it; AsciiDoc section ids): links and xrefs reach the slide by it
 	Body       string  // markdown below the heading, directives for the renderer included
 	Notes      string  // markdown of the verbatim teleprompter script (every speaker's, joined)
 	Points     string  // markdown of the concise speaker-notes talking points (every speaker's, joined)
@@ -685,72 +691,66 @@ func splitLines(s string) []string {
 var metaCommentRE = regexp.MustCompile(`(?:\s{2,}|\t)#.*$`)
 
 func (d *Deck) frontMatter(file string, lines []string) int {
+	if len(lines) >= 2 && strings.TrimSpace(lines[0]) == "+++" {
+		d.problem(file, 1, "TOML front matter (+++) is not read: write it as --- with `key: value` lines")
+		return 0
+	}
 	if len(lines) < 2 || strings.TrimSpace(lines[0]) != "---" {
 		return 0
 	}
-	end := -1
-	inList := false // after `meta:` or `tiles:` with no value, `- …` lines are its items
-	for i := 1; i < len(lines); i++ {
-		t := strings.TrimSpace(lines[i])
-		if t == "---" {
-			end = i
-			break
-		}
-		if inList && strings.HasPrefix(t, "- ") {
-			continue
-		}
-		if t != "" && !strings.HasPrefix(t, "#") && !metaRE.MatchString(t) {
-			return 0 // not front matter: the deck starts with a separator
-		}
-		if m := metaRE.FindStringSubmatch(t); m != nil {
-			inList = ListKeys[m[1]] && m[2] == ""
-		}
-	}
+	fm, end := frontLines(lines)
 	if end < 0 {
 		return 0
 	}
 	keyLine := map[string]int{}
 	list := ""
-	for i := 1; i < end; i++ {
-		t := strings.TrimSpace(lines[i])
-		if t == "" || strings.HasPrefix(t, "#") {
+	for _, f := range fm {
+		t := f.t
+		if f.nested {
+			d.Warnings = append(d.Warnings, Problem{File: rel(file), Line: f.ln, Msg: fmt.Sprintf("nested YAML is not read (%q): si front matter is flat `key: value` lines, lists as `- item`, long text as `key: |`", t)})
 			continue
 		}
 		if item, ok := strings.CutPrefix(t, "- "); ok && list != "" {
-			d.Meta.Lists = append(d.Meta.Lists, MetaLine{list, strings.TrimSpace(item), i + 1})
+			d.Meta.Lists = append(d.Meta.Lists, MetaLine{list, strings.TrimSpace(item), f.ln})
 			continue
 		}
 		m := metaRE.FindStringSubmatch(t)
+		if m == nil {
+			continue
+		}
 		list = ""
 		if ListKeys[m[1]] {
 			list = m[1]
 			if m[2] != "" {
-				d.problem(file, i+1, "%s: write its items as `- …` lines under it", m[1])
+				d.problem(file, f.ln, "%s: write its items as `- …` lines under it", m[1])
 			}
 		}
 		key, val := m[1], strings.Trim(metaCommentRE.ReplaceAllString(m[2], ""), `"'`)
-		keyLine[key] = i + 1
+		if f.block {
+			key, val = m[1], f.value // a block scalar's text, as written
+		}
+		keyLine[key] = f.ln
 		if LifecycleKeys[key] {
-			d.Meta.Lifecycle = append(d.Meta.Lifecycle, MetaLine{key, m[2], i + 1})
+			d.Meta.Lifecycle = append(d.Meta.Lifecycle, MetaLine{key, m[2], f.ln})
 		}
 		if !d.setMeta(key, val) {
-			d.problem(file, i+1, "unknown front matter key %q (known: %s)", key, strings.Join(MetaKeys, ", "))
+			d.problem(file, f.ln, "unknown front matter key %q (known: %s)", key, strings.Join(MetaKeys, ", "))
 			continue
 		}
 		if key == "transition" || key == "layout" || key == "aspect" { // checked below, once the type is known (web demos, infographics)
 			continue
 		}
 		if key == "theme" && assets.PrivateThemeLocked(val) {
-			d.Warnings = append(d.Warnings, Problem{File: rel(file), Line: i + 1, Msg: fmt.Sprintf("theme %q is private and not switched on (SI_PRIVATE_THEMES or private-themes: in si.conf); using studio", val)})
+			d.Warnings = append(d.Warnings, Problem{File: rel(file), Line: f.ln, Msg: fmt.Sprintf("theme %q is private and not switched on (SI_PRIVATE_THEMES or private-themes: in si.conf); using studio", val)})
 		}
 		if msg := validateMeta(key, val); msg != "" {
-			d.problem(file, i+1, "%s", msg)
+			d.problem(file, f.ln, "%s", msg)
 			if key == "type" {
 				d.Meta.Type = "article" // a type this si does not know (a newer one, a typo) still renders: as an article
 			}
 		}
 		if key == "background" {
-			d.checkBackground(file, i+1, filepath.Dir(file), val)
+			d.checkBackground(file, f.ln, filepath.Dir(file), val)
 		}
 	}
 	d.timelineMeta(file, keyLine)
@@ -791,6 +791,114 @@ func (d *Deck) frontMatter(file string, lines []string) int {
 	return end + 1
 }
 
+// fmLine is one logical line of front matter: a `key: value`, a `- item`,
+// a block scalar (`key: |` / `key: >` and its indented lines, joined into
+// value) or an indented `child: value` si does not read (nested).
+type fmLine struct {
+	t      string
+	ln     int
+	block  bool
+	value  string
+	nested bool
+}
+
+// frontLines reads the front matter after its opening --- into logical
+// lines, and the index of the closing --- (-1: this is not front matter, the
+// deck starts with a slide separator).
+func frontLines(lines []string) ([]fmLine, int) {
+	var out []fmLine
+	inList := false // after `meta:` or `tiles:` with no value, `- …` lines are its items
+	open := false   // the last key had no value: indented keys under it are YAML nesting
+	var scalar *fmLine
+	var style byte
+	var buf []string
+	flush := func() {
+		if scalar == nil {
+			return
+		}
+		for len(buf) > 0 && strings.TrimSpace(buf[len(buf)-1]) == "" {
+			buf = buf[:len(buf)-1]
+		}
+		ind := -1 // the block's indentation: its first line's
+		for _, b := range buf {
+			if strings.TrimSpace(b) != "" {
+				ind = len(b) - len(strings.TrimLeft(b, " \t"))
+				break
+			}
+		}
+		for i, b := range buf {
+			if len(b) >= ind && ind > 0 {
+				buf[i] = b[ind:]
+			} else {
+				buf[i] = strings.TrimSpace(b)
+			}
+		}
+		if style == '>' { // folded: lines join with spaces, a blank line is a newline
+			var parts []string
+			para := []string{}
+			for _, b := range buf {
+				if strings.TrimSpace(b) == "" {
+					parts = append(parts, strings.Join(para, " "))
+					para = nil
+					continue
+				}
+				para = append(para, b)
+			}
+			parts = append(parts, strings.Join(para, " "))
+			scalar.value = strings.Join(parts, "\n")
+		} else {
+			scalar.value = strings.Join(buf, "\n")
+		}
+		out = append(out, *scalar)
+		scalar, buf = nil, nil
+	}
+	for i := 1; i < len(lines); i++ {
+		raw := lines[i]
+		t := strings.TrimSpace(raw)
+		if t == "---" {
+			flush()
+			return out, i
+		}
+		indented := raw != "" && (raw[0] == ' ' || raw[0] == '\t')
+		if scalar != nil && (indented || t == "") {
+			buf = append(buf, raw)
+			continue
+		}
+		flush()
+		if t == "" || strings.HasPrefix(t, "#") {
+			continue
+		}
+		if strings.HasPrefix(t, "- ") {
+			if !inList && !indented {
+				return nil, -1
+			}
+			out = append(out, fmLine{t: t, ln: i + 1, nested: !inList})
+			continue
+		}
+		m := metaRE.FindStringSubmatch(t)
+		if m == nil {
+			if indented && open {
+				out = append(out, fmLine{t: t, ln: i + 1, nested: true})
+				continue
+			}
+			return nil, -1
+		}
+		if indented && open { // child: value under a key with none: YAML nesting
+			out = append(out, fmLine{t: t, ln: i + 1, nested: true})
+			continue
+		}
+		v := m[2]
+		open = v == "" && !ListKeys[m[1]]
+		if v == "|" || v == ">" || v == "|-" || v == ">-" || v == "|+" || v == ">+" {
+			scalar, style = &fmLine{t: t, ln: i + 1, block: true}, v[0]
+			continue
+		}
+		inList = ListKeys[m[1]] && v == ""
+		out = append(out, fmLine{t: t, ln: i + 1})
+	}
+	return nil, -1
+}
+
 // LabIgnoredKeys are the front matter keys a lab page does not use.
 var LabIgnoredKeys = []string{"aspect", "transition", "background", "labs-label", "footer-position", "footer-band", "rail", "runbook", "demos", "browser"}
 
@@ -806,7 +914,7 @@ func (d *Deck) setMeta(key, val string) bool {
 	}
 	ptr := map[string]*string{
 		"title": &m.Title, "author": &m.Author, "date": &m.Date, "theme": &m.Theme, "mode": &m.Mode,
-		"accent": &m.Accent, "transition": &m.Transition, "aspect": &m.Aspect, "mermaid": &m.Mermaid, "lang": &m.Lang,
+		"accent": &m.Accent, "transition": &m.Transition, "aspect": &m.Aspect, "mermaid": &m.Mermaid, "typographer": &m.Typographer, "math": &m.Math, "lang": &m.Lang,
 		"background": &m.Background, "status": &m.Status, "version": &m.Version, "year": &m.Year, "copyright": &m.Copyright,
 		"footer": &m.Footer, "footer-band": &m.FooterBand, "footer-position": &m.FooterPos, "rail": &m.Rail, "made-with": &m.MadeWith, "watermark": &m.Watermark, "watermark-opacity": &m.WatermarkOpacity, "labs-label": &m.LabsLabel,
 		"runbook": &m.Runbook, "demos": &m.Demos, "browser": &m.Browser, "type": &m.Type,
@@ -1179,6 +1287,11 @@ func (d *Deck) buildSlide(c []srcLine, first bool) *Slide {
 		}
 		c = c[1:]
 	}
+	defer func() { // "## Title {#id}": the id is the slide's anchor, not text
+		if m := titleIDRE.FindStringSubmatch(s.Title); m != nil {
+			s.Title, s.Anchor = strings.TrimSpace(s.Title[:len(s.Title)-len(m[0])]), m[1]
+		}
+	}()
 	if len(c) > 0 {
 		head := c[0].text
 		switch {

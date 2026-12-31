@@ -95,7 +95,8 @@ type tocEntry struct {
 
 var (
 	calloutRE = regexp.MustCompile(`(?i)^\[!(note|tip|important|warning|caution)\]$`)
-	docHeadRE = regexp.MustCompile(`(?s)<h([23])>(.*?)</h[23]>`)
+	docHeadRE = regexp.MustCompile(`(?s)<h([23])((?:\s[^>]*)?)>(.*?)</h[23]>`)
+	attrIDRE  = regexp.MustCompile(`\sid="([^"]*)"`)
 	// customIDRE is a heading's own id: "## Jitter {#jitter}"
 	customIDRE = regexp.MustCompile(`\s*\{#([A-Za-z][\w-]*)\}\s*$`)
 )
@@ -215,9 +216,16 @@ func (dr *deckRenderer) docBody(s *deck.Slide, sl slugger, title *string) (strin
 	var toc []tocEntry
 	h = docHeadRE.ReplaceAllStringFunc(h, func(m string) string {
 		g := docHeadRE.FindStringSubmatch(m)
-		inner := g[2]
+		inner, attrs := g[3], g[2]
+		if strings.Contains(attrs, `class="si-`) { // si's own heading (an architecture card): not a section
+			return m
+		}
 		var id string
-		if m := customIDRE.FindStringSubmatch(inner); m != nil { // ## Jitter {#jitter}: a fixed id for links and embeds
+		if a := attrIDRE.FindStringSubmatch(attrs); a != nil { // ## Jitter {#jitter .wide}: goldmark's heading attributes
+			id = html.UnescapeString(a[1])
+			attrs = strings.Replace(attrs, a[0], "", 1)
+			sl[id] = true
+		} else if m := customIDRE.FindStringSubmatch(inner); m != nil { // ## Jitter {#jitter}: a fixed id for links and embeds
 			inner = strings.TrimSpace(inner[:len(inner)-len(m[0])])
 			id = m[1]
 			sl[id] = true
@@ -242,7 +250,7 @@ func (dr *deckRenderer) docBody(s *deck.Slide, sl slugger, title *string) (strin
 		} else if g[1] == "2" && dr.d.Meta.Type != "article" && (dr.opt.Guide == nil || !dr.opt.Guide.IsBook()) {
 			inner = stepHeading(inner) // "Step 3: Pay" gets a numbered badge
 		}
-		return fmt.Sprintf(`<h%s id="%s">%s<a class="si-anchor" href="#%s" aria-label="Link to this section">#</a></h%s>`, g[1], id, inner, id, g[1])
+		return fmt.Sprintf(`<h%s id="%s"%s>%s<a class="si-anchor" href="#%s" aria-label="Link to this section">#</a></h%s>`, g[1], html.EscapeString(id), attrs, inner, html.EscapeString(id), g[1])
 	})
 	return h, toc
 }

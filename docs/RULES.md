@@ -99,7 +99,12 @@ si play q3-review.md --open
 ## 2. Front matter
 
 Optional deck settings: `key: value` lines between two `---` lines at the very
-top of the file. Flat keys only; `#` starts a comment line.
+top of the file. `#` starts a comment line. It reads like YAML, but only this
+part of it: flat `key: value` lines, quoted values, list keys with `- item`
+lines under them, and block scalars for long text (`description: |` keeps the
+indented lines' breaks, `description: >` folds them into one paragraph).
+Nested maps (`author:` with indented `name:` lines under it) are not read and
+`si check` names each such line; TOML front matter (`+++`) is a problem.
 
 ```markdown
 ---
@@ -129,6 +134,8 @@ lang: en
 | `aspect` | `16:9`, `16:10`, `4:3`, `1:1`, `9:16` | `16:9` | shape of overview tiles, teleprompter previews and printed pages; slides on screen always fill the window |
 | `background` | as the [background directive](#7-backgrounds) | none | background of every slide without its own |
 | `mermaid` | `off` or a script URL | pinned CDN URL | how Mermaid fences render |
+| `typographer` | `on`, `off` | `off` (si.conf `markdown.typographer`) | curly quotes, `--` / `---` dashes, `...` ellipsis (§13) |
+| `math` | `on`, `off` | `on` (si.conf `markdown.math`) | `$…$` and `$$…$$` drawn as MathML; `off`: `$` is only a dollar sign (§13) |
 | `lang` | language tag | `en` | `<html lang>` |
 | `status` | short text (`beta`, `preview`, `new`, `deprecated`, …) | none | a badge on the deck's index tile / list row; `beta`/`new`/`deprecated` are colour-coded |
 | `version` | text (e.g. `v1.2.0`) | none | an outlined version badge on the index tile / list row |
@@ -1401,6 +1408,53 @@ sweep the band in as the slide arrives. It nests (`==**bold** words==`), stays
 on one line, and leaves code, a single `=` and `===` alone. Plain-text copies
 of a title (the tab, the teleprompter, search) drop the marks.
 
+### Math, footnotes, definition lists, heading ids and alerts
+
+Every page si makes (slides, documents, guides, books, their PDF, Word, RTF
+and EPUB exports, the terminal) reads the same Markdown: CommonMark, GitHub's
+tables, task lists, strikethrough and autolinks, plus these:
+
+```markdown
+## Cost of a parcel {#cost .wide}
+
+> [!TIP]
+> Weigh it before you print the label.
+
+Rate
+: $p = w \cdot r$ for weight $w$ and the day's rate $r$[^card].
+
+$$
+\sum_{i=1}^{n} w_i \le W_{\max}
+$$
+
+[^card]: The rate card changes on the first of each month.
+
+See [the cost slide](#cost).
+```
+
+- **Math:** `$…$` inline and `$$…$$` on lines of their own, in LaTeX. si draws
+  them as MathML, which every current browser shows on its own (no script,
+  no font, no network) and which prints to PDF as text. A dollar opens math
+  only before a non-space and closes only after one, never before a digit, so
+  `$5 and $10` stays money; `\$` is always a dollar. Scripts, fractions,
+  roots, Greek, operators, relations, arrows, accents, `\mathbb` and the other
+  fonts, `\left…\right`, `\text{}`, `matrix`/`pmatrix`/`bmatrix`, `cases` and
+  `aligned` are drawn; a command si does not know is drawn in red and named by
+  `si check`. `math: off` (front matter) or `markdown.math: off` (si.conf)
+  turns it off.
+- **Footnotes:** `[^name]` in the text and `[^name]: …` anywhere on the slide
+  or page; the notes are listed, numbered, at its end. Ids are unique on the
+  page, so every slide can have its own note 1.
+- **Definition lists:** a term on one line, `: meaning` on the next.
+- **Heading ids:** `{#id}` (and `.class`) after a heading. A slide's heading
+  without one gets an id from its words (`## Cost of a parcel` → `#cost-of-a-parcel`),
+  and a link to `#id` opens the slide that holds it.
+- **Alerts:** `> [!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]` and
+  `[!CAUTION]` are callouts on slides as in documents.
+- **Typographer** (opt-in): `typographer: on` (front matter) or
+  `markdown.typographer: on` (si.conf) turns `"quotes"` into curly ones, `--`
+  and `---` into dashes and `...` into an ellipsis.
+
 ### Code from files, highlighted lines, callouts and tabs
 
 These work on slides and in documents (labs, articles, guides).
@@ -2461,6 +2515,8 @@ front matter — no new syntax. Blank lines and `#` comments are ignored.
 | `book.paper: letter` | the paper of book, guide, article and page PDFs (`--pdf`) and of `--docx` / `--rtf`: `a4` (default) or `letter` |
 | `terminal.opacity: 85%` | the opacity of `si play`'s terminal drawer, 40 % to 100 % (default 100 %): below 100 % the slide shows through, dimmed, and the text stays opaque; the drawer's slider changes it (remembered until this value changes). `terminal.blur: 6px` blurs the slide behind it too (§14) |
 | `terminal.prompt: clean` | the shells of `si play`'s terminal drawer: `real` (default: your own `$SHELL` with its rc files and prompt) or `clean` (si's neutral prompt, the folder's name and `$`, no rc files; `PATH` and the environment kept). A deck asks for its own with `shell:` in its front matter: `shell: zsh` (a name on `PATH` or a path), `shell: clean`, `shell: bash · clean` (§14). Filming always uses `clean`: `si demo test`/`run` and `si build --mp4` with `[TERM …]` cues |
+| `markdown.typographer: on` | curly quotes, dashes and ellipses in every page (a page's `typographer:` wins; §13) |
+| `markdown.math: off` | `$` is only a dollar sign in every page (a page's `math:` wins; §13) |
 | `teleprompter.font: system` | the teleprompter's font: `system`, `serif`, `mono` or a CSS font list (unset: the deck's body font) |
 | `ui.lang: es` | the language of the deck's and the teleprompter's buttons, help and labels: `en` or `es` (unset: `es` for a deck with `lang: es`, else `en`); slides and notes stay as written |
 | `draw.hold: shift` | the key you hold in draw mode to draw with the cursor, no click: `alt` (⌥ Option, the default), `shift`, `ctrl`, `meta` (⌘ Command), or `off` |

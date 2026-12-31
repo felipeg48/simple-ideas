@@ -12,12 +12,11 @@ import (
 	"strings"
 
 	"github.com/felipeg48/simple-ideas/internal/deck"
+	"github.com/felipeg48/simple-ideas/internal/mdx"
 	"github.com/yuin/goldmark"
 	"github.com/yuin/goldmark/ast"
-	"github.com/yuin/goldmark/extension"
 	east "github.com/yuin/goldmark/extension/ast"
 	"github.com/yuin/goldmark/renderer"
-	ghtml "github.com/yuin/goldmark/renderer/html"
 	"github.com/yuin/goldmark/text"
 	"github.com/yuin/goldmark/util"
 )
@@ -270,13 +269,38 @@ func (r *nodeRenderer) fence(
 }
 
 func (dr *deckRenderer) markdown() goldmark.Markdown {
-	return goldmark.New(
-		goldmark.WithExtensions(extension.GFM, highlightExt{}),
-		goldmark.WithRendererOptions(
-			ghtml.WithUnsafe(),
-			renderer.WithNodeRenderers(util.Prioritized(&nodeRenderer{dr: dr}, 100)),
-		),
-	)
+	return mdx.New(dr.mdOptions(), goldmark.WithRendererOptions(
+		renderer.WithNodeRenderers(util.Prioritized(&nodeRenderer{dr: dr}, 100)),
+	))
+}
+
+// mdOptions are the page's opt-in Markdown parts: its own typographer: and
+// math: first, then si.conf's markdown.typographer / markdown.math.
+func (dr *deckRenderer) mdOptions() mdx.Options {
+	var o mdx.Options
+	if dr.opt.Config != nil {
+		o.Typographer, o.NoMath = dr.opt.Config.Typographer, dr.opt.Config.NoMath
+	}
+	if dr.d != nil {
+		if v, ok := boolWord(dr.d.Meta.Typographer); ok {
+			o.Typographer = v
+		}
+		if v, ok := boolWord(dr.d.Meta.Math); ok {
+			o.NoMath = !v
+		}
+	}
+	return o
+}
+
+// boolWord reads on/off, true/false, yes/no.
+func boolWord(v string) (bool, bool) {
+	switch strings.ToLower(strings.TrimSpace(v)) {
+	case "on", "true", "yes":
+		return true, true
+	case "off", "false", "no":
+		return false, true
+	}
+	return false, false
 }
 
 // slideCtx is the per-slide state of the body transform.
@@ -299,6 +323,9 @@ func (dr *deckRenderer) toHTML(md string, sc *slideCtx) string {
 	doc := dr.md.Parser().Parse(text.NewReader(src))
 	sandboxLinks(doc)
 	if sc != nil {
+		dr.fnSeq++
+		doc.OwnerDocument().AddMeta(mdx.FootnotePrefix, fmt.Sprintf("n%d-", dr.fnSeq)) // footnote ids unique on the page
+		dr.slideBlocks(doc, src)
 		dr.transform(doc, src, sc)
 	}
 	defer func(prev *slideCtx) { dr.cur = prev }(dr.cur) // a nested inline() leaves the slide being rendered as it was
@@ -311,6 +338,40 @@ func (dr *deckRenderer) toHTML(md string, sc *slideCtx) string {
 		dr.problem(sc, "render: %v", err)
 	}
 	return buf.String()
+}
+
+// slideBlocks gives a slide's headings ids (their own {#id}, else a slug
+// unique in the deck, so links and xrefs can reach them) and turns GitHub
+// alerts into callouts, as documents do.
+func (dr *deckRenderer) slideBlocks(doc ast.Node, src []byte) {
+	if dr.deckSlugs == nil {
+		dr.deckSlugs = newSlugger()
+	}
+	var quotes []*ast.Blockquote
+	_ = ast.Walk(doc, func(n ast.Node, entering bool) (ast.WalkStatus, error) {
+		if !entering {
+			return ast.WalkContinue, nil
+		}
+		switch n := n.(type) {
+		case *ast.Heading:
+			if v, ok := n.AttributeString("id"); ok {
+				if id, ok := v.([]byte); ok {
+					dr.deckSlugs[string(id)] = true
+				}
+			} else {
+				n.SetAttributeString("id", []byte(dr.deckSlugs.slug(textOf(n, src))))
+			}
+			return ast.WalkSkipChildren, nil
+		case *ast.Blockquote:
+			quotes = append(quotes, n)
+		}
+		return ast.WalkContinue, nil
+	})
+	for _, q := range quotes {
+		if cl := callout(q, src); cl != nil && q.Parent() != nil {
+			q.Parent().ReplaceChild(q.Parent(), q, cl)
+		}
+	}
 }
 
 // inline renders a single line of inline markdown (a heading).

@@ -10,6 +10,7 @@ package bookexport
 
 import (
 	"fmt"
+	"github.com/felipeg48/simple-ideas/internal/mdx"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -21,7 +22,6 @@ import (
 	"github.com/felipeg48/simple-ideas/internal/deck"
 	"github.com/yuin/goldmark"
 	"github.com/yuin/goldmark/ast"
-	"github.com/yuin/goldmark/extension"
 	east "github.com/yuin/goldmark/extension/ast"
 	"github.com/yuin/goldmark/text"
 )
@@ -207,7 +207,7 @@ type conv struct {
 }
 
 func newConv() *conv {
-	return &conv{md: goldmark.New(goldmark.WithExtensions(extension.GFM)), labels: map[string]string{}}
+	return &conv{md: mdx.New(mdx.Options{}), labels: map[string]string{}}
 }
 
 func (c *conv) chapter(d *deck.Deck, num, kind string) Chapter {
@@ -281,7 +281,11 @@ func (c *conv) block(n ast.Node, s []byte, dir, num string) []Block {
 	case *ast.Heading:
 		raw := plainText(n, s)
 		id := ""
-		if m := customIDRE.FindStringSubmatch(raw); m != nil {
+		if v, ok := n.AttributeString("id"); ok { // ## Title {#id}: goldmark's heading attribute
+			if b, ok := v.([]byte); ok {
+				id = string(b)
+			}
+		} else if m := customIDRE.FindStringSubmatch(raw); m != nil {
 			id = m[1]
 		}
 		runs := c.inlines(n, s)
@@ -362,6 +366,35 @@ func (c *conv) block(n ast.Node, s []byte, dir, num string) []Block {
 		return []Block{b}
 	case *ast.ThematicBreak:
 		return []Block{{Kind: Rule}}
+	case *east.DefinitionList: // Term / : meaning -> the term in bold, then its meaning
+		var out []Block
+		for k := n.FirstChild(); k != nil; k = k.NextSibling() {
+			switch k.(type) {
+			case *east.DefinitionTerm:
+				runs := c.inlines(k, s)
+				for i := range runs {
+					runs[i].Bold = true
+				}
+				out = append(out, Block{Kind: Para, Runs: runs})
+			case *east.DefinitionDescription:
+				for d := k.FirstChild(); d != nil; d = d.NextSibling() {
+					out = append(out, c.block(d, s, dir, num)...)
+				}
+			}
+		}
+		return out
+	case *east.FootnoteList: // the page's notes, numbered, after a rule
+		b := Block{Kind: List, Ordered: true, Start: 1}
+		for f := n.FirstChild(); f != nil; f = f.NextSibling() {
+			var item []Block
+			for k := f.FirstChild(); k != nil; k = k.NextSibling() {
+				item = append(item, c.block(k, s, dir, num)...)
+			}
+			b.Items = append(b.Items, item)
+		}
+		return []Block{{Kind: Rule}, b}
+	case *mdx.MathBlock: // a formula: its LaTeX, as the editions without MathML can show it
+		return []Block{{Kind: Code, Lang: "latex", Text: n.TeXOf(s)}}
 	case *ast.HTMLBlock:
 		name, val, ok := deck.ParseDirective(strings.TrimSpace(linesOf(n, s)))
 		if ok && name == "svg" { // an animated canvas: its file, as a picture
@@ -522,6 +555,11 @@ func (c *conv) inlines(n ast.Node, s []byte) []Run {
 				out = append(out, Run{Text: u, Link: link})
 			case *ast.Image:
 				out = append(out, Run{Text: plainText(k, s), Bold: r.Bold, Italic: r.Italic})
+			case *east.FootnoteLink:
+				out = append(out, Run{Text: fmt.Sprintf("[%d]", k.Index), Bold: r.Bold, Italic: r.Italic})
+			case *east.FootnoteBacklink:
+			case *mdx.Math:
+				out = append(out, Run{Text: k.TeX, Italic: true, Bold: r.Bold})
 			case *ast.RawHTML:
 				// inline HTML has no place outside the web page
 			default:

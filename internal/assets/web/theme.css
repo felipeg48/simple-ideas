@@ -23,6 +23,23 @@ h2.si-heading{font-size:var(--si-h2-size)}
 .si-body hr{border:0;border-top:1px solid var(--si-line);margin:1em 0}
 .si-body blockquote{margin:.6em 0;padding:.6em 1em;border-left:.22em solid var(--si-accent);background:var(--si-surface);border-radius:0 var(--si-radius) var(--si-radius) 0}
 .si-body blockquote p{margin:0}
+.si-body .si-callout{--_c:var(--si-accent);margin:.6em 0;padding:.6em 1em .7em;border:1px solid color-mix(in srgb,var(--_c) 28%,var(--si-line));border-left:.22em solid var(--_c);border-radius:var(--si-radius);background:color-mix(in srgb,var(--_c) 8%,var(--si-bg));text-align:left}
+.si-body .si-callout[data-kind="tip"]{--_c:var(--si-ok)}
+.si-body .si-callout[data-kind="important"]{--_c:var(--si-accent-2)}
+.si-body .si-callout[data-kind="warning"]{--_c:var(--si-warn)}
+.si-body .si-callout[data-kind="caution"]{--_c:var(--si-crit)}
+.si-body .si-callout>:last-child{margin-bottom:0}
+.si-body .si-callout-title{display:flex;align-items:center;gap:.45em;margin:0 0 .25em;font-weight:650;font-size:.85em;color:color-mix(in srgb,var(--_c) 75%,var(--si-fg))}
+.si-body .si-callout-title svg{width:1.15em;height:1.15em;flex:none}
+.si-body .footnotes{margin-top:.8em;font-size:.6em;color:var(--si-muted)}
+.si-body .footnotes hr{display:none}
+.si-body .footnotes ol{margin:0;padding-left:1.2em}
+.si-body .footnotes li::marker,.si-body .footnote-ref,.si-body .footnote-backref{color:inherit}
+.si-body dl{margin:.5em 0}
+.si-body dt{font-weight:650}
+.si-body dd{margin:0 0 .4em 1.2em}
+math{font-family:math,"STIX Two Math","Cambria Math","Latin Modern Math",serif}
+math[display="block"]{margin:.5em 0;overflow-x:auto;overflow-y:hidden;max-width:100%}
 code{font-family:var(--si-font-mono);font-size:.86em;background:var(--si-surface-2);padding:.06em .32em;border-radius:.3em}
 pre.si-code{position:relative;font-family:var(--si-font-mono);font-size:.7em;line-height:1.55;margin:.5em 0;padding:1em 1.2em;
   max-height:62cqb;overflow:auto;background:var(--si-surface);color:var(--si-fg);border:1px solid var(--si-line);border-radius:var(--si-radius);box-shadow:var(--si-shadow);tab-size:4}

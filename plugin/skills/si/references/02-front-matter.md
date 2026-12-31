@@ -1,7 +1,12 @@
 # 2. Front matter
 
 Optional deck settings: `key: value` lines between two `---` lines at the very
-top of the file. Flat keys only; `#` starts a comment line.
+top of the file. `#` starts a comment line. It reads like YAML, but only this
+part of it: flat `key: value` lines, quoted values, list keys with `- item`
+lines under them, and block scalars for long text (`description: |` keeps the
+indented lines' breaks, `description: >` folds them into one paragraph).
+Nested maps (`author:` with indented `name:` lines under it) are not read and
+`si check` names each such line; TOML front matter (`+++`) is a problem.
 
 ```markdown
 ---
@@ -31,6 +36,8 @@ lang: en
 | `aspect` | `16:9`, `16:10`, `4:3`, `1:1`, `9:16` | `16:9` | shape of overview tiles, teleprompter previews and printed pages; slides on screen always fill the window |
 | `background` | as the [background directive](#7-backgrounds) | none | background of every slide without its own |
 | `mermaid` | `off` or a script URL | pinned CDN URL | how Mermaid fences render |
+| `typographer` | `on`, `off` | `off` (si.conf `markdown.typographer`) | curly quotes, `--` / `---` dashes, `...` ellipsis (§13) |
+| `math` | `on`, `off` | `on` (si.conf `markdown.math`) | `$…$` and `$$…$$` drawn as MathML; `off`: `$` is only a dollar sign (§13) |
 | `lang` | language tag | `en` | `<html lang>` |
 | `status` | short text (`beta`, `preview`, `new`, `deprecated`, …) | none | a badge on the deck's index tile / list row; `beta`/`new`/`deprecated` are colour-coded |
 | `version` | text (e.g. `v1.2.0`) | none | an outlined version badge on the index tile / list row |

@@ -135,10 +135,31 @@ type Result struct {
 	labels map[string]string // id -> "Section 1.2", "Figure 1.1", "Table 1.1"
 }
 
+var mathErrRE = regexp.MustCompile(`data-si-math-error="([^"]*)"`)
+
+// slideAnchor is the id attribute of a slide's heading: its own {#id}, else
+// a slug of its title unique in the deck (#slug opens that slide).
+func (dr *deckRenderer) slideAnchor(s *deck.Slide) string {
+	if dr.deckSlugs == nil {
+		dr.deckSlugs = newSlugger()
+	}
+	id := s.Anchor
+	if id != "" {
+		dr.deckSlugs[id] = true
+	} else if s.Title != "" {
+		id = dr.deckSlugs.slug(html.UnescapeString(plain(dr.inline(s.Title))))
+	} else {
+		return ""
+	}
+	return ` id="` + html.EscapeString(id) + `"`
+}
+
 type deckRenderer struct {
 	d             *deck.Deck
 	opt           Options
 	md            goldmark.Markdown
+	deckSlugs     slugger // heading ids across a deck's slides
+	fnSeq         int     // slide bodies rendered: each one's footnote id prefix
 	lastState     map[string][]string
 	words         map[string]bool
 	files         map[string]string
@@ -321,7 +342,7 @@ func (dr *deckRenderer) slide(s *deck.Slide, n, topic int) (string, *slideCtx) {
 		b.WriteString(dr.labSlide(s))
 	case s.Kind == deck.KindTitle || s.Kind == deck.KindClosing:
 		b.WriteString(eyebrow)
-		fmt.Fprintf(&b, `<h1 class="si-heading">%s</h1>`+"\n", title)
+		fmt.Fprintf(&b, `<h1 class="si-heading"%s>%s</h1>`+"\n", dr.slideAnchor(s), title)
 		if body != "" {
 			fmt.Fprintf(&b, `<div class="si-sub %s">%s</div>`+"\n", bodyClass, body)
 		}
@@ -338,7 +359,7 @@ func (dr *deckRenderer) slide(s *deck.Slide, n, topic int) (string, *slideCtx) {
 			eyebrow = fmt.Sprintf(`<p class="si-kicker">Part %d</p>`+"\n", s.Part)
 		}
 		b.WriteString(eyebrow)
-		fmt.Fprintf(&b, `<h1 class="si-heading">%s</h1>`+"\n", title)
+		fmt.Fprintf(&b, `<h1 class="si-heading"%s>%s</h1>`+"\n", dr.slideAnchor(s), title)
 		if body != "" {
 			fmt.Fprintf(&b, `<div class="si-sub %s">%s</div>`+"\n", bodyClass, body)
 		}
@@ -346,7 +367,7 @@ func (dr *deckRenderer) slide(s *deck.Slide, n, topic int) (string, *slideCtx) {
 		if s.Title != "" || eyebrow != "" {
 			h := ""
 			if s.Title != "" {
-				h = `<h2 class="si-heading">` + title + `</h2>`
+				h = `<h2 class="si-heading"` + dr.slideAnchor(s) + `>` + title + `</h2>`
 			}
 			fmt.Fprintf(&b, `<header class="si-head">%s%s</header>`+"\n", strings.TrimSuffix(eyebrow, "\n"), h)
 		}
@@ -424,6 +445,11 @@ var (
 var labPillRE = regexp.MustCompile(`<a href="(tab|file):([^"]*)">(.*?)</a>`)
 
 func (dr *deckRenderer) postprocess(h, dir string, sc *slideCtx) string {
+	if strings.Contains(h, "data-si-math-error") { // a formula with LaTeX si does not draw
+		for _, m := range mathErrRE.FindAllStringSubmatch(h, -1) {
+			dr.warn(sc, "math: %s (drawn in red; see si rules math)", html.UnescapeString(m[1]))
+		}
+	}
 	// a lab's pills: [SQL](tab:SQL) jumps to a shell tab, [the editor](file:app.py#33) opens a file at a line
 	h = labPillRE.ReplaceAllString(h, `<a class="si-lab-pill" data-kind="$1" data-target="$2" href="#" role="button">$3</a>`)
 	h = videoImgRE.ReplaceAllString(h, `<video controls preload="metadata" playsinline src="$1"></video>`)

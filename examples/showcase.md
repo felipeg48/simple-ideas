@@ -225,7 +225,9 @@ Before the change, checkout called the bank once, and a timeout became a failed-
 <!-- animate: count -->
 **98.7%**
 
-of Thursday promises kept in the first month, up from 91%.
+of Thursday promises kept in the first month, up from 91%[^kept].
+
+[^kept]: $\text{kept} = \frac{\text{delivered by Thursday 18:00}}{\text{promised for Thursday}}$, over 41,200 orders.
 
 Notes: (0.5 min)
 Ninety-eight point seven percent. We went from roughly one late order in eleven to about one in eighty.

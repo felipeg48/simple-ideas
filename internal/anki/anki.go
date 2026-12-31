@@ -9,6 +9,7 @@ import (
 	"bytes"
 	"encoding/csv"
 	"fmt"
+	"github.com/felipeg48/simple-ideas/internal/mdx"
 	"html"
 	"io"
 	"regexp"
@@ -16,13 +17,10 @@ import (
 	"strings"
 
 	"github.com/felipeg48/simple-ideas/internal/deck"
-	"github.com/yuin/goldmark"
-	"github.com/yuin/goldmark/extension"
-	gmhtml "github.com/yuin/goldmark/renderer/html"
 )
 
 var (
-	md      = goldmark.New(goldmark.WithExtensions(extension.GFM), goldmark.WithRendererOptions(gmhtml.WithUnsafe()))
+	md      = mdx.New(mdx.Options{})
 	markRE  = regexp.MustCompile(`==([^=\n]+)==`)
 	preRE   = regexp.MustCompile(`(?s)<pre.*?</pre>`)
 	headRE  = regexp.MustCompile(`^#{1,6}\s+`)

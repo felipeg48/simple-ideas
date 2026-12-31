@@ -108,6 +108,53 @@ sweep the band in as the slide arrives. It nests (`==**bold** words==`), stays
 on one line, and leaves code, a single `=` and `===` alone. Plain-text copies
 of a title (the tab, the teleprompter, search) drop the marks.
 
+### Math, footnotes, definition lists, heading ids and alerts
+
+Every page si makes (slides, documents, guides, books, their PDF, Word, RTF
+and EPUB exports, the terminal) reads the same Markdown: CommonMark, GitHub's
+tables, task lists, strikethrough and autolinks, plus these:
+
+```markdown
+## Cost of a parcel {#cost .wide}
+
+> [!TIP]
+> Weigh it before you print the label.
+
+Rate
+: $p = w \cdot r$ for weight $w$ and the day's rate $r$[^card].
+
+$$
+\sum_{i=1}^{n} w_i \le W_{\max}
+$$
+
+[^card]: The rate card changes on the first of each month.
+
+See [the cost slide](#cost).
+```
+
+- **Math:** `$…$` inline and `$$…$$` on lines of their own, in LaTeX. si draws
+  them as MathML, which every current browser shows on its own (no script,
+  no font, no network) and which prints to PDF as text. A dollar opens math
+  only before a non-space and closes only after one, never before a digit, so
+  `$5 and $10` stays money; `\$` is always a dollar. Scripts, fractions,
+  roots, Greek, operators, relations, arrows, accents, `\mathbb` and the other
+  fonts, `\left…\right`, `\text{}`, `matrix`/`pmatrix`/`bmatrix`, `cases` and
+  `aligned` are drawn; a command si does not know is drawn in red and named by
+  `si check`. `math: off` (front matter) or `markdown.math: off` (si.conf)
+  turns it off.
+- **Footnotes:** `[^name]` in the text and `[^name]: …` anywhere on the slide
+  or page; the notes are listed, numbered, at its end. Ids are unique on the
+  page, so every slide can have its own note 1.
+- **Definition lists:** a term on one line, `: meaning` on the next.
+- **Heading ids:** `{#id}` (and `.class`) after a heading. A slide's heading
+  without one gets an id from its words (`## Cost of a parcel` → `#cost-of-a-parcel`),
+  and a link to `#id` opens the slide that holds it.
+- **Alerts:** `> [!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]` and
+  `[!CAUTION]` are callouts on slides as in documents.
+- **Typographer** (opt-in): `typographer: on` (front matter) or
+  `markdown.typographer: on` (si.conf) turns `"quotes"` into curly ones, `--`
+  and `---` into dashes and `...` into an ellipsis.
+
 ### Code from files, highlighted lines, callouts and tabs
 
 These work on slides and in documents (labs, articles, guides).
