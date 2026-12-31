@@ -66,6 +66,14 @@ func nativeIndexTools(root string) []mcp.Tool {
 		if a.ProtocolVersion != NativeIndexProtocol {
 			return a, res, "incompatible_protocol", "native index protocol version 1 required"
 		}
+		if a.RequestID == "" {
+			return a, res, "invalid_request", "request_id is required"
+		}
+		for _, t := range a.Buffers {
+			if len(t) > nativeMaxSource {
+				return a, res, "source_too_large", "a buffer is larger than the native source limit"
+			}
+		}
 		ws, err := studio.OpenWorkspace(root)
 		if err != nil {
 			return a, res, "workspace_error", err.Error()
@@ -111,7 +119,7 @@ func nativeIndexTools(root string) []mcp.Tool {
 	}
 	common := map[string]any{
 		"protocol_version": map[string]any{"type": "integer", "description": "must be 1"},
-		"request_id":       map[string]any{"type": "string", "description": "opaque ID echoed in the result"},
+		"request_id":       map[string]any{"type": "string", "description": "opaque ID echoed in the result (required)"},
 		"buffers":          map[string]any{"type": "object", "additionalProperties": map[string]any{"type": "string"}, "description": "unsaved text by workspace-relative path; read in place of the saved files"},
 		"changed":          map[string]any{"type": "array", "items": map[string]any{"type": "string"}, "description": "re-read only these paths (a changed buffer); absent: check every file's size and time"},
 	}
@@ -127,7 +135,7 @@ func nativeIndexTools(root string) []mcp.Tool {
 	}
 	index := mcp.Tool{Name: "si_native_index", Title: "Project index: definitions and references", ReadOnly: true,
 		Description: "Protocol 1: every Markdown and AsciiDoc file of the workspace (unsaved buffers in their place) as definitions (headings with their ids, anchors and ids, attributes, footnotes, link reference definitions) and references (xrefs and links to anchors, attribute uses, footnote uses, link references, includes, images, includes inside listings too), each with file, line, column, end_line, end_column (1-based, columns in characters, end exclusive). A reference that names a definition carries it as `definition`. With file, line and column: only what is at that place, with its definition and every reference to it (go to definition, find references). The index stays in memory between calls: pass `changed` to re-read one buffer.",
-		Input: map[string]any{"type": "object", "required": []string{"protocol_version"}, "properties": props(map[string]any{
+		Input: map[string]any{"type": "object", "required": []string{"protocol_version", "request_id"}, "properties": props(map[string]any{
 			"file":   map[string]any{"type": "string", "description": "a workspace-relative file, for the symbol at line and column"},
 			"line":   map[string]any{"type": "integer"},
 			"column": map[string]any{"type": "integer"},
@@ -183,7 +191,7 @@ func nativeIndexTools(root string) []mcp.Tool {
 		}}
 	rename := mcp.Tool{Name: "si_native_rename", Title: "Rename an id, attribute or footnote", ReadOnly: true,
 		Description: "Protocol 1: the text edits that rename the anchor, id, attribute, footnote or link reference at file, line, column (a definition or a use of it) to new_name in every file of the workspace (unsaved buffers in their place). Nothing is written: apply the edits (file, line, column, end_line, end_column, new_text) in the editor. A heading id made from its title is refused (not_renamable): give the heading an explicit id first. Other codes: invalid_name, name_taken, nothing_here.",
-		Input: map[string]any{"type": "object", "required": []string{"protocol_version", "file", "line", "column", "new_name"}, "properties": props(map[string]any{
+		Input: map[string]any{"type": "object", "required": []string{"protocol_version", "request_id", "file", "line", "column", "new_name"}, "properties": props(map[string]any{
 			"file":     map[string]any{"type": "string", "description": "workspace-relative file"},
 			"line":     map[string]any{"type": "integer"},
 			"column":   map[string]any{"type": "integer"},

@@ -464,7 +464,7 @@ diagnostics). Other codes: `invalid_locator`, `ambiguous_locator`,
 A project index for go to definition, find references and rename, over
 every `.md`, `.adoc` and `.asciidoc` file of the workspace, with unsaved
 `buffers` (path to text) read in place of the saved files. Protocol 1:
-`protocol_version: 1` and an optional `request_id`, echoed back.
+`protocol_version: 1` and a `request_id`, echoed back.
 
 `si_native_index` answers `definitions` and `references`, each with `kind`,
 `file`, `line`, `column`, `end_line` and `end_column` (1-based, columns in

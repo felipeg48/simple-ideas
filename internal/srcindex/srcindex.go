@@ -494,7 +494,10 @@ func (ix *Index) Update(root string, buffers map[string]string, only []string) (
 				continue
 			}
 			key := statKey(st)
-			if err := read(rel, key, func() (string, error) { b, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(rel))); return string(b), err }); err != nil {
+			if err := read(rel, key, func() (string, error) {
+				b, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(rel)))
+				return string(b), err
+			}); err != nil {
 				return res, err
 			}
 		}

@@ -42,14 +42,14 @@ func TestNativeIndexAndRename(t *testing.T) {
 	}
 
 	// the symbol under the cursor, from an unsaved buffer
-	got = nativeCall(t, ix, map[string]any{"protocol_version": 1, "buffers": map[string]string{"one.adoc": "== One\n\nNow <<setup>> and <<setup,again>>.\n"},
+	got = nativeCall(t, ix, map[string]any{"protocol_version": 1, "request_id": "r2", "buffers": map[string]string{"one.adoc": "== One\n\nNow <<setup>> and <<setup,again>>.\n"},
 		"changed": []string{"one.adoc"}, "file": "one.adoc", "line": 3, "column": 8})
 	if refs, _ := got["references"].([]map[string]any); len(refs) != 2 || got["read"] != 1 {
 		t.Errorf("symbol: %v", got)
 	}
 
 	rn := indexTool(t, dir, "si_native_rename")
-	got = nativeCall(t, rn, map[string]any{"protocol_version": 1, "file": "book.adoc", "line": 9, "column": 7, "new_name": "brand"})
+	got = nativeCall(t, rn, map[string]any{"protocol_version": 1, "request_id": "r3", "file": "book.adoc", "line": 9, "column": 7, "new_name": "brand"})
 	if got["ok"] != true || got["old_name"] != "product" {
 		t.Fatalf("rename: %v", got)
 	}
@@ -57,17 +57,23 @@ func TestNativeIndexAndRename(t *testing.T) {
 		t.Errorf("edits: %s", edits)
 	}
 	for args, code := range map[string]string{
-		`{"protocol_version":1,"file":"one.adoc","line":1,"column":4,"new_name":"x"}`:    "not_renamable",
-		`{"protocol_version":1,"file":"book.adoc","line":2,"column":1,"new_name":"x"}`:   "nothing_here",
-		`{"protocol_version":1,"file":"../x.adoc","line":1,"column":1,"new_name":"x"}`:   "outside_workspace",
-		`{"protocol_version":2,"file":"book.adoc","line":6,"column":4,"new_name":"x"}`:   "incompatible_protocol",
-		`{"protocol_version":1,"file":"book.adoc","line":6,"column":4,"new_name":"a b"}`: "invalid_name",
+		`{"protocol_version":1,"request_id":"x","file":"one.adoc","line":1,"column":4,"new_name":"x"}`:    "not_renamable",
+		`{"protocol_version":1,"request_id":"x","file":"book.adoc","line":2,"column":1,"new_name":"x"}`:   "nothing_here",
+		`{"protocol_version":1,"request_id":"x","file":"../x.adoc","line":1,"column":1,"new_name":"x"}`:   "outside_workspace",
+		`{"protocol_version":2,"file":"book.adoc","line":6,"column":4,"new_name":"x"}`:                    "incompatible_protocol",
+		`{"protocol_version":1,"request_id":"x","file":"book.adoc","line":6,"column":4,"new_name":"a b"}`: "invalid_name",
+		`{"protocol_version":1,"file":"book.adoc","line":6,"column":4,"new_name":"x"}`:                    "invalid_request",
+		`{"protocol_version":1,"request_id":"x","file":".git/x.adoc","line":1,"column":1,"new_name":"x"}`: "outside_workspace",
 	} {
 		var m map[string]any
 		json.Unmarshal([]byte(args), &m)
 		if c := nativeCode(nativeCall(t, rn, m)); c != code {
 			t.Errorf("%s: code %q, want %q", args, c, code)
 		}
+	}
+	big := nativeCall(t, ix, map[string]any{"protocol_version": 1, "request_id": "x", "buffers": map[string]string{"a.md": strings.Repeat("x", nativeMaxSource+1)}})
+	if nativeCode(big) != "source_too_large" || big["request_id"] != "x" {
+		t.Errorf("big buffer: %v", big)
 	}
 	if after := snapshotDir(t, dir); len(after) != len(before) || after["book.adoc"] != before["book.adoc"] {
 		t.Error("a tool wrote to the workspace")
