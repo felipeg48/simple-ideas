@@ -14,6 +14,7 @@ import (
 	"crypto/rand"
 	"crypto/tls"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
@@ -82,6 +83,12 @@ Usage:
         Notes: read aloud with the deck's voice, an advance at each [CLICK]
         --pdf keeps pdfs/<name>.pdf beside each deck: missing or older than the deck (or its
         includes), it is built in the background with a progress line; the index links every PDF
+        --bundle <dir> serves a built preview folder (the native app's si_native_preview
+        bundle, or si build output) as the deck's page until the first change, so Play does
+        not draw the deck again; media it lacks come from beside the deck
+        --ready prints one line when pages are served, for a client that starts si play
+        before its window opens: si-ready {"url":"http://127.0.0.1:7070/talk.html"};
+        GET /_si/ready answers {"ready":true,...} (false while setup: steps run)
   si play --skilljar <course> [--addr 127.0.0.1:7070] [--no-open]
         preview a course (_course.md) as Skilljar's learner view shows it: course page,
         curriculum, lessons, videos, SCORM quizzes; built as si publish --to skilljar builds it,
@@ -612,6 +619,8 @@ type options struct {
 	kind                                                                   string // --type of --export example
 	siteKind                                                               string // si new --type website --kind resume|portfolio|landing
 	remoteAddr                                                             string
+	bundle                                                                 string // si play --bundle DIR: a built preview folder served until the first change
+	ready                                                                  bool   // si play --ready: the si-ready line once pages are served
 	recordings                                                             string // si --web --recordings DIR
 	siteOld                                                                string // the old --site <text>, now --site-title
 	remote                                                                 remoteFlag
@@ -710,6 +719,8 @@ func parseArgs(argv []string, stderr io.Writer) (*options, error) {
 	fl.StringVar(&o.recordings, "recordings", "", "")
 	fl.Var(&o.remote, "remote", "")
 	fl.StringVar(&o.remoteAddr, "remote-addr", "", "")
+	fl.StringVar(&o.bundle, "bundle", "", "")
+	fl.BoolVar(&o.ready, "ready", false, "")
 	fl.Var(&o.https, "https", "")
 	fl.Var(&o.handout, "handout", "")
 	fl.Var(&o.autoplay, "autoplay", "")
@@ -2016,6 +2027,16 @@ func play(src string, o *options, stdout, stderr io.Writer) int {
 		fmt.Fprintf(stderr, "si: %v\n", err)
 		return exitProblems
 	}
+	if o.bundle != "" {
+		if o.serveMode {
+			return usageErr(stderr, "--bundle is for si play")
+		}
+		b, err := filepath.Abs(o.bundle)
+		if st, e := os.Stat(b); err != nil || e != nil || !st.IsDir() {
+			return usageErr(stderr, "--bundle needs a folder: the preview bundle's dir")
+		}
+		srv.Bundle = b
+	}
 	srv.Dev = o.dev
 	srv.Transcribe = liveTranscriber()                       // Record's live transcript, when a local engine is installed
 	srv.CleanPrompt = os.Getenv("SI_TERM_PROMPT") == "clean" // si demo's own si play (webdemo.playProgram)
@@ -2205,8 +2226,15 @@ func play(src string, o *options, stdout, stderr io.Writer) int {
 			defer box.down(stdout)
 		}
 	}
+	sayReady := func() {
+		if o.ready {
+			j, _ := json.Marshal(map[string]any{"url": openURL, "bundle": srv.Bundle != ""})
+			fmt.Fprintf(stdout, "si-ready %s\n", j)
+		}
+	}
 	if len(stages) > 0 || box != nil {
 		gate := newGate(srv.Handler(), stages)
+		gate.onReady, sayReady = sayReady, func() {}
 		var pre func() error
 		if box != nil {
 			gate.first("sandbox: " + box.spec.Image)
@@ -2274,6 +2302,7 @@ func play(src string, o *options, stdout, stderr io.Writer) int {
 		}
 		return exitOK
 	}
+	sayReady() // the listener is open: requests wait in its queue until Serve takes them
 	if err := hs.Serve(ln); err != nil && !errors.Is(err, http.ErrServerClosed) {
 		fmt.Fprintf(stderr, "si: %v\n", err)
 		return exitProblems

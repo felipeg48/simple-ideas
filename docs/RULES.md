@@ -1825,6 +1825,25 @@ fence options go in the same brackets (`[source,go,window=mac,numbers]`);
 - **Open on a phone**: run `si play <dir> --addr 0.0.0.0:7070` to serve on your
   network; `si play` then prints a LAN URL and a QR code to scan. (The default
   address is loopback-only, so it prints the `--addr` hint instead.)
+- **Start Play from an app** (`--bundle`, `--ready`): an editor that already
+  has the deck drawn (the native app's preview bundle, see
+  `docs/native-preview.md`, Play; or a `si build` folder) passes it, and si play
+  serves that page as the play page until the first change on disk (then it
+  renders the deck again, as always): the window loads the deck once. Live
+  reload, the teleprompter, the terminal drawer and the remote roles work as
+  usual; a file the bundle does not hold comes from beside the deck.
+  `--ready` prints one line once pages are served, so the app can start si
+  play before its window opens; `GET /_si/ready` answers the same
+  (`"ready": false` while a deck's `setup:` steps run):
+
+  ```text
+  si play talk.md --bundle /tmp/preview/b81-42 --ready --addr 127.0.0.1:0
+  si-ready {"bundle":true,"url":"http://127.0.0.1:52144/talk.html"}
+  ```
+
+  Slide decks only: an article, a guide or book page, or a bundle older than
+  the deck is rendered as before. The audience page (`--audience`) is always
+  rendered, without the speaker's notes.
 
 - **Play terminal** (`` ` ``, backtick): a drawer of real shells on your machine
   for live demos — play-only and loopback-only, never shipped in a built deck.

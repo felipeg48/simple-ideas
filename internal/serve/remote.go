@@ -202,7 +202,7 @@ func (s *Server) RemoteHandler(key string, roles []string) http.Handler {
 	if allowed["monitor"] {
 		s.monitorRoutes(mux, monitorRemote) // the web monitor on a tablet: the presenter key, then the same origin
 	}
-	static := http.FileServer(http.Dir(s.dir))
+	static := s.static()
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		p := r.URL.Path
 		switch {

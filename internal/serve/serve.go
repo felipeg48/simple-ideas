@@ -66,6 +66,7 @@ type Server struct {
 	Voicer      webdemo.Voicer      // auto-play voices (voice.go); nil: the voice programs, through the cache
 	Sandbox     func() *sandbox.Box // the lab's Docker box (si play; nil or nil box: none yet): drawer tabs and checks run in it (sandbox.go)
 	SandboxAll  bool                // the box is a course's (_course.md): every page's checks run in it, not only the pages with sandbox:
+	Bundle      string              // --bundle: a built preview folder; its page is served until the first change (bundle.go)
 
 	dir     string
 	file    string // set when Root is a single deck
@@ -150,6 +151,7 @@ func (s *Server) Handler() http.Handler {
 		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 		w.Write([]byte("ok\n"))
 	})
+	mux.HandleFunc("GET /_si/ready", s.ready) // a warm start: the client loads the page once (bundle.go)
 	mux.HandleFunc("/_si/events", s.events)
 	if s.pos == nil {
 		s.pos = newPositions()
@@ -215,7 +217,7 @@ func (s *Server) Handler() http.Handler {
 // pageRoot serves the index, the pages and the folder's files; term turns
 // the terminal drawer on in the pages.
 func (s *Server) pageRoot(term bool) http.HandlerFunc {
-	static := http.FileServer(http.Dir(s.dir))
+	static := s.static()
 	return func(w http.ResponseWriter, r *http.Request) {
 		p := path.Clean("/" + r.URL.Path)
 		switch {
@@ -296,6 +298,9 @@ func (s *Server) deckPage(w http.ResponseWriter, md string, term, audience bool)
 		if gd, err := deck.ParseWith(md, g.Defaults()); err == nil {
 			d, opt.Guide = gd, g
 		}
+	}
+	if !audience && opt.Guide == nil && !d.IsDoc() && s.servedBundle(w, md, d, opt) { // --bundle: the preview's page, not drawn again
+		return
 	}
 	res := render.Deck(d, opt)
 	for _, p := range res.Problems {
