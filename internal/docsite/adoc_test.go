@@ -25,7 +25,12 @@ func TestAdocExamplesRenderTheSame(t *testing.T) {
 		if err != nil {
 			return "error: " + err.Error()
 		}
-		return regexp.MustCompile(` data-src="[^"]*"`).ReplaceAllString(body.FindString(string(render.Deck(d, render.Options{}).HTML)), "")
+		out := regexp.MustCompile(` data-src="[^"]*"`).ReplaceAllString(body.FindString(string(render.Deck(d, render.Options{}).HTML)), "")
+		// section ids follow each language's own rule (Markdown: the-receipt,
+		// AsciiDoc: _the_receipt), and AsciiDoc writes an apostrophe as ’
+		out = headIDRE.ReplaceAllString(out, `$1""`)
+		out = cardIDRE.ReplaceAllString(out, "") // a flash card's id is a hash of its source text
+		return strings.ReplaceAll(out, "’", "'")
 	}
 	n := 0
 	srcs := []string{docs.Rules, docs.Manual}
@@ -41,7 +46,11 @@ func TestAdocExamplesRenderTheSame(t *testing.T) {
 			n++
 			md, ad := build("e.md", ex), strings.ReplaceAll(build("e.adoc", deck.MarkdownToAdoc(ex)), `"e.adoc"`, `"e.md"`)
 			if md != ad {
-				t.Errorf("example %d renders differently as AsciiDoc:\n%s\n--- adoc ---\n%s", n, ex, deck.MarkdownToAdoc(ex))
+				i := 0
+				for i < len(md) && i < len(ad) && md[i] == ad[i] {
+					i++
+				}
+				t.Errorf("example %d renders differently as AsciiDoc:\n%s\n--- adoc ---\n%s\n--- back ---\n%s\n--- md at diff ---\n%s\n--- adoc at diff ---\n%s", n, ex, deck.MarkdownToAdoc(ex), deck.AdocToMarkdown(deck.MarkdownToAdoc(ex)), md[max(i-80, 0):min(i+150, len(md))], ad[max(i-80, 0):min(i+150, len(ad))])
 			}
 		}
 	}
@@ -49,6 +58,10 @@ func TestAdocExamplesRenderTheSame(t *testing.T) {
 		t.Errorf("only %d examples found", n)
 	}
 }
+
+var cardIDRE = regexp.MustCompile(` data-id="[0-9a-f]{10}"`)
+
+var headIDRE = regexp.MustCompile(`(<h[1-6][^>]*\sid=|class="si-anchor" href=|<a href=)"#?[\w.-]*"`)
 
 func TestWithAdocTabs(t *testing.T) {
 	got := withAdoc("Intro\n\n  ```markdown\n  ## Hi **there**\n  ```\n", nil)

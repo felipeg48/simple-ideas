@@ -110,7 +110,7 @@ func (d *Deck) buildPost(lines []srcLine) {
 	var ft fenceTracker
 	for _, l := range lines {
 		if !ft.inFence(l.text) {
-			if m := postPartRE.FindStringSubmatch(strings.TrimSpace(l.text)); m != nil {
+			if m := postPartRE.FindStringSubmatch(titleIDRE.ReplaceAllString(strings.TrimSpace(l.text), "")); m != nil { // ## Instagram {#_instagram} from AsciiDoc too
 				k := strings.ToLower(m[1])
 				if parts[k] == nil {
 					parts[k] = &strings.Builder{}

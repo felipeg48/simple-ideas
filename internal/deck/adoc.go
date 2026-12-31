@@ -2,298 +2,1034 @@ package deck
 
 import (
 	"fmt"
+	"html"
+	"path/filepath"
 	"regexp"
 	"strconv"
 	"strings"
+	"unicode"
 )
 
-// adocToMarkdown converts the si-relevant subset of AsciiDoc into the Markdown
-// that Parse understands, so `.adoc`/`.asciidoc` decks feed the same pipeline.
-// It is a focused preprocessor, not a full AsciiDoc implementation (stdlib only,
-// no dependency): document header + attributes, section headings (as slides),
-// lists, description lists, source/listing blocks, tables, quote blocks,
-// admonitions, includes, links, images, inline bold and comments. Anything else
-// is passed through unchanged; see docs/asciidoc.md.
+// AsciiDoc decks and documents: si reads `.adoc` / `.asciidoc` files by
+// converting them to the Markdown the rest of si reads, so every si feature
+// (layouts, steps, canvases, fences, themes, notes) works in them.
 //
-// A deck that already begins with an si `---` front-matter block is left alone
-// (that block passes through); otherwise an AsciiDoc `= Title` header and its
-// `:attr: value` lines become front matter + an `# Title` slide.
-func adocToMarkdown(src string) string {
-	md, _ := adocToMarkdownLines(src)
-	return md
+// The converter follows Asciidoctor: a preprocessor (adoc_pre.go:
+// conditionals, attributes, comments), a block parser (sections, delimited
+// blocks of any length and nesting, lists with continuations, description
+// lists, tables, macros) and inline substitutions (adoc_inline.go). It writes
+// Markdown where Markdown says the same thing, and HTML with Asciidoctor's
+// class names (exampleblock, sidebarblock, verseblock, tableblock, …) where
+// it does not, with blank lines around nested content so the Markdown inside
+// is still read. Section ids follow Asciidoctor (_section_title). Anything it
+// does not convert is a warning with its line, never silently dropped.
+//
+// A file that starts with an si `---` front-matter block keeps it; otherwise
+// the AsciiDoc header (= Title, author and revision lines, :attr: entries)
+// becomes front matter and, in a deck, the title slide. si's own syntax
+// passes through: `---` slide breaks, <!-- directives -->, Notes:/Points:,
+// ``` fences with si's options, and raw HTML lines.
+
+// adocResult is a converted AsciiDoc file.
+type adocResult struct {
+	md    string
+	from  []int     // the source line of every Markdown line
+	warns []Problem // Line set, File empty (the caller's)
+	attrs map[string]string
 }
 
-// adocToMarkdownLines is adocToMarkdown with the AsciiDoc line (1-based) each
-// Markdown line came from, so slides and problems name the source's lines.
+type adocConv struct {
+	pre   *adocPre
+	warns []Problem
+	out   []string
+	from  []int
+	// rawHeads: a page whose headings name things (timeline eras, posts,
+	// quiz questions …), read as plain text: no {#id} after them
+	rawHeads    bool
+	infographic bool // type: infographic
+	flowText    bool // in an infographic's "· flow" section
+	tight       bool // a listing attached to a Markdown list item: no blank lines, the list stays tight
+	doc         bool // a document (type: article, lab, …): == is a heading, not a slide
+	script      bool // a screenplay: [stage directions] are content
+	wrote       bool
+
+	ids        map[string]string // id -> its reftext or title (for xrefs with no text)
+	idLine     map[string]int
+	xrefs      []adocXref
+	includes   bool
+	secIDs     map[string]bool
+	secNum     []int
+	appendix   int
+	toc        []adocTOC
+	tocPlaced  bool
+	inPreamble bool
+
+	fnN         int
+	footIDs     map[string]bool
+	pendingFoot []string
+
+	hardbreaks           bool
+	tableN, figN, exN    int
+	colistN              int // markers <.> numbered in the last listing
+	topPrefixFootFlushed bool
+}
+
+type adocXref struct {
+	id   string
+	line int
+}
+
+type adocTOC struct {
+	level int
+	id    string
+	text  string
+}
+
+// tokens resolved once the whole file is read
+const (
+	tokXrefOpen  = '\uE002'
+	tokXrefClose = '\uE003'
+	tokTOC       = "\uE004toc\uE004"
+)
+
+func (c *adocConv) warnf(line int, format string, a ...any) {
+	c.warns = append(c.warns, Problem{Line: line, Msg: fmt.Sprintf(format, a...)})
+}
+
+func (c *adocConv) emit(prefix, text string, line int) {
+	for _, l := range strings.Split(text, "\n") {
+		if strings.TrimSpace(l) == "" {
+			c.out = append(c.out, strings.TrimRight(prefix, " "))
+		} else {
+			c.out = append(c.out, prefix+l)
+		}
+		if n := len(c.from); n > 0 {
+			line = max(line, c.from[n-1]) // never backwards: a document part runs while the lines climb (buildLab)
+		}
+		c.from = append(c.from, max(line, 1))
+	}
+}
+
+func (c *adocConv) blank(prefix string, line int) {
+	if c.tight {
+		return
+	}
+	if n := len(c.out); n > 0 && strings.TrimSpace(strings.TrimLeft(c.out[n-1], "> ")) == "" && strings.TrimRight(c.out[n-1], " ") == strings.TrimRight(prefix, " ") {
+		return
+	}
+	c.emit(prefix, "", line)
+}
+
+// adocToMarkdown converts AsciiDoc to the Markdown si reads.
+func adocToMarkdown(src string) string { return adocConvert(src, "", nil, false).md }
+
+// adocToMarkdownLines is adocToMarkdown with the AsciiDoc line (1-based)
+// each Markdown line came from.
 func adocToMarkdownLines(src string) (string, []int) {
+	r := adocConvert(src, "", nil, false)
+	return r.md, r.from
+}
+
+// AdocToMarkdown converts AsciiDoc to the Markdown si reads; web demo
+// scripts written in AsciiDoc go through it too.
+func AdocToMarkdown(src string) string { return adocToMarkdown(src) }
+
+// adocConvert converts one AsciiDoc file (path: its file, for includes in
+// listings and {docdir}; inherit: an including file's attributes).
+// doc: the page is a document whatever its own type says (a guide page,
+// typed by its _nav.md): == is a heading, never a slide break.
+func adocConvert(src, path string, inherit map[string]string, doc bool) adocResult {
+	c := &adocConv{ids: map[string]string{}, idLine: map[string]int{}, secIDs: map[string]bool{}}
+	dir, file := "", ""
+	if path != "" {
+		dir, file = filepath.Dir(path), filepath.Base(path)
+	}
+	c.pre = newAdocPre(dir, file, c.warnf)
+	for k, v := range inherit {
+		c.pre.attrs[k] = v
+	}
 	lines := strings.Split(strings.ReplaceAll(src, "\r\n", "\n"), "\n")
-	var out []string
-	var from []int // the source line of each out entry
-	cur := 0       // the source line being converted (1-based)
-	mark := func() {
-		for len(from) < len(out) {
-			from = append(from, max(cur, 1))
-		}
-	}
-	i := adocHeader(lines, &out)
-	cur = i
-	mark()
-
-	inFence := false // inside a converted code fence (pass body verbatim)
-	inComment := false
-	inQuote := false   // inside a ____ quote block
-	inTable := false   // inside a |=== table
-	pendingLang := ""  // from a preceding [source,lang]
-	pendingAttrs := "" // fence attributes from [source,lang,highlight=..] and a .Title line
-	pendingCols := 0   // from a preceding [cols=...]
-	var tableCells []string
-	tableCols := 0
-	wrote := len(out) > 0
-	doc := false    // a document (type: article, lab, …) has no slides to break
-	script := false // [stage directions] are content, not AsciiDoc block attributes
-	for _, l := range out {
+	i := c.header(lines)
+	c.doc = doc
+	for _, l := range c.out {
 		if t, ok := strings.CutPrefix(l, "type:"); ok && strings.TrimSpace(t) != "deck" {
-			doc = true
+			c.doc = true
 			v := strings.TrimSpace(t)
-			script = v == "screenplay" || v == "playscript" || v == "play"
+			c.script = v == "screenplay" || v == "playscript" || v == "play"
+			c.rawHeads = adocRawHeads[v]
+			c.infographic = v == "infographic"
 		}
 	}
-
-	for ; i < len(lines); i++ {
-		mark()
-		cur = i + 1
-		line := lines[i]
-		trim := strings.TrimSpace(line)
-
-		// block comment ////
-		if trim == "////" {
-			inComment = !inComment
-			continue
-		}
-		if inComment {
-			continue
-		}
-
-		// listing / literal block delimiters -> ``` fences
-		if !inFence && (line == "----" || line == "....") {
-			out = append(out, "```"+pendingLang+pendingAttrs)
-			pendingLang, pendingAttrs, inFence, wrote = "", "", true, true
-			continue
-		}
-		if inFence {
-			if line == "----" || line == "...." {
-				out = append(out, "```")
-				inFence = false
-			} else {
-				out = append(out, line) // code body verbatim
-			}
-			continue
-		}
-
-		// table |=== ... |===
-		if !inTable && trim == "|===" {
-			inTable, tableCols, tableCells = true, pendingCols, nil
-			pendingCols = 0
-			continue
-		}
-		if inTable {
-			if trim == "|===" {
-				emitTable(tableCells, tableCols, &out)
-				inTable, wrote = false, true
-				continue
-			}
-			if strings.HasPrefix(trim, "|") {
-				cells := tableCellsFromLine(trim)
-				if tableCols == 0 && len(cells) > 0 {
-					tableCols = len(cells) // header row sets the column count
-				}
-				tableCells = append(tableCells, cells...)
-			}
-			continue // blank / continuation lines inside a table are ignored
-		}
-
-		// quote block ____ ... ____
-		if !inQuote && trim == "____" {
-			out = append(out, "")
-			inQuote = true
-			continue
-		}
-		if inQuote {
-			if trim == "____" {
-				out = append(out, "")
-				inQuote = false
-			} else {
-				out = append(out, "> "+adocInline(line))
-			}
-			continue
-		}
-
-		// [NOTE] + ==== … ==== : an admonition block -> a GitHub-style alert
-		if m := adocAdmonBlockRE.FindStringSubmatch(line); m != nil && i+1 < len(lines) && strings.TrimSpace(lines[i+1]) == "====" {
-			out = append(out, "> [!"+m[1]+"]")
-			for i += 2; i < len(lines) && strings.TrimSpace(lines[i]) != "===="; i++ {
-				out = append(out, strings.TrimRight("> "+adocInline(lines[i]), " "))
-			}
-			wrote = true
-			continue
-		}
-		// [source,go] / [source] / [,go] attribute line before a block
-		if m := adocSourceRE.FindStringSubmatch(line); m != nil {
-			pendingLang = m[1]
-			for _, a := range splitQuoted(strings.TrimPrefix(m[2], ",")) {
-				a = strings.TrimSpace(a)
-				switch k, v, _ := strings.Cut(a, "="); {
-				case a == "":
-				case k == "linenums" || k == "%linenums":
-					pendingAttrs += " linenos"
-				case k == "highlight":
-					pendingAttrs += ` hl="` + adocRanges(v) + `"`
-				default: // si's own fence options (window=mac, numbers, step="…") pass through
-					pendingAttrs += " " + a
-				}
-			}
-			continue
-		}
-		// .Title before a listing block: the code block's title
-		if m := adocBlockTitleRE.FindStringSubmatch(line); m != nil {
-			pendingAttrs += fmt.Sprintf(" title=%q", m[1])
-			continue
-		}
-		if trim != "" && !adocAttrRE.MatchString(line) {
-			pendingAttrs = "" // a block title or source attributes apply only to the block right after them
-		}
-		// [cols=...] before a table sets its column count
-		if m := adocColsRE.FindStringSubmatch(line); m != nil {
-			pendingCols = colsCount(m[1])
-			continue
-		}
-		// a stray block attribute like [quote] or [.role] we don't handle: drop it
-		if adocAttrRE.MatchString(line) {
-			if script {
-				out = append(out, line)
-				wrote = true
-			}
-			continue
-		}
-		// line comment //
-		if strings.HasPrefix(line, "//") && !strings.HasPrefix(line, "///") {
-			continue
-		}
-
-		// include::path[] -> si include directive (expandIncludes converts .adoc too)
-		if m := adocIncludeRE.FindStringSubmatch(line); m != nil {
-			opts := ""
-			for _, a := range strings.Split(m[2], ",") { // lines=5..10;20..24, tag=x, tags=a;b
-				k, v, _ := strings.Cut(strings.TrimSpace(a), "=")
-				switch k {
-				case "lines":
-					opts += " lines=" + adocRanges(v)
-				case "tag", "tags":
-					opts += " tag=" + strings.ReplaceAll(v, ";", ",")
-				}
-			}
-			out = append(out, "<!-- include: "+m[1]+opts+" -->")
-			wrote = true
-			continue
-		}
-
-		// section headings -> slides
-		if m := adocHeadingRE.FindStringSubmatch(line); m != nil {
-			level := len(m[1]) // number of '='
-			text := adocInline(m[2])
-			if level >= 2 { // == and deeper
-				if level == 2 && wrote && !doc && !freshSlide(out) {
-					out = append(out, "", "---", "") // new slide
-				}
-				out = append(out, strings.Repeat("#", level)+" "+text)
-			} else { // level-0 '=' in the body (rare): a top title
-				out = append(out, "# "+text)
-			}
-			wrote = true
-			continue
-		}
-
-		// thematic break (not an si slide break, which is ---)
-		if trim == "'''" {
-			out = append(out, "***")
-			wrote = true
-			continue
-		}
-
-		// admonitions
-		if m := adocAdmonRE.FindStringSubmatch(line); m != nil {
-			out = append(out, "> [!"+m[1]+"]", "> "+adocInline(m[2]))
-			wrote = true
-			continue
-		}
-
-		// code callout list: "<1> text" below a listing block is si's own
-		// callout syntax too: kept, so the markers in the code light up
-		if m := adocCalloutRE.FindStringSubmatch(line); m != nil {
-			out = append(out, "<"+m[1]+"> "+adocInline(m[2]))
-			wrote = true
-			continue
-		}
-
-		// description list: Term:: definition -> **Term** — definition
-		if m := adocDescRE.FindStringSubmatch(line); m != nil {
-			out = append(out, "**"+adocInline(m[1])+"** — "+adocInline(m[2]))
-			wrote = true
-			continue
-		}
-
-		// lists
-		if m := adocULRE.FindStringSubmatch(line); m != nil {
-			out = append(out, strings.Repeat("  ", len(m[1])-1)+"- "+adocInline(m[2]))
-			wrote = true
-			continue
-		}
-		if m := adocOLRE.FindStringSubmatch(line); m != nil {
-			out = append(out, strings.Repeat("  ", len(m[1])-1)+"1. "+adocInline(m[2]))
-			wrote = true
-			continue
-		}
-
-		// inline: images, links, bold
-		line = adocInline(line)
-		if strings.TrimSpace(line) != "" {
-			wrote = true
-		}
-		out = append(out, line)
-	}
-	if inTable { // unterminated table: emit what we have
-		emitTable(tableCells, tableCols, &out)
-	}
-	mark()
-	// an entry may hold several lines
-	var lineFrom []int
-	for j, o := range out {
-		for range strings.Count(o, "\n") + 1 {
-			lineFrom = append(lineFrom, from[j])
-		}
-	}
-	return strings.Join(out, "\n"), lineFrom
+	body := c.pre.lines(lines[i:], i+1)
+	c.inPreamble = true
+	c.blocks(body, "", 0)
+	c.flushFoot("", 0)
+	c.finish()
+	return adocResult{md: strings.Join(c.out, "\n"), from: c.from, warns: c.warns, attrs: c.pre.attrs}
 }
 
 var (
-	adocHeadingRE    = regexp.MustCompile(`^(=+)\s+(.*)$`)
-	adocSourceRE     = regexp.MustCompile(`^\[source(?:%[^,\]]*)?\s*,?\s*([a-zA-Z0-9]*)((?:,[^\]]*)?)\]\s*$`)
-	adocHighlightRE  = regexp.MustCompile(`highlight=([0-9.;,-]+)`)
-	adocBlockTitleRE = regexp.MustCompile(`^\.([^.\s].*)$`)
-	adocColsRE       = regexp.MustCompile(`^\[cols=([^\]]+)\]\s*$`)
-	adocAttrRE       = regexp.MustCompile(`^\[[^\]]*\]\s*$`)
-	adocAdmonBlockRE = regexp.MustCompile(`^\[(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]\s*$`)
-	adocAdmonRE      = regexp.MustCompile(`^(NOTE|TIP|IMPORTANT|WARNING|CAUTION):\s+(.*)$`)
-	adocDescRE       = regexp.MustCompile(`^(\S[^:]*?)::[ \t]+(.+)$`)
-	adocCalloutRE    = regexp.MustCompile(`^<(\d+)>\s+(.+)$`)
-	adocIncludeRE    = regexp.MustCompile(`^include::(\S+?)\[([^\]]*)\]\s*$`)
-	adocULRE         = regexp.MustCompile(`^(\*+)\s+(.*)$`)
-	adocOLRE         = regexp.MustCompile(`^(\.+)\s+(.*)$`)
-	adocBlockImg     = regexp.MustCompile(`^image::(\S+)\[([^\]]*)\]\s*$`)
-	adocInlineImg    = regexp.MustCompile(`image:(\S+)\[([^\]]*)\]`)
-	adocLinkRE       = regexp.MustCompile(`(?:link:(\S+?)|(https?://[^\[\s]+))\[([^\]]*)\]`)
-	adocBoldRE       = regexp.MustCompile(`(^|[\s(])\*(\S[^*]*?\S|\S)\*([\s).,;:!?]|$)`)
+	adocHeadingRE  = regexp.MustCompile(`^(={1,6}|#{1,6})[ \t]+(\S.*?)(?:[ \t]+(?:={1,6}|#{1,6}))?[ \t]*$`)
+	adocAuthorRE   = regexp.MustCompile(`^([^\s:<>{][^<>:]*?)(?:\s+<([^>]+)>)?\s*$`)
+	adocRevRE      = regexp.MustCompile(`^(?:v?(\d[\w.\-]*))?(?:,\s*([^:]+?))?(?::\s*(.*))?\s*$`)
+	adocBlockAttr  = regexp.MustCompile(`^\[([^\[\]]*|[^\[\]]*\[[^\]]*\][^\[\]]*)\]\s*$`)
+	adocBlockAnch  = regexp.MustCompile(`^\[\[([A-Za-z_:][\w:.-]*)(?:,\s*(.+))?\]\]\s*$`)
+	adocTitleRE    = regexp.MustCompile(`^\.([^.\s].*)$`)
+	adocULRE       = regexp.MustCompile(`^[ \t]*(\*{1,5}|-)[ \t]+(.*)$`)
+	adocOLRE       = regexp.MustCompile(`^[ \t]*(\.{1,5}|\d+\.|[a-zA-Z]\.|[ivxIVX]+\))[ \t]+(.*)$`)
+	adocDLRE       = regexp.MustCompile(`^[ \t]*(\S.*?)(:{2,4}|;;)(?:[ \t]+(.*))?$`)
+	adocCOLRE      = regexp.MustCompile(`^<(\d+|\.)>[ \t]+(.*)$`)
+	adocAdmonRE    = regexp.MustCompile(`^(NOTE|TIP|IMPORTANT|WARNING|CAUTION):[ \t]+(.*)$`)
+	adocBlkMacroRE = regexp.MustCompile(`^([a-z][\w-]*)::(\S*?)\[(.*)\]\s*$`)
+	adocCheckRE    = regexp.MustCompile(`^\[([ xX*])\][ \t]+(.*)$`)
 )
+
+// header reads the document header into front matter (and, in a deck, the
+// title slide) and returns the first body line.
+func (c *adocConv) header(lines []string) int {
+	i := 0
+	for i < len(lines) && strings.TrimSpace(lines[i]) == "" {
+		i++
+	}
+	if i >= len(lines) {
+		return i
+	}
+	if strings.TrimSpace(lines[i]) == "---" { // si's own front matter
+		start := i
+		for i++; i < len(lines); i++ {
+			if strings.TrimSpace(lines[i]) == "---" {
+				for k := start; k <= i; k++ {
+					c.out = append(c.out, lines[k])
+					c.from = append(c.from, k+1)
+				}
+				return i + 1
+			}
+		}
+		return start
+	}
+	title, titleLine := "", 0
+	k := i
+	for k < len(lines) && strings.HasPrefix(lines[k], "//") && !strings.HasPrefix(lines[k], "////") {
+		k++
+	}
+	if m := adocHeadingRE.FindStringSubmatch(lines[k]); m != nil && len(m[1]) == 1 {
+		title, titleLine = m[2], k+1
+		k++
+		// the author line and the revision line
+		if k < len(lines) && strings.TrimSpace(lines[k]) != "" && !strings.HasPrefix(lines[k], ":") && !strings.HasPrefix(lines[k], "//") {
+			c.authorLine(lines[k])
+			k++
+			if k < len(lines) && strings.TrimSpace(lines[k]) != "" && !strings.HasPrefix(lines[k], ":") && !strings.HasPrefix(lines[k], "//") {
+				c.revLine(lines[k])
+				k++
+			}
+		}
+	} else if !adocAttrEntryRE.MatchString(strings.TrimRight(lines[k], " \t")) {
+		return 0 // no header: everything is body
+	}
+	// attribute entries (and comments) up to the first blank line
+	for ; k < len(lines) && strings.TrimSpace(lines[k]) != ""; k++ {
+		t := strings.TrimRight(lines[k], " \t")
+		if strings.HasPrefix(t, "//") {
+			continue
+		}
+		m := adocAttrEntryRE.FindStringSubmatch(t)
+		if m == nil {
+			break
+		}
+		for strings.HasSuffix(m[4], " \\") && k+1 < len(lines) {
+			k++
+			m[4] = strings.TrimSuffix(m[4], " \\") + " " + strings.TrimSpace(lines[k])
+		}
+		c.pre.set(m)
+	}
+	if title == "" && !c.anyMeta() {
+		return k
+	}
+	a := c.pre.attrs
+	if title != "" {
+		a["doctitle"] = title
+	}
+	c.emit("", "---", titleLine)
+	if title != "" {
+		c.emit("", "title: "+c.pre.subst(title, titleLine), titleLine)
+	}
+	if v := a["author"]; v != "" {
+		c.emit("", "author: "+v, titleLine)
+	}
+	if v := a["revdate"]; v != "" {
+		c.emit("", "date: "+v, titleLine)
+	} else if v := a["date"]; v != "" {
+		c.emit("", "date: "+v, titleLine)
+	}
+	if v, ok := a["revnumber"]; ok && a["version"] == "" && v != "" {
+		a["version"] = v
+	}
+	for _, key := range MetaKeys {
+		if key == "title" || key == "author" || key == "date" || ListKeys[key] {
+			continue
+		}
+		v, ok := a[key]
+		if !ok || v == "" || adocBuiltins[key] == v && key != "lang" {
+			continue
+		}
+		if key == "version" && a["revnumber"] == v && c.pre.attrs["si-version"] == "" {
+			continue // an AsciiDoc revision is not si's version badge
+		}
+		if key == "description" || key == "subtitle" {
+			v = strings.ReplaceAll(v, "\n", " ")
+		}
+		c.emit("", key+": "+v, titleLine)
+	}
+	c.emit("", "---", titleLine)
+	if title != "" {
+		c.emit("", "", titleLine)
+		c.emit("", "# "+c.inline(c.pre.subst(title, titleLine), titleLine), titleLine)
+		c.emit("", "", titleLine)
+		c.wrote = true // the title slide: the first == starts a slide of its own
+	}
+	return k
+}
+
+// anyMeta reports whether the header set an si front matter key.
+func (c *adocConv) anyMeta() bool {
+	for _, key := range MetaKeys {
+		if v, ok := c.pre.attrs[key]; ok && v != adocBuiltins[key] {
+			return true
+		}
+	}
+	return false
+}
+
+func (c *adocConv) authorLine(l string) {
+	authors := strings.Split(l, ";")
+	for n, au := range authors {
+		m := adocAuthorRE.FindStringSubmatch(strings.TrimSpace(au))
+		if m == nil {
+			continue
+		}
+		suffix := ""
+		if n > 0 {
+			suffix = "_" + strconv.Itoa(n+1)
+		}
+		name := strings.Join(strings.Fields(strings.ReplaceAll(m[1], "_", " ")), " ")
+		c.pre.attrs["author"+suffix] = name
+		if m[2] != "" {
+			c.pre.attrs["email"+suffix] = m[2]
+		}
+		parts := strings.Fields(name)
+		if len(parts) > 0 {
+			c.pre.attrs["firstname"+suffix] = parts[0]
+			c.pre.attrs["lastname"+suffix] = parts[len(parts)-1]
+			if len(parts) > 2 {
+				c.pre.attrs["middlename"+suffix] = strings.Join(parts[1:len(parts)-1], " ")
+			}
+			ini := ""
+			for _, p := range parts {
+				r := []rune(p)
+				ini += string(r[0])
+			}
+			c.pre.attrs["authorinitials"+suffix] = ini
+		}
+	}
+	if len(authors) > 1 {
+		var names []string
+		for n := range authors {
+			s := ""
+			if n > 0 {
+				s = "_" + strconv.Itoa(n+1)
+			}
+			if v := c.pre.attrs["author"+s]; v != "" {
+				names = append(names, v)
+			}
+		}
+		c.pre.attrs["authors"] = strings.Join(names, ", ")
+		c.pre.attrs["author"] = strings.Join(names, ", ")
+	}
+}
+
+func (c *adocConv) revLine(l string) {
+	m := adocRevRE.FindStringSubmatch(strings.TrimSpace(l))
+	if m == nil {
+		return
+	}
+	if m[1] != "" {
+		c.pre.attrs["revnumber"] = m[1]
+	}
+	if m[2] != "" {
+		c.pre.attrs["revdate"] = strings.TrimSpace(m[2])
+	} else if m[1] == "" && m[3] == "" {
+		c.pre.attrs["revdate"] = strings.TrimSpace(l)
+	}
+	if m[3] != "" {
+		c.pre.attrs["revremark"] = m[3]
+	}
+}
+
+// battrs are the attributes of the next block: [style#id.role%opt,pos,k=v],
+// [[id]], .Title.
+type battrs struct {
+	style   string
+	id      string
+	reftext string
+	roles   []string
+	opts    map[string]bool
+	pos     []string // positional values after the style
+	named   map[string]string
+	title   string
+	line    int
+	any     bool
+}
+
+func (b *battrs) set(spec string, line int) {
+	b.any, b.line = true, line
+	if b.named == nil {
+		b.named = map[string]string{}
+	}
+	if b.opts == nil {
+		b.opts = map[string]bool{}
+	}
+	pos, named := attrList(spec)
+	for k, v := range named {
+		b.named[k] = v
+		switch k {
+		case "id":
+			b.id = v
+		case "role":
+			b.roles = append(b.roles, strings.Fields(v)...)
+		case "options", "opts":
+			for _, o := range strings.Split(v, ",") {
+				b.opts[strings.TrimSpace(o)] = true
+			}
+		case "reftext":
+			b.reftext = v
+		}
+	}
+	if len(pos) == 0 {
+		return
+	}
+	first := pos[0]
+	// the first value's shorthands: style#id.role%option
+	style := first
+	if i := strings.IndexAny(first, "#.%"); i >= 0 {
+		style = first[:i]
+		rest := first[i:]
+		for rest != "" {
+			mark := rest[0]
+			rest = rest[1:]
+			j := strings.IndexAny(rest, "#.%")
+			val := rest
+			if j >= 0 {
+				val, rest = rest[:j], rest[j:]
+			} else {
+				rest = ""
+			}
+			switch mark {
+			case '#':
+				b.id = val
+			case '.':
+				b.roles = append(b.roles, val)
+			case '%':
+				b.opts[val] = true
+			}
+		}
+	}
+	if style != "" {
+		b.style = style
+	}
+	b.pos = append(b.pos, pos[1:]...)
+}
+
+func (b *battrs) classes(base string) string {
+	cl := append([]string{base}, b.roles...)
+	return strings.TrimSpace(strings.Join(cl, " "))
+}
+
+func (b *battrs) idAttr() string {
+	if b.id == "" {
+		return ""
+	}
+	return ` id="` + html.EscapeString(b.id) + `"`
+}
+
+// lineKind tells what a line starts.
+func (c *adocConv) delimiter(t string) (kind string, ok bool) {
+	if strings.HasPrefix(t, "```") {
+		return "fence", true
+	}
+	if t == "--" {
+		return "open", true
+	}
+	if len(t) >= 4 {
+		ch := t[0]
+		if strings.Count(t, string(ch)) == len(t) {
+			switch ch {
+			case '-':
+				return "listing", true
+			case '.':
+				return "literal", true
+			case '=':
+				return "example", true
+			case '*':
+				return "sidebar", true
+			case '_':
+				return "quote", true
+			case '+':
+				return "pass", true
+			case '/':
+				return "comment", true
+			}
+		}
+	}
+	if len(t) >= 4 && (t[0] == '|' || t[0] == ',' || t[0] == ':' || t[0] == '!') && strings.Count(t[1:], "=") == len(t)-1 {
+		return "table", true
+	}
+	return "", false
+}
+
+// closing finds the line that closes the delimited block opened at i.
+func closing(lines []aline, i int, delim string) int {
+	for j := i + 1; j < len(lines); j++ {
+		t := strings.TrimRight(lines[j].t, " \t")
+		if t == delim || delim == "```" && strings.HasPrefix(t, "```") && strings.Trim(t, "`") == "" {
+			return j
+		}
+	}
+	return -1
+}
+
+var adocSiDirective = regexp.MustCompile(`^<!--`)
+
+// blocks converts a run of lines at a nesting prefix ("" top level, "> " in
+// a quote, spaces in a list item). depth: nesting of delimited blocks.
+func (c *adocConv) blocks(lines []aline, prefix string, depth int) {
+	var ba battrs
+	reset := func() { ba = battrs{} }
+	for i := 0; i < len(lines); {
+		l := lines[i]
+		t := strings.TrimRight(l.t, " \t")
+		trim := strings.TrimSpace(t)
+		if trim == "" {
+			i++
+			continue
+		}
+		if prefix == "" && !ba.any {
+			c.flushFoot("", l.n) // the notes of the block before, on its slide
+		}
+		// si's own syntax first
+		if adocSiDirective.MatchString(trim) {
+			j := i
+			for j < len(lines) && !strings.Contains(lines[j].t, "-->") {
+				j++
+			}
+			if j >= len(lines) {
+				j = len(lines) - 1
+			}
+			for k := i; k <= j; k++ {
+				c.emit(prefix, lines[k].t, lines[k].n)
+			}
+			c.wrote = true
+			i = j + 1
+			continue
+		}
+		if prefix == "" && (trim == "---" || trim == "***" || trim == "* * *" || trim == "- - -") {
+			c.flushFoot(prefix, l.n)
+			c.blank(prefix, l.n)
+			if trim == "---" {
+				c.emit(prefix, "---", l.n)
+			} else {
+				c.emit(prefix, "***", l.n)
+			}
+			c.blank(prefix, l.n)
+			i++
+			reset()
+			continue
+		}
+		if prefix == "" && adocNotesRE.MatchString(trim) {
+			i = c.notes(lines, i)
+			reset()
+			continue
+		}
+		// block metadata
+		if m := adocBlockAnch.FindStringSubmatch(trim); m != nil {
+			ba.id, ba.reftext, ba.any, ba.line = m[1], m[2], true, l.n
+			i++
+			continue
+		}
+		if adocBlockAttr.MatchString(trim) && !c.script && !adocCheckRE.MatchString(trim) {
+			ba.set(trim[1:len(trim)-1], l.n)
+			i++
+			continue
+		}
+		if m := adocTitleRE.FindStringSubmatch(trim); m != nil && !strings.HasPrefix(trim, "..") {
+			ba.title, ba.any = m[1], true
+			if ba.line == 0 {
+				ba.line = l.n
+			}
+			i++
+			continue
+		}
+		// sections
+		if m := adocHeadingRE.FindStringSubmatch(t); m != nil && depth == 0 && prefix == "" {
+			c.section(len(m[1])-1, m[2], &ba, l.n)
+			reset()
+			i++
+			continue
+		}
+		// delimited blocks
+		if kind, ok := c.delimiter(trim); ok {
+			end := closing(lines, i, trim)
+			if kind == "fence" {
+				end = closing(lines, i, "```")
+			}
+			if end < 0 {
+				c.warnf(l.n, "AsciiDoc: the %s block opened here (%s) is never closed: it runs to the end of the file", kind, trim)
+				end = len(lines)
+			}
+			inner := lines[i+1 : min(end, len(lines))]
+			c.delimited(kind, trim, inner, &ba, prefix, depth, l.n)
+			reset()
+			i = end + 1
+			continue
+		}
+		// lists
+		if c.isListStart(t) && !c.script {
+			j := c.list(lines, i, prefix, &ba)
+			reset()
+			i = j
+			continue
+		}
+		// block macros and breaks
+		if trim == "<<<" {
+			c.blank(prefix, l.n)
+			if c.doc {
+				c.emit(prefix, `<div class="page-break" style="break-after:page"></div>`, l.n)
+			}
+			c.blank(prefix, l.n)
+			i++
+			reset()
+			continue
+		}
+		if trim == "'''" {
+			c.blank(prefix, l.n)
+			c.emit(prefix, "***", l.n)
+			c.blank(prefix, l.n)
+			i++
+			reset()
+			continue
+		}
+		if m := adocIncludeRE.FindStringSubmatch(trim); m != nil && m[1] == "" {
+			c.includeDirective(m[2], m[3], prefix, l.n)
+			i++
+			reset()
+			continue
+		}
+		if m := adocBlkMacroRE.FindStringSubmatch(trim); m != nil {
+			if c.blockMacro(m[1], m[2], m[3], &ba, prefix, l.n) {
+				i++
+				reset()
+				continue
+			}
+		}
+		// Markdown-style quotes and raw HTML pass through
+		if strings.HasPrefix(trim, "> ") || trim == ">" {
+			j := i
+			for j < len(lines) && strings.HasPrefix(strings.TrimSpace(lines[j].t), ">") {
+				q := strings.TrimSpace(lines[j].t)
+				body := strings.TrimPrefix(strings.TrimPrefix(q, ">"), " ")
+				if mdAlertRE.MatchString(q) {
+					c.emit(prefix, q, lines[j].n)
+				} else {
+					c.emit(prefix, "> "+c.inline(body, lines[j].n), lines[j].n)
+				}
+				j++
+			}
+			c.blank(prefix, l.n)
+			i = j
+			reset()
+			continue
+		}
+		if adocRawHTMLRE.MatchString(trim) {
+			j := i
+			for j < len(lines) && strings.TrimSpace(lines[j].t) != "" {
+				c.emit(prefix, lines[j].t, lines[j].n)
+				j++
+			}
+			c.blank(prefix, l.n)
+			c.wrote = true
+			i = j
+			reset()
+			continue
+		}
+		// a literal paragraph: indented lines
+		if (t[0] == ' ' || t[0] == '\t') && ba.style == "" {
+			j := i
+			for j < len(lines) && strings.TrimSpace(lines[j].t) != "" {
+				j++
+			}
+			c.literal(dedent(lines[i:j]), &ba, prefix, l.n)
+			i = j
+			reset()
+			continue
+		}
+		// admonition paragraph
+		if m := adocAdmonRE.FindStringSubmatch(trim); m != nil {
+			j := c.paraEnd(lines, i)
+			text := []string{m[2]}
+			for _, x := range lines[i+1 : j] {
+				text = append(text, strings.TrimSpace(x.t))
+			}
+			c.admonition(m[1], []aline{{strings.Join(text, "\n"), l.n}}, true, &ba, prefix, depth, l.n)
+			i = j
+			reset()
+			continue
+		}
+		// a paragraph (perhaps styled: [quote], [verse], [source], [NOTE], …)
+		j := c.paraEnd(lines, i)
+		c.paragraph(lines[i:j], &ba, prefix, depth)
+		reset()
+		i = j
+	}
+	if ba.any && (ba.title != "" || ba.style != "") && ba.line > 0 {
+		c.warnf(ba.line, "AsciiDoc: block attributes or a title with no block after them (dropped)")
+	}
+}
+
+var (
+	adocNotesRE   = regexp.MustCompile(`^(Notes|Points)(\[[^\]]*\])?:`)
+	adocRawHTMLRE = regexp.MustCompile(`^</?[a-zA-Z][\w-]*(\s[^>]*)?/?>`)
+	mdAlertBodyRE = regexp.MustCompile(`^>\s*\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]`)
+)
+
+// paraEnd is the line after the paragraph that starts at i.
+func (c *adocConv) paraEnd(lines []aline, i int) int {
+	j := i + 1
+	for ; j < len(lines); j++ {
+		t := strings.TrimSpace(lines[j].t)
+		if t == "" || adocSiDirective.MatchString(t) || adocNotesRE.MatchString(t) && strings.HasPrefix(lines[j].t, t) {
+			break
+		}
+		if _, ok := c.delimiter(t); ok {
+			break
+		}
+		if adocBlockAttr.MatchString(t) && !c.script || adocBlockAnch.MatchString(t) {
+			break
+		}
+		if t == "+" {
+			break
+		}
+	}
+	return j
+}
+
+// notes copies a Notes:/Points: block (si's teleprompter and speaker notes)
+// to the next section, slide break or directive.
+func (c *adocConv) notes(lines []aline, i int) int {
+	c.flushFoot("", lines[i].n)
+	c.blank("", lines[i].n)
+	j := i
+	for ; j < len(lines); j++ {
+		t := strings.TrimRight(lines[j].t, " \t")
+		trim := strings.TrimSpace(t)
+		if j > i && (adocHeadingRE.MatchString(t) || trim == "---" || adocSiDirective.MatchString(trim) && !strings.HasPrefix(trim, "<!-- callout")) {
+			break
+		}
+		if j > i && adocNotesRE.MatchString(trim) {
+			c.emit("", trim, lines[j].n)
+			continue
+		}
+		if j == i {
+			c.emit("", trim, lines[j].n) // Notes: (2 min) as written
+			continue
+		}
+		if m := adocULRE.FindStringSubmatch(t); m != nil {
+			c.emit("", strings.Repeat("  ", len(m[1])-1)+"- "+c.notesInline(m[2], lines[j].n), lines[j].n)
+			continue
+		}
+		c.emit("", c.notesInline(t, lines[j].n), lines[j].n)
+	}
+	c.wrote = true
+	return j
+}
+
+// notesInline converts a teleprompter line: AsciiDoc markup, si's [CLICK]
+// cues and the spoken text kept.
+func (c *adocConv) notesInline(t string, line int) string {
+	// [TERM …] and [BROWSER …] cues are commands for the presenter's tools: kept as written
+	var cues []string
+	t = ActCueRE.ReplaceAllStringFunc(t, func(m string) string {
+		cues = append(cues, m)
+		return fmt.Sprintf("\uE004%d\uE005", len(cues)-1)
+	})
+	t = c.inline(t, line)
+	for k, m := range cues {
+		t = strings.Replace(t, fmt.Sprintf("\uE004%d\uE005", k), m, 1)
+	}
+	return t
+}
+
+// isListStart reports a list item marker at the start of a line.
+func (c *adocConv) isListStart(t string) bool {
+	trim := strings.TrimSpace(t)
+	if trim == "" {
+		return false
+	}
+	if m := adocULRE.FindStringSubmatch(t); m != nil {
+		return m[2] != "" || m[1] != "-"
+	}
+	if adocOLRE.MatchString(t) && !strings.HasPrefix(trim, "...") {
+		m := adocOLRE.FindStringSubmatch(t)
+		// "a. " and "i) " only count as markers inside a list: a sentence may start so
+		if len(m[1]) == 2 && unicode.IsLetter(rune(m[1][0])) && m[1][1] == '.' {
+			return false
+		}
+		if strings.HasSuffix(m[1], ")") {
+			return false
+		}
+		return true
+	}
+	if adocCOLRE.MatchString(trim) {
+		return true
+	}
+	if m := adocDLRE.FindStringSubmatch(t); m != nil && !strings.Contains(m[1], "://") && !strings.HasPrefix(trim, "//") {
+		if _, ok := c.delimiter(trim); ok {
+			return false
+		}
+		if adocBlkMacroRE.MatchString(trim) || strings.HasPrefix(trim, "include::") || strings.HasPrefix(trim, "image::") {
+			return false
+		}
+		return true
+	}
+	return false
+}
+
+// dedent drops the common indentation of literal lines.
+func dedent(lines []aline) []aline {
+	ind := -1
+	for _, l := range lines {
+		if strings.TrimSpace(l.t) == "" {
+			continue
+		}
+		n := len(l.t) - len(strings.TrimLeft(l.t, " \t"))
+		if ind < 0 || n < ind {
+			ind = n
+		}
+	}
+	out := make([]aline, len(lines))
+	for k, l := range lines {
+		if len(l.t) >= ind && ind > 0 {
+			l.t = l.t[ind:]
+		}
+		out[k] = l
+	}
+	return out
+}
+
+// ---------- sections ----------
+
+// adocSectionID is Asciidoctor's id for a section title: lower case, what is
+// not a letter, digit, space, hyphen or period dropped, spaces, periods and
+// hyphens as idseparator, idprefix in front, a number for a repeat.
+func (c *adocConv) adocSectionID(title string) string {
+	prefix, sep := c.pre.attrs["idprefix"], c.pre.attrs["idseparator"]
+	s := strings.ToLower(html.UnescapeString(stripTags(title)))
+	var b strings.Builder
+	for _, r := range s {
+		switch {
+		case unicode.IsLetter(r) || unicode.IsDigit(r) || r == '_':
+			b.WriteRune(r)
+		case r == ' ' || r == '.' || r == '-' || r == '\t':
+			b.WriteRune(' ')
+		}
+	}
+	id := b.String()
+	if sep != "" {
+		f := strings.Fields(id)
+		id = strings.Join(f, sep)
+	} else {
+		id = strings.ReplaceAll(id, " ", "")
+	}
+	id = prefix + id
+	if id == "" {
+		id = "_section"
+	}
+	base := id
+	for n := 2; c.secIDs[id] || c.ids[id] != "" && c.idLine[id] > 0; n++ {
+		id = base + sep + strconv.Itoa(n)
+		if sep == "" {
+			id = base + "_" + strconv.Itoa(n)
+		}
+	}
+	c.secIDs[id] = true
+	return id
+}
+
+var stripTagsRE = regexp.MustCompile(`<[^>]*>`)
+
+func stripTags(s string) string {
+	s = adocQuoteMarksRE.ReplaceAllString(s, "$1")
+	return stripTagsRE.ReplaceAllString(s, "")
+}
+
+var adocQuoteMarksRE = regexp.MustCompile("[*_`#]{1,2}([^*_`#]+)[*_`#]{1,2}")
+
+func (c *adocConv) defineID(id, reftext string, line int) {
+	if l, ok := c.idLine[id]; ok && l > 0 {
+		c.warnf(line, "AsciiDoc: duplicate id %q (first at line %d)", id, l)
+		return
+	}
+	c.idLine[id] = line
+	c.ids[id] = reftext
+}
+
+func (c *adocConv) refText(id, text string) {
+	if c.ids[id] == "" {
+		c.ids[id] = text
+	}
+}
+
+func romanLetter(n int) string { return string(rune('A' + (n-1)%26)) }
+
+func (c *adocConv) section(level int, title string, ba *battrs, line int) {
+	c.flushFoot("", line)
+	c.flowText = c.infographic && adocFlowRE.MatchString(title)
+	style := ba.style
+	if style == "discrete" || style == "float" {
+		c.blank("", line)
+		id := ba.id
+		if id == "" && c.sectids() {
+			id = c.adocSectionID(title)
+		}
+		h := min(max(level+1, 2), 6)
+		idA := ""
+		if id != "" {
+			idA = ` id="` + html.EscapeString(id) + `"`
+			c.defineID(id, c.plainTitle(title), line)
+		}
+		c.emit("", fmt.Sprintf(`<h%d%s class="%s">%s</h%d>`, h, idA, ba.classes("discrete"), c.inlinePlain(title), h), line)
+		c.blank("", line)
+		c.wrote = true
+		return
+	}
+	shown := title
+	numbered := false
+	if level >= 1 {
+		if style == "appendix" && level == 1 {
+			c.appendix++
+			cap := c.pre.attrs["appendix-caption"]
+			if cap != "" {
+				cap += " "
+			}
+			shown = cap + romanLetter(c.appendix) + ": " + title
+		} else if _, on := c.pre.attrs["sectnums"]; on && !adocSpecial[style] && c.appendix == 0 {
+			lv, _ := strconv.Atoi(c.pre.attrs["sectnumlevels"])
+			if lv == 0 {
+				lv = 3
+			}
+			for len(c.secNum) < level {
+				c.secNum = append(c.secNum, 0)
+			}
+			c.secNum = c.secNum[:level]
+			c.secNum[level-1]++
+			if level <= lv {
+				var parts []string
+				for _, n := range c.secNum {
+					parts = append(parts, strconv.Itoa(n))
+				}
+				shown = strings.Join(parts, ".") + ". " + title
+				numbered = true
+			}
+		}
+	}
+	_ = numbered
+	id := ba.id
+	if id == "" && c.sectids() {
+		id = c.adocSectionID(title)
+	} else if id != "" {
+		c.secIDs[id] = true
+	}
+	ref := ba.reftext
+	if ref == "" {
+		ref = c.plainTitle(title) // an xref names the section by its title, not its number
+		if style == "appendix" {
+			ref = c.plainTitle(shown)
+		}
+	}
+	if id != "" {
+		c.defineID(id, ref, line)
+	}
+	if level >= 1 {
+		c.toc = append(c.toc, adocTOC{level, id, c.plainTitle(shown)})
+		if c.inPreamble && !c.tocPlaced && c.pre.attrs["toc"] == "preamble" {
+			c.placeTOC("", line)
+		}
+		c.inPreamble = false
+	}
+	md := c.inline(shown, line)
+	attr := ""
+	if id != "" && (ba.id != "" || !c.rawHeads) {
+		attr = " {#" + id
+		for _, r := range ba.roles {
+			attr += " ." + r
+		}
+		if adocSpecial[style] {
+			attr += " ." + style
+		}
+		attr += "}"
+	}
+	if level == 0 {
+		if ba.id == "" {
+			attr = "" // the page's title: no id of its own, as in Asciidoctor
+		}
+		c.blank("", line)
+		c.emit("", "# "+md+attr, line)
+		c.blank("", line)
+		c.wrote = true
+		return
+	}
+	if level == 1 && c.wrote && !c.doc && !freshSlide(c.out) {
+		c.blank("", line)
+		c.emit("", "---", line)
+	}
+	c.blank("", line)
+	c.emit("", strings.Repeat("#", level+1)+" "+md+attr, line)
+	c.blank("", line)
+	c.wrote = true
+}
+
+// stemBlock is display math: TeX as si's own $$ block, unless the block has
+// an id, a title or a role to carry; AsciiMath as MathML.
+func (c *adocConv) stemBlock(kind, src string, ba *battrs, line int) string {
+	m := c.math(kind, src, true, line)
+	plain := ba.id == "" && ba.title == "" && len(ba.roles) == 0
+	if plain && strings.Contains(m, `encoding="application/x-tex"`) && !strings.Contains(src, "$$") {
+		return "$$\n" + src + "\n$$"
+	}
+	t := ""
+	if ba.title != "" {
+		t = `<div class="title">` + c.inlinePlain(ba.title) + `</div>`
+	}
+	return `<div class="` + html.EscapeString(ba.classes("stemblock")) + `"` + ba.idAttr() + `>` + t + m + `</div>`
+}
+
+var adocFlowRE = regexp.MustCompile(`·\s*flow\b`)
+
+var adocRawHeads = map[string]bool{"timeline": true, "infographic": true, "status": true, "post": true, "quiz": true,
+	"task": true, "flashcard": true, "mindmap": true, "diagram": true, "design": true, "greeting": true, "screenplay": true,
+	"playscript": true, "poster": true, "demo": true}
+
+var adocSpecial = map[string]bool{"appendix": true, "glossary": true, "bibliography": true, "preface": true, "abstract": true,
+	"colophon": true, "dedication": true, "index": true, "acknowledgments": true, "partintro": true}
+
+func (c *adocConv) sectids() bool {
+	_, on := c.pre.attrs["sectids"]
+	return on
+}
+
+func (c *adocConv) plainTitle(t string) string {
+	s := c.inlinePlain(t)
+	return strings.TrimSpace(html.UnescapeString(stripTagsRE.ReplaceAllString(s, "")))
+}
 
 // freshSlide reports whether out ends a --- slide break followed only by
 // blank lines and directives: a == heading there starts that slide, not one
@@ -312,171 +1048,846 @@ func freshSlide(out []string) bool {
 	return true // only directives so far: the first slide
 }
 
-// adocInline converts block/inline images, links and bold on one line.
-func adocInline(line string) string {
-	if m := adocBlockImg.FindStringSubmatch(line); m != nil {
-		return "![" + m[2] + "](" + m[1] + ")"
-	}
-	line = adocInlineImg.ReplaceAllString(line, "![$2]($1)")
-	line = adocLinkRE.ReplaceAllString(line, "[$3]($1$2)")
-	line = adocBoldRE.ReplaceAllString(line, "$1**$2**$3")
-	return line
-}
+// ---------- paragraphs and simple blocks ----------
 
-// tableCellsFromLine splits an AsciiDoc table row ("|a |b") into trimmed cells.
-// Cells start with "|"; text before the first pipe is dropped.
-func tableCellsFromLine(line string) []string {
-	parts := strings.Split(strings.TrimSpace(line), "|")
-	var cells []string
-	for i, p := range parts {
-		if i == 0 {
-			continue // before the first pipe (empty on a well-formed row)
+func (c *adocConv) paragraph(lines []aline, ba *battrs, prefix string, depth int) {
+	n := lines[0].n
+	var text []string
+	for _, l := range lines {
+		text = append(text, strings.TrimSpace(l.t))
+	}
+	body := strings.Join(text, "\n")
+	if c.flowText && ba.style == "" { // an infographic's flow block: si's own A -[label]-> B lines, as written
+		c.blank(prefix, n)
+		for _, l := range lines {
+			c.emit(prefix, l.t, l.n)
 		}
-		cells = append(cells, strings.TrimSpace(p))
-	}
-	return cells
-}
-
-// colsCount reads a column count from a [cols=...] spec: "1,1,2" -> 3,
-// "3*" -> 3, "4" -> 4. Returns 0 when it can't tell (caller infers from the
-// header row instead).
-func colsCount(spec string) int {
-	spec = strings.TrimSpace(strings.Trim(strings.TrimSpace(spec), `"'`))
-	if strings.Contains(spec, ",") {
-		return len(strings.Split(spec, ","))
-	}
-	if i := strings.IndexByte(spec, '*'); i > 0 { // "3*" repeat spec
-		if n, err := strconv.Atoi(strings.TrimSpace(spec[:i])); err == nil {
-			return n
-		}
-	}
-	if n, err := strconv.Atoi(spec); err == nil {
-		return n
-	}
-	return 0
-}
-
-// emitTable writes a GFM table from cells laid out row-major in `cols` columns.
-// The first row is the header. A short final row is padded with empty cells.
-func emitTable(cells []string, cols int, out *[]string) {
-	if len(cells) == 0 {
+		c.blank(prefix, n)
+		c.wrote = true
 		return
 	}
-	if cols < 1 {
-		cols = len(cells)
-	}
-	for len(cells)%cols != 0 {
-		cells = append(cells, "")
-	}
-	row := func(r int) string {
-		var b strings.Builder
-		b.WriteByte('|')
-		for c := 0; c < cols; c++ {
-			b.WriteString(" " + adocInline(cells[r*cols+c]) + " |")
+	switch strings.ToLower(ba.style) {
+	case "source", "listing":
+		c.listing(lines, ba, prefix, n)
+		return
+	case "literal":
+		c.literal(lines, ba, prefix, n)
+		return
+	case "quote":
+		c.quote([]aline{{body, n}}, ba, prefix, depth, n, false)
+		return
+	case "verse":
+		c.verse(lines, ba, prefix, n)
+		return
+	case "note", "tip", "important", "warning", "caution":
+		c.admonition(strings.ToUpper(ba.style), []aline{{body, n}}, true, ba, prefix, depth, n)
+		return
+	case "stem", "latexmath", "asciimath":
+		c.blank(prefix, n)
+		c.emit(prefix, c.stemBlock(strings.ToLower(ba.style), body, ba, n), n)
+		c.blank(prefix, n)
+		return
+	case "pass":
+		c.blank(prefix, n)
+		c.emit(prefix, body, n)
+		c.blank(prefix, n)
+		return
+	case "", "normal", "abstract", "partintro", "sidebar", "example", "open":
+	default:
+		if !c.script {
+			c.warnf(ba.line, "AsciiDoc: block style [%s] is not converted (written as a paragraph)", ba.style)
 		}
-		return b.String()
 	}
-	*out = append(*out, "", row(0))
-	var sep strings.Builder
-	sep.WriteByte('|')
-	for c := 0; c < cols; c++ {
-		sep.WriteString(" --- |")
+	c.hardbreaks = ba.opts["hardbreaks"] || c.pre.attrs["hardbreaks-option"] != "" || hasAttr(c.pre.attrs, "hardbreaks")
+	md := c.inline(body, n)
+	c.hardbreaks = false
+	wrap := ba.id != "" || len(ba.roles) > 0 || ba.title != "" || ba.style == "abstract" || ba.style == "sidebar" || ba.style == "example"
+	if c.script && ba.style != "" { // [stage directions] in a screenplay: content
+		md = "[" + strings.Join(append([]string{ba.style}, ba.pos...), ",") + "]\n" + md
 	}
-	*out = append(*out, sep.String())
-	for r := 1; r < len(cells)/cols; r++ {
-		*out = append(*out, row(r))
+	c.blank(prefix, n)
+	if wrap {
+		cls := "paragraph"
+		switch ba.style {
+		case "abstract":
+			cls = "quoteblock abstract"
+		case "sidebar":
+			cls = "sidebarblock"
+		case "example":
+			cls = "exampleblock"
+		}
+		c.emit(prefix, `<div class="`+html.EscapeString(ba.classes(cls))+`"`+ba.idAttr()+`>`, n)
+		if ba.id != "" {
+			c.defineID(ba.id, ba.reftext, n)
+		}
+		if ba.title != "" {
+			c.emit(prefix, `<div class="title">`+c.inlinePlain(ba.title)+`</div>`, n)
+		}
+		c.blank(prefix, n)
+		c.emit(prefix, md, n)
+		c.blank(prefix, n)
+		c.emit(prefix, `</div>`, n)
+	} else {
+		c.emit(prefix, md, n)
 	}
-	*out = append(*out, "")
+	c.blank(prefix, n)
+	c.wrote = true
+	if prefix == "" {
+		c.flushFoot(prefix, n)
+	}
 }
 
-// adocHeader consumes an AsciiDoc document header (= Title plus :attr: value
-// lines) at the top of lines, appending an si front-matter block and the title
-// slide to out, and returns the index to continue from. If the deck already
-// starts with an si `---` front-matter block it is copied verbatim; if there is
-// no header at all, nothing is consumed and 0 is returned.
-func adocHeader(lines []string, out *[]string) int {
-	i := 0
-	for i < len(lines) && strings.TrimSpace(lines[i]) == "" {
-		i++
+func hasAttr(a map[string]string, k string) bool { _, ok := a[k]; return ok }
+
+// flushFoot writes the footnote texts the last blocks collected.
+func (c *adocConv) flushFoot(prefix string, line int) {
+	if len(c.pendingFoot) == 0 || prefix != "" {
+		return
 	}
-	if i >= len(lines) {
-		return i
+	c.blank("", line)
+	for _, f := range c.pendingFoot {
+		c.emit("", f, line)
 	}
-	// existing si front matter: copy through the closing ---
-	if strings.TrimSpace(lines[i]) == "---" {
-		*out = append(*out, lines[i])
-		for i++; i < len(lines); i++ {
-			*out = append(*out, lines[i])
-			if strings.TrimSpace(lines[i]) == "---" {
-				return i + 1
-			}
-		}
-		return i
-	}
-	// AsciiDoc document title
-	m := adocHeadingRE.FindStringSubmatch(lines[i])
-	if m == nil || len(m[1]) != 1 {
-		return 0 // no recognizable header; let the main loop handle everything
-	}
-	title := m[2]
-	i++
-	fm := map[string]string{}
-	attr := regexp.MustCompile(`^:([a-zA-Z0-9_-]+):\s*(.*)$`)
-	for i < len(lines) && strings.TrimSpace(lines[i]) != "" {
-		if a := attr.FindStringSubmatch(lines[i]); a != nil {
-			switch strings.ToLower(a[1]) {
-			case "author":
-				fm["author"] = a[2]
-			case "revdate", "date":
-				fm["date"] = a[2]
-			case "theme", "mode", "accent", "transition", "aspect", "mermaid", "lang", "background", "type", "app", "viewport", "timeout", "setup", "prepare", "cleanup", "voice", "voice-style", "pronounce", "start", "stop", "shell", "with", "status", "tags", "description", "subtitle", "occasion", "to", "from", "print", "video", "subtitles", "publish", "captions", "music", "thumbnail", "youtube", "instagram", "youtube-thumbnail":
-				fm[strings.ToLower(a[1])] = a[2]
-			}
-		}
-		i++
-	}
-	*out = append(*out, "---", "title: "+title)
-	for _, k := range []string{"author", "date", "type", "theme", "mode", "accent", "transition", "aspect", "mermaid", "lang", "background", "app", "viewport", "timeout", "setup", "prepare", "cleanup", "voice", "voice-style", "pronounce", "start", "stop", "shell", "with", "status", "tags", "description", "subtitle", "occasion", "to", "from", "print", "video", "subtitles", "publish", "captions", "music", "thumbnail", "youtube", "instagram", "youtube-thumbnail"} {
-		if v, ok := fm[k]; ok && v != "" {
-			*out = append(*out, k+": "+v)
-		}
-	}
-	*out = append(*out, "---", "", "# "+title, "")
-	return i
+	c.blank("", line)
+	c.pendingFoot = nil
 }
 
-// adocRanges turns AsciiDoc line ranges (5..10;20..24, 5..-1) into si's
-// (5-10,20-24, 5-).
-func adocRanges(v string) string {
-	var out []string
-	for _, r := range strings.Split(v, ";") {
-		r = strings.TrimSpace(r)
-		if r == "" {
+// fence writes a code fence of body, its info string as given.
+func (c *adocConv) fence(prefix, info string, body []aline, line int) {
+	ticks := "```"
+	for _, l := range body {
+		for strings.Contains(l.t, ticks) {
+			ticks += "`"
+		}
+	}
+	c.blank(prefix, line)
+	c.emit(prefix, ticks+info, line)
+	for _, l := range body {
+		c.emit(prefix, l.t, l.n)
+	}
+	c.emit(prefix, ticks, line)
+	c.blank(prefix, line)
+	c.wrote = true
+}
+
+var adocCalloutAutoRE = regexp.MustCompile(`<\.>`)
+
+// listing is a [source] / ---- block: a fence si highlights, with its
+// language, highlighted lines, numbers, title and si's fence options.
+func (c *adocConv) listing(body []aline, ba *battrs, prefix string, line int) {
+	lang := ""
+	if len(ba.pos) > 0 && ba.style == "source" || ba.style == "" && len(ba.pos) > 0 {
+		lang = ba.pos[0]
+	} else if ba.style != "" && ba.style != "source" && ba.style != "listing" {
+		lang = ""
+	}
+	if v := ba.named["language"]; v != "" {
+		lang = v
+	}
+	if lang == "" && ba.style == "source" {
+		lang = c.pre.attrs["source-language"]
+	}
+	info := lang
+	extra := ba.pos
+	if len(extra) > 0 && lang == extra[0] {
+		extra = extra[1:]
+	}
+	for _, a := range extra {
+		if a = strings.TrimSpace(a); a != "" && a != "linenums" {
+			info += " " + a // si's own fence options (window=mac, numbers, step="…")
+		}
+	}
+	if ba.title != "" {
+		info += fmt.Sprintf(" title=%q", ba.title)
+	}
+	keys := make([]string, 0, len(ba.named))
+	for k := range ba.named {
+		keys = append(keys, k)
+	}
+	sortStrings(keys)
+	for _, k := range keys {
+		v := ba.named[k]
+		switch k {
+		case "highlight":
+			info += ` hl="` + adocRanges(v) + `"`
+		case "linenums", "language", "id", "role", "options", "opts", "subs", "indent", "reftext":
+		default:
+			if strings.ContainsAny(v, " \t,") {
+				info += " " + k + `="` + v + `"`
+			} else {
+				info += " " + k + "=" + v
+			}
+		}
+	}
+	if ba.opts["linenums"] || hasAttr(ba.named, "linenums") || len(ba.pos) > 1 && ba.pos[1] == "linenums" {
+		info += " linenos"
+	}
+	// <.> markers numbered in order
+	n := 0
+	out := make([]aline, len(body))
+	for k, l := range body {
+		l.t = adocCalloutAutoRE.ReplaceAllStringFunc(l.t, func(string) string { n++; return "<" + strconv.Itoa(n) + ">" })
+		out[k] = l
+	}
+	c.colistN = 0
+	if v := ba.named["id"]; v != "" { // id=NAME: si's code-window show (or chart) id, as in the Markdown fence
+		info += " id=" + v
+	} else if ba.id != "" { // [#name]: an anchor before the block
+		c.defineID(ba.id, ba.reftext, line)
+		c.blank(prefix, line)
+		c.emit(prefix, `<a id="`+html.EscapeString(ba.id)+`"></a>`, line)
+	}
+	c.fence(prefix, strings.TrimSpace(info), out, line)
+}
+
+// literal is a .... block or an indented paragraph: shown as written.
+func (c *adocConv) literal(body []aline, ba *battrs, prefix string, line int) {
+	if ba.title == "" && prefix == "" && !c.afterList() { // as Markdown's own indented code: plain, no highlighting
+		c.blank(prefix, line)
+		for _, l := range body {
+			c.emit("", "    "+l.t, l.n)
+		}
+		c.blank(prefix, line)
+		c.wrote = true
+		return
+	}
+	info := "text"
+	if ba.title != "" {
+		info = fmt.Sprintf("text title=%q", ba.title)
+	}
+	c.fence(prefix, info, body, line)
+}
+
+// afterList: the last text written is a Markdown list, which would take an
+// indented block in as its own.
+func (c *adocConv) afterList() bool {
+	for k := len(c.out) - 1; k >= 0; k-- {
+		if t := c.out[k]; strings.TrimSpace(t) != "" {
+			return strings.HasPrefix(t, " ") || adocMDListRE.MatchString(t)
+		}
+	}
+	return false
+}
+
+var adocMDListRE = regexp.MustCompile(`^(?:[-*+]|\d+[.)])(?:\s|$)`)
+
+func (c *adocConv) captioned(kind string, ba *battrs) string {
+	if ba.title == "" {
+		return ""
+	}
+	cap := ""
+	if v, ok := ba.named["caption"]; ok {
+		cap = v
+	} else {
+		var n *int
+		attr := ""
+		switch kind {
+		case "example":
+			n, attr = &c.exN, "example-caption"
+		case "table":
+			n, attr = &c.tableN, "table-caption"
+		case "figure":
+			n, attr = &c.figN, "figure-caption"
+		}
+		if n != nil {
+			if label, ok := c.pre.attrs[attr]; ok && label != "" {
+				*n++
+				cap = fmt.Sprintf("%s %d. ", label, *n)
+			}
+		}
+	}
+	return cap + c.inlinePlain(ba.title)
+}
+
+// wrapped writes <div class=…>, its title, the inner blocks and </div>.
+func (c *adocConv) wrapped(cls string, ba *battrs, kind string, inner []aline, prefix string, depth int, line int) {
+	c.blank(prefix, line)
+	c.emit(prefix, `<div class="`+html.EscapeString(ba.classes(cls))+`"`+ba.idAttr()+`>`, line)
+	if ba.id != "" {
+		c.defineID(ba.id, ba.reftext, line)
+	}
+	if t := c.captioned(kind, ba); t != "" {
+		c.emit(prefix, `<div class="title">`+t+`</div>`, line)
+	}
+	c.emit(prefix, `<div class="content">`, line)
+	c.blank(prefix, line)
+	c.blocks(inner, prefix, depth+1)
+	c.blank(prefix, line)
+	c.emit(prefix, `</div>`, line)
+	c.emit(prefix, `</div>`, line)
+	c.blank(prefix, line)
+	c.wrote = true
+}
+
+func (c *adocConv) delimited(kind, delim string, inner []aline, ba *battrs, prefix string, depth int, line int) {
+	style := strings.ToLower(ba.style)
+	if adocAdmonStyles[style] && (kind == "example" || kind == "open" || kind == "quote" || kind == "sidebar") {
+		c.admonition(strings.ToUpper(style), inner, false, ba, prefix, depth, line)
+		return
+	}
+	switch kind {
+	case "fence":
+		info := strings.TrimSpace(strings.TrimLeft(delim, "`"))
+		c.fence(prefix, info, inner, line)
+	case "listing":
+		if style == "" {
+			style = "listing"
+		}
+		c.listing(inner, ba, prefix, line)
+	case "literal":
+		if style == "source" || style == "listing" {
+			c.listing(inner, ba, prefix, line)
+		} else {
+			c.literal(inner, ba, prefix, line)
+		}
+	case "pass":
+		if style == "stem" || style == "latexmath" || style == "asciimath" {
+			var b []string
+			for _, l := range inner {
+				b = append(b, l.t)
+			}
+			c.blank(prefix, line)
+			c.emit(prefix, c.stemBlock(style, strings.Join(b, "\n"), ba, line), line)
+			c.blank(prefix, line)
+			return
+		}
+		c.blank(prefix, line)
+		first := ""
+		for _, l := range inner {
+			if strings.TrimSpace(l.t) != "" {
+				first = strings.TrimSpace(l.t)
+				break
+			}
+		}
+		wrap := !adocRawHTMLRE.MatchString(first)
+		if wrap {
+			c.emit(prefix, `<div class="passthrough">`, line)
+		}
+		for _, l := range inner {
+			if strings.TrimSpace(l.t) == "" {
+				c.emit(prefix, "<!---->", l.n) // keeps the raw HTML one block
+			} else {
+				c.emit(prefix, l.t, l.n)
+			}
+		}
+		if wrap {
+			c.emit(prefix, `</div>`, line)
+		}
+		c.blank(prefix, line)
+		c.wrote = true
+	case "comment":
+	case "example":
+		c.wrapped("exampleblock", ba, "example", inner, prefix, depth, line)
+	case "sidebar":
+		c.wrapped("sidebarblock", ba, "", inner, prefix, depth, line)
+	case "open":
+		switch style {
+		case "abstract":
+			c.wrapped("quoteblock abstract", ba, "", inner, prefix, depth, line)
+		case "partintro":
+			c.wrapped("openblock partintro", ba, "", inner, prefix, depth, line)
+		case "source", "listing":
+			c.listing(inner, ba, prefix, line)
+		case "verse":
+			c.verse(inner, ba, prefix, line)
+		case "quote":
+			c.quote(inner, ba, prefix, depth, line, true)
+		case "sidebar":
+			c.wrapped("sidebarblock", ba, "", inner, prefix, depth, line)
+		case "example":
+			c.wrapped("exampleblock", ba, "example", inner, prefix, depth, line)
+		case "pass":
+			c.delimited("pass", "++++", inner, &battrs{}, prefix, depth, line)
+		default:
+			if ba.any && (ba.id != "" || len(ba.roles) > 0 || ba.title != "") {
+				c.wrapped("openblock", ba, "", inner, prefix, depth, line)
+			} else {
+				c.blocks(inner, prefix, depth+1) // an open block with nothing on it is only a group
+			}
+		}
+	case "quote":
+		if style == "verse" {
+			c.verse(inner, ba, prefix, line)
+		} else {
+			c.quote(inner, ba, prefix, depth, line, true)
+		}
+	case "table":
+		c.table(delim, inner, ba, prefix, depth, line)
+	}
+}
+
+var adocAdmonStyles = map[string]bool{"note": true, "tip": true, "important": true, "warning": true, "caution": true}
+
+// admonition is a GitHub-style alert: si's callout in every page and book.
+func (c *adocConv) admonition(kind string, inner []aline, para bool, ba *battrs, prefix string, depth int, line int) {
+	c.blank(prefix, line)
+	if ba.id != "" {
+		c.defineID(ba.id, ba.reftext, line)
+		c.emit(prefix, `<a id="`+html.EscapeString(ba.id)+`"></a>`, line)
+		c.blank(prefix, line)
+	}
+	c.emit(prefix, "> [!"+kind+"]", line)
+	q := prefix + "> "
+	if ba.title != "" {
+		c.emit(q, "**"+c.inline(ba.title, line)+"**", line)
+		c.emit(q, "", line)
+	}
+	if para {
+		c.emit(q, c.inline(inner[0].t, line), line)
+	} else {
+		c.blocks(inner, q, depth+1)
+		// a trailing blank > line would end the quote early: drop it
+		for len(c.out) > 0 && strings.TrimSpace(c.out[len(c.out)-1]) == strings.TrimSpace(q) {
+			c.out, c.from = c.out[:len(c.out)-1], c.from[:len(c.from)-1]
+		}
+	}
+	c.blank(prefix, line)
+	c.wrote = true
+}
+
+func (c *adocConv) attribution(ba *battrs) string {
+	who, cite := ba.named["attribution"], ba.named["citetitle"]
+	if who == "" && len(ba.pos) > 0 {
+		who = ba.pos[0]
+	}
+	if cite == "" && len(ba.pos) > 1 {
+		cite = ba.pos[1]
+	}
+	if who == "" && cite == "" {
+		return ""
+	}
+	s := `<div class="attribution">`
+	if who != "" {
+		s += "&#8212; " + c.inlinePlain(who)
+	}
+	if cite != "" {
+		if who != "" {
+			s += "<br>"
+		}
+		s += "<cite>" + c.inlinePlain(cite) + "</cite>"
+	}
+	return s + "</div>"
+}
+
+// quote is a quote block or a [quote] paragraph: a > blockquote, wrapped
+// with its attribution when it has one.
+func (c *adocConv) quote(inner []aline, ba *battrs, prefix string, depth int, line int, blocks bool) {
+	attr := c.attribution(ba)
+	if attr == "" && ba.id == "" && len(ba.roles) == 0 && ba.title == "" {
+		c.blank(prefix, line)
+		if blocks {
+			start := len(c.out)
+			c.blocks(inner, prefix+"> ", depth+1)
+			for start < len(c.out) && strings.TrimSpace(c.out[start]) == ">" { // no empty line opening the quote
+				c.out, c.from = append(c.out[:start], c.out[start+1:]...), append(c.from[:start], c.from[start+1:]...)
+			}
+			for len(c.out) > 0 && strings.TrimSpace(c.out[len(c.out)-1]) == ">" {
+				c.out, c.from = c.out[:len(c.out)-1], c.from[:len(c.from)-1]
+			}
+		} else {
+			c.emit(prefix+"> ", c.inline(inner[0].t, line), line)
+		}
+		c.blank(prefix, line)
+		c.wrote = true
+		return
+	}
+	c.blank(prefix, line)
+	c.emit(prefix, `<div class="`+html.EscapeString(ba.classes("quoteblock"))+`"`+ba.idAttr()+`>`, line)
+	if ba.id != "" {
+		c.defineID(ba.id, ba.reftext, line)
+	}
+	if ba.title != "" {
+		c.emit(prefix, `<div class="title">`+c.inlinePlain(ba.title)+`</div>`, line)
+	}
+	c.emit(prefix, `<blockquote>`, line)
+	c.blank(prefix, line)
+	if blocks {
+		c.blocks(inner, prefix, depth+1)
+	} else {
+		c.emit(prefix, c.inline(inner[0].t, line), line)
+	}
+	c.blank(prefix, line)
+	c.emit(prefix, `</blockquote>`, line)
+	if attr != "" {
+		c.emit(prefix, attr, line)
+	}
+	c.emit(prefix, `</div>`, line)
+	c.blank(prefix, line)
+	c.wrote = true
+}
+
+// verse keeps its line breaks and spacing.
+func (c *adocConv) verse(inner []aline, ba *battrs, prefix string, line int) {
+	var b []string
+	for _, l := range inner {
+		b = append(b, c.inlinePlain(l.t))
+	}
+	c.blank(prefix, line)
+	c.emit(prefix, `<div class="`+html.EscapeString(ba.classes("verseblock"))+`"`+ba.idAttr()+`>`, line)
+	if ba.title != "" {
+		c.emit(prefix, `<div class="title">`+c.inlinePlain(ba.title)+`</div>`, line)
+	}
+	text := strings.Join(b, "\n")
+	text = strings.ReplaceAll(text, "\n\n", "\n<!---->\n") // a blank line inside would end the HTML block
+	c.emit(prefix, `<pre class="content">`+text+`</pre>`, line)
+	if a := c.attribution(ba); a != "" {
+		c.emit(prefix, a, line)
+	}
+	c.emit(prefix, `</div>`, line)
+	c.blank(prefix, line)
+	c.wrote = true
+}
+
+// ---------- block macros ----------
+
+func (c *adocConv) includeDirective(target, attrs, prefix string, line int) {
+	opts := ""
+	for _, a := range splitQuoted(attrs) {
+		k, v, _ := strings.Cut(strings.TrimSpace(a), "=")
+		v = strings.Trim(v, `"`)
+		switch k {
+		case "lines":
+			opts += " lines=" + adocRanges(v)
+		case "tag", "tags":
+			opts += " tag=" + strings.ReplaceAll(v, ";", ",")
+		case "", "leveloffset", "indent", "opts", "encoding":
+		default:
+			c.warnf(line, "AsciiDoc: include:: option %s is not read", k)
+		}
+	}
+	c.includes = true
+	c.blank(prefix, line)
+	c.emit(prefix, "<!-- include: "+target+opts+" -->", line)
+	c.blank(prefix, line)
+	c.wrote = true
+}
+
+var adocYouTubeIDRE = regexp.MustCompile(`^[\w-]{6,}$`)
+
+// blockMacro handles image::, video::, audio:: and toc::; false: not a
+// macro si knows (the line is then a paragraph, with a warning).
+func (c *adocConv) blockMacro(name, target, attrs string, ba *battrs, prefix string, line int) bool {
+	pos, named := attrList(attrs)
+	for k, v := range named {
+		if ba.named == nil {
+			ba.named = map[string]string{}
+		}
+		ba.named[k] = v
+		switch k {
+		case "id":
+			ba.id = v
+		case "role":
+			ba.roles = append(ba.roles, strings.Fields(v)...)
+		case "title":
+			ba.title = v
+		}
+	}
+	opts := map[string]bool{}
+	for _, o := range strings.Split(named["options"]+","+named["opts"], ",") {
+		if o = strings.TrimSpace(o); o != "" {
+			opts[o] = true
+		}
+	}
+	for o := range ba.opts {
+		opts[o] = true
+	}
+	switch name {
+	case "image":
+		c.blockImage(target, pos, emptyAlt(attrs), ba, prefix, line)
+	case "video":
+		c.video(target, pos, ba, opts, prefix, line)
+	case "audio":
+		src := c.imagePathFor(target, "")
+		c.blank(prefix, line)
+		ctl := " controls"
+		if opts["nocontrols"] {
+			ctl = ""
+		}
+		extra := ""
+		for _, o := range []string{"autoplay", "loop"} {
+			if opts[o] {
+				extra += " " + o
+			}
+		}
+		c.emit(prefix, `<div class="`+html.EscapeString(ba.classes("audioblock"))+`"`+ba.idAttr()+`>`, line)
+		if ba.title != "" {
+			c.emit(prefix, `<div class="title">`+c.inlinePlain(ba.title)+`</div>`, line)
+		}
+		c.emit(prefix, `<div class="content"><audio src="`+html.EscapeString(src)+`"`+ctl+extra+`>Your browser does not support the audio tag.</audio></div>`, line)
+		c.emit(prefix, `</div>`, line)
+		c.blank(prefix, line)
+	case "toc":
+		if c.pre.attrs["toc"] == "macro" {
+			c.placeTOC(prefix, line)
+		} else {
+			c.warnf(line, "AsciiDoc: toc::[] needs :toc: macro in the header (ignored)")
+		}
+	default:
+		c.warnf(line, "AsciiDoc: block macro %s:: is not converted (written as text)", name)
+		return false
+	}
+	c.wrote = true
+	return true
+}
+
+func (c *adocConv) imagePathFor(target, dirAttr string) string {
+	if dirAttr == "" {
+		return target
+	}
+	return c.imagePath(target)
+}
+
+func (c *adocConv) blockImage(target string, pos []string, noAlt bool, ba *battrs, prefix string, line int) {
+	alt := ba.named["alt"]
+	if alt == "" && len(pos) > 0 {
+		alt = pos[0]
+	}
+	if alt == "" && !noAlt {
+		alt = adocAutoAlt(target)
+	}
+	w, h := ba.named["width"], ba.named["height"]
+	if w == "" && len(pos) > 1 {
+		w = pos[1]
+	}
+	if h == "" && len(pos) > 2 {
+		h = pos[2]
+	}
+	src := c.imagePath(target)
+	link, align := ba.named["link"], ba.named["align"]
+	if align == "" {
+		align = ba.named["float"]
+	}
+	c.blank(prefix, line)
+	if w == "" && h == "" && link == "" && align == "" && ba.id == "" && len(ba.roles) == 0 && ba.named["caption"] == "" {
+		title := ""
+		if ba.title != "" { // si numbers it as a figure in documents and books
+			title = ` "` + strings.ReplaceAll(c.pre.subst(ba.title, line), `"`, `\"`) + `"`
+		}
+		c.emit(prefix, "!["+adocEscapeMD(alt)+"]("+mdURL(src)+title+")", line)
+		c.blank(prefix, line)
+		return
+	}
+	cls := ba.classes("imageblock")
+	if align != "" {
+		cls += " text-" + align
+	}
+	c.emit(prefix, `<div class="`+html.EscapeString(cls)+`"`+ba.idAttr()+`>`, line)
+	if ba.id != "" {
+		c.defineID(ba.id, ba.reftext, line)
+	}
+	img := `<img src="` + html.EscapeString(src) + `" alt="` + html.EscapeString(alt) + `"` + sizeAttrs(w, h) + `>`
+	if link != "" {
+		img = `<a class="image" href="` + html.EscapeString(link) + `">` + img + `</a>`
+	}
+	c.emit(prefix, `<div class="content">`+img+`</div>`, line)
+	if t := c.captioned("figure", ba); t != "" {
+		c.emit(prefix, `<div class="title">`+t+`</div>`, line)
+	}
+	c.emit(prefix, `</div>`, line)
+	c.blank(prefix, line)
+}
+
+// video is a local video (played in the page) or a YouTube or Vimeo one: a
+// link that opens it (a built page loads nothing from the network).
+func (c *adocConv) video(target string, pos []string, ba *battrs, opts map[string]bool, prefix string, line int) {
+	kind := ""
+	if len(pos) > 0 {
+		kind = strings.ToLower(pos[0])
+	}
+	if p := ba.named["poster"]; p == "youtube" || p == "vimeo" {
+		kind = p
+	}
+	c.blank(prefix, line)
+	c.emit(prefix, `<div class="`+html.EscapeString(ba.classes("videoblock"))+`"`+ba.idAttr()+`>`, line)
+	if ba.title != "" {
+		c.emit(prefix, `<div class="title">`+c.inlinePlain(ba.title)+`</div>`, line)
+	}
+	switch kind {
+	case "youtube", "vimeo":
+		u := "https://www.youtube.com/watch?v=" + target
+		name := "YouTube"
+		if kind == "vimeo" {
+			u, name = "https://vimeo.com/"+target, "Vimeo"
+		}
+		if kind == "youtube" && !adocYouTubeIDRE.MatchString(target) {
+			c.warnf(line, "AsciiDoc: video::%s[youtube] does not look like a YouTube id", target)
+		}
+		label := ba.title
+		if label == "" {
+			label = "Watch on " + name
+		}
+		c.emit(prefix, `<div class="content"><a class="video-link" href="`+html.EscapeString(u)+`" target="_blank" rel="noopener">&#9654; `+html.EscapeString(label)+`</a></div>`, line)
+	default:
+		src := c.imagePath(target)
+		if v := strings.TrimSuffix(c.pre.attrs["imagesdir"], "/"); v == "" {
+			src = target
+		}
+		attrs := ""
+		if !opts["nocontrols"] {
+			attrs += " controls"
+		}
+		for _, o := range []string{"autoplay", "loop", "muted"} {
+			if opts[o] {
+				attrs += " " + o
+			}
+		}
+		if p := ba.named["poster"]; p != "" {
+			attrs += ` poster="` + html.EscapeString(p) + `"`
+		}
+		w, h := ba.named["width"], ba.named["height"]
+		frag := ""
+		if s, e := ba.named["start"], ba.named["end"]; s != "" || e != "" {
+			frag = "#t=" + s
+			if e != "" {
+				frag += "," + e
+			}
+		}
+		c.emit(prefix, `<div class="content"><video src="`+html.EscapeString(src+frag)+`"`+sizeAttrs(w, h)+attrs+` preload="metadata" playsinline>Your browser does not support the video tag.</video></div>`, line)
+	}
+	c.emit(prefix, `</div>`, line)
+	c.blank(prefix, line)
+}
+
+func (c *adocConv) placeTOC(prefix string, line int) {
+	c.tocPlaced = true
+	c.blank(prefix, line)
+	c.emit(prefix, tokTOC, line)
+	c.blank(prefix, line)
+}
+
+// ---------- the end: xrefs, the table of contents ----------
+
+func (c *adocConv) xrefTarget(target string, line int) (href, label string) {
+	file, frag, hasHash := strings.Cut(target, "#")
+	if !hasHash {
+		// <<other.adoc>> or <<id>>
+		if strings.HasSuffix(file, ".adoc") || strings.HasSuffix(file, ".asciidoc") {
+			return file, ""
+		}
+		frag, file = file, ""
+	}
+	if file == "" {
+		c.xrefs = append(c.xrefs, adocXref{frag, line})
+		return "#" + frag, string(tokXrefOpen) + frag + string(tokXrefClose)
+	}
+	if ext := filepath.Ext(file); ext == "" {
+		file += ".adoc" // xref:other#id[] names a document by its name
+	}
+	return file + "#" + frag, ""
+}
+
+func (c *adocConv) xrefLabel(target, label string) string {
+	if label != "" {
+		return label // resolved at the end
+	}
+	return ""
+}
+
+func (c *adocConv) finish() {
+	// xref labels: the target's reftext or title
+	for k, l := range c.out {
+		if !strings.ContainsRune(l, tokXrefOpen) {
 			continue
 		}
-		r = strings.ReplaceAll(r, "..-1", "-")
-		out = append(out, strings.ReplaceAll(r, "..", "-"))
+		var b strings.Builder
+		for {
+			i := strings.IndexRune(l, tokXrefOpen)
+			if i < 0 {
+				b.WriteString(l)
+				break
+			}
+			j := strings.IndexRune(l[i:], tokXrefClose)
+			if j < 0 {
+				b.WriteString(l)
+				break
+			}
+			id := l[i+len(string(tokXrefOpen)) : i+j]
+			b.WriteString(l[:i])
+			if t, ok := c.ids[id]; ok && t != "" {
+				b.WriteString(adocEscapeMD(t))
+			} else if ok {
+				b.WriteString(adocEscapeMD("[" + id + "]"))
+			}
+			l = l[i+j+len(string(tokXrefClose)):]
+		}
+		c.out[k] = b.String()
 	}
-	return strings.Join(out, ",")
-}
-
-// AdocToMarkdown converts AsciiDoc to the Markdown si reads (see
-// adocToMarkdown); web demo scripts written in AsciiDoc go through it too.
-func AdocToMarkdown(src string) string { return adocToMarkdown(src) }
-
-// splitQuoted splits attributes on commas outside double quotes
-// (button="Show it",guess="Once, later|Never" is two).
-func splitQuoted(s string) []string {
-	var out []string
-	q, start := false, 0
-	for i, r := range s {
-		switch {
-		case r == '"':
-			q = !q
-		case r == ',' && !q:
-			out = append(out, s[start:i])
-			start = i + 1
+	for _, x := range c.xrefs {
+		if _, ok := c.idLine[x.id]; !ok && !c.includes {
+			c.warnf(x.line, "AsciiDoc: xref to %q: no anchor or section has that id", x.id)
 		}
 	}
-	return append(out, s[start:])
+	// the table of contents
+	toc, on := c.pre.attrs["toc"]
+	if on && !c.tocPlaced && toc != "macro" && toc != "preamble" {
+		// auto, left, right, top: after the header
+		at := 0
+		if len(c.out) > 0 && c.out[0] == "---" { // after the front matter
+			for k := 1; k < len(c.out); k++ {
+				if c.out[k] == "---" {
+					at = k + 1
+					break
+				}
+			}
+		}
+		for k := at; k < len(c.out); k++ { // and after the title, if the page starts with one
+			if strings.HasPrefix(c.out[k], "# ") {
+				at = k + 1
+				break
+			}
+			if strings.HasPrefix(c.out[k], "#") || c.out[k] == "---" {
+				break
+			}
+		}
+		c.out = append(c.out[:at], append([]string{"", tokTOC, ""}, c.out[at:]...)...)
+		f := 0
+		if at < len(c.from) {
+			f = c.from[at]
+		}
+		c.from = append(c.from[:at], append([]int{f, f, f}, c.from[at:]...)...)
+	}
+	for k, l := range c.out {
+		if strings.TrimSpace(l) == tokTOC {
+			c.out[k] = c.tocHTML()
+		}
+	}
+	// lines holding several (the TOC) keep their source line for each
+	var from []int
+	for k, l := range c.out {
+		for range strings.Count(l, "\n") + 1 {
+			from = append(from, c.from[k])
+		}
+	}
+	c.from = from
+}
+
+func (c *adocConv) tocHTML() string {
+	levels, _ := strconv.Atoi(c.pre.attrs["toclevels"])
+	if levels == 0 {
+		levels = 2
+	}
+	var b strings.Builder
+	b.WriteString(`<div id="toc" class="toc">` + "\n")
+	b.WriteString(`<div id="toctitle">` + html.EscapeString(c.pre.attrs["toc-title"]) + `</div>` + "\n")
+	cur := 0
+	for _, t := range c.toc {
+		if t.level > levels {
+			continue
+		}
+		for cur < t.level {
+			fmt.Fprintf(&b, `<ul class="sectlevel%d">`+"\n", cur+1)
+			cur++
+		}
+		for cur > t.level {
+			b.WriteString("</ul>\n")
+			cur--
+		}
+		fmt.Fprintf(&b, `<li><a href="#%s">%s</a></li>`+"\n", html.EscapeString(t.id), html.EscapeString(t.text))
+	}
+	for cur > 0 {
+		b.WriteString("</ul>\n")
+		cur--
+	}
+	b.WriteString(`</div>`)
+	return b.String()
 }

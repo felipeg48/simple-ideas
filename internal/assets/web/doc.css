@@ -242,7 +242,7 @@ body:has([data-nav="bottom"]) .si-t2s.si-t2s-float{bottom:calc(4.5rem + env(safe
  * dock: the contents a floating bar at the bottom that hides while you read
  *   down and comes back when you scroll up (doc.js). */
 .si-doc[data-si-page] .si-doc-layout{grid-template-columns:minmax(0,1fr);grid-template-areas:none}
-.si-doc[data-si-page] .si-doc-layout>.si-doc-body{grid-area:auto}
+.si-doc[data-si-page] .si-doc-layout>*{grid-area:auto} /* nav and contents too: an area name with no area adds columns */
 .si-doc:is([data-si-page="focus"],[data-si-page="dock"]) :is(.si-doc-head-in,.si-doc-layout,.si-doc-foot){width:min(100% - 2 * var(--_gut),44rem)}
 .si-doc[data-si-page="cards"] :is(.si-doc-head-in,.si-doc-layout,.si-doc-foot){width:min(100% - 2 * var(--_gut),52rem)}
 @media (width >= 64rem){

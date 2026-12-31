@@ -1,110 +1,179 @@
-# AsciiDoc decks
+# AsciiDoc pages
 
-`si` reads AsciiDoc as well as Markdown: name a deck `*.adoc` or `*.asciidoc`
-and `si play` / `si build` / `si check` treat it like any other deck. There is
-nothing to configure — the extension is detected.
+`si` reads AsciiDoc as well as Markdown. Name a deck, article, guide page or
+book chapter `*.adoc` or `*.asciidoc` and `si play`, `si build` and `si check`
+treat it like any other page. si finds the format from the extension, so there
+is nothing to set up.
 
-Under the hood si converts the AsciiDoc to the Markdown it already understands
-(a focused, dependency-free preprocessor — stdlib only, not a full Asciidoctor).
-So a converted deck supports **every si feature** (layouts, steps, canvases,
-`stage` fences, themes, notes) via si's own directives; the AsciiDoc layer just
-covers the prose and structure. For rich Asciidoctor features outside the subset
-below, author those parts with si directives or raw HTML.
+si converts the AsciiDoc into the Markdown it already reads. The converter is
+si's own code, with no Ruby and no Asciidoctor, and it follows Asciidoctor's
+rules: the substitution order, constrained and unconstrained quotes, section
+ids, the preprocessor and the block and list grammar. Every si feature works in
+an `.adoc` page: layouts, steps, canvases, code windows, charts, themes and
+notes. si's own directives (`<!-- layout: two-col -->`, `<!-- svg: … -->`,
+`<!-- steps -->`) and fences (` ```stage `, ` ```chart `) pass through as they
+are.
 
-## The document header → front matter
+When a block has a Markdown form, it becomes Markdown, so it looks like the same
+block in a `.md` page: a section, a list, a plain table, a code block, a quote,
+an admonition, an image or a footnote. When it has no Markdown form, it becomes
+the HTML that Asciidoctor writes, with the same class names, and si styles it
+from the theme. Examples are example blocks, sidebars, verses, tables with
+widths or spans, horizontal lists and the table of contents. A stylesheet
+written for Asciidoctor still finds these blocks.
 
-An AsciiDoc document title and its attributes become si front matter + the title
-slide:
+`si check` reports what the converter could not read, with the `.adoc` line:
+an undefined attribute, an xref to an id that does not exist, a duplicate id, a
+short table row, an unknown block macro, or math that does not parse.
+
+## The header becomes front matter
 
 ```asciidoc
-= My Talk
-:author: Ada Lovelace
+= The Thursday Promise
+Ada Reyes <ada@example.com>
+v2.1, 2026-11-04
 :theme: studio
 :aspect: 16:9
+:description: How one order crosses five teams.
 
-== First section
+== One promise, five hand-offs
 ```
 
-becomes a `title`/`author`/`theme`/`aspect` front-matter block and a `# My Talk`
-title slide. Mapped attributes: `author`, `revdate`/`date`, `theme`, `mode`,
-`accent`, `transition`, `aspect`, `mermaid`, `lang`, `background`, and `type`, `app`,
-`viewport`, `timeout`, `setup`, `voice` for web demos. (You can also
-just write an si `---` front-matter block at the top of a `.adoc` file; it passes
-through untouched.)
+The document title becomes `title:` and the title slide (`# The Thursday
+Promise`). The author line becomes `author:`. The revision line becomes
+`revnumber`, `revdate` and `revremark`. Any attribute entry whose name is a
+front matter key (`theme`, `type`, `aspect`, `description`, `transition`,
+`lang`, `fonts`, …) goes into the front matter. Other attributes stay AsciiDoc
+attributes for `{name}` references. You can also start an `.adoc` file with an
+si `---` front matter block, and si passes it through unchanged.
 
-## Supported subset
+## Attributes and the preprocessor
 
-| AsciiDoc | Becomes | Notes |
-|---|---|---|
-| `= Title` | title slide (`# Title`) | the document title (header) |
-| `== Section` | a new slide (`## Section`) | each `==` starts a slide (right after a `---` and its directives it is that slide's title; in a document, `type: article` and the like, it is a heading) |
-| `=== Sub` / `==== ` | `### ` / `#### ` headings | within the current slide |
-| `* item`, `** item` | `- item` (nested) | unordered lists |
-| `. item` | `1. item` | ordered lists |
-| `Term:: definition` | `**Term** — definition` | description lists (inline form) |
-| `` `mono` `` | `` `mono` `` | inline code (unchanged) |
-| `*bold*` | `**bold**` | inline bold |
-| `_italic_` | `_italic_` | italic (Markdown already understands it) |
-| `[source,go]` + `----` block | ```` ```go ```` fenced code | highlighted; `....` works too; `highlight=`, `linenums` and si's fence options (`window=mac`, `numbers`, `step="…"`) |
-| `<1>` marker + `<1> text` list | kept as si callouts | code callouts |
-| `[cols=…]` + `\|===` … `\|===` | a GFM table | see tables, below |
-| `[quote]` + `____` … `____` | a `>` blockquote | quote blocks |
-| `include::file.adoc[]` | `<!-- include: file.adoc -->` | included AsciiDoc is converted too |
-| `url[label]`, `link:page.adoc[label]` | `[label](url)` | links, absolute or relative |
-| `image::path[alt]`, `image:path[alt]` | `![alt](path)` | block and inline images |
-| `NOTE:`/`TIP:`/`WARNING:`/… | a `> [!NOTE]` alert | admonition lines |
-| `[NOTE]` + `====` … `====` | a `> [!NOTE]` alert | admonition blocks |
-| `'''` | a horizontal rule | not an si slide break (that is `---`) |
-| `//` line, `////` block | dropped | comments |
+| AsciiDoc | What it does |
+|---|---|
+| `:name: value`, `:name!:` | sets or unsets an attribute, in document order (an entry in the body applies from that line on) |
+| `{name}` | the attribute's value; an undefined one stays as written and `si check` warns |
+| `{counter:fig}`, `{counter2:fig}`, `{fig}` | counters: number, letter, or a start value with `{counter:fig:A}` |
+| `{empty}`, `{sp}`, `{nbsp}`, `{zwsp}`, `{amp}`, `{lt}`, `{gt}`, `{quot}`, `{apos}`, `{plus}`, `{brvbar}`, `{vbar}`, `{caret}`, `{backtick}`, `{tilde}`, `{startsb}`, `{endsb}`, `{deg}` … | the built-in character attributes |
+| `{docdir}`, `{docfile}`, `{docname}`, `{localdate}`, `{localtime}`, `{localyear}` | the file and the date |
+| `ifdef::a[]`, `ifdef::a,b[]` (any), `ifdef::a+b[]` (all), `ifndef::…[]`, `endif::[]` | conditional lines, nested; the one-line form `ifdef::a[text]` too |
+| `ifeval::[{v} > 1]` | compares numbers or quoted strings with `==`, `!=`, `<`, `<=`, `>`, `>=`; no code runs |
+| `include::part.adoc[]` | si's `<!-- include: part.adoc -->`: paths relative to the including file, cycles refused, the part converted with the including file's attributes |
+| `include::App.java[lines=5..10;14]`, `[tag=setup]`, `[tags=a;b]` | inside a listing: those lines, or the lines between `// tag::setup[]` and `// end::setup[]` |
+| `//` line, `////` block | comments, dropped |
 
-Speaker notes use si's own convention inside the `.adoc` — a `Notes: (N min)`
-line followed by the note text — and si directives (`<!-- layout: … -->`,
-`<!-- svg: … -->`, `<!-- steps -->`, ` ```stage `) work verbatim.
+## Sections
 
-### Tables
+| AsciiDoc | Becomes |
+|---|---|
+| `== Section` | a new slide in a deck (`---` and `## Section`), a heading in a document |
+| `=== Sub` … `====== Sub` | `###` … `######` headings |
+| `[[id]]`, `[#id]`, `[#id.role]` before a section | that id, and the role as a class: `## Section {#id .role}` |
+| no id given | Asciidoctor's id: `_` + the title in lower case, words joined by `_` (`== Step 1: Reset` is `#_step_1_reset`); `:idprefix:`, `:idseparator:` and `:sectids!:` change it |
+| `:sectnums:`, `:sectnumlevels: 2` | numbered titles (`1.`, `1.1.`) |
+| `[appendix]` | `Appendix A: Title` (`:appendix-caption:`) |
+| `[discrete]` | a heading that is not a section (no slide, not in the contents) |
+| `:toc:`, `toc::[]` with `:toc: macro`, `:toc: preamble`, `:toclevels: 3`, `:toc-title:` | the table of contents (`<div id="toc" class="toc">`) |
+
+In pages whose headings name things rather than sections (timelines,
+infographics, posts, quizzes, flash cards, status boards, demos), a heading only
+gets an id when you give it one.
+
+## Blocks
+
+| AsciiDoc | Becomes |
+|---|---|
+| paragraph, `[.lead]` paragraph, `a +` hard break, `[%hardbreaks]` | Markdown text; a role wraps it in `<div class="paragraph lead">` |
+| `[source,go]` + `----` (or `[source,go]` on a paragraph) | ```` ```go ```` with `highlight=2..3` as `hl="2-3"`, `linenums` as `linenos`, `.Title` as `title=`, and si's fence options (`window=mac`, `numbers`, `id=retry`, `step="…"`) |
+| `<1>` or `<.>` markers + a `<1> text` list | si's code callouts; `<.>` is numbered in order |
+| `....` or an indented paragraph | plain preformatted text |
+| `[quote, Ada Reyes, Warehouse lead]` + `____` | a `>` quote; with an attribution, the quote block with its attribution line |
+| `[verse, …]` + `____` | a verse block: lines kept, attribution below |
+| `NOTE:` / `TIP:` / `IMPORTANT:` / `WARNING:` / `CAUTION:` or `[NOTE]` + `====` | si's alerts, `> [!NOTE]` |
+| `====` | an example block; `.Title` numbers it `Example 1.` |
+| `****` | a sidebar |
+| `--` | an open block (its role, if any, on a `<div>`) |
+| `++++` | raw HTML, passed through |
+| `[stem]` / `[latexmath]` / `[asciimath]` + `++++` | display math as MathML (see Math) |
+| `image::floor.svg[Floor plan,width=50%,align=center]` | an si figure (`.Title` is its caption); with a width, link, float or role, Asciidoctor's image block |
+| `video::talk.mp4[]` | a video in the page; `video::ID[youtube]` and `[vimeo]` become a link, because a built page loads nothing from the network |
+| `audio::clip.mp3[]` | an audio player |
+| `'''` | a horizontal rule (`---` is si's slide break) |
+| `<<<` | a page break in documents and print |
+
+## Lists
+
+| AsciiDoc | Becomes |
+|---|---|
+| `* item`, `** item`, `- item` | Markdown lists, nested by marker |
+| `. item`, `.. item`, `1. item` | numbered lists; `[start=4]`, `[%reversed]` and the styles `[loweralpha]`, `[upperroman]` … become HTML lists |
+| `* [x] done`, `* [ ] todo` | checklists |
+| `Term:: text` | a Markdown definition list; several terms on one definition, `[horizontal]` and `[qanda]` become Asciidoctor's lists |
+| `+` between an item and a block | the block belongs to the item; a code block stays tight under its item |
+| a blank line inside a list | the list goes on, as in Asciidoctor |
+
+## Tables
 
 ```asciidoc
-[cols="1,1"]
+.Ports
+[cols="1,3",options=header,stripes=even]
 |===
-| Name | Role
-
-| Ada | Engineer
-| Bob | Designer
+|Service |Port
+|checkout |8080
+2+|Both on the same host
 |===
 ```
 
-becomes a GFM table (first row is the header). The column count comes from
-`[cols=…]` when present (`"1,1,2"` → 3, `3*` → 3, `4` → 4); otherwise it is the
-number of cells in the header row. Each cell starts with `|`; put rows one per
-line (cells may share a line, as above). Cell spans, nested blocks and
-`a|`/`m|` cell styles are not supported — for a complex table, write raw HTML.
+A plain table (a header row, one paragraph in each cell, no widths, spans,
+styles or caption) becomes a Markdown table, so it looks like every other si
+table. Any other table becomes Asciidoctor's `tableblock` HTML. That HTML keeps
+column widths (`cols="1,3"`, `3*`, `~`), alignment (`<`, `^`, `>` and `.^`),
+cell styles (`a|` AsciiDoc inside a cell, `l|` literal, `m|` monospace, `s|`
+strong, `e|` emphasis, `h|` header), spans (`2+|`, `.3+|`, `2.3+|`),
+duplication (`3*|`), `header`, `footer`, `noheader` and `autowidth`, `frame=`,
+`grid=`, `stripes=`, `width=`, a `.Title` caption (`Table 1.`), and the CSV,
+TSV and DSV formats (`[format=csv]`, `,===`, `:===`, `separator=`). A row that
+is short of cells is a `si check` warning.
 
-### Includes
+## Inline text
 
-`include::sections/intro.adoc[]` becomes si's `<!-- include: sections/intro.adoc -->`
-directive, so paths are relative to the including file and cycles are refused.
-An included `.adoc`/`.asciidoc` file is converted before it is spliced, so you
-can mix `.md` and `.adoc` modules freely. (The target's own document header is
-ignored — the including deck owns the front matter.)
+| AsciiDoc | Becomes |
+|---|---|
+| `*strong*`, `**un**constrained`, `_emphasis_`, `__un__constrained` | bold and italic |
+| `` `code` ``, `` `+literal+` `` | inline code |
+| `#mark#` | si's highlight, `==mark==`; `[.role]#text#` is a span with that class |
+| `^super^`, `~sub~` | superscript and subscript |
+| `` "`double`" ``, `` '`single`' `` | curly quotes |
+| `(C)`, `(R)`, `(TM)`, `--`, `...`, `->`, `=>`, `<-`, `<=`, `it's` | ©, ®, ™, an em dash, an ellipsis, arrows and a curly apostrophe; `\(C)` keeps it as written |
+| `+text+`, `++text++`, `+++html+++`, `pass:[…]` | passthroughs: the text as written, the last two as raw HTML |
+| `https://example.com[label]`, `link:page.html[label]`, `<https://…>`, a bare URL, `mailto:a@b.c[mail]`, an email address | links; `label^` or `window=_blank` opens a new tab |
+| `<<id>>`, `<<id,text>>`, `xref:other.adoc#id[text]` | links to the section (named by its title or `reftext`), or to the other page |
+| `[[id]]`, `anchor:id[]`, `[[[ref]]]` | anchors and bibliography entries |
+| `footnote:[text]`, `footnote:id[text]`, `footnote:id[]` | si's footnotes, numbered, listed at the end of the slide or page |
+| `image:icon.svg[Icon,20]` | an inline image; with no alt text, Asciidoctor's alt from the file name, and `image:icon.svg[""]` for none |
+| `kbd:[Ctrl+C]`, `btn:[OK]`, `menu:File[Save]` | keys, buttons and menu paths, with `:experimental:` set (`si check` warns without it) |
+| `stem:[sqrt(4)]`, `latexmath:[\frac{a}{b}]`, `asciimath:[…]` | math (see Math) |
+| `indexterm:[…]`, `((term))`, `(((term)))` | index terms, for books |
+| `\*not bold*` | the backslash keeps the markup as written |
 
-### Code callouts
+## Math
 
-```asciidoc
-[source,go]
-----
-db.Exec(stmt) // <1>
-----
-<1> runs the statement
-```
+`stem:[…]` and `[stem]` blocks use AsciiMath unless `:stem: latexmath` is set.
+`latexmath:[…]` and `asciimath:[…]` choose the notation themselves. si draws
+the math as MathML when it builds the page, so math needs no script and prints
+the same in a PDF. Math that does not parse is drawn in red, and `si check`
+says why.
 
-The `<1>` markers stay verbatim in the code block (they render as `<1>`), and
-the `<1> …` list below becomes a numbered list. Auto-numbered `<.>` markers are
-not expanded — number them explicitly.
+## Notes and si directives
 
-## Not converted (use si directives or raw HTML)
+Speaker notes use si's own lines in an `.adoc` deck. A `Notes: (N min)` line
+holds what the speaker says, with `[CLICK]` cues. A `Points:` line holds the
+speaker's own list. si keeps `[CLICK]`, `[TERM …]` and `[BROWSER …]` cues as
+they are written. Every `<!-- … -->` directive works as it does in Markdown.
 
-Block attributes/roles (`[.lead]`), attribute substitutions (`{name}`),
-multi-line description-list definitions, advanced table cell styles, and other
-Asciidoctor features outside the subset above are passed through unchanged (they
-will not render as intended). For those, write the slide with si's directives or
-raw HTML. Use `si check` to catch anything that didn't convert cleanly.
+## Writing both
+
+The docs site shows every Markdown example of the rules with an **AsciiDoc**
+tab, and a test builds each one both ways and checks that the pages are the
+same. When a Markdown feature has no AsciiDoc syntax, the AsciiDoc tab keeps
+si's own syntax, which an `.adoc` page reads too.

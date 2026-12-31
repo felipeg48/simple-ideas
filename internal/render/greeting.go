@@ -176,6 +176,24 @@ func (dr *deckRenderer) greetingRef(val string, sc *slideCtx) string {
 }
 
 // greetingCSS is greeting.css and the faces of the occasions on the page.
+// adocCSS is the AsciiDoc block looks, for a page written (or partly
+// included) in AsciiDoc.
+func (dr *deckRenderer) adocCSS() string {
+	isAdoc := func(p string) bool {
+		e := strings.ToLower(filepath.Ext(p))
+		return e == ".adoc" || e == ".asciidoc"
+	}
+	if isAdoc(dr.d.Path) {
+		return assets.AdocCSS
+	}
+	for _, s := range dr.d.Slides {
+		if isAdoc(s.File) {
+			return assets.AdocCSS
+		}
+	}
+	return ""
+}
+
 func (dr *deckRenderer) greetingCSS() string {
 	if len(dr.greeting) == 0 {
 		return ""

@@ -286,7 +286,7 @@ func init() { MetaKeys = append(MetaKeys, DemoKeys...) }
 
 // MetaKeys are the accepted front matter keys.
 // titleIDRE is a heading's own id at its end: "## Jitter {#jitter}".
-var titleIDRE = regexp.MustCompile(`\s*\{#([A-Za-z_][\w.:-]*)\}\s*$`)
+var titleIDRE = regexp.MustCompile(`\s*\{#([A-Za-z_][\w.:-]*)(?:\s+\.[\w-]+)*\}\s*$`)
 
 var MetaKeys = []string{"title", "author", "date", "theme", "mode", "accent", "transition", "aspect", "mermaid", "typographer", "math", "lang", "background", "status", "version", "year", "copyright", "footer", "footer-band", "footer-position", "rail", "made-with", "watermark", "watermark-opacity", "labs-label", "runbook", "demos", "browser", "type", "description", "edit-url", "header", "footer-page", "repo", "subtitle", "edition", "session", "slides", "duration", "navigator", "logo", "cta", "fonts", "fonts-subset", "layout", "lines", "nodes", "map-theme", "watermark-position", "favicon", "touch-icon", "og-image", "view", "camera", "floors", "kind", "flow", "linkedin", "tags", "canonical", "cover", "handout", "handout-url", "speakers", "app", "viewport", "timeout", "setup", "voice", "voices", "voice-style", "pronounce", "start", "stop", "shell", "with", "prepare", "step", "cleanup", "nav", "level", "instructor-demos", "certificate", "pass", "minutes", "prerequisites", "instructor", "webhook", "webhook-format", "webhook-events", "webhook-token", "webhook-auth", "webhook-learner", "webhook-consent", "webhook-notice", "webhook-base", "orientation", "sources", "steps", "animate", "files", "number", "updated", "meta", "tiles", "sandbox", "sandbox-files", "sandbox-setup", "sandbox-cleanup", "sandbox-ports", "sandbox-limits", "sandbox-start", "lab-base", "lab-layout", "lab-tabs", "feature", "features", "t2s-highlight", "t2s-rate", "t2s-voice", "look", "shuffle", "pomodoro", "occasion", "to", "from", "print", "script-format", "video", "subtitles", "publish", "captions", "music", "thumbnail", "youtube", "instagram", "youtube-thumbnail", "audio", "page-layout"}
 
@@ -372,17 +372,19 @@ func (p Problem) String() string {
 
 // Deck is a parsed deck.
 type Deck struct {
-	Path     string
-	Name     string // file name without .md
-	Meta     Meta
-	Slides   []*Slide
-	Problems []Problem
-	Warnings []Problem     // non-fatal (e.g. a slide directive in a lab)
-	Post     *Post         // type: post: what si publish sends
-	Timeline *Timeline     // a timeline page (type: timeline), parsed
-	Status   *Status       // a status board (type: status), parsed
-	Script   []ScriptBlock // screenplay and playscript: semantic blocks for reading and print
-	Includes []string      // the files <!-- include: --> spliced in (Markdown and code), in order
+	Path string
+	Name string // file name without .md
+	Meta Meta
+	// adocAttrs: an AsciiDoc deck's attributes; its included AsciiDoc files read them too
+	adocAttrs map[string]string
+	Slides    []*Slide
+	Problems  []Problem
+	Warnings  []Problem     // non-fatal (e.g. a slide directive in a lab)
+	Post      *Post         // type: post: what si publish sends
+	Timeline  *Timeline     // a timeline page (type: timeline), parsed
+	Status    *Status       // a status board (type: status), parsed
+	Script    []ScriptBlock // screenplay and playscript: semantic blocks for reading and print
+	Includes  []string      // the files <!-- include: --> spliced in (Markdown and code), in order
 }
 
 // Types are the accepted values of the `type` front matter key.
@@ -583,10 +585,16 @@ func ParseSource(path, text string, def Meta) (*Deck, error) {
 	}
 	src := strings.TrimPrefix(text, "\uFEFF") // a BOM would hide the front matter
 	var lineFrom []int                        // AsciiDoc: the source line of each Markdown line
+	var adocWarns []Problem
+	var adocAttrs map[string]string
 	if ext := strings.ToLower(filepath.Ext(abs)); ext == ".adoc" || ext == ".asciidoc" {
-		src, lineFrom = adocToMarkdownLines(src) // AsciiDoc decks feed the same Markdown pipeline
+		r := adocConvert(src, abs, nil, (&Deck{Meta: def}).IsDoc()) // AsciiDoc decks feed the same Markdown pipeline
+		src, lineFrom, adocWarns, adocAttrs = r.md, r.from, r.warns, r.attrs
 	}
-	d := &Deck{Path: abs, Name: strings.TrimSuffix(filepath.Base(abs), filepath.Ext(abs)), Meta: def}
+	d := &Deck{Path: abs, Name: strings.TrimSuffix(filepath.Base(abs), filepath.Ext(abs)), Meta: def, adocAttrs: adocAttrs}
+	for _, w := range adocWarns {
+		d.Warnings = append(d.Warnings, Problem{File: rel(abs), Line: w.Line, Msg: w.Msg})
+	}
 	if d.Meta.Type == "" {
 		d.Meta.Type = "deck"
 	}
@@ -1187,7 +1195,11 @@ func (d *Deck) expandIncludes(file string, lines []srcLine, stack []string) []sr
 		rawStr := string(raw)
 		var lineFrom []int
 		if ext := strings.ToLower(filepath.Ext(target)); ext == ".adoc" || ext == ".asciidoc" {
-			rawStr, lineFrom = adocToMarkdownLines(rawStr) // included AsciiDoc is converted too
+			r := adocConvert(rawStr, target, d.adocAttrs, d.IsDoc()) // included AsciiDoc is converted too, with the including file's attributes
+			rawStr, lineFrom = r.md, r.from
+			for _, w := range r.warns {
+				d.Warnings = append(d.Warnings, Problem{File: rel(target), Line: w.Line, Msg: w.Msg})
+			}
 		}
 		inc := splitLines(rawStr)
 		// a module's own front matter is ignored: the including deck decides

@@ -471,7 +471,7 @@ func (dr *deckRenderer) docPage(body string, toc []tocEntry, problems []deck.Pro
 	if kind == "screenplay" || kind == "playscript" {
 		mmCSS += scriptFontsCSS() + assets.ScriptCSS
 	}
-	mmCSS += dr.greetingCSS()
+	mmCSS += dr.greetingCSS() + dr.adocCSS()
 	if kind == "transcript" || kind == "notes" {
 		mmCSS += assets.TranscriptCSS
 	}

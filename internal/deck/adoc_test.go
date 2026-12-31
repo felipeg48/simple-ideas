@@ -78,12 +78,13 @@ include::appendix.adoc[]
 `
 	md := adocToMarkdown(src)
 	for _, want := range []string{
-		"> Simplicity is prerequisite",     // quote block -> blockquote
-		"**Term** — a **bold** definition", // description list + inline bold
-		"| Name | Role |",                  // table header
-		"| --- | --- |",                    // table separator
-		"| Ada | Engineer |",               // table data row
-		"<!-- include: appendix.adoc -->",  // include::
+		"> Simplicity is prerequisite",  // quote block -> blockquote
+		`<dt class="hdlist1">Term</dt>`, // description list, Asciidoctor's markup
+		"a **bold** definition",         // its Markdown body
+		"| Name | Role |",               // a plain table stays a Markdown table
+		"| --- | --- |",
+		"| Ada | Engineer |",
+		"<!-- include: appendix.adoc -->", // include::
 	} {
 		if !strings.Contains(md, want) {
 			t.Errorf("missing %q in:\n%s", want, md)
@@ -101,15 +102,6 @@ func TestAdocCallouts(t *testing.T) {
 	} {
 		if !strings.Contains(md, want) {
 			t.Errorf("missing %q in:\n%s", want, md)
-		}
-	}
-}
-
-func TestColsCount(t *testing.T) {
-	cases := map[string]int{`"1,1,2"`: 3, `3*`: 3, `4`: 4, `"a,b"`: 2, `~`: 0}
-	for spec, want := range cases {
-		if got := colsCount(spec); got != want {
-			t.Errorf("colsCount(%q)=%d, want %d", spec, got, want)
 		}
 	}
 }
@@ -144,5 +136,52 @@ func TestListAcceptsAdoc(t *testing.T) {
 	}
 	if len(got) != 3 { // a.md, b.adoc, c.asciidoc; _mod and README excluded
 		t.Errorf("List=%v, want 3 decks", got)
+	}
+}
+
+// Each AsciiDoc form si reads, and the Markdown (or Asciidoctor-class HTML)
+// it becomes.
+func TestAdocForms(t *testing.T) {
+	for _, tc := range []struct {
+		name, in string
+		want     []string
+	}{
+		{"attributes", ":product: Harbor\n:v: 2\n\n{product} v{v} ships.", []string{"Harbor v2 ships."}},
+		{"conditionals", ":beta:\n\nifdef::beta[]\nBeta on.\nendif::[]\nifndef::beta[]\nBeta off.\nendif::[]\nifeval::[{v} > 1]\nNew.\nendif::[]", []string{"Beta on."}},
+		{"counters", "{counter:fig} then {counter:fig}.", []string{"1 then 2."}},
+		{"xrefs", "[[top]]\n== Top\n\nSee <<top>> and <<top,the top>> and xref:other.adoc#x[there].", []string{"## Top {#top}", "[Top](#top)", "[the top](#top)", "[there](other.adoc#x)"}},
+		{"section ids", "== Step 1: Reset", []string{"## Step 1: Reset {#_step_1_reset}"}},
+		{"sectnums", ":sectnums:\n\n== One\n\n=== Sub\n\n== Two", []string{`## 1\. One`, "### 1.1. Sub", `## 2\. Two`}},
+		{"toc after the header", ":toc:\n\n== A\n\n== B", []string{"<div id=\"toc\" class=\"toc\">\n<div id=\"toctitle\">Table of Contents</div>\n<ul class=\"sectlevel1\">\n<li><a href=\"#_a\">A</a></li>"}},
+		{"example and sidebar", "====\nAn example.\n====\n\n.Side\n****\nA sidebar.\n****", []string{`<div class="exampleblock">`, `<div class="sidebarblock">`, `<div class="title">Side</div>`}},
+		{"verse", "[verse, Ada, Notes]\n____\nLine one\nLine two\n____", []string{`<pre class="content">Line one`, "&#8212; Ada<br><cite>Notes</cite>"}},
+		{"admonitions", "NOTE: Mind the gap.\n\n[WARNING]\n====\nTwo\n\nparas\n====", []string{"> [!NOTE]\n> Mind the gap.", "> [!WARNING]\n>\n> Two\n>\n> paras"}},
+		{"nested lists", "* one\n** two\n* three", []string{"- one\n  - two\n- three"}},
+		{"reversed list", "[%reversed]\n. x\n. y", []string{`<ol class="arabic" reversed>`}},
+		{"checklist", "* [x] done\n* [ ] todo", []string{"- [x] done\n- [ ] todo"}},
+		{"inline quotes", "*bold* _em_ `code` #mark# ^sup^ ~sub~ **un**bold \"`curly`\"", []string{"**bold** *em* `code` ==mark== <sup>sup</sup> <sub>sub</sub> **un**bold &#8220;curly&#8221;"}},
+		{"replacements", "a -- b (C) ... -> it's", []string{"a&#8201;&#8212;&#8201;b © &#8230;&#8203; &#8594; it&#8217;s"}},
+		{"links", "Visit https://a.b/c_d[site^] or mailto:x@y.z[mail] or <https://q.r> or link:t.html[Order, the talk] or a@b.co.", []string{"[a@b.co](mailto:a@b.co)", `<a href="https://a.b/c_d" target="_blank" rel="noopener">site</a>`, "[mail](mailto:x@y.z)", "[https://q.r](https://q.r)", "[Order, the talk](t.html)"}},
+		{"keys need experimental", ":experimental:\n\nkbd:[Ctrl+C] btn:[OK] menu:File[Save]", []string{`<span class="keyseq"><kbd>Ctrl</kbd>+<kbd>C</kbd></span>`, `<b class="button">OK</b>`, `<b class="menu">File</b>`}},
+		{"inline image", "image:a.png[An icon,20]", []string{`<img src="a.png" alt="An icon" width="20">`}},
+		{"block image", ".Six aisles\nimage::floor.svg[Floor plan]", []string{`![Floor plan](floor.svg "Six aisles")`}},
+		{"footnotes", "A.footnote:[The note.] B.footnote:n1[Named.] C.footnote:n1[]", []string{"A.[^adoc-1] B.[^n1] C.[^n1]", "[^adoc-1]: The note.", "[^n1]: Named."}},
+		{"table with widths", "[cols=\"1,2\",options=header]\n|===\n|A |B\n|1 |2\n|===", []string{`<col style="width: 33.3333%;">`, `<th class="tableblock halign-left valign-top">A</th>`}},
+		{"table spans", "[cols=\"2*\"]\n|===\n2+|span\n|a |b\n|===", []string{`colspan="2"`}},
+		{"plain table", "|===\n|A |B\n\n|1 |2\n|===", []string{"| A | B |\n| --- | --- |\n| 1 | 2 |"}},
+		{"source", "[source,go,linenums,highlight=2..3]\n----\na\nb\nc\n----", []string{"```go hl=\"2-3\" linenos\na\nb\nc\n```"}},
+		{"math", "stem:[sqrt(4) = 2] latexmath:[\\frac{a}{b}]\n\n[latexmath]\n++++\nx^2\n++++", []string{`<msqrt>`, `<mfrac>`, "$$\nx^2\n$$"}},
+		{"definition list", "Rate:: the day's price", []string{"Rate\n: the day&#8217;s price"}},
+		{"hard break", "Hard +\nbreak.", []string{"Hard<br>\nbreak."}},
+		{"role paragraph", "[.lead]\nA lead paragraph.", []string{`<div class="paragraph lead">`}},
+		{"literal", "....\nliteral  spaced\n....", []string{"    literal  spaced"}},
+		{"notes cues", "== N\n\nNotes: Say this. [CLICK] Then [BROWSER Shop: http://localhost:8080/a_b].", []string{"Notes: Say this. [CLICK] Then [BROWSER Shop: http://localhost:8080/a_b]."}},
+	} {
+		md := adocToMarkdown(tc.in)
+		for _, w := range tc.want {
+			if !strings.Contains(md, w) {
+				t.Errorf("%s: missing %q in:\n%s", tc.name, w, md)
+			}
+		}
 	}
 }

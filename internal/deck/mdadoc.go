@@ -25,6 +25,34 @@ func MarkdownToAdoc(md string) string {
 			}
 		}
 	}
+	// footnotes: their definitions move to the first reference, as footnote:id[text]
+	notes := map[string]string{}
+	{
+		var kept []string
+		for k, l := range lines {
+			if m := mdFootDefRE.FindStringSubmatch(l); m != nil && k >= i {
+				notes[m[1]] = m[2]
+				continue
+			}
+			kept = append(kept, l)
+		}
+		lines = kept
+	}
+	used := map[string]bool{}
+	foot := func(l string) string {
+		return mdFootRefRE.ReplaceAllStringFunc(l, func(r string) string {
+			id := mdFootRefRE.FindStringSubmatch(r)[1]
+			text, ok := notes[id]
+			if !ok {
+				return r
+			}
+			if used[id] {
+				return "footnote:" + id + "[]"
+			}
+			used[id] = true
+			return "footnote:" + id + "[" + strings.ReplaceAll(mdInline(text), "]", `\]`) + "]"
+		})
+	}
 	inComment := false
 	var quote []string // > lines waiting to become a ____ block
 	flushQuote := func() {
@@ -70,21 +98,53 @@ func MarkdownToAdoc(md string) string {
 			continue
 		}
 		// a fenced code block: [source,lang,…] + ---- (its body verbatim)
-		if m := mdFenceRE.FindStringSubmatch(line); m != nil && m[1] == "" {
+		if m := mdFenceRE.FindStringSubmatch(line); m != nil && (m[1] == "" || inList(out)) {
 			fence, info := m[2], strings.TrimSpace(m[3])
 			j := i + 1
 			for j < len(lines) && !(strings.HasPrefix(strings.TrimSpace(lines[j]), fence) && strings.Trim(strings.TrimSpace(lines[j]), "`~") == "") {
 				j++
 			}
+			if m[1] != "" { // a fence inside a list item: attached to it with +
+				out = append(out, "+")
+			}
 			out = append(out, adocSource(info)...)
 			out = append(out, "----")
-			out = append(out, lines[i+1:min(j, len(lines))]...)
+			for _, b := range lines[i+1 : min(j, len(lines))] {
+				out = append(out, strings.TrimPrefix(b, m[1]))
+			}
 			out = append(out, "----")
 			i = j
 			continue
 		}
+		if trim == "$$" { // display math: a [latexmath] passthrough block
+			j := i + 1
+			for j < len(lines) && strings.TrimSpace(lines[j]) != "$$" {
+				j++
+			}
+			out = append(para(out), "[latexmath]", "++++")
+			out = append(out, lines[i+1:min(j, len(lines))]...)
+			out = append(out, "++++")
+			i = j
+			continue
+		}
+		if d, ok := strings.CutPrefix(line, ": "); ok && len(out) > 0 && strings.TrimSpace(out[len(out)-1]) != "" &&
+			(len(out) == 1 || strings.TrimSpace(out[len(out)-2]) == "") { // Term / : definition
+			out[len(out)-1] += ":: " + foot(mdInline(d))
+			continue
+		}
 		if m := mdHeadingRE.FindStringSubmatch(line); m != nil {
-			out = append(out, strings.Repeat("=", len(m[1]))+" "+mdInline(m[2]))
+			text := m[2]
+			if a := titleIDRE.FindStringSubmatch(text); a != nil { // ## Title {#id .class}: [#id.class]
+				spec := "#" + a[1]
+				for _, cl := range mdClassRE.FindAllStringSubmatch(text[len(text)-len(a[0]):], -1) {
+					spec += "." + cl[1]
+				}
+				out = append(para(out), "["+spec+"]")
+				text = text[:len(text)-len(a[0])]
+			} else {
+				out = para(out)
+			}
+			out = append(out, strings.Repeat("=", len(m[1]))+" "+mdInline(text))
 			continue
 		}
 		if trim == "***" || trim == "___" || trim == "* * *" {
@@ -108,14 +168,21 @@ func MarkdownToAdoc(md string) string {
 			if m[2] != "-" && m[2] != "*" && m[2] != "+" {
 				mark = "."
 			}
+			if k := len(out); k > 0 && strings.TrimSpace(out[k-1]) != "" && !inList(out) && !strings.HasPrefix(out[k-1], "<!--") {
+				out = append(out, "") // an AsciiDoc list does not interrupt a paragraph
+			}
 			out = append(out, strings.Repeat(mark, depth)+" "+mdInline(m[3]))
 			continue
 		}
 		if m := mdImageLineRE.FindStringSubmatch(trim); m != nil {
-			out = append(out, "image::"+m[2]+"["+m[1]+"]")
+			out = para(out)
+			if m[3] != "" {
+				out = append(out, "."+m[3])
+			}
+			out = append(out, "image::"+m[2]+"["+adocAlt(m[1])+"]")
 			continue
 		}
-		out = append(out, mdInline(line))
+		out = append(out, foot(mdInline(line)))
 	}
 	flushQuote()
 	return strings.Join(out, "\n")
@@ -129,7 +196,12 @@ var (
 	mdAlertRE     = regexp.MustCompile(`^\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]\s*$`)
 	mdListRE      = regexp.MustCompile(`^(\s*)([-*+]|\d+[.)])\s+(.*)$`)
 	mdTableSepRE  = regexp.MustCompile(`^\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)*\|?$`)
-	mdImageLineRE = regexp.MustCompile(`^!\[([^\]]*)\]\(([^)\s]+)\)$`)
+	mdImageLineRE = regexp.MustCompile(`^!\[([^\]]*)\]\(([^)\s]+)(?:\s+"([^"]*)")?\)$`)
+	mdMarkRE      = regexp.MustCompile(`==([^=\s](?:[^=]*[^=\s])?)==`)
+	mdClassRE     = regexp.MustCompile(`\.([\w-]+)`)
+	mdMathRE      = regexp.MustCompile(`(^|[^\\$])\$([^\s$](?:[^$]*[^\s$\\])?)\$([^\d$]|$)`)
+	mdFootDefRE   = regexp.MustCompile(`^\[\^([\w-]+)\]:\s*(.*)$`)
+	mdFootRefRE   = regexp.MustCompile(`\[\^([\w-]+)\]`)
 	mdImageRE     = regexp.MustCompile(`!\[([^\]]*)\]\(([^)\s]+)\)`)
 	mdLinkRE      = regexp.MustCompile(`\[([^\]]+)\]\(([^)\s]+)\)`)
 	mdBoldRE      = regexp.MustCompile(`\*\*([^*]+)\*\*`)
@@ -192,7 +264,15 @@ func mdInline(line string) string {
 	parts := strings.Split(line, "`")
 	for k := 0; k < len(parts); k += 2 { // even parts are outside `code`
 		p := parts[k]
-		p = mdImageRE.ReplaceAllString(p, "image:$2[$1]")
+		p = mdImageRE.ReplaceAllStringFunc(p, func(s string) string {
+			m := mdImageRE.FindStringSubmatch(s)
+			return "image:" + m[2] + "[" + adocAlt(m[1]) + "]"
+		})
+		p = mdMarkRE.ReplaceAllString(p, "#$1#")
+		p = mdMathRE.ReplaceAllStringFunc(p, func(s string) string {
+			m := mdMathRE.FindStringSubmatch(s)
+			return m[1] + "latexmath:[" + strings.ReplaceAll(m[2], "]", `\]`) + "]" + m[3]
+		})
 		p = mdLinkRE.ReplaceAllStringFunc(p, func(s string) string {
 			m := mdLinkRE.FindStringSubmatch(s)
 			if strings.HasPrefix(m[2], "http://") || strings.HasPrefix(m[2], "https://") {
@@ -205,4 +285,39 @@ func mdInline(line string) string {
 		parts[k] = p
 	}
 	return strings.Join(parts, "`")
+}
+
+// para ends the paragraph being written: AsciiDoc blocks (titles, images,
+// headings) start after a blank line, where Markdown lets them interrupt.
+func para(out []string) []string {
+	if k := len(out); k > 0 && strings.TrimSpace(out[k-1]) != "" && !strings.HasPrefix(out[k-1], "<!--") && !strings.HasPrefix(out[k-1], "[") && out[k-1] != "---" {
+		return append(out, "")
+	}
+	return out
+}
+
+// inList: the last line written is a list item (or its + continuation).
+func inList(out []string) bool {
+	for k := len(out) - 1; k >= 0; k-- {
+		t := strings.TrimSpace(out[k])
+		if t == "" {
+			return false
+		}
+		if t == "----" { // the end of a block attached to an item
+			continue
+		}
+		return adocItemRE.MatchString(t)
+	}
+	return false
+}
+
+var adocItemRE = regexp.MustCompile(`^(?:\*+|\.+)\s`)
+
+// adocAlt is alt text as an AsciiDoc attribute: quoted when it holds a comma,
+// an = or a ], or is empty (Asciidoctor would make one from the file name).
+func adocAlt(alt string) string {
+	if alt == "" || strings.ContainsAny(alt, ",=]") {
+		return `"` + strings.ReplaceAll(alt, `"`, `\"`) + `"`
+	}
+	return alt
 }

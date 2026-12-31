@@ -13,6 +13,21 @@ curl -X POST localhost:8083/admin/pickers -d '{"count": 1}'
 The tracking page for order #4711 now answers *Not found*: you can
 place it again.
 
+.What each service forgets
+[cols="1,3",options=header,stripes=even]
+|===
+|Service |After the reset
+|checkout |every cart and placed order
+|payments |the authorisations; the bank answers in 200 ms again
+|warehouse |the pick lists; one picker on the floor
+|===
+
+.Why reset before every run
+****
+A run that starts from the last one's state starts with its queue. The
+promise tile then turns amber for reasons this run did not cause.
+****
+
 == Step 2: Stop the lab
 
 [source,bash]

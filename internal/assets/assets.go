@@ -224,6 +224,13 @@ var ThreeOrbitJS string
 //go:embed web/THREE-LICENSE
 var ThreeLicense string
 
+// AdocCSS gives the AsciiDoc blocks that keep Asciidoctor's class names
+// (exampleblock, sidebarblock, tableblock, toc …) their looks; only pages
+// written in AsciiDoc carry it.
+//
+//go:embed web/adoc.css
+var AdocCSS string
+
 // DocCSS styles a lab document (type: lab): unlayered page mechanics plus
 // its looks in the si.theme layer, all reading the --si-* tokens.
 //
