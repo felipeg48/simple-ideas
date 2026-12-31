@@ -29,6 +29,7 @@
     var s = window.innerWidth + 'x' + window.innerHeight;
     if (s !== shape) { shape = s; clearTimeout(onResize.t); onResize.t = setTimeout(all, 120); }
   }
+  document.addEventListener('si-patched', all); /* SI.patch brought new figures */
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', all); else all();
   window.addEventListener('load', all);
   window.addEventListener('resize', onResize);

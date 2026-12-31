@@ -65,9 +65,9 @@ func TestNativeShared(t *testing.T) {
 	root := t.TempDir()
 	writeFiles(t, root, map[string]string{"a.svg": motion.Blank})
 	for _, tool := range nativeTools(root)[1:] {
-		if tool.Name == "si_native_catalog" {
+		if tool.Name == "si_native_catalog" || tool.Name == "si_native_release" || tool.Name == "si_native_invalidate" {
 			continue
-		} // workspace-free read-only tool has no path or source
+		} // workspace-free and session tools have no path or source
 		bad := map[string]map[string]any{
 			"incompatible_protocol": {"protocol_version": 9, "request_id": "x", "path": "a.svg", "source": ""},
 			"invalid_request":       {"protocol_version": 1, "path": "a.svg", "source": ""},

@@ -21,6 +21,7 @@ import (
 	"github.com/felipeg48/simple-ideas/internal/mcp"
 	"github.com/felipeg48/simple-ideas/internal/render"
 	"github.com/felipeg48/simple-ideas/internal/studio"
+	"github.com/felipeg48/simple-ideas/internal/videdit"
 )
 
 // NativePreviewProtocol is independent of the MCP transport version. Clients
@@ -32,39 +33,68 @@ const NativePreviewProtocol = 1
 // captions, linked files) kept for the client to copy (docs/native-preview.md).
 const NativeBundleProtocol = 2
 
-// nativeBundleKeep is how many published bundles live at once; publishing
-// another removes the oldest.
+// nativeBundleKeep is how many protocol-2 bundles live at once; publishing
+// another removes the oldest. A protocol-3 bundle is replaced by the next
+// bundle of the same document instead.
 const nativeBundleKeep = 4
 
 // nativeBundles are the published preview bundles of this si mcp process, in
 // publishing order, under one private folder removed when the process ends.
+// docs[i] is the document of a protocol-3 bundle ("" for protocol 2).
 var nativeBundles struct {
 	sync.Mutex
-	root string
-	ids  []string
+	root      string
+	ids, docs []string
 }
 
+var nativeBundleSeq atomic.Uint64
+
 // publishNativeBundle moves a build output folder into the bundle folder.
-func publishNativeBundle(output, id string) (string, error) {
+// With doc set, the document's older bundle goes; without, the oldest
+// protocol-2 bundle past nativeBundleKeep.
+func publishNativeBundle(output, doc string) (id, dir string, err error) {
 	nativeBundles.Lock()
 	defer nativeBundles.Unlock()
 	if nativeBundles.root == "" {
 		root, err := os.MkdirTemp("", "si-native-bundles-")
 		if err != nil {
-			return "", err
+			return "", "", err
 		}
 		nativeBundles.root = root
 	}
-	dir := filepath.Join(nativeBundles.root, id)
+	id = fmt.Sprintf("b%d-%d", os.Getpid(), nativeBundleSeq.Add(1))
+	dir = filepath.Join(nativeBundles.root, id)
 	if err := os.Rename(output, dir); err != nil {
-		return "", err
+		return "", "", err
+	}
+	drop := func(i int) {
+		os.RemoveAll(filepath.Join(nativeBundles.root, nativeBundles.ids[i]))
+		nativeBundles.ids = slices.Delete(nativeBundles.ids, i, i+1)
+		nativeBundles.docs = slices.Delete(nativeBundles.docs, i, i+1)
+	}
+	if doc != "" {
+		if i := slices.Index(nativeBundles.docs, doc); i >= 0 {
+			drop(i)
+		}
 	}
 	nativeBundles.ids = append(nativeBundles.ids, id)
-	for len(nativeBundles.ids) > nativeBundleKeep {
-		os.RemoveAll(filepath.Join(nativeBundles.root, nativeBundles.ids[0]))
-		nativeBundles.ids = nativeBundles.ids[1:]
+	nativeBundles.docs = append(nativeBundles.docs, doc)
+	for n := 0; ; n = 0 {
+		first := -1
+		for i, d := range nativeBundles.docs {
+			if d == "" {
+				n++
+				if first < 0 {
+					first = i
+				}
+			}
+		}
+		if n <= nativeBundleKeep {
+			break
+		}
+		drop(first)
 	}
-	return dir, nil
+	return id, dir, nil
 }
 
 // releaseNativeBundles removes the bundles a client is done with.
@@ -75,28 +105,42 @@ func releaseNativeBundles(ids []string) {
 		if i := slices.Index(nativeBundles.ids, id); i >= 0 {
 			os.RemoveAll(filepath.Join(nativeBundles.root, id))
 			nativeBundles.ids = slices.Delete(nativeBundles.ids, i, i+1)
+			nativeBundles.docs = slices.Delete(nativeBundles.docs, i, i+1)
 		}
 	}
 }
 
-// removeNativeBundles removes every bundle: si mcp is ending.
+// removeNativeBundles removes every bundle and session folder: si mcp is
+// ending.
 func removeNativeBundles() {
 	nativeBundles.Lock()
-	defer nativeBundles.Unlock()
 	if nativeBundles.root != "" {
 		os.RemoveAll(nativeBundles.root)
 	}
-	nativeBundles.root, nativeBundles.ids = "", nil
+	nativeBundles.root, nativeBundles.ids, nativeBundles.docs = "", nil, nil
+	nativeBundles.Unlock()
+	endNativeSessions()
 }
 
 // nativeManifest lists a bundle's regular files: slash paths, sizes, SHA-256.
-func nativeManifest(dir string) ([]map[string]any, error) {
+// media maps a path to its content-addressed name (SHA-256 and extension):
+// such a file is not read again, and its entry names it.
+func nativeManifest(dir string, media map[string]string) ([]map[string]any, error) {
 	files := []map[string]any{}
 	err := filepath.WalkDir(dir, func(path string, e os.DirEntry, err error) error {
 		if err != nil || !e.Type().IsRegular() {
 			return err
 		}
 		rel, _ := filepath.Rel(dir, path)
+		rel = filepath.ToSlash(rel)
+		if name, ok := media[rel]; ok {
+			fi, err := e.Info()
+			if err != nil {
+				return err
+			}
+			files = append(files, map[string]any{"path": rel, "size": fi.Size(), "sha256": strings.TrimSuffix(name, filepath.Ext(name)), "media": name})
+			return nil
+		}
 		f, err := os.Open(path)
 		if err != nil {
 			return err
@@ -107,26 +151,39 @@ func nativeManifest(dir string) ([]map[string]any, error) {
 		if err != nil {
 			return err
 		}
-		files = append(files, map[string]any{"path": filepath.ToSlash(rel), "size": n, "sha256": hex.EncodeToString(h.Sum(nil))})
+		files = append(files, map[string]any{"path": rel, "size": n, "sha256": hex.EncodeToString(h.Sum(nil))})
 		return nil
 	})
 	return files, err
 }
 
-// nativePreviewTool takes a private snapshot before calling the ordinary build
-// path. This keeps generated files out of the project and gives each request a
-// consistent set of source files even while the editor saves a newer version.
+// nativeOut is a rendered preview page before it is answered: its HTML, the
+// files it links (copied beside it) and where it sits in a bundle.
+type nativeOut struct {
+	html        string
+	media       []render.MediaFile
+	shared      bool   // the page uses the shared assets folder
+	page        string // the page's path in a bundle
+	dir         string // a whole build output folder (the run build path), instead of media
+	diagnostics []map[string]any
+	code, msg   string
+}
+
+// nativePreviewTool renders in the session's private snapshot of the
+// workspace (mcp_session.go): generated files stay out of the project and
+// each request sees one consistent set of source files even while the editor
+// saves a newer version.
 func nativePreviewTool(root string) mcp.Tool {
-	var latest atomic.Uint64
 	tool := mcp.Tool{
 		Name: "si_native_preview", Title: "Preview a document for a native client", ReadOnly: true,
-		Description: "Versioned, listener-free HTML preview and structured diagnostics for one document. The workspace is the si mcp directory. No generated files are written there. A newer request supersedes older requests. Protocol 2 also answers a bundle: a private folder holding the page and every copied file it links (videos, audio, captions, linked files) with a manifest; it lives until released, until 4 newer bundles exist, or until si mcp ends.",
+		Description: "Versioned, listener-free HTML preview and structured diagnostics for one document. The workspace is the si mcp directory. No generated files are written there. A newer request for the same document supersedes older ones. Protocol 2 also answers a bundle: a private folder holding the page and every copied file it links (videos, audio, captions, linked files) with a manifest; it lives until released, until 4 newer bundles exist, or until si mcp ends. Protocol 3 (a long-lived session): media is content-addressed, a newer bundle of the same document replaces the older one, the page's slides or sections carry ids and hashes, and with base_revision the answer has a patch for SI.patch or the reason a full load is needed.",
 		Input: map[string]any{"type": "object", "required": []string{"protocol_version", "path", "request_id"}, "properties": map[string]any{
-			"protocol_version": map[string]any{"type": "integer", "description": "1 (the HTML) or 2 (the HTML and an asset bundle)"},
-			"release":          map[string]any{"type": "array", "items": map[string]any{"type": "string"}, "description": "protocol 2: IDs of earlier bundles the client has copied and no longer needs"},
+			"protocol_version": map[string]any{"type": "integer", "description": "1 (the HTML), 2 (the HTML and an asset bundle) or 3 (protocol 2 in a session, with sections and patches)"},
+			"release":          map[string]any{"type": "array", "items": map[string]any{"type": "string"}, "description": "protocol 2 and 3: IDs of earlier bundles the client has copied and no longer needs"},
 			"path":             map[string]any{"type": "string", "description": "workspace-relative .md, .adoc or .asciidoc file"},
 			"source":           map[string]any{"type": "string", "description": "optional current editor text, including unsaved changes (at most 8 MiB)"},
 			"request_id":       map[string]any{"type": "string", "description": "opaque ID echoed in the result; use a new ID for every edit"},
+			"base_revision":    map[string]any{"type": "string", "description": "protocol 3: page_revision of the page the client shows, to answer a patch"},
 		}},
 		CallContext: func(ctx context.Context, raw json.RawMessage) (mcp.Result, error) {
 			var a struct {
@@ -135,27 +192,27 @@ func nativePreviewTool(root string) mcp.Tool {
 				Source          *string  `json:"source"`
 				RequestID       string   `json:"request_id"`
 				Release         []string `json:"release"`
+				BaseRevision    string   `json:"base_revision"`
 			}
-			seq := latest.Add(1)
-			var bundle map[string]any
+			extra := map[string]any{}
 			answer := func(ok bool, html string, ds []map[string]any, code, message string) (mcp.Result, error) {
 				if ds == nil {
 					ds = []map[string]any{}
 				}
 				proto := NativePreviewProtocol
-				if a.ProtocolVersion == NativeBundleProtocol {
-					proto = NativeBundleProtocol
+				if a.ProtocolVersion == NativeBundleProtocol || a.ProtocolVersion == NativeSessionProtocol {
+					proto = a.ProtocolVersion
 				}
 				data := map[string]any{"ok": ok, "protocol_version": proto, "engine_version": version,
-					"supported_protocols": []int{NativePreviewProtocol, NativeBundleProtocol},
+					"supported_protocols": []int{NativePreviewProtocol, NativeBundleProtocol, NativeSessionProtocol},
 					"request_id":          a.RequestID, "diagnostics": ds}
 				if ok {
 					data["html"] = html
 					if a.Source != nil {
 						data["revision"] = sourceRevision(*a.Source)
 					}
-					if bundle != nil {
-						data["bundle"] = bundle
+					for k, v := range extra {
+						data[k] = v
 					}
 				} else {
 					data["error"] = map[string]any{"code": code, "message": message}
@@ -165,8 +222,10 @@ func nativePreviewTool(root string) mcp.Tool {
 			if err := json.Unmarshal(raw, &a); err != nil {
 				return answer(false, "", nil, "invalid_request", err.Error())
 			}
-			if a.ProtocolVersion != NativePreviewProtocol && a.ProtocolVersion != NativeBundleProtocol {
-				return answer(false, "", nil, "incompatible_protocol", "native preview protocol version 1 or 2 required")
+			switch a.ProtocolVersion {
+			case NativePreviewProtocol, NativeBundleProtocol, NativeSessionProtocol:
+			default:
+				return answer(false, "", nil, "incompatible_protocol", "native preview protocol version 1, 2 or 3 required")
 			}
 			releaseNativeBundles(a.Release)
 			if a.RequestID == "" {
@@ -191,35 +250,19 @@ func nativePreviewTool(root string) mcp.Tool {
 			if st, err := os.Stat(path); err != nil || st.IsDir() {
 				return answer(false, "", nil, "invalid_path", "document does not exist")
 			}
-			if err := ctx.Err(); err != nil {
-				return answer(false, "", nil, "cancelled", "request cancelled")
-			}
-			tmp, err := os.MkdirTemp("", "si-native-preview-")
+			s, err := nativeSessionFor(ws.Root)
 			if err != nil {
 				return answer(false, "", nil, "internal", err.Error())
 			}
-			defer os.RemoveAll(tmp)
-			snapshot := filepath.Join(tmp, "workspace")
-			if err := copyNativeWorkspace(ctx, ws.Root, snapshot); err != nil {
-				if ctx.Err() != nil {
-					return answer(false, "", nil, "cancelled", "request cancelled")
-				}
-				return answer(false, "", nil, "snapshot_error", err.Error())
-			}
 			rel, _ := filepath.Rel(ws.Root, path)
-			copyPath := filepath.Join(snapshot, rel)
-			if a.Source != nil {
-				if err := os.WriteFile(copyPath, []byte(*a.Source), 0o600); err != nil {
-					return answer(false, "", nil, "snapshot_error", err.Error())
-				}
+			seq := s.begin(rel)
+			if err := ctx.Err(); err != nil {
+				return answer(false, "", nil, "cancelled", "request cancelled")
 			}
-			if finding, err := nativeUnsafeReference(snapshot, copyPath); err != nil {
-				return answer(false, "", nil, "snapshot_error", err.Error())
-			} else if finding != nil {
-				return answer(false, "", []map[string]any{finding}, "outside_workspace", "document references a file outside the selected workspace")
+			superseded := func() (mcp.Result, error) {
+				return answer(false, "", nil, "superseded", "a newer preview request for this document superseded this one")
 			}
-			// Render first for source-position diagnostics. Build below supplies the
-			// canonical HTML with precisely the normal build options and page list.
+			// one render at a time: the renderer reads the working folder and SI_HOME
 			mcpMu.Lock()
 			priorDir, err := os.Getwd()
 			if err != nil {
@@ -227,15 +270,6 @@ func nativePreviewTool(root string) mcp.Tool {
 				return answer(false, "", nil, "internal", err.Error())
 			}
 			priorHome, hadHome := os.LookupEnv("SI_HOME")
-			if err := os.Chdir(snapshot); err != nil {
-				mcpMu.Unlock()
-				return answer(false, "", nil, "internal", err.Error())
-			}
-			if err := os.Setenv("SI_HOME", filepath.Join(tmp, "home")); err != nil {
-				os.Chdir(priorDir)
-				mcpMu.Unlock()
-				return answer(false, "", nil, "internal", err.Error())
-			}
 			wasOffline := deck.Offline
 			defer func() {
 				deck.Offline = wasOffline
@@ -247,80 +281,113 @@ func nativePreviewTool(root string) mcp.Tool {
 				os.Chdir(priorDir)
 				mcpMu.Unlock()
 			}()
+			if ctx.Err() != nil { // cancelled while waiting for the renderer
+				return answer(false, "", nil, "cancelled", "request cancelled")
+			}
+			if !s.current(rel, seq) { // a newer request for this document is waiting: skip the work
+				return superseded()
+			}
+			if err := s.sync(ctx); err != nil {
+				if ctx.Err() != nil {
+					return answer(false, "", nil, "cancelled", "request cancelled")
+				}
+				return answer(false, "", nil, "snapshot_error", err.Error())
+			}
+			snapshot := s.snap()
+			copyPath := filepath.Join(snapshot, rel)
+			if a.Source != nil {
+				if err := s.overlay(rel, *a.Source); err != nil {
+					return answer(false, "", nil, "snapshot_error", err.Error())
+				}
+			}
+			if finding, err := s.unsafeRef(copyPath); err != nil {
+				return answer(false, "", nil, "snapshot_error", err.Error())
+			} else if finding != nil {
+				return answer(false, "", []map[string]any{finding}, "outside_workspace", "document references a file outside the selected workspace")
+			}
+			if err := os.Chdir(snapshot); err != nil {
+				return answer(false, "", nil, "internal", err.Error())
+			}
+			if err := os.Setenv("SI_HOME", filepath.Join(s.dir, "home")); err != nil {
+				return answer(false, "", nil, "internal", err.Error())
+			}
 			deck.Offline = true
+			render.MakePoster = s.poster // as si build: a video without a still gets its first frame
+			// the request's own folder (a bundle, si build's output), made when needed;
+			// a cancelled or superseded request leaves nothing behind
+			tmpDir := ""
+			tmp := func() (string, error) {
+				if tmpDir == "" {
+					d, err := os.MkdirTemp(s.dir, "req-")
+					if err != nil {
+						return "", err
+					}
+					tmpDir = d
+				}
+				return tmpDir, nil
+			}
+			defer func() {
+				if tmpDir != "" {
+					os.RemoveAll(tmpDir)
+				}
+			}()
+			var out nativeOut
+			guided := false
 			if g := deck.FindGuide(copyPath, snapshot); g != nil && !g.IsCourse() {
-				if r, ok := nativeGuidePage(g, copyPath, snapshot, rel, a.ProtocolVersion == NativeBundleProtocol, seq); ok {
-					if r.code == "" && latest.Load() != seq {
-						return answer(false, "", nil, "superseded", "a newer preview request superseded this one")
-					}
-					bundle = r.bundle
-					if r.code != "" {
-						return answer(false, "", r.diagnostics, r.code, r.message)
-					}
-					return answer(true, r.html, r.diagnostics, "", "preview ready")
-				}
+				out, guided = nativeGuidePage(g, copyPath, snapshot, rel, s.unsafeRef)
 			}
-			d, err := deck.Parse(copyPath)
-			if err != nil {
-				return answer(false, "", []map[string]any{{"file": filepath.ToSlash(rel), "line": 0, "severity": "error", "message": err.Error()}}, "invalid_document", err.Error())
+			if !guided {
+				out = nativeDeckPage(ctx, copyPath, snapshot, rel, tmp)
 			}
-			res := render.Deck(d, render.Options{})
-			diagnostics := make([]map[string]any, 0, len(res.Problems)+len(res.Warnings))
-			add := func(ps []deck.Problem, severity string) {
-				for _, p := range ps {
-					file := p.File
-					if !filepath.IsAbs(file) {
-						file, _ = filepath.Abs(file)
-					}
-					r, e := filepath.Rel(snapshot, file)
-					if e != nil || r == ".." || strings.HasPrefix(r, ".."+string(filepath.Separator)) {
-						r = rel
-					}
-					diagnostics = append(diagnostics, map[string]any{"file": filepath.ToSlash(r), "line": p.Line, "severity": severity, "message": p.Msg})
-				}
-			}
-			add(res.Problems, "error")
-			add(res.Warnings, "warning")
-			if len(res.Problems) > 0 {
-				return answer(false, "", diagnostics, "invalid_document", "document has errors")
+			if out.code != "" {
+				return answer(false, "", out.diagnostics, out.code, out.msg)
 			}
 			if ctx.Err() != nil {
 				return answer(false, "", nil, "cancelled", "request cancelled")
 			}
-			var output bytes.Buffer
-			code := run([]string{"build", copyPath, "-o", filepath.Join(tmp, "output"), "--force", "--offline"}, &output, &output)
-			if code != exitOK {
-				return answer(false, "", diagnostics, "build_failed", strings.TrimSpace(output.String()))
+			if !s.current(rel, seq) {
+				return superseded()
 			}
-			html, err := os.ReadFile(filepath.Join(tmp, "output", d.Name+".html"))
-			if err != nil {
-				return answer(false, "", diagnostics, "build_failed", err.Error())
-			}
-			if ctx.Err() != nil {
-				return answer(false, "", nil, "cancelled", "request cancelled")
-			}
-			if latest.Load() != seq {
-				return answer(false, "", nil, "superseded", "a newer preview request superseded this one")
-			}
-			if a.ProtocolVersion == NativeBundleProtocol {
-				out := filepath.Join(tmp, "output")
-				os.Remove(filepath.Join(out, ".si-build.json"))
-				if d.Name != "index" {
-					os.Remove(filepath.Join(out, "index.html"))
+			html := out.html
+			var page nativePage
+			cut := false
+			if a.ProtocolVersion == NativeSessionProtocol {
+				var annotated string
+				if annotated, page, cut = nativeCut(html); cut {
+					html = annotated
 				}
-				id := fmt.Sprintf("b%d-%d", os.Getpid(), seq)
-				dir, err := publishNativeBundle(out, id)
+				page.revision = sourceRevision(html)
+				extra["page_revision"] = page.revision
+				extra["sections"] = page.sectionsJSON()
+				switch old, found := s.page(rel, a.BaseRevision); {
+				case a.BaseRevision == "":
+				case !cut:
+					extra["full_load"] = "unsupported"
+				case !found:
+					extra["full_load"] = "base"
+				default:
+					if p, why := nativePatch(old, page); why != "" {
+						extra["full_load"] = why
+					} else {
+						extra["patch"] = p
+					}
+				}
+			}
+			if a.ProtocolVersion >= NativeBundleProtocol {
+				dir, err := tmp()
+				var b map[string]any
+				if err == nil {
+					b, err = nativeBundle(s, out, html, dir, rel, a.ProtocolVersion == NativeSessionProtocol)
+				}
 				if err != nil {
-					return answer(false, "", diagnostics, "internal", err.Error())
+					return answer(false, "", out.diagnostics, "internal", err.Error())
 				}
-				files, err := nativeManifest(dir)
-				if err != nil {
-					releaseNativeBundles([]string{id})
-					return answer(false, "", diagnostics, "internal", err.Error())
-				}
-				bundle = map[string]any{"id": id, "dir": dir, "page": d.Name + ".html", "files": files}
+				extra["bundle"] = b
 			}
-			return answer(true, string(html), diagnostics, "", "preview ready")
+			if cut {
+				s.remember(rel, page)
+			}
+			return answer(true, html, out.diagnostics, "", "preview ready")
 		},
 	}
 	tool.Call = func(raw json.RawMessage) (mcp.Result, error) {
@@ -329,11 +396,141 @@ func nativePreviewTool(root string) mcp.Tool {
 	return tool
 }
 
-// nativeGuideResult is the preview of a page of a book, guide or site.
-type nativeGuideResult struct {
-	html, code, message string
-	diagnostics         []map[string]any
-	bundle              map[string]any
+// nativeBundle publishes the page and the files it links as a bundle. In a
+// session (protocol 3) media comes from the content-addressed folder by hard
+// link, and the bundle replaces the document's older one.
+func nativeBundle(s *nativeSession, out nativeOut, html, tmp, rel string, session bool) (map[string]any, error) {
+	dir := out.dir
+	media := map[string]string{}
+	if dir == "" {
+		dir = filepath.Join(tmp, "bundle")
+		for _, m := range out.media {
+			dest := filepath.Join(dir, filepath.Dir(filepath.FromSlash(out.page)), filepath.FromSlash(m.Rel))
+			if !session {
+				if err := copyFile(m.Src, dest); err != nil {
+					return nil, err
+				}
+				continue
+			}
+			name, err := s.media(m.Src)
+			if err == nil {
+				err = s.linkMedia(name, dest)
+			}
+			if err != nil {
+				return nil, err
+			}
+			r, _ := filepath.Rel(dir, dest)
+			media[filepath.ToSlash(r)] = name
+		}
+		if out.shared {
+			if err := render.WriteShared(dir); err != nil {
+				return nil, err
+			}
+		}
+	}
+	dest := filepath.Join(dir, filepath.FromSlash(out.page))
+	if err := os.MkdirAll(filepath.Dir(dest), 0o755); err != nil {
+		return nil, err
+	}
+	if err := os.WriteFile(dest, []byte(html), 0o644); err != nil {
+		return nil, err
+	}
+	doc := ""
+	if session {
+		doc = s.root + "\x00" + rel
+	}
+	id, bdir, err := publishNativeBundle(dir, doc)
+	if err != nil {
+		return nil, err
+	}
+	files, err := nativeManifest(bdir, media)
+	if err != nil {
+		releaseNativeBundles([]string{id})
+		return nil, err
+	}
+	b := map[string]any{"id": id, "dir": bdir, "page": out.page, "files": files}
+	if session {
+		b["media_dir"] = filepath.Join(s.dir, "media")
+	}
+	return b, nil
+}
+
+// nativeDeckPage renders a deck or a single document as si build <file>
+// --offline writes it (TestNativePreview compares the bytes), in one render
+// that also gives the diagnostics. Where si build takes another path (a
+// project structure, a video edit) it runs si build itself.
+func nativeDeckPage(ctx context.Context, copyPath, snapshot, rel string, tmp func() (string, error)) nativeOut {
+	var out nativeOut
+	d, err := deck.Parse(copyPath)
+	if err != nil {
+		out.diagnostics = []map[string]any{{"file": filepath.ToSlash(rel), "line": 0, "severity": "error", "message": err.Error()}}
+		out.code, out.msg = "invalid_document", err.Error()
+		return out
+	}
+	direct := !videdit.Is(copyPath) && enclosingProject(copyPath, &options{}) == ""
+	cfg := config.Load("", filepath.Join(filepath.Dir(copyPath), "si.conf"))
+	ro := render.Options{}
+	if direct {
+		ro = render.Options{Media: render.MediaInline, Config: cfg, Pages: render.Pages([]*deck.Deck{d}, true, false, "", cfg)}
+	}
+	res := render.Deck(d, ro)
+	out.diagnostics = make([]map[string]any, 0, len(res.Problems)+len(res.Warnings))
+	add := func(ps []deck.Problem, severity string) {
+		for _, p := range ps {
+			out.diagnostics = append(out.diagnostics, nativeDiagnostic(p, snapshot, rel, severity))
+		}
+	}
+	add(res.Problems, "error")
+	add(res.Warnings, "warning")
+	if len(res.Problems) > 0 {
+		out.code, out.msg = "invalid_document", "document has errors"
+		return out
+	}
+	out.page = d.Name + ".html"
+	if direct {
+		out.html, out.media, out.shared = string(res.HTML), res.Media, render.UsesShared(res.HTML)
+		return out
+	}
+	if ctx.Err() != nil {
+		out.code, out.msg = "cancelled", "request cancelled"
+		return out
+	}
+	var log bytes.Buffer
+	t, err := tmp()
+	if err != nil {
+		out.code, out.msg = "internal", err.Error()
+		return out
+	}
+	dir := filepath.Join(t, "output")
+	if code := run([]string{"build", copyPath, "-o", dir, "--force", "--offline"}, &log, &log); code != exitOK {
+		out.code, out.msg = "build_failed", strings.TrimSpace(log.String())
+		return out
+	}
+	html, err := os.ReadFile(filepath.Join(dir, out.page))
+	if err != nil {
+		out.code, out.msg = "build_failed", err.Error()
+		return out
+	}
+	os.Remove(filepath.Join(dir, ".si-build.json"))
+	if d.Name != "index" {
+		os.Remove(filepath.Join(dir, "index.html"))
+	}
+	out.html, out.dir = string(html), dir
+	return out
+}
+
+// nativeDiagnostic is p as an answer's diagnostic: a workspace-relative file
+// (rel when p's file is outside the snapshot).
+func nativeDiagnostic(p deck.Problem, snapshot, rel, severity string) map[string]any {
+	f := p.File
+	if !filepath.IsAbs(f) {
+		f, _ = filepath.Abs(f)
+	}
+	r, e := filepath.Rel(snapshot, f)
+	if e != nil || r == ".." || strings.HasPrefix(r, ".."+string(filepath.Separator)) {
+		r = rel
+	}
+	return map[string]any{"file": filepath.ToSlash(r), "line": p.Line, "severity": severity, "message": p.Msg}
 }
 
 // nativeGuidePage previews file as si build <guide folder> writes it: the
@@ -341,8 +538,8 @@ type nativeGuideResult struct {
 // guide's own file (_nav.md, _site.md) previews as the cover or first page.
 // ok is false when file is not a page of g (an orphan): the caller renders it
 // alone. The whole guide is rendered (numbers and links need every page) but
-// only the one page is written.
-func nativeGuidePage(g *deck.Guide, file, snapshot, rel string, wantBundle bool, seq uint64) (nativeGuideResult, bool) {
+// only the one page is answered.
+func nativeGuidePage(g *deck.Guide, file, snapshot, rel string, unsafe func(string) (map[string]any, error)) (nativeOut, bool) {
 	target, want := file, ""
 	if b := filepath.Base(file); b == deck.NavFile || b == deck.SiteFile {
 		if g.IsBook() {
@@ -355,12 +552,12 @@ func nativeGuidePage(g *deck.Guide, file, snapshot, rel string, wantBundle bool,
 		if f == file {
 			continue // checked by the caller
 		}
-		if finding, err := nativeUnsafeReference(snapshot, f); err != nil || finding != nil { // every page is rendered: none may reach outside
-			r := nativeGuideResult{code: "outside_workspace", message: "a page of the guide references a file outside the selected workspace", diagnostics: []map[string]any{}}
+		if finding, err := unsafe(f); err != nil || finding != nil { // every page is rendered: none may reach outside
+			r := nativeOut{code: "outside_workspace", msg: "a page of the guide references a file outside the selected workspace", diagnostics: []map[string]any{}}
 			if finding != nil {
 				r.diagnostics = append(r.diagnostics, finding)
 			} else {
-				r.code, r.message = "snapshot_error", err.Error()
+				r.code, r.msg = "snapshot_error", err.Error()
 			}
 			return r, true
 		}
@@ -373,65 +570,20 @@ func nativeGuidePage(g *deck.Guide, file, snapshot, rel string, wantBundle bool,
 		}
 	}
 	if page == nil {
-		return nativeGuideResult{}, false
+		return nativeOut{}, false
 	}
-	r := nativeGuideResult{diagnostics: []map[string]any{}}
-	add := func(ps []deck.Problem, severity string) {
-		for _, p := range ps {
-			f := p.File
-			if !filepath.IsAbs(f) {
-				f, _ = filepath.Abs(f)
-			}
-			rp, e := filepath.Rel(snapshot, f)
-			if e != nil || rp == ".." || strings.HasPrefix(rp, ".."+string(filepath.Separator)) {
-				rp = rel
-			}
-			r.diagnostics = append(r.diagnostics, map[string]any{"file": filepath.ToSlash(rp), "line": p.Line, "severity": severity, "message": p.Msg})
-		}
+	r := nativeOut{diagnostics: []map[string]any{}}
+	for _, p := range probs {
+		r.diagnostics = append(r.diagnostics, nativeDiagnostic(p, snapshot, rel, "error"))
 	}
-	add(probs, "error")
-	add(warns, "warning")
+	for _, p := range warns {
+		r.diagnostics = append(r.diagnostics, nativeDiagnostic(p, snapshot, rel, "warning"))
+	}
 	if len(probs) > 0 {
-		r.code, r.message = "invalid_document", "document has errors"
+		r.code, r.msg = "invalid_document", "document has errors"
 		return r, true
 	}
-	r.html = string(page.Result.HTML)
-	if !wantBundle {
-		return r, true
-	}
-	out, err := os.MkdirTemp("", "si-native-guide-")
-	if err == nil {
-		dest := filepath.Join(out, filepath.FromSlash(page.Rel))
-		err = os.MkdirAll(filepath.Dir(dest), 0o755)
-		for _, m := range page.Result.Media {
-			if err == nil {
-				err = copyFile(m.Src, filepath.Join(filepath.Dir(dest), filepath.FromSlash(m.Rel)))
-			}
-		}
-		if err == nil && render.UsesShared(page.Result.HTML) {
-			err = render.WriteShared(out)
-		}
-		if err == nil {
-			err = os.WriteFile(dest, page.Result.HTML, 0o644)
-		}
-	}
-	id := fmt.Sprintf("b%d-%d", os.Getpid(), seq)
-	var dir string
-	var files []map[string]any
-	if err == nil {
-		dir, err = publishNativeBundle(out, id)
-	}
-	if err == nil {
-		if files, err = nativeManifest(dir); err != nil {
-			releaseNativeBundles([]string{id})
-		}
-	}
-	if err != nil {
-		os.RemoveAll(out)
-		r.code, r.message = "internal", err.Error()
-		return r, true
-	}
-	r.bundle = map[string]any{"id": id, "dir": dir, "page": page.Rel, "files": files}
+	r.html, r.media, r.shared, r.page = string(page.Result.HTML), page.Result.Media, render.UsesShared(page.Result.HTML), page.Rel
 	return r, true
 }
 
@@ -447,6 +599,12 @@ var nativeRefPatterns = []*regexp.Regexp{
 // Reject local references that would leave the snapshot before invoking the
 // general parser/renderer. A workspace snapshot never follows source symlinks.
 func nativeUnsafeReference(root, selected string) (map[string]any, error) {
+	return nativeRefWalk(root, selected, nativeScanRefs)
+}
+
+// nativeRefWalk checks selected and the documents it includes, in order, with
+// scan; the first finding wins.
+func nativeRefWalk(root, selected string, scan func(root, path string) (map[string]any, []string, error)) (map[string]any, error) {
 	queue, seen := []string{selected}, map[string]bool{}
 	for len(queue) > 0 {
 		path := queue[0]
@@ -455,80 +613,54 @@ func nativeUnsafeReference(root, selected string) (map[string]any, error) {
 			continue
 		}
 		seen[path] = true
-		raw, err := os.ReadFile(path)
-		if os.IsNotExist(err) {
-			continue
-		} // the parser reports a missing include
-		if err != nil {
-			return nil, err
+		finding, includes, err := scan(root, path)
+		if err != nil || finding != nil {
+			return finding, err
 		}
-		for i, line := range strings.Split(string(raw), "\n") {
-			for patternIndex, pattern := range nativeRefPatterns {
-				for _, match := range pattern.FindAllStringSubmatch(line, -1) {
-					ref := strings.Trim(match[1], `"'`)
-					if ref == "" || strings.HasPrefix(ref, "#") || strings.HasPrefix(ref, "data:") || strings.Contains(ref, "://") || strings.HasPrefix(ref, "mailto:") {
-						continue
-					}
-					ref, _, _ = strings.Cut(ref, "?")
-					ref, _, _ = strings.Cut(ref, "#")
-					abs := ref
-					if !filepath.IsAbs(abs) {
-						abs = filepath.Join(filepath.Dir(path), filepath.FromSlash(ref))
-					}
-					rel, e := filepath.Rel(root, abs)
-					if e == nil && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
-						if patternIndex == 0 && strings.HasPrefix(strings.ToLower(strings.TrimSpace(line)), "<!-- include:") {
-							switch strings.ToLower(filepath.Ext(abs)) {
-							case ".md", ".adoc", ".asciidoc":
-								queue = append(queue, abs)
-							}
-						}
-						continue
-					}
-					file, _ := filepath.Rel(root, path)
-					return map[string]any{"file": filepath.ToSlash(file), "line": i + 1, "severity": "error", "message": "local reference leaves the workspace: " + ref}, nil
-				}
-			}
-		}
+		queue = append(queue, includes...)
 	}
 	return nil, nil
 }
 
-func copyNativeWorkspace(ctx context.Context, root, dest string) error {
-	return filepath.WalkDir(root, func(path string, entry os.DirEntry, walkErr error) error {
-		if err := ctx.Err(); err != nil {
-			return err
-		}
-		if walkErr != nil {
-			return walkErr
-		}
-		rel, err := filepath.Rel(root, path)
-		if err != nil {
-			return err
-		}
-		if entry.IsDir() {
-			if entry.Name() == ".git" {
-				return filepath.SkipDir
+// nativeScanRefs checks one file: its first reference that leaves root, and
+// the documents it includes. A missing file has neither (the parser reports a
+// missing include).
+func nativeScanRefs(root, path string) (map[string]any, []string, error) {
+	raw, err := os.ReadFile(path)
+	if os.IsNotExist(err) {
+		return nil, nil, nil
+	}
+	if err != nil {
+		return nil, nil, err
+	}
+	var includes []string
+	for i, line := range strings.Split(string(raw), "\n") {
+		for patternIndex, pattern := range nativeRefPatterns {
+			for _, match := range pattern.FindAllStringSubmatch(line, -1) {
+				ref := strings.Trim(match[1], `"'`)
+				if ref == "" || strings.HasPrefix(ref, "#") || strings.HasPrefix(ref, "data:") || strings.Contains(ref, "://") || strings.HasPrefix(ref, "mailto:") {
+					continue
+				}
+				ref, _, _ = strings.Cut(ref, "?")
+				ref, _, _ = strings.Cut(ref, "#")
+				abs := ref
+				if !filepath.IsAbs(abs) {
+					abs = filepath.Join(filepath.Dir(path), filepath.FromSlash(ref))
+				}
+				rel, e := filepath.Rel(root, abs)
+				if e == nil && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
+					if patternIndex == 0 && strings.HasPrefix(strings.ToLower(strings.TrimSpace(line)), "<!-- include:") {
+						switch strings.ToLower(filepath.Ext(abs)) {
+						case ".md", ".adoc", ".asciidoc":
+							includes = append(includes, abs)
+						}
+					}
+					continue
+				}
+				file, _ := filepath.Rel(root, path)
+				return map[string]any{"file": filepath.ToSlash(file), "line": i + 1, "severity": "error", "message": "local reference leaves the workspace: " + ref}, nil, nil
 			}
-			return os.MkdirAll(filepath.Join(dest, rel), 0o700)
 		}
-		if !entry.Type().IsRegular() {
-			return nil
-		} // symlinks are never followed
-		in, err := os.Open(path)
-		if err != nil {
-			return err
-		}
-		defer in.Close()
-		out, err := os.OpenFile(filepath.Join(dest, rel), os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600)
-		if err != nil {
-			return err
-		}
-		_, err = io.Copy(out, in)
-		closeErr := out.Close()
-		if err != nil {
-			return err
-		}
-		return closeErr
-	})
+	}
+	return nil, includes, nil
 }

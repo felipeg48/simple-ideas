@@ -119,5 +119,6 @@ A.pageMode = function () {
   io.observe(this.ul);
 };
 function startAll() { [].forEach.call(document.querySelectorAll('ul.si-arrange,ol.si-arrange'), function (ul) { if (!ul._si) ul._si = new Arrange(ul); }); }
+document.addEventListener('si-patched', startAll); /* SI.patch brought new lists */
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', startAll); else startAll();
 })();

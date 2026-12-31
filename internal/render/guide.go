@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+	"sync"
 
 	"github.com/felipeg48/simple-ideas/internal/deck"
 )
@@ -130,8 +131,16 @@ var partialRefRE = regexp.MustCompile(`\b(href|src)="([^"]*)"`)
 func (dr *deckRenderer) partial(name string) string {
 	g := dr.opt.Guide
 	path := filepath.Join(g.Dir, name)
-	src, err := os.ReadFile(path)
-	if err != nil {
+	var src []byte
+	if dr.opt.partials == nil {
+		src, _ = os.ReadFile(path)
+	} else if v, ok := dr.opt.partials.Load(path); ok {
+		src, _ = v.([]byte)
+	} else {
+		src, _ = os.ReadFile(path)
+		dr.opt.partials.Store(path, src)
+	}
+	if src == nil {
 		return ""
 	}
 	empty := ""
@@ -192,6 +201,7 @@ func RenderGuide(g *deck.Guide, opt Options) (pages []GuidePage, problems, warni
 	problems = append(problems, g.Problems...)
 	warnings = append(warnings, g.Warnings...)
 	opt.Guide = g
+	opt.partials = &sync.Map{}
 	nums, kinds := g.BookNumbers()
 	// renderPage builds one page of the guide. Listed and unlisted pages both go
 	// through it, so an unlisted page gets the identical render as a listed one

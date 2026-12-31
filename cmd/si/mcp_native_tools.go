@@ -634,8 +634,9 @@ func nativeSlideTool(root string) mcp.Tool {
 
 // nativeTools are the versioned tools for native clients.
 func nativeTools(root string) []mcp.Tool {
-	return []mcp.Tool{nativePreviewTool(root), nativeMotionTool(root), nativeMindmapTool(root),
-		nativeThemeTool(root), nativeOutlineTool(root), nativeSlideTool(root), nativeCatalogTool(root)}
+	return append([]mcp.Tool{nativePreviewTool(root), nativeMotionTool(root), nativeMindmapTool(root),
+		nativeThemeTool(root), nativeOutlineTool(root), nativeSlideTool(root), nativeCatalogTool(root)},
+		nativeSessionTools(root)...)
 }
 
 func nativeCatalogTool(root string) mcp.Tool {

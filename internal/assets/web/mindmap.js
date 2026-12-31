@@ -726,6 +726,9 @@
       if (document.fonts && document.fonts.ready) document.fonts.ready.then(go); else go();
     }
   }
+  document.addEventListener('si-patched', function () { /* SI.patch brought new maps */
+    document.querySelectorAll('.si-mindmap').forEach(function (el) { if (!el.siMindmap) el.siMindmap = new Mindmap(el); });
+  });
   window.SIMindmap = Mindmap;
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();

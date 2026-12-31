@@ -305,5 +305,6 @@
       if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { setTimeout(go, 50); }); else setTimeout(go, 50);
     }
   }
+  document.addEventListener('si-patched', start); /* SI.patch brought new figures */
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();

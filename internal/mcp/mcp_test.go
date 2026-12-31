@@ -103,3 +103,57 @@ func TestProtocol(t *testing.T) {
 		t.Errorf("ping: %v", r["8"])
 	}
 }
+
+// One process, many requests (issue #68): a slow request does not hold up a
+// quick one, the answers come back matched by id and out of order, and
+// cancelling one request leaves the others running.
+func TestConcurrentRequestsCancelOne(t *testing.T) {
+	release := make(chan struct{})
+	started := make(chan string, 2)
+	s := &Server{Name: "si", Version: "1", Tools: []Tool{
+		{Name: "slow", CallContext: func(ctx context.Context, raw json.RawMessage) (Result, error) {
+			var a struct{ N string }
+			json.Unmarshal(raw, &a)
+			started <- a.N
+			select {
+			case <-ctx.Done():
+				return Result{Text: "cancelled " + a.N}, nil
+			case <-release:
+				return Result{Text: "done " + a.N}, nil
+			}
+		}},
+		{Name: "quick", Call: func(json.RawMessage) (Result, error) { return Result{Text: "quick"}, nil }},
+	}}
+	r, w := io.Pipe()
+	out := &lineWriter{lines: make(chan string, 8)}
+	done := make(chan error, 1)
+	go func() { done <- s.Serve(r, out) }()
+	fmt.Fprintln(w, `{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"slow","arguments":{"N":"a"}}}`)
+	fmt.Fprintln(w, `{"jsonrpc":"2.0","id":"two","method":"tools/call","params":{"name":"slow","arguments":{"N":"b"}}}`)
+	<-started
+	<-started
+	fmt.Fprintln(w, `{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"quick","arguments":{}}}`)
+	if first := <-out.lines; !strings.Contains(first, `"id":3`) {
+		t.Fatalf("the quick request waited for the slow ones: %s", first)
+	}
+	fmt.Fprintln(w, `{"jsonrpc":"2.0","method":"notifications/cancelled","params":{"requestId":1}}`)
+	if second := <-out.lines; !strings.Contains(second, `"id":1`) || !strings.Contains(second, "cancelled a") {
+		t.Fatalf("cancel: %s", second)
+	}
+	close(release)
+	if third := <-out.lines; !strings.Contains(third, `"id":"two"`) || !strings.Contains(third, "done b") {
+		t.Fatalf("the other request was cancelled too: %s", third)
+	}
+	w.Close()
+	if err := <-done; err != nil {
+		t.Fatal(err)
+	}
+}
+
+// lineWriter hands each written line to a channel.
+type lineWriter struct{ lines chan string }
+
+func (b *lineWriter) Write(p []byte) (int, error) {
+	b.lines <- string(p)
+	return len(p), nil
+}

@@ -5,8 +5,10 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
+	"sync"
 
 	docs "github.com/felipeg48/simple-ideas/docs"
 	"github.com/felipeg48/simple-ideas/internal/assets"
@@ -260,11 +262,12 @@ func (c *AuthoringCatalog) revise() {
 // CatalogFor is Catalog with the lint rules and extensions of the project
 // si.conf nearest root (source si.conf), so a client lists them too.
 func CatalogFor(root string) AuthoringCatalog {
-	c := Catalog()
+	c := baseCatalog()
 	cfg := config.Project(root)
 	if cfg == nil {
 		return c
 	}
+	c.Lint, c.Extensions = slices.Clip(c.Lint), slices.Clip(c.Extensions) // appends below copy, never touch the shared one
 	all := deck.Types
 	for _, r := range cfg.Lint {
 		name := "lint." + r.Kind
@@ -292,6 +295,10 @@ func CatalogFor(root string) AuthoringCatalog {
 	c.revise()
 	return c
 }
+
+// baseCatalog is si's own catalog, built once per process (si mcp asks for it
+// on every keystroke of the native app).
+var baseCatalog = sync.OnceValue(Catalog)
 
 // lintCatalog describes the lint.* rules si.conf can set.
 func lintCatalog() []CatalogEntry {

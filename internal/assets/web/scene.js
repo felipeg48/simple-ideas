@@ -392,5 +392,6 @@
   function start() {
     Array.prototype.forEach.call(document.querySelectorAll('.si-scene[data-scene]'), function (f) { if (!f.siScene) f.siScene = new Scene(f); });
   }
+  document.addEventListener('si-patched', start); /* SI.patch brought new figures */
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();

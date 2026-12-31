@@ -217,5 +217,6 @@
     };
   }
   window.siDiagramStart = start; /* the Studio's Diagram view draws new figures */
+  document.addEventListener('si-patched', start); /* SI.patch brought new figures */
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();

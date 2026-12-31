@@ -29,6 +29,7 @@
     var s = (w > h * 0.8 && w > 640) + ':' + Math.round(w / h * 20);
     if (s !== shape) { shape = s; all(); }
   }
+  document.addEventListener('si-patched', all); /* SI.patch brought new figures */
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', all); else all();
   window.addEventListener('load', all);
   window.addEventListener('resize', onResize);
