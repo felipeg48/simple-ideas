@@ -15,6 +15,7 @@ import (
 	"path"
 	"path/filepath"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/felipeg48/simple-ideas/internal/assets"
@@ -115,11 +116,27 @@ func ThemeLayer(theme, dir string) (name, css string, err error) {
 		raw = inlineRemoteURLs(theme, raw)
 	case strings.HasSuffix(strings.ToLower(theme), ".css"):
 		p := ThemePath(theme, dir)
+		key, cached := themeFileKey(p)
+		if cached {
+			if c, ok := themeFiles.m[key]; ok {
+				themeFiles.Unlock()
+				return "custom", c, nil
+			}
+			themeFiles.Unlock()
+		}
 		b, rerr := os.ReadFile(p)
 		if rerr != nil {
 			return "studio", assets.ThemeCSS("studio"), fmt.Errorf("theme: cannot read %s: %v", theme, rerr)
 		}
 		raw = inlineURLs(filepath.Dir(p), string(b))
+		if cached {
+			if css, err = ThemeFileLayer(raw); err == nil {
+				themeFiles.Lock()
+				themeFiles.m[key] = css
+				themeFiles.Unlock()
+			}
+			return "custom", css, err
+		}
 	default:
 		name = assets.CanonicalTheme(theme)
 		return name, assets.ThemeCSS(name), nil
@@ -129,6 +146,42 @@ func ThemeLayer(theme, dir string) (name, css string, err error) {
 		err = fmt.Errorf("theme: %s %v", theme, err)
 	}
 	return "custom", css, err
+}
+
+// CacheThemeFiles keeps the layer of every theme .css file ThemeLayer reads,
+// keyed by path, size and modification time: si mcp's native session sets it
+// (one process, many previews). ForgetThemeFiles empties it. A file the theme
+// inlines through url() is read again only when the theme file changes.
+var CacheThemeFiles bool
+
+var themeFiles struct {
+	sync.Mutex
+	m map[string]string
+}
+
+// themeFileKey is p's cache key; cached reports CacheThemeFiles, and then
+// themeFiles is locked for the caller.
+func themeFileKey(p string) (key string, cached bool) {
+	if !CacheThemeFiles {
+		return "", false
+	}
+	st, err := os.Stat(p)
+	if err != nil {
+		return "", false
+	}
+	abs, _ := filepath.Abs(p)
+	themeFiles.Lock()
+	if themeFiles.m == nil {
+		themeFiles.m = map[string]string{}
+	}
+	return fmt.Sprintf("%s\x00%d\x00%d", abs, st.Size(), st.ModTime().UnixNano()), true
+}
+
+// ForgetThemeFiles empties the theme file cache.
+func ForgetThemeFiles() {
+	themeFiles.Lock()
+	themeFiles.m = nil
+	themeFiles.Unlock()
 }
 
 // ThemeFileLayer is the si.theme layer of a theme file's text: the built-in

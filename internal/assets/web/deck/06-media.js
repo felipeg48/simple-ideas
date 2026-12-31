@@ -55,14 +55,14 @@
   });
 
   /* ---------- Mermaid (only when the deck has a mermaid fence and the script loaded) ---------- */
-  var mermaidSrc = null;
   function cssVar(name) { return getComputedStyle(root).getPropertyValue(name).trim(); }
   function renderMermaid(again) {
     if (!window.mermaid) return;
     var nodes = document.querySelectorAll('pre.si-mermaid');
     if (!nodes.length) return;
-    if (mermaidSrc === null) mermaidSrc = Array.prototype.map.call(nodes, function (x) { return x.textContent; });
-    if (again) each(nodes, function (x, i) { x.removeAttribute('data-processed'); x.textContent = mermaidSrc[i]; });
+    /* each diagram keeps its own source: a patched slide brings new ones */
+    each(nodes, function (x) { if (x.siSrc == null) x.siSrc = x.textContent; });
+    if (again) each(nodes, function (x) { x.removeAttribute('data-processed'); x.textContent = x.siSrc; });
     var v = { fg: cssVar('--si-fg'), bg: cssVar('--si-bg'), acc: cssVar('--si-accent'), acc2: cssVar('--si-accent-2'), muted: cssVar('--si-muted'),
       on: cssVar('--si-on-accent'), s1: cssVar('--si-surface'), s2: cssVar('--si-surface-2'), line: cssVar('--si-line') };
     try {
@@ -387,7 +387,45 @@
     }).observe(doc.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['title', 'aria-label', 'placeholder'] });
   }
   if (cfg.l10n) siL10n(document, cfg.l10n, '.si-slide,.si-notes,.si-points,.si-term,.si-web');
-  window.SI = { go: go, next: forward, prev: backward, overview: overview, mode: toggleMode, refresh: refresh, run: runCmd,
+  /* SI.patch (si mcp protocol 3, docs/native-preview.md): swap the changed
+   * slides in place, keep the current slide and build step. p.slides:
+   * [{id, html}] (html: the whole <section>), p.removed: [id], p.src:
+   * {id: "file:line"}, p.data: the new si-data text. Mermaid, build steps,
+   * canvases and the figure scripts (si-patched) run again on what changed. */
+  function patch(p) {
+    p = p || {};
+    var changed = [], at = cur, lost = false;
+    (p.slides || []).forEach(function (u) {
+      var old = document.getElementById(u.id), t = document.createElement('template');
+      if (!old || slides.indexOf(old) < 0) return;
+      t.innerHTML = u.html;
+      var nu = t.content.firstElementChild;
+      if (!nu) return;
+      var nav = (old.className.match(/\bsi-(?:current|past|future|sel)\b/g) || []).join(' ');
+      Array.prototype.slice.call(old.attributes).forEach(function (a) { if (!nu.hasAttribute(a.name) && a.name !== 'aria-hidden') old.removeAttribute(a.name); });
+      Array.prototype.forEach.call(nu.attributes, function (a) { old.setAttribute(a.name, a.value); });
+      old.className = nu.className + (nav ? ' ' + nav : '');
+      old.innerHTML = nu.innerHTML;
+      changed.push(old);
+    });
+    (p.removed || []).forEach(function (id) {
+      var e = document.getElementById(id), i = slides.indexOf(e);
+      if (i < 0) return;
+      if (i === cur) lost = true;
+      slides.splice(i, 1);
+      e.remove();
+    });
+    n = slides.length;
+    var src = p.src || {};
+    for (var id in src) { var e = document.getElementById(id); if (e) e.setAttribute('data-src', src[id]); }
+    if (p.data != null) { var d = document.getElementById('si-data'); if (d) d.textContent = p.data; try { data = JSON.parse(p.data); } catch (x) {} }
+    renderMermaid();
+    if (lost || cur >= n) { cur = -1; go(Math.min(at, n - 1), 0, true); } else refresh();
+    fit(slides[cur]);
+    document.dispatchEvent(new CustomEvent('si-patched', { detail: { ids: changed.map(function (e) { return e.id; }) } }));
+    return changed.length;
+  }
+  window.SI = { go: go, next: forward, prev: backward, overview: overview, mode: toggleMode, refresh: refresh, run: runCmd, patch: patch,
     /* a command from outside (a terminal teleprompter, through si play's PositionJS) */
     cmd: function (c) { if (!role) onMsg({ data: Object.assign({ type: 'cmd' }, c) }); } };
 })();

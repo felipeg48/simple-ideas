@@ -537,5 +537,6 @@
   function start() {
     Array.prototype.forEach.call(document.querySelectorAll('.si-m3d[data-m3d]'), function (f) { if (!f.siModel3D) f.siModel3D = new Model(f); });
   }
+  document.addEventListener('si-patched', start); /* SI.patch brought new figures */
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();

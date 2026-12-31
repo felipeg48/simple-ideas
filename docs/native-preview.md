@@ -5,7 +5,9 @@ JSON-RPC stdio transport. It opens no network listener. Start one helper per
 selected workspace; the workspace root is the `si mcp` argument, not a path
 supplied by an untrusted tool request.
 
-The native preview protocol is **1**, separate from the MCP transport version.
+The native preview protocol is **1**, separate from the MCP transport version
+(2 adds a media bundle, 3 a long-lived session with incremental previews:
+see [Sessions](#sessions-protocol-3)).
 The client must compare `protocol_version` and `engine_version` before using
 HTML. An incompatible protocol request returns `ok: false` and
 `error.code: "incompatible_protocol"` with the helper's supported version.
@@ -20,9 +22,11 @@ the self-contained page produced by the regular `si build` path with inline
 media and offline pinned references. For deterministic, workspace-confined
 results, preview uses an empty personal `si.conf` profile while retaining the
 project's own `si.conf`; compare it with a normal build using the same profile
-and `--offline`. The helper copies the workspace into a
-private temporary directory, renders there, reads the resulting HTML, and
-removes the temporary directory. It never places generated output in the
+and `--offline`. The helper keeps a copy of the workspace in a private
+temporary folder for as long as it runs, brings it up to date before each
+preview (only files whose size or modification time changed are copied
+again; removed files go), renders there and reads the resulting HTML. The
+folder goes when the helper ends. It never places generated output in the
 source project. Normal relative includes and media are included in the copy.
 Symlinks are not followed; a document selected through a symlink that leaves
 the workspace is refused.
@@ -54,9 +58,12 @@ a preview obsolete:
 {"jsonrpc":"2.0","method":"notifications/cancelled","params":{"requestId":41,"reason":"superseded"}}
 ```
 
-Cancellation returns `ok: false` with `error.code: "cancelled"`. A new preview
-request also supersedes older requests on the same helper; their result has
-`error.code: "superseded"` if they finish later. Rendering can finish before a
+Cancellation returns `ok: false` with `error.code: "cancelled"` and stops that
+request only: other requests on the helper keep running. A new preview
+request for the same document also supersedes older requests for it; their
+result has `error.code: "superseded"` if they finish later (one still waiting
+for the renderer is answered at once, without rendering). Previews of other
+documents are not superseded. Rendering can finish before a
 cancellation is observed, so the client must still display a result only when
 its echoed `request_id` equals the latest edit's ID. Responses can arrive out
 of order. The caller should use a new JSON-RPC ID and `request_id` for each
@@ -70,6 +77,165 @@ escape the workspace in the selected source and included documents.
 
 For a live, keyed review link over files the app sends (comments back as
 events), see the [native review host protocol](native-review.md).
+
+## Sessions (protocol 3)
+
+`si mcp <workspace>` is meant to stay running for as long as the workspace is
+open: start it once, send every call over the same stdin, read answers from
+stdout, and close stdin when the workspace closes. One-shot use (one line in,
+stdin closed, wait for the answer) still works for every protocol.
+
+**Many requests at once.** Each request is answered in its own goroutine and
+matched to its question by the JSON-RPC `id`: answers can arrive in any
+order (a quick outline is not held up by a slow book preview). Renders
+themselves run one at a time (the renderer works in the snapshot folder), so
+two previews in flight queue for it; a preview superseded while it waits is
+answered `superseded` without rendering.
+
+**Cancel.** `notifications/cancelled` with a request's JSON-RPC id stops that
+request only. The render checks for cancellation between its stages (waiting
+for the renderer, refreshing the snapshot, rendering, writing the bundle): a
+stage already running finishes, then the request answers `cancelled`. A
+cancelled or superseded request publishes no bundle and leaves no files: its
+working folder is removed before it answers.
+
+**What the session keeps.** The workspace copy (refreshed by size and
+modification time), the reference check of every file (by the same stamp),
+each media file's SHA-256, every theme `.css` file's CSS (by path, size and
+time), the authoring catalog, the stills ffmpeg could not make of a video,
+and the last four pages answered per document (for patches). A file whose
+content changed while size and time did not (a tool that restores times)
+needs `si_native_invalidate`:
+
+```json
+{"protocol_version":3,"paths":["parts/text.md","theme/"],"request_id":"inv-1"}
+```
+
+`paths` are workspace-relative files or folders; none (or `[]`) forgets
+everything. Answers `{ok, protocol_version: 3, engine_version, request_id}`;
+a path outside the workspace is `outside_workspace`.
+
+**Bundles in a session.** A protocol-3 preview answers the protocol-2 bundle
+with two changes:
+
+1. A newer bundle of the same document replaces the older one (it is
+   removed when the newer one is published), so one document has one bundle
+   at a time, however many previews it gets; protocol-2 bundles keep their
+   own rule (the four newest). Release a bundle sooner with `release` on the
+   next preview or with `si_native_release`:
+   ```json
+   {"protocol_version":3,"bundles":["b8120-42"],"request_id":"rel-1"}
+   ```
+2. Media is content-addressed. Every copied file (video, audio, captions,
+   linked file) is stored once in the session's `media_dir` under its
+   SHA-256 and extension (`3f9c….mp4`) and hard-linked into the bundle (a
+   copy where the file system has no hard links). Unchanged media is never
+   copied or hashed again; its manifest entry carries `media` (that file
+   name), so a client that already has `media_dir/<media>` can skip it:
+   ```json
+   {"path":"m/clip.mp4","size":3000000,"sha256":"3f9c…","media":"3f9c….mp4"}
+   ```
+   `bundle.media_dir` is the folder. It lives until the helper ends.
+
+Disk use stays bounded: one bundle per document, media once per content,
+no request folders left (`TestNativeSessionThousandPreviews`: 1,000 previews
+of one document, one bundle, one media file).
+
+### Sections, hashes and patches
+
+A protocol-3 answer adds `page_revision` (`sha256:<hex>` of the answered
+HTML) and `sections`, one per slide of a deck or per section of a document
+(an article, lab, guide, site or book page: the run of top-level elements of
+the main column from one `h2` to the next; the part before the first `h2` is
+the first section):
+
+```json
+"sections":[{"id":"s1","key":"7c1e0a9b2d44","hash":"616c26b51cbcc4c2","index":0}, …]
+```
+
+- `id` is where it is in the page: `s<N>` (the slide's `<section>` id) or
+  `d<N>` (the document section's number).
+- `key` stays the same while the slide's file and title (a section's heading
+  id) stay, wherever it moves or whatever else changes.
+- `hash` is the content: the same `hash` is the same HTML (a slide's
+  `data-src` source line is left out, so a line typed above it changes no
+  later slide's hash).
+
+The protocol-3 HTML carries them: a slide's `<section>` gets
+`data-si-key="…" data-si-hash="…"`; every top-level element of a document
+section gets `data-si-sec="d<N>"`, its first one the key and hash too.
+Protocols 1 and 2 answer the build's bytes, without these marks.
+
+Send `base_revision` (the `page_revision` of the page the client shows) and
+the answer also says how to get from that page to this one: either
+`patch` or `full_load` (the reason a patch is not enough):
+
+| `full_load` | Why |
+|---|---|
+| `base` | the session does not have that page (it keeps the last four per document) |
+| `count` | slides or sections were added or removed |
+| `order` | slides or sections changed places |
+| `theme` | the theme's CSS changed (`theme:`, the theme file, user CSS) |
+| `head` | anything else outside the parts: the title, fonts, scripts, a document's contents list (a heading changed) |
+| `layout` | a `page-layout: cards` page (doc.js regroups its sections) |
+| `unsupported` | a page with no slides or main column (a mind map page, a status board's own frame) |
+
+On `full_load`, load `html` (or the bundle's page) as before. A `patch` is:
+
+```json
+{"slides":[{"id":"s2","key":"…","hash":"…","html":"<section class=\"si-slide …\" …>…</section>"}],
+ "removed":[], "src":{"s3":"talk.md:31"}, "data":"{…}"}
+```
+
+`slides` lists the changed parts with their new HTML (a slide's whole
+`<section>`; a document section's run of elements); `src` the slides whose
+only change is their source line; `data` (only when it changed) the new
+`si-data` text (notes, timings, auto-play script). `removed` is always empty
+in si's own answers (a removed part is a `count` change) but the page
+accepts it.
+
+**`SI.patch(patch)`** is in every built deck and document page. Call it in
+the page with the answer's `patch`:
+
+```js
+SI.patch({slides:[{id:"s2", html:"<section …>…</section>"}], removed:[], src:{}, data:null})
+```
+
+- Decks: each slide named by `id` takes the new section's attributes and
+  content in place (the same element; the current slide, build step and
+  overview stay, `#N.K` in the address too); the build steps, canvases and
+  counters of the current slide are applied again and it is fitted again.
+- Documents: each section's run of elements is replaced; the scroll
+  position stays; the contents highlight follows the new headings.
+- Both: Mermaid renders the new diagrams, and the page sends `si-patched`
+  (a `CustomEvent` on `document`, `detail.ids` the patched ids): charts,
+  delivery diagrams, scenes, code windows, 3D models, arrangements,
+  timelines, infographics, mind maps and video players start the figures
+  they find new. Highlighting is done by si, in the HTML: nothing to run.
+  Returns the number of parts patched.
+
+The thumbnail view can keep a picture per `hash` and draw again only the
+slides whose hash changed.
+
+### Speed
+
+Go benchmarks in `cmd/si/mcp_native_bench_test.go` (generated workspaces: a
+40-slide deck with code and pictures, a 30-chapter book with six sections a
+chapter), Apple M3 Max, protocol 1, each preview of the unchanged document:
+
+| | 7.1.2: one process per preview | 7.2.0: one process per preview | 7.2.0: second and later previews in one session |
+|---|---|---|---|
+| 40-slide deck | 30–35 ms | 29–34 ms | 4 ms |
+| 30-chapter book page | 74 ms | 75 ms | 55–61 ms |
+
+In process (no process start), 7.1.2 took 21–27 ms for the deck and 57–84 ms
+for the book page on every preview; a 7.2.0 session takes 9 ms for its first
+deck preview and 3.5 ms after, 59 ms and 51 ms for the book page (the whole
+book is rendered for its numbers and links: that is most of what is left).
+The deck gains most: no workspace copy, one render instead of two (the
+diagnostics and the build were separate renders), no second process start.
+Run them
+with `go test ./cmd/si -run '^$' -bench 'NativePreview|NativeProcess'`.
 
 ## Books, guides and sites (6.9.3)
 
@@ -140,7 +306,7 @@ newer one. A published bundle stays until the first of:
 
 Copy the files named by the manifest into your own preview folder right after
 the answer arrives and verify `size`/`sha256` if you need to. `supported_protocols`
-in every answer lists `[1, 2]`; any other version returns
+in every answer lists `[1, 2, 3]`; any other version returns
 `incompatible_protocol`.
 
 ## Native editing tools (protocol 1)

@@ -11,6 +11,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"sync"
 	"sync/atomic"
 
 	"github.com/felipeg48/simple-ideas/internal/deck"
@@ -630,9 +631,13 @@ func nativeSlideTool(root string) mcp.Tool {
 
 // nativeTools are the versioned tools for native clients.
 func nativeTools(root string) []mcp.Tool {
-	return []mcp.Tool{nativePreviewTool(root), nativeMotionTool(root), nativeMindmapTool(root),
-		nativeThemeTool(root), nativeOutlineTool(root), nativeSlideTool(root), nativeCatalogTool()}
+	return append([]mcp.Tool{nativePreviewTool(root), nativeMotionTool(root), nativeMindmapTool(root),
+		nativeThemeTool(root), nativeOutlineTool(root), nativeSlideTool(root), nativeCatalogTool()},
+		nativeSessionTools(root)...)
 }
+
+// nativeCatalog is built once per process: it comes from si's own rules.
+var nativeCatalog = sync.OnceValue(studio.Catalog)
 
 func nativeCatalogTool() mcp.Tool {
 	t := mcp.Tool{Name: "si_native_catalog", Title: "Native authoring catalog", ReadOnly: true,
@@ -650,7 +655,7 @@ func nativeCatalogTool() mcp.Tool {
 			if a.ProtocolVersion != 1 {
 				return mcp.Result{Structured: map[string]any{"ok": false, "protocol_version": 1, "engine_version": version, "error": map[string]any{"code": "incompatible_protocol", "message": "native catalog protocol version 1 required"}}}, nil
 			}
-			catalog := studio.Catalog()
+			catalog := nativeCatalog()
 			return mcp.Result{Text: "authoring catalog", Structured: map[string]any{"ok": true, "protocol_version": 1, "engine_version": version, "revision": catalog.Revision, "properties": catalog.Properties, "directives": catalog.Directives, "blocks": catalog.Blocks, "types": catalog.Types}}, nil
 		}}
 	return t

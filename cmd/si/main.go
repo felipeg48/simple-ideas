@@ -269,7 +269,9 @@ Usage:
         with file and line), si_rules (one section of the format), si_new, si_build, si_qr,
         si_screenshot (a slide as a picture), si_diagram (one diagram fence checked, as SVG and
         text), and for a native client (versioned, in memory):
-        si_native_preview (HTML; protocol 2 adds a media bundle), si_native_motion,
+        si_native_preview (HTML; protocol 2 adds a media bundle; protocol 3, a long-lived
+        session: kept workspace copy, content-addressed media, slide and section hashes,
+        patches for SI.patch), si_native_release, si_native_invalidate, si_native_motion,
         si_native_mindmap, si_native_theme_preview, si_native_outline, si_native_slide
         (docs/native-preview.md) and si_native_review (a keyed review link over files the
         client sends, docs/native-review.md). Claude Code: claude mcp add si -- si mcp

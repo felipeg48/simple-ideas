@@ -596,3 +596,20 @@ func TestMadeWithBadge(t *testing.T) {
 		}
 	}
 }
+
+// With CacheThemeFiles a theme .css file is read once per size and time
+// (si mcp's native session, issue #68); a change shows at once.
+func TestThemeFileCache(t *testing.T) {
+	CacheThemeFiles = true
+	defer func() { CacheThemeFiles = false; ForgetThemeFiles() }()
+	p := filepath.Join(t.TempDir(), "brand.css")
+	os.WriteFile(p, []byte(":root{--si-accent:#123456}"), 0o600)
+	_, a, err := ThemeLayer(p, "")
+	if err != nil || !strings.Contains(a, "#123456") {
+		t.Fatalf("%v %q", err, a)
+	}
+	os.WriteFile(p, []byte(":root{--si-accent:#abcdef;}"), 0o600)
+	if _, b, _ := ThemeLayer(p, ""); !strings.Contains(b, "#abcdef") {
+		t.Error("a changed theme file was not read again")
+	}
+}

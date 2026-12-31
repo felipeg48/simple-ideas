@@ -102,6 +102,12 @@
       requestAnimationFrame(function () { queued = false; mark(); });
     }, { passive: true });
     mark();
+    document.addEventListener('si-patched', function () { /* SI.patch put new headings in */
+      heads = Array.prototype.filter.call(document.querySelectorAll('.si-doc-body h2[id], .si-doc-body h3[id]'), function (h) { return links[h.id]; });
+      if (current) links[current.id] && links[current.id].removeAttribute('aria-current');
+      current = null;
+      mark();
+    });
   }
 
   /* ---------- code tabs (<!-- tabs -->): one choice switches every group with that
@@ -448,14 +454,14 @@
   });
 
   /* ---------- Mermaid (only when the lab has a mermaid fence and the script loaded) ---------- */
-  var mermaidSrc = null;
   function cssVar(name) { return getComputedStyle(root).getPropertyValue(name).trim(); }
   function renderMermaid(again) {
     if (!window.mermaid) return;
     var nodes = document.querySelectorAll('pre.si-mermaid');
     if (!nodes.length) return;
-    if (mermaidSrc === null) mermaidSrc = Array.prototype.map.call(nodes, function (x) { return x.textContent; });
-    if (again) Array.prototype.forEach.call(nodes, function (x, i) { x.removeAttribute('data-processed'); x.textContent = mermaidSrc[i]; });
+    /* each diagram keeps its own source: a patched section brings new ones */
+    Array.prototype.forEach.call(nodes, function (x) { if (x.siSrc == null) x.siSrc = x.textContent; });
+    if (again) Array.prototype.forEach.call(nodes, function (x) { x.removeAttribute('data-processed'); x.textContent = x.siSrc; });
     var v = { fg: cssVar('--si-fg'), bg: cssVar('--si-bg'), acc: cssVar('--si-accent'), muted: cssVar('--si-muted'),
       s1: cssVar('--si-surface'), s2: cssVar('--si-surface-2'), line: cssVar('--si-line') };
     try {
@@ -468,6 +474,31 @@
     } catch (e) { if (window.console) console.warn('mermaid', e); }
   }
   renderMermaid(false);
+
+  /* ---------- SI.patch (si mcp protocol 3, docs/native-preview.md): a section
+   * is the run of top-level elements of the main column marked
+   * data-si-sec="dN"; p.slides: [{id, html}] puts html in place of that run,
+   * p.removed: [id] takes runs away. The scroll position stays; Mermaid, the
+   * contents highlight and the figure scripts (si-patched) follow. ---------- */
+  window.SI = window.SI || {};
+  window.SI.patch = function (p) {
+    p = p || {};
+    var main = document.querySelector('.si-doc-body'), changed = [];
+    if (!main) return 0;
+    var run = function (id) { return Array.prototype.filter.call(main.children, function (e) { return e.getAttribute('data-si-sec') === id; }); };
+    (p.slides || []).forEach(function (u) {
+      var old = run(u.id), t = document.createElement('template');
+      if (!old.length) return;
+      t.innerHTML = u.html;
+      main.insertBefore(t.content, old[0]);
+      old.forEach(function (e) { e.remove(); });
+      changed.push(u.id);
+    });
+    (p.removed || []).forEach(function (id) { run(id).forEach(function (e) { e.remove(); }); });
+    renderMermaid(false);
+    document.dispatchEvent(new CustomEvent('si-patched', { detail: { ids: changed } }));
+    return changed.length;
+  };
   if (window.matchMedia) {
     var mq = window.matchMedia('(prefers-color-scheme: dark)');
     if (mq.addEventListener) mq.addEventListener('change', function () { if (!root.getAttribute('data-si-mode')) renderMermaid(true); });

@@ -13,6 +13,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 
 	"github.com/felipeg48/simple-ideas/internal/config"
 	"github.com/felipeg48/simple-ideas/internal/deck"
@@ -26,6 +27,9 @@ const MermaidURL = "https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.min
 
 // Options control a render.
 type Options struct {
+	// partials memoises the guide partials (_header.md, _footer.md,
+	// _cover.md) read during one RenderGuide: every page asks for them.
+	partials *sync.Map
 	// LiveReload adds the si play reload client (EventSource on /_si/events).
 	LiveReload bool
 	// Dev upgrades the reload client to an in-place hot reload (si play --dev):

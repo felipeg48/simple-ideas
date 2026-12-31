@@ -406,5 +406,6 @@
   };
 
   function start() { each(document, '.si-chart', function (f) { if (!f.siChart && f.querySelector('.si-chart-frame')) f.siChart = new Chart(f); }); }
+  document.addEventListener('si-patched', start); /* SI.patch brought new figures */
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();

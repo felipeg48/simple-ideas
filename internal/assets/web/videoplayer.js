@@ -549,6 +549,7 @@
     root.querySelectorAll('[data-video]').forEach(function (e) { if (e.dataset.video && !e._siVp && e.tagName !== 'VIDEO') { e._siVp = 1; dropIn(e); } });
   }
   window.siPlayer = { init: init, open: function (items, i) { open(items, i || 0, document.activeElement); }, parseChapters: parseChapters };
+  document.addEventListener('si-patched', function () { init(); }); /* SI.patch brought new players */
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { init(); });
   else init();
 })();
