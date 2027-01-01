@@ -32,7 +32,8 @@ binaries and the Mac app: https://github.com/felipeg48/simple-ideas/releases
   20 ms (was 671 ms), the workspace copy skips `.git`, `node_modules` and
   big media, unused media and stale session folders are removed. `si play
   --bundle` serves media by URL, and `--ready` prints `si-ready` as the
-  first stdout line.
+  first stdout line. Studio: the diagram editor no longer loses the
+  selection or a name being typed when answers arrive out of order.
 - **v7.2.0:** one Markdown dialect everywhere (footnotes, definition lists,
   heading attributes, math as MathML, an opt-in typographer; alerts and
   heading ids on slides; YAML block scalars in front matter). AsciiDoc is
