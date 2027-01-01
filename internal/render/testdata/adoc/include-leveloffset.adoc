@@ -1,0 +1,12 @@
+// doc: `include::part.adoc[leveloffset=+1]`
+== Parts
+
+include::inc/chapter.adoc[leveloffset=+1]
+
+:leveloffset: +1
+
+include::inc/chapter.adoc[]
+
+:leveloffset!:
+
+== After

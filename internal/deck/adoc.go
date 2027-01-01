@@ -3,6 +3,7 @@ package deck
 import (
 	"fmt"
 	"html"
+	"os"
 	"path/filepath"
 	"regexp"
 	"strconv"
@@ -58,11 +59,11 @@ type adocConv struct {
 	script      bool // a screenplay: [stage directions] are content
 	wrote       bool
 
-	ids        map[string]string // id -> its reftext or title (for xrefs with no text)
-	idLine     map[string]int
-	xrefs      []adocXref
-	includes   bool
-	secIDs     map[string]bool
+	sh         *adocShared       // what the files of one document share
+	path       string            // the file (for problems and cross-file xrefs)
+	ids        map[string]string // id -> its reftext or title (for xrefs with no text); sh's
+	idLine     map[string]int    // sh's
+	secIDs     map[string]bool   // sh's
 	secNum     []int
 	appendix   int
 	toc        []adocTOC
@@ -80,8 +81,30 @@ type adocConv struct {
 }
 
 type adocXref struct {
-	id   string
-	line int
+	id    string // the target as written: an id or a title
+	text  string // the link text, converted (Markdown, or HTML when plain); "" = the target's
+	plain bool
+	file  string
+	line  int
+}
+
+// adocShared is what the AsciiDoc files of one document share, in document
+// order: the ids (a repeated section title gets _2, _3 across includes, as in
+// Asciidoctor), the anchors with their reftext, and the xrefs, which are
+// resolved once every include is read (an xref in an included part may name
+// an anchor in the including file, and the other way round).
+type adocShared struct {
+	ids     map[string]string
+	idLine  map[string]int
+	idFile  map[string]string
+	secIDs  map[string]bool
+	xrefs   []adocXref
+	files   map[string]map[string]string // another file's ids and reftexts (cross-file xrefs with no text)
+	noCross bool                         // reading a file for its ids: its own cross-file xrefs are not followed
+}
+
+func newAdocShared() *adocShared {
+	return &adocShared{ids: map[string]string{}, idLine: map[string]int{}, idFile: map[string]string{}, secIDs: map[string]bool{}, files: map[string]map[string]string{}}
 }
 
 type adocTOC struct {
@@ -150,7 +173,20 @@ func AdocToMarkdown(src string) string { return adocToMarkdown(src) }
 // doc: the page is a document whatever its own type says (a guide page,
 // typed by its _nav.md): == is a heading, never a slide break.
 func adocConvert(src, path string, inherit map[string]string, doc bool) adocResult {
-	c := &adocConv{ids: map[string]string{}, idLine: map[string]int{}, secIDs: map[string]bool{}}
+	return adocConvertIn(src, path, inherit, doc, nil, 0)
+}
+
+// adocConvertIn is adocConvert for one file of a document: sh is the
+// document's shared state (nil: the file is the whole document, its xrefs
+// are resolved here; else the caller resolves them with sh.resolve once
+// every include is read), off the leveloffset the file is included with (a
+// part read with an offset has no document header: its = Title is a section).
+func adocConvertIn(src, path string, inherit map[string]string, doc bool, sh *adocShared, off int) adocResult {
+	own := sh == nil
+	if own {
+		sh = newAdocShared()
+	}
+	c := &adocConv{sh: sh, path: path, ids: sh.ids, idLine: sh.idLine, secIDs: sh.secIDs}
 	dir, file := "", ""
 	if path != "" {
 		dir, file = filepath.Dir(path), filepath.Base(path)
@@ -161,7 +197,13 @@ func adocConvert(src, path string, inherit map[string]string, doc bool) adocResu
 		c.pre.attrs[k] = v
 	}
 	lines := strings.Split(strings.ReplaceAll(src, "\r\n", "\n"), "\n")
-	i := c.header(lines)
+	i := 0
+	if off == 0 {
+		i = c.header(lines)
+	}
+	if inherit != nil || off != 0 {
+		c.pre.attrs["leveloffset"] = strconv.Itoa(off) // the includer's, as the include line set it
+	}
 	c.doc = doc
 	for _, l := range c.out {
 		if t, ok := strings.CutPrefix(l, "type:"); ok && strings.TrimSpace(t) != "deck" {
@@ -172,11 +214,31 @@ func adocConvert(src, path string, inherit map[string]string, doc bool) adocResu
 			c.infographic = v == "infographic"
 		}
 	}
+	live := map[string]*string{} // attributes that act from their line on: as they were after the header
+	for k := range adocLiveAttrs {
+		if v, ok := c.pre.attrs[k]; ok {
+			live[k] = &v
+		} else {
+			live[k] = nil
+		}
+	}
 	body := c.pre.lines(lines[i:], i+1)
+	for k, v := range live {
+		if v == nil {
+			delete(c.pre.attrs, k)
+		} else {
+			c.pre.attrs[k] = *v
+		}
+	}
 	c.inPreamble = true
 	c.blocks(body, "", 0)
 	c.flushFoot("", 0)
 	c.finish()
+	if own {
+		for k, l := range c.out {
+			c.out[k] = sh.resolve(l, func(x adocXref) { c.warnf(x.line, "AsciiDoc: xref to %q: no anchor or section has that id", x.id) })
+		}
+	}
 	return adocResult{md: strings.Join(c.out, "\n"), from: c.from, warns: c.warns, attrs: c.pre.attrs}
 }
 
@@ -525,6 +587,13 @@ func (c *adocConv) blocks(lines []aline, prefix string, depth int) {
 			i++
 			continue
 		}
+		if e, ok := strings.CutPrefix(t, tokAttr); ok { // an attribute that acts from here on
+			if m := adocAttrEntryRE.FindStringSubmatch(e); m != nil {
+				c.pre.set(m)
+			}
+			i++
+			continue
+		}
 		if prefix == "" && !ba.any {
 			c.flushFoot("", l.n) // the notes of the block before, on its slide
 		}
@@ -844,7 +913,11 @@ func dedent(lines []aline) []aline {
 // hyphens as idseparator, idprefix in front, a number for a repeat.
 func (c *adocConv) adocSectionID(title string) string {
 	prefix, sep := c.pre.attrs["idprefix"], c.pre.attrs["idseparator"]
-	s := strings.ToLower(html.UnescapeString(stripTags(title)))
+	// the title as Asciidoctor has it then: replacements made (A -- B is
+	// A&#8201;&#8212;&#8201;B), character references and tags dropped
+	in := &adocInl{c: c, plain: true}
+	s := in.restore(in.replacements(html.EscapeString(stripTags(title))))
+	s = adocCharRefRE.ReplaceAllString(strings.ToLower(s), "")
 	var b strings.Builder
 	for _, r := range s {
 		switch {
@@ -876,7 +949,10 @@ func (c *adocConv) adocSectionID(title string) string {
 	return id
 }
 
-var stripTagsRE = regexp.MustCompile(`<[^>]*>`)
+var (
+	stripTagsRE   = regexp.MustCompile(`<[^>]*>`)
+	adocCharRefRE = regexp.MustCompile(`&(?:[a-z][a-z]+\d{0,2}|#\d\d\d{0,4}|#x[\da-f][\da-f][\da-f]{0,3});`)
+)
 
 func stripTags(s string) string {
 	s = adocQuoteMarksRE.ReplaceAllString(s, "$1")
@@ -887,22 +963,28 @@ var adocQuoteMarksRE = regexp.MustCompile("[*_`#]{1,2}([^*_`#]+)[*_`#]{1,2}")
 
 func (c *adocConv) defineID(id, reftext string, line int) {
 	if l, ok := c.idLine[id]; ok && l > 0 {
-		c.warnf(line, "AsciiDoc: duplicate id %q (first at line %d)", id, l)
+		f := c.sh.idFile[id]
+		if l == line && f == c.path { // the same text read twice (a title, then its id)
+			return
+		}
+		at := fmt.Sprintf("line %d", l)
+		if f != c.path && f != "" {
+			at = fmt.Sprintf("%s:%d", filepath.Base(f), l)
+		}
+		c.warnf(line, "AsciiDoc: duplicate id %q (first at %s)", id, at)
 		return
 	}
 	c.idLine[id] = line
+	c.sh.idFile[id] = c.path
 	c.ids[id] = reftext
-}
-
-func (c *adocConv) refText(id, text string) {
-	if c.ids[id] == "" {
-		c.ids[id] = text
-	}
 }
 
 func romanLetter(n int) string { return string(rune('A' + (n-1)%26)) }
 
 func (c *adocConv) section(level int, title string, ba *battrs, line int) {
+	if off, _ := strconv.Atoi(c.pre.attrs["leveloffset"]); off != 0 {
+		level = min(max(level+off, 0), 5)
+	}
 	c.flushFoot("", line)
 	c.flowText = c.infographic && adocFlowRE.MatchString(title)
 	style := ba.style
@@ -1041,7 +1123,7 @@ var adocListStyles = map[string]bool{"arabic": true, "decimal": true, "loweralph
 	"upperroman": true, "lowergreek": true, "horizontal": true, "qanda": true, "glossary": true, "bibliography": true, "checklist": true}
 
 // adocUnread: attributes whose effect si does not apply (a warning, not silence).
-var adocUnread = map[string]string{"leveloffset": "headings keep their level", "doctype": "si reads the page type from type:",
+var adocUnread = map[string]string{"doctype": "si reads the page type from type:",
 	"hide-uri-scheme": "links show their scheme", "showtitle": "the title shows as si shows it"}
 
 var adocFlowRE = regexp.MustCompile(`·\s*flow\b`)
@@ -1059,7 +1141,7 @@ func (c *adocConv) sectids() bool {
 }
 
 func (c *adocConv) plainTitle(t string) string {
-	s := c.inlinePlain(t)
+	s := c.sh.plain(c.inlinePlain(t))
 	return strings.TrimSpace(html.UnescapeString(stripTagsRE.ReplaceAllString(s, "")))
 }
 
@@ -1424,6 +1506,10 @@ func (c *adocConv) delimited(kind, delim string, inner []aline, ba *battrs, pref
 		c.wrote = true
 	case "comment":
 	case "example":
+		if ba.opts["collapsible"] {
+			c.collapsible(ba, inner, prefix, depth, line)
+			return
+		}
 		c.wrapped("exampleblock", ba, "example", inner, prefix, depth, line)
 	case "sidebar":
 		c.wrapped("sidebarblock", ba, "", inner, prefix, depth, line)
@@ -1463,6 +1549,37 @@ func (c *adocConv) delimited(kind, delim string, inner []aline, ba *battrs, pref
 	}
 }
 
+// collapsible is [%collapsible] on an example block: <details>, open with
+// %open, its title the summary (Details without one), as in Asciidoctor.
+func (c *adocConv) collapsible(ba *battrs, inner []aline, prefix string, depth int, line int) {
+	if ba.id != "" {
+		c.defineID(ba.id, ba.reftext, line)
+	}
+	cls := ""
+	if len(ba.roles) > 0 {
+		cls = ` class="` + html.EscapeString(strings.Join(ba.roles, " ")) + `"`
+	}
+	open := ""
+	if ba.opts["open"] {
+		open = " open"
+	}
+	title := "Details"
+	if ba.title != "" {
+		title = c.inlinePlain(ba.title)
+	}
+	c.blank(prefix, line)
+	c.emit(prefix, `<details`+ba.idAttr()+cls+open+`>`, line)
+	c.emit(prefix, `<summary class="title">`+title+`</summary>`, line)
+	c.emit(prefix, `<div class="content">`, line)
+	c.blank(prefix, line)
+	c.blocks(inner, prefix, depth+1)
+	c.blank(prefix, line)
+	c.emit(prefix, `</div>`, line)
+	c.emit(prefix, `</details>`, line)
+	c.blank(prefix, line)
+	c.wrote = true
+}
+
 var adocAdmonStyles = map[string]bool{"note": true, "tip": true, "important": true, "warning": true, "caution": true}
 
 // admonition is a GitHub-style alert: si's callout in every page and book.
@@ -1472,6 +1589,14 @@ func (c *adocConv) admonition(kind string, inner []aline, para bool, ba *battrs,
 		c.defineID(ba.id, ba.reftext, line)
 		c.emit(prefix, `<a id="`+html.EscapeString(ba.id)+`"></a>`, line)
 		c.blank(prefix, line)
+	}
+	if len(ba.roles) > 0 { // [NOTE.role]: the callout inside a block that carries the role
+		c.emit(prefix, `<div class="`+html.EscapeString(strings.Join(ba.roles, " "))+`">`, line)
+		c.blank(prefix, line)
+		defer func() {
+			c.emit(prefix, `</div>`, line)
+			c.blank(prefix, line)
+		}()
 	}
 	c.emit(prefix, "> [!"+kind+"]", line)
 	q := prefix + "> "
@@ -1589,6 +1714,7 @@ func (c *adocConv) verse(inner []aline, ba *battrs, prefix string, line int) {
 
 func (c *adocConv) includeDirective(target, attrs, prefix string, line int) {
 	opts := ""
+	off := c.pre.attrs["leveloffset"]
 	for _, a := range splitQuoted(attrs) {
 		k, v, _ := strings.Cut(strings.TrimSpace(a), "=")
 		v = strings.Trim(v, `"`)
@@ -1597,14 +1723,27 @@ func (c *adocConv) includeDirective(target, attrs, prefix string, line int) {
 			opts += " lines=" + adocRanges(v)
 		case "tag", "tags":
 			opts += " tag=" + strings.ReplaceAll(v, ";", ",")
-		case "", "opts", "encoding":
-		case "leveloffset", "indent":
-			c.warnf(line, "AsciiDoc: include:: option %s is not read (the part's headings and indents stay as written)", k)
+		case "leveloffset":
+			off = adocLevelOffset(off, v)
+		case "", "opts", "options", "encoding":
+		case "indent":
+			c.warnf(line, "AsciiDoc: include:: option %s is not read (the part's indents stay as written)", k)
 		default:
 			c.warnf(line, "AsciiDoc: include:: option %s is not read", k)
 		}
 	}
-	c.includes = true
+	if adocOptional(attrs) && c.pre.dir != "" { // opts=optional: a missing file is skipped, as in Asciidoctor
+		p := c.pre.subst(target, line)
+		if !filepath.IsAbs(p) {
+			p = filepath.Join(c.pre.dir, filepath.FromSlash(p))
+		}
+		if _, err := os.Stat(p); err != nil {
+			return
+		}
+	}
+	if n, _ := strconv.Atoi(off); n != 0 {
+		opts += " leveloffset=" + strconv.Itoa(n)
+	}
 	c.blank(prefix, line)
 	c.emit(prefix, "<!-- include: "+target+opts+" -->", line)
 	c.blank(prefix, line)
@@ -1809,66 +1948,158 @@ func (c *adocConv) placeTOC(prefix string, line int) {
 
 // ---------- the end: xrefs, the table of contents ----------
 
-func (c *adocConv) xrefTarget(target string, line int) (href, label string) {
+// xrefLink is the link an xref writes (label: its text, converted; "" =
+// the target's). An xref inside the document is a token resolved once every
+// include is read (adocShared.resolve); one to another file links to it now,
+// named by its text, else that file's reftext or title for the id, else (as
+// Asciidoctor) the page's name.
+func (c *adocConv) xrefLink(target, label string, plain bool, line int) string {
 	file, frag, hasHash := strings.Cut(target, "#")
 	if !hasHash {
 		// <<other.adoc>> or <<id>>
-		if strings.HasSuffix(file, ".adoc") || strings.HasSuffix(file, ".asciidoc") {
-			return file, ""
+		if !strings.HasSuffix(file, ".adoc") && !strings.HasSuffix(file, ".asciidoc") {
+			frag, file = file, ""
 		}
-		frag, file = file, ""
 	}
 	if file == "" {
-		c.xrefs = append(c.xrefs, adocXref{frag, line})
-		return "#" + frag, string(tokXrefOpen) + frag + string(tokXrefClose)
+		c.sh.xrefs = append(c.sh.xrefs, adocXref{id: frag, text: label, plain: plain, file: c.path, line: line})
+		return string(tokXrefOpen) + strconv.Itoa(len(c.sh.xrefs)-1) + string(tokXrefClose)
 	}
 	if ext := filepath.Ext(file); ext == "" {
 		file += ".adoc" // xref:other#id[] names a document by its name
 	}
-	return file + "#" + frag, ""
+	href := file
+	if hasHash {
+		href += "#" + frag
+	}
+	if label == "" {
+		t := ""
+		if ids := c.sh.fileIDs(c.path, file); ids != nil {
+			t = ids[frag] // "" names the document: its title
+		}
+		if t == "" {
+			t = strings.TrimSuffix(file, filepath.Ext(file)) + ".html"
+		}
+		label = adocLinkText(t, plain)
+	}
+	return adocLink(href, label, plain)
 }
 
-func (c *adocConv) xrefLabel(target, label string) string {
-	if label != "" {
-		return label // resolved at the end
+func adocLinkText(t string, plain bool) string {
+	if plain {
+		return html.EscapeString(t)
 	}
-	return ""
+	return adocEscapeMD(t)
+}
+
+func adocLink(href, label string, plain bool) string {
+	if plain {
+		return `<a href="` + html.EscapeString(href) + `">` + label + `</a>`
+	}
+	return "[" + label + "](" + mdURL(href) + ")"
+}
+
+// fileIDs reads another AsciiDoc file (target, relative to from) for its ids
+// and their reftexts or titles; "" is its title. nil when it cannot be read.
+func (sh *adocShared) fileIDs(from, target string) map[string]string {
+	if sh.noCross || from == "" || strings.Contains(target, "://") {
+		return nil
+	}
+	path := target
+	if !filepath.IsAbs(path) {
+		path = filepath.Join(filepath.Dir(from), filepath.FromSlash(target))
+	}
+	if m, ok := sh.files[path]; ok {
+		return m
+	}
+	sh.files[path] = nil
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		return nil
+	}
+	sub := newAdocShared()
+	sub.noCross = true
+	r := adocConvertIn(string(raw), path, nil, true, sub, 0)
+	m := sub.ids
+	m[""] = r.attrs["doctitle"]
+	sh.files[path] = m
+	return m
+}
+
+// lookup finds the id an xref names: an id, else a section or block whose
+// title (or reftext) is the target, as Asciidoctor resolves <<Some Title>>.
+func (sh *adocShared) lookup(target string) (string, bool) {
+	if _, ok := sh.idLine[target]; ok {
+		return target, true
+	}
+	best := ""
+	for id, t := range sh.ids {
+		if t == target && sh.idLine[id] > 0 && (best == "" || sh.idLine[id] < sh.idLine[best]) {
+			best = id
+		}
+	}
+	return best, best != ""
+}
+
+// resolve writes the links of the xref tokens in l; warn hears of each one
+// that names nothing (it reads [target], as in Asciidoctor).
+func (sh *adocShared) resolve(l string, warn func(adocXref)) string {
+	if !strings.ContainsRune(l, tokXrefOpen) {
+		return l
+	}
+	var b strings.Builder
+	for {
+		i := strings.IndexRune(l, tokXrefOpen)
+		j := strings.IndexRune(l, tokXrefClose)
+		if i < 0 || j < i {
+			b.WriteString(l)
+			break
+		}
+		n, err := strconv.Atoi(l[i+len(string(tokXrefOpen)) : j])
+		b.WriteString(l[:i])
+		l = l[j+len(string(tokXrefClose)):]
+		if err != nil || n < 0 || n >= len(sh.xrefs) {
+			continue
+		}
+		x := sh.xrefs[n]
+		id, ok := sh.lookup(x.id)
+		if !ok {
+			id = x.id
+			warn(x)
+		}
+		label := x.text
+		if label == "" {
+			t := sh.ids[id]
+			if !ok || t == "" {
+				t = "[" + x.id + "]"
+			}
+			label = adocLinkText(t, x.plain)
+		}
+		b.WriteString(adocLink("#"+id, label, x.plain))
+	}
+	return b.String()
+}
+
+// plain is an xref token's text where no link can go (a title read as text).
+func (sh *adocShared) plain(s string) string {
+	for strings.ContainsRune(s, tokXrefOpen) {
+		i := strings.IndexRune(s, tokXrefOpen)
+		j := strings.IndexRune(s, tokXrefClose)
+		if j < i {
+			break
+		}
+		t := ""
+		if n, err := strconv.Atoi(s[i+len(string(tokXrefOpen)) : j]); err == nil && n >= 0 && n < len(sh.xrefs) {
+			if t = sh.xrefs[n].text; t == "" {
+				t = "[" + sh.xrefs[n].id + "]"
+			}
+		}
+		s = s[:i] + t + s[j+len(string(tokXrefClose)):]
+	}
+	return s
 }
 
 func (c *adocConv) finish() {
-	// xref labels: the target's reftext or title
-	for k, l := range c.out {
-		if !strings.ContainsRune(l, tokXrefOpen) {
-			continue
-		}
-		var b strings.Builder
-		for {
-			i := strings.IndexRune(l, tokXrefOpen)
-			if i < 0 {
-				b.WriteString(l)
-				break
-			}
-			j := strings.IndexRune(l[i:], tokXrefClose)
-			if j < 0 {
-				b.WriteString(l)
-				break
-			}
-			id := l[i+len(string(tokXrefOpen)) : i+j]
-			b.WriteString(l[:i])
-			if t, ok := c.ids[id]; ok && t != "" {
-				b.WriteString(adocEscapeMD(t))
-			} else if ok {
-				b.WriteString(adocEscapeMD("[" + id + "]"))
-			}
-			l = l[i+j+len(string(tokXrefClose)):]
-		}
-		c.out[k] = b.String()
-	}
-	for _, x := range c.xrefs {
-		if _, ok := c.idLine[x.id]; !ok && !c.includes {
-			c.warnf(x.line, "AsciiDoc: xref to %q: no anchor or section has that id", x.id)
-		}
-	}
 	// the table of contents
 	toc, on := c.pre.attrs["toc"]
 	if on && !c.tocPlaced && toc != "macro" && toc != "preamble" {

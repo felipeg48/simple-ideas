@@ -1,0 +1,9 @@
+// doc: `include::part.adoc[]`
+[[top]]
+== Top
+
+See <<_part_heading_2>>.
+
+include::inc/part.adoc[]
+
+include::inc/part.adoc[]

@@ -1,0 +1,8 @@
+// doc: `include::extra.adoc[opts=optional]`
+== Top
+
+Before.
+
+include::inc/missing.adoc[opts=optional]
+
+After.

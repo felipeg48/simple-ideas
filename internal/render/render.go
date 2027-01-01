@@ -224,6 +224,9 @@ func (dr *deckRenderer) at(sc *slideCtx, format string, a ...any) deck.Problem {
 	p := deck.Problem{File: dr.d.Path, Msg: fmt.Sprintf(format, a...)}
 	if sc != nil {
 		p.File, p.Line = sc.s.File, sc.s.Line
+		if n := refLine(strings.Split(sc.s.Body, "\n"), p.Msg); n > 0 { // the line that names the file
+			p.Line = sc.s.BodyLine(n)
+		}
 	}
 	if wd, err := os.Getwd(); err == nil {
 		if r, err := filepath.Rel(wd, p.File); err == nil && !strings.HasPrefix(r, "..") {

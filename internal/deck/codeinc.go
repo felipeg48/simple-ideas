@@ -108,6 +108,7 @@ const includeOptsHelp = "lines, tag, lang, title, hl, linenos, numbers, indent=k
 func IncludeCode(file, line string) (string, error) {
 	d := &Deck{}
 	out := d.expandIncludes(file, []srcLine{{file, 1, line}}, nil)
+	d.resolveAdocXrefs(out)
 	if len(d.Problems) > 0 {
 		return "", errors.New(d.Problems[0].Msg)
 	}

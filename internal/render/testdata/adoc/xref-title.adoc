@@ -1,0 +1,9 @@
+// doc: `<<Section Title>>`
+== Plain Section
+
+See <<Plain Section>>, <<missing>> and <<pp>>.
+
+[bibliography]
+== References
+
+* [[[pp]]] A book.
