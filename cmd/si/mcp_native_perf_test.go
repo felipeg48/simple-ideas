@@ -362,14 +362,14 @@ func TestNativeSweepStaleFolders(t *testing.T) {
 		fmt.Sprintf("si-native-bundles-p%d-2", dead):        false,
 		fmt.Sprintf("si-native-home-p%d-3", dead):           false,
 		fmt.Sprintf("si-native-session-p%d-4", os.Getpid()): true,
-		"si-native-bundles-123456":                          true, // before 7.3, recent
-		"si-native-session-987654":                          false,
+		"si-native-bundles-123456":                          true, // before 7.2.1, recent
+		"si-native-session-987654":                          true, // before 7.2.1, days old: its helper may still run (issue #88)
 		"other-folder":                                      true,
 	}
 	for n := range names {
 		os.Mkdir(filepath.Join(dir, n), 0o700)
 	}
-	old := time.Now().Add(-2 * nativeStaleAge)
+	old := time.Now().Add(-72 * time.Hour)
 	os.Chtimes(filepath.Join(dir, "si-native-session-987654"), old, old)
 	sweepNativeDir(dir)
 	for n, kept := range names {

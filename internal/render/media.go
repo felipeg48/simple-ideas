@@ -3,6 +3,7 @@ package render
 import (
 	"crypto/sha256"
 	"encoding/base64"
+	"encoding/hex"
 	"fmt"
 	"html"
 	"io"
@@ -11,6 +12,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"sort"
 	"strconv"
 	"strings"
 
@@ -388,9 +390,12 @@ func figure(alt, dest, title string, a *deck.ImageAttrs) string {
 var mediaAttrRE = regexp.MustCompile(`(src|href|poster|xlink:href)="(data:[^"]+)"`)
 
 // shareMedia embeds a data URI used more than once only once: each use becomes
-// a data-si-m-<attr> index, and the returned script (after the markup) puts
+// a data-si-m-<attr> id, and the returned script (after the markup) puts
 // the URI back. html comes back unchanged, with no script, when nothing
-// repeats.
+// repeats. The id is of the URI's content and the script lists the URIs in
+// id order, so a picture changed on one slide leaves every other slide's
+// markup, and the script while the same pictures repeat, as they were (a
+// native preview patches that one slide).
 func shareMedia(html string) (string, string) {
 	if strings.Count(html, `="data:`) < 2 { // nothing can repeat: skip the regex over the page
 		return html, ""
@@ -418,27 +423,27 @@ func shareMedia(html string) (string, string) {
 	if !shared { // the common case: no second pass over the page
 		return html, ""
 	}
-	index := map[string]int{}
-	var uris []string
+	ids := map[string]string{} // by URI
 	html = mediaAttrRE.ReplaceAllStringFunc(html, func(attr string) string {
 		m := mediaAttrRE.FindStringSubmatch(attr)
 		if count[m[2]] < 2 {
 			return attr
 		}
-		n, ok := index[m[2]]
+		id, ok := ids[m[2]]
 		if !ok {
-			n = len(uris)
-			index[m[2]] = n
-			uris = append(uris, m[2])
+			sum := sha256.Sum256([]byte(m[2]))
+			id = hex.EncodeToString(sum[:8])
+			ids[m[2]] = id
 		}
-		return fmt.Sprintf(`data-si-m-%s="%d"`, strings.Replace(m[1], ":", "-", 1), n)
+		return fmt.Sprintf(`data-si-m-%s="%s"`, strings.Replace(m[1], ":", "-", 1), id)
 	})
-	if len(uris) == 0 {
+	if len(ids) == 0 {
 		return html, ""
 	}
-	list := make([]string, len(uris))
-	for i, u := range uris {
-		list[i] = strconv.Quote(u)
+	list := make([]string, 0, len(ids))
+	for u, id := range ids {
+		list = append(list, `"`+id+`":`+strconv.Quote(u))
 	}
-	return html, `<script>(function(){var M=[` + strings.Join(list, ",") + `];['src','poster','href','xlink-href'].forEach(function(a){document.querySelectorAll('[data-si-m-'+a+']').forEach(function(e){e.setAttribute(a==='xlink-href'?'href':a,M[+e.getAttribute('data-si-m-'+a)]);e.removeAttribute('data-si-m-'+a)})})})();</script>` + "\n"
+	sort.Strings(list)
+	return html, `<script>(function(){var M={` + strings.Join(list, ",") + `};['src','poster','href','xlink-href'].forEach(function(a){document.querySelectorAll('[data-si-m-'+a+']').forEach(function(e){e.setAttribute(a==='xlink-href'?'href':a,M[e.getAttribute('data-si-m-'+a)]);e.removeAttribute('data-si-m-'+a)})})})();</script>` + "\n"
 }

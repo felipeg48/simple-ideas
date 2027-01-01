@@ -49,6 +49,7 @@ func runMCP(rest []string, stdout, stderr io.Writer) int {
 	defer signal.Stop(stop)
 	go func() {
 		if _, ok := <-stop; ok {
+			nativeClosing.Store(true) // a render still running makes no new private folder
 			removeNativeBundles()
 			stopNativeReviews()
 			os.Exit(exitOK)

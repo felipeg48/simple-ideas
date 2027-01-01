@@ -39,6 +39,13 @@ relative includes and media still resolve from the workspace. The result adds
 the supplied text, and unsafe references in it are refused. With `source`
 omitted, the saved file is used as before.
 
+A `source` lives for the request that carries it and for no other.
+The next request, for this document or any other, sees the saved file
+unless it sends `source` itself: a deck that includes the file, another
+chapter of its book and a bundle made later never show unsaved text left
+by an earlier request, and a save always wins. To keep previewing an
+unsaved buffer, send its text with every request for it.
+
 ```json
 {"protocol_version":2,"path":"talk.md","source":"# Unsaved title\n","request_id":"edit-43"}
 ```
@@ -62,6 +69,9 @@ Cancellation returns `ok: false` with `error.code: "cancelled"` and stops that
 request only: other requests on the helper keep running. A new preview
 request for the same document also supersedes older requests for it: an
 older one still rendering stops and answers `error.code: "superseded"`.
+Newer means written later: the helper numbers requests as it reads them from
+stdin, so of two previews of one document written back to back the second
+one is never the superseded one, whichever starts first.
 Previews of other documents are not superseded. Rendering can finish before a
 cancellation is observed, so the client must still display a result only when
 its echoed `request_id` equals the latest edit's ID. Responses can arrive out
@@ -92,8 +102,12 @@ scalar values (`position_encoding: "utf-32"`, Go runes): `🎉` is one column,
 `"position_encoding": "utf-16"` in a call's arguments to count UTF-16 code
 units instead, as NSString, NSTextView and LSP clients do (`🎉` two columns, a
 combining accent and a CJK character one each); every column in and out of
-that call uses it. Every answer says which unit it used in
-`position_encoding`; any other value is `invalid_request`.
+that call uses it. Every answer of every native tool says which unit it used
+in `position_encoding` (the ones with no columns too: the catalog, release,
+invalidate and review answers say `utf-32`, or `utf-16` when asked); any
+other value is `invalid_request`. An answer echoes `request_id` and
+`position_encoding` also when another argument has the wrong JSON type
+(`"protocol_version": "3"`): the error is `invalid_request`.
 
 The snapshot copies regular files only, and leaves out `.git`,
 `node_modules`, si build output folders (those holding `.si-build.json`) and
@@ -205,8 +219,11 @@ its process id: `si-native-session-p<pid>-…`, `si-native-bundles-p<pid>-…`,
 `si-native-home-p<pid>-…`. When a helper starts its first session it removes
 the folders of helpers that are gone (killed outright, so nothing removed
 them): those whose process is not running (checked on macOS, Linux and
-Windows), and folders of helpers before 7.3 (no process id in the name) a
-day old.
+Windows). A folder with no process id in its name belongs to a helper
+before 7.2.1, which may still be running whatever the folder's age: it is
+never removed by another helper, only by its own or by the system's
+cleaning of the temporary folder. A helper stopped by SIGTERM or SIGINT
+removes its folders first, also in the middle of a render.
 
 ### Sections, hashes and patches
 
@@ -226,7 +243,9 @@ the first section):
   id) stay, wherever it moves or whatever else changes.
 - `hash` is the content: the same `hash` is the same HTML (a slide's
   `data-src` source line is left out, so a line typed above it changes no
-  later slide's hash).
+  later slide's hash). A picture that repeats in the page is embedded once
+  and each use names it by its content (`data-si-m-src="<id>"`), so
+  changing which picture one slide shows changes that slide's hash alone.
 
 The protocol-3 HTML carries them: a slide's `<section>` gets
 `data-si-key="…" data-si-hash="…"`; every top-level element of a document
@@ -424,7 +443,8 @@ si-ready {"bundle":true,"url":"http://127.0.0.1:52144/talk.html"}
   page (which must not carry the notes) are rendered as before.
 - Media the bundle's page inlined (data URIs of 1 KB or more: pictures,
   posters, fonts) is taken out of the play page and served at
-  `/_si/bundle-media/<sha256><ext>`, so the page is about the size si play's
+  `/_si/bundle-media/<sha256><ext>` (the 64 hex characters of the medium's
+  SHA-256), so the page is about the size si play's
   own is, not twice it.
 - A native preview bundle holds `.si-bundle.json` (`{"user_conf":false}`): it
   was drawn with the project's `si.conf` alone. si play keeps those settings
@@ -584,6 +604,16 @@ work from either; a rename edits the anchor. Ids take Unicode letters, as
 Asciidoctor's do (`[[début]]`, `<<début>>`; `{#début}` in Markdown), and si
 draws and resolves them.
 
+Code is text, not source: nothing inside a fenced block or a Markdown inline
+code span (`` `[code](#intro)` ``) is indexed, so find references does not
+list it and a rename leaves it as written.
+
+A name defined in several documents (an attribute as `:prod:`, an id)
+resolves, for a use in a file that defines none, to the document that
+includes that file (directly or through other includes), then to a file
+that document includes (a shared attributes file), and only then to another
+document of the workspace.
+
 A reference that names a definition carries it as `definition`. With `file`,
 `line` and `column`, the answer is only the symbol there: its `definition`
 and every reference to it. The index stays in memory for the life of
@@ -604,8 +634,11 @@ Every diagnostic of the native tools now has a range: `line`, `column`,
 `end_line` and `end_column`. A lint finding has its own columns; any other
 problem covers its line's text. A problem in an included file names that
 file and its line, in `si_native_outline` and `si_native_slide` as in
-`si_native_preview`.
+`si_native_preview`: the same workspace-relative file, line and range from
+every tool, whatever folder the helper was started in (an app launched from
+the Finder runs it in `/`).
 
-Limits: the index reads lines, not the converted page. An AsciiDoc heading's
+Limits: the index reads lines, not the converted page (a code span that
+wraps onto a second line is not seen as one). An AsciiDoc heading's
 id uses the `:idprefix:` and `:idseparator:` of its own file, not those of a
 file that includes it.

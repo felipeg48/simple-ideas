@@ -15,6 +15,7 @@ import (
 	"regexp"
 	"slices"
 	"sync"
+	"sync/atomic"
 )
 
 // Versions are the protocol versions served, newest first.
@@ -81,6 +82,22 @@ func oversizedID(head []byte) json.RawMessage {
 		return json.RawMessage(m[1])
 	}
 	return json.RawMessage("null")
+}
+
+type arrivalKey struct{}
+
+var arrivals atomic.Uint64
+
+// Arrival is the order in which Serve read ctx's request from the wire: a
+// larger number was read later. Serve gives it in its read loop, before the
+// request's goroutine starts, so a tool that lets the newest request win
+// goes by what the client wrote last, not by which goroutine ran first. A
+// context from elsewhere (a direct call) counts as read now.
+func Arrival(ctx context.Context) uint64 {
+	if n, ok := ctx.Value(arrivalKey{}).(uint64); ok {
+		return n
+	}
+	return arrivals.Add(1)
 }
 
 // readLine reads one line of at most max bytes (without its newline). A
@@ -170,7 +187,7 @@ func (s *Server) Serve(r io.Reader, w io.Writer) error {
 			}
 			continue
 		}
-		ctx, cancel := context.WithCancel(context.Background())
+		ctx, cancel := context.WithCancel(context.WithValue(context.Background(), arrivalKey{}, arrivals.Add(1)))
 		pendingMu.Lock()
 		if _, busy := pending[string(req.ID)]; busy {
 			pendingMu.Unlock()

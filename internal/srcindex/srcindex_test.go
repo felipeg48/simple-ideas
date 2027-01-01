@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"sort"
 	"strings"
 	"testing"
 	"time"
@@ -263,5 +264,68 @@ func TestIncremental(t *testing.T) {
 	os.Remove(filepath.Join(dir, "ch/001.adoc"))
 	if res, _ = ix.Update(dir, nil, nil); len(res.Files) != 200 {
 		t.Errorf("deleted file kept: %d files", len(res.Files))
+	}
+}
+
+// Issue #88: what an inline code span shows is not indexed (as a fenced
+// block's lines are not), so a rename leaves it alone.
+func TestMarkdownInlineCodeIsText(t *testing.T) {
+	text := "# Intro {#intro}\n\nSee [here](#intro), `[code](#intro)`, ``a ` [^n] <a id=\"x\">``, [^n] and \\`[there](#intro).\n\n[^n]: Note.\n"
+	f := Scan("a.md", text)
+	var xrefs, notes int
+	for _, r := range f.Refs {
+		switch r.Kind {
+		case KindXref:
+			xrefs++
+		case KindFootnote:
+			notes++
+		}
+	}
+	if xrefs != 2 || notes != 1 {
+		t.Errorf("xrefs %d (want 2), footnote uses %d (want 1): %+v", xrefs, notes, f.Refs)
+	}
+	for _, d := range f.Defs {
+		if d.Kind == KindAnchor {
+			t.Errorf("an id inside a code span is a definition: %+v", d)
+		}
+	}
+	res := Result{Defs: f.Defs, Refs: f.Refs}
+	edits, err := res.Rename(&res.Defs[0], "start")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := Apply(text, edits); !strings.Contains(got, "`[code](#intro)`") || strings.Count(got, "#start") != 3 {
+		t.Errorf("renamed text: %s", got)
+	}
+}
+
+// Issue #88: an attribute set in several documents resolves to the one that
+// includes the file using it, or to a file that document includes, before
+// an unrelated document of the workspace.
+func TestAttributePrefersIncluder(t *testing.T) {
+	var res Result
+	for rel, text := range map[string]string{
+		"book/three.adoc":  "= Three\n:prod: Book\n",
+		"guide/attrs.adoc": ":ver: 2\n",
+		"aaa/ver.adoc":     ":ver: 1\n",
+		"guide/main.adoc":  "= Guide\n:prod: Guide\ninclude::attrs.adoc[]\n\ninclude::part.adoc[]\n",
+		"guide/part.adoc":  "== Part\n\n{prod} {ver}\n",
+	} {
+		f := Scan(rel, text)
+		res.Defs, res.Refs = append(res.Defs, f.Defs...), append(res.Refs, f.Refs...)
+	}
+	sort.Slice(res.Defs, func(i, j int) bool { return res.Defs[i].File < res.Defs[j].File }) // file order, as Update gives
+	want := map[string]string{"prod": "guide/main.adoc", "ver": "guide/attrs.adoc"}
+	for _, r := range res.Refs {
+		if r.Kind != KindAttribute || r.File != "guide/part.adoc" {
+			continue
+		}
+		if d := res.Resolve(r); d == nil || d.File != want[r.Name] {
+			t.Errorf("{%s} resolves to %+v, want %s", r.Name, d, want[r.Name])
+		}
+		delete(want, r.Name)
+	}
+	if len(want) != 0 {
+		t.Errorf("not referenced: %v", want)
 	}
 }

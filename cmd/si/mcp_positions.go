@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
@@ -17,6 +18,22 @@ const (
 	posUTF32 = "utf-32"
 	posUTF16 = "utf-16"
 )
+
+// nativeEcho reads what every native answer gives back, request_id and the
+// column unit (position_encoding), from the arguments on their own: they are
+// in the answer also when another argument has the wrong JSON type and the
+// request as a whole could not be read (issue #88). An unknown or absent
+// unit is utf-32.
+func nativeEcho(raw json.RawMessage) (requestID, enc string) {
+	var m map[string]json.RawMessage
+	json.Unmarshal(raw, &m)
+	json.Unmarshal(m["request_id"], &requestID)
+	json.Unmarshal(m["position_encoding"], &enc)
+	if enc != posUTF16 {
+		enc = posUTF32
+	}
+	return requestID, enc
+}
 
 // nativePos converts columns of one request between runes (what si computes)
 // and the client's unit. text gives a workspace-relative file's text as the
