@@ -132,6 +132,9 @@ func dgElSVG(b *strings.Builder, i int, e deck.DEl, s deck.DState, clip string) 
 // diagramFence writes a diagram of kind: the SVG, its states and, on a
 // slide, a build step per step.
 func (dr *deckRenderer) diagramFence(kind string, attrs map[string]string, body string, problem func(string)) string {
+	if dr.opt.stopped() {
+		return ""
+	}
 	sc := dr.cur
 	dr.diagram = true
 	if attrs["width"] == "" && dr.dgWidth != "" {

@@ -347,7 +347,9 @@ func (dr *deckRenderer) userPost(h string) string {
 	if dr.post == nil {
 		dr.post = []config.Postprocess{}
 		if dr.d != nil && dr.d.Path != "" {
-			dr.post = deck.ProjectExtensions(dr.d.Path).Postprocess
+			if p := deck.ProjectExtensions(dr.d.Path).Postprocess; p != nil { // nil: none, and asked once
+				dr.post = p
+			}
 		}
 	}
 	for _, p := range dr.post {

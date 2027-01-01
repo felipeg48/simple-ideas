@@ -4,6 +4,7 @@
 package render
 
 import (
+	"context"
 	"fmt"
 	"html"
 	"os"
@@ -27,6 +28,11 @@ const MermaidURL = "https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.min
 
 // Options control a render.
 type Options struct {
+	// Ctx, when set, stops a render early once it is done (a preview its
+	// client cancelled or a newer request superseded): slides, document parts,
+	// guide pages, code blocks and diagrams check it. The result of a stopped
+	// render is incomplete; the caller drops it.
+	Ctx context.Context
 	// partials memoises the guide partials (_header.md, _footer.md,
 	// _cover.md) read during one RenderGuide: every page asks for them.
 	partials *sync.Map
@@ -256,6 +262,9 @@ func Deck(d *deck.Deck, opt Options) Result {
 	dr.resolveDemos()
 	topics := Topics(d)
 	for i, s := range d.Slides {
+		if opt.stopped() {
+			return res
+		}
 		sh, sc := dr.slide(s, i+1, topics[i])
 		slides.WriteString(sh)
 		res.Steps += sc.steps
@@ -267,10 +276,16 @@ func Deck(d *deck.Deck, opt Options) Result {
 			}
 		}
 	}
+	if opt.stopped() {
+		return res
+	}
 	dr.finish(&res)
 	res.HTML = dr.page(slides.String(), res.Problems, opt)
 	return res
 }
+
+// stopped reports whether the render's context is done.
+func (o *Options) stopped() bool { return o.Ctx != nil && o.Ctx.Err() != nil }
 
 // finish collects the parser and render problems, warnings and media files.
 func (dr *deckRenderer) finish(res *Result) {

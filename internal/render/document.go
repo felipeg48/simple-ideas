@@ -54,6 +54,9 @@ func Document(d *deck.Deck, opt Options) Result {
 		body.WriteString(dr.transcriptPlayer(d.Meta, &slideCtx{s: d.Slides[0]}))
 	}
 	for _, s := range d.Slides { // one part per run of lines of one file
+		if opt.stopped() {
+			return Result{}
+		}
 		if d.IsStatus() || d.Meta.Type == "screenplay" || d.Meta.Type == "playscript" {
 			break // statusBody drew the board from d.Status
 		}

@@ -111,6 +111,9 @@ func splitHTMLLines(h string) []string {
 // codeHTML is the inner HTML of a code block: highlighted, and line by line
 // when it has highlighted lines, line numbers or callout markers.
 func (dr *deckRenderer) codeHTML(body, lang string, attrs map[string]string, callouts bool) string {
+	if dr.opt.stopped() {
+		return ""
+	}
 	if lang == "diff" || lang == "patch" {
 		return diffHTML(body)
 	}

@@ -68,8 +68,11 @@ const mcpInstructions = "si turns Markdown into slide decks (with a teleprompter
 	"A theme is a .css file of --si-* tokens: si_theme_spec for the tokens, si_theme_write, si_theme_check (fix every contrast pair), si_theme_preview light and dark. " +
 	"Call si_install for ways to run si, including its versioned container image."
 
-// mcpMu runs one si command at a time: the CLI keeps a few package settings.
-var mcpMu sync.Mutex
+// mcpMu runs one si command at a time (the CLI keeps a few package
+// settings): a command holds it for writing; native renders, which set the
+// same settings the same way, hold it for reading, side by side
+// (nativeShared).
+var mcpMu sync.RWMutex
 
 func mcpTools(root string) []mcp.Tool {
 	// in resolves a path the agent gave, inside root only

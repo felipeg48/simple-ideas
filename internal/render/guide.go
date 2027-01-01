@@ -215,6 +215,9 @@ func RenderGuide(g *deck.Guide, opt Options) (pages []GuidePage, problems, warni
 		pages = append(pages, GuidePage{File: f, Rel: guideRel(g, f), Deck: d, Result: res})
 	}
 	for _, f := range g.Pages {
+		if opt.stopped() {
+			return pages, problems, warnings
+		}
 		d, err := deck.ParseWith(f, g.Defaults())
 		if err != nil {
 			problems = append(problems, deck.Problem{File: deck.Rel(f), Msg: err.Error()})
@@ -249,20 +252,7 @@ func RenderGuide(g *deck.Guide, opt Options) (pages []GuidePage, problems, warni
 		warnings = append(warnings, deck.Problem{File: deck.Rel(f), Msg: "not listed in " + deck.NavFile + ": it is not built"})
 	}
 	fillGuideSearch(g, pages, terms)
-	var subs []string // links into a sub-guide, book or site are checked when that one is built
-	var walk func([]*deck.NavItem)
-	walk = func(its []*deck.NavItem) {
-		for _, it := range its {
-			if it.Sub != "" {
-				if r, err := filepath.Rel(g.Dir, it.Sub); err == nil {
-					subs = append(subs, filepath.ToSlash(r)+"/")
-				}
-			}
-			walk(it.Children)
-		}
-	}
-	walk(g.Items)
-	problems = append(problems, checkGuideLinks(pages, subs)...)
+	problems = append(problems, checkGuideLinks(pages, guideSubs(g))...)
 	return pages, problems, warnings
 }
 
@@ -276,57 +266,99 @@ var (
 // missing page or a missing #anchor. Links that leave the guide folder, and
 // links to other files (images, PDFs, outside URLs), are not checked here.
 func checkGuideLinks(pages []GuidePage, skip []string) []deck.Problem {
-	ids := map[string]map[string]bool{}
-	text := map[string]string{} // the HTML outside <style> and <script>
-	decks := map[string]bool{}  // a deck's slides are #3 and #3.2: the runtime reads them from the hash
+	lps := make([]linkPage, 0, len(pages))
 	for _, p := range pages {
-		decks[p.Rel] = p.Deck != nil && !p.Deck.IsDoc()
-		set := map[string]bool{}
+		lp := linkPage{rel: p.Rel, file: p.File, ids: map[string]bool{}, isDeck: p.Deck != nil && !p.Deck.IsDoc()}
 		var b strings.Builder
 		outsideScripts(string(p.Result.HTML), func(seg string) string { b.WriteString(seg + "\n"); return "" })
-		text[p.Rel] = b.String()
-		for _, m := range idAttrRE.FindAllStringSubmatch(text[p.Rel], -1) {
-			set[html.UnescapeString(m[1])] = true
+		text := b.String()
+		for _, m := range idAttrRE.FindAllStringSubmatch(text, -1) {
+			lp.ids[html.UnescapeString(m[1])] = true
 		}
-		ids[p.Rel] = set
+		for _, m := range hrefRE.FindAllStringSubmatch(text, -1) {
+			lp.hrefs = append(lp.hrefs, html.UnescapeString(m[1]))
+		}
+		lps = append(lps, lp)
+	}
+	return checkLinkPages(lps, skip)
+}
+
+// checkLinkPages is checkGuideLinks on what it reads from each page.
+func checkLinkPages(pages []linkPage, skip []string) []deck.Problem {
+	byRel := map[string]linkPage{}
+	for _, p := range pages {
+		byRel[p.rel] = p
 	}
 	var out []deck.Problem
+	memo := map[[2]string]string{} // (the page's folder, href): the problem, "" for none
 	for _, p := range pages {
 		seen := map[string]bool{}
-		for _, m := range hrefRE.FindAllStringSubmatch(text[p.Rel], -1) {
-			href := html.UnescapeString(m[1])
+		for _, href := range p.hrefs {
 			if seen[href] || strings.Contains(href, ":") || strings.HasPrefix(href, "/") {
 				continue
 			}
 			seen[href] = true
-			path, frag, _ := strings.Cut(href, "#")
-			target := p.Rel
-			if path != "" {
-				if !strings.HasSuffix(path, ".html") {
-					continue
-				}
-				target = filepath.ToSlash(filepath.Clean(filepath.Join(filepath.Dir(p.Rel), path)))
-				if strings.HasPrefix(target, "../") {
-					continue // outside the guide
-				}
-				inSub := false
-				for _, sp := range skip {
-					if strings.HasPrefix(target, sp) {
-						inSub = true
-					}
-				}
-				if inSub {
-					continue
-				}
+			key := [2]string{filepath.Dir(p.rel), href}
+			if href == "" || strings.HasPrefix(href, "#") {
+				key[0] = p.rel // an anchor of the page itself
 			}
-			set, ok := ids[target]
-			switch {
-			case !ok:
-				out = append(out, deck.Problem{File: deck.Rel(p.File), Msg: fmt.Sprintf("link to %s: no such page in the guide", strings.TrimSuffix(path, ".html")+".md")})
-			case frag != "" && !set[frag] && !(decks[target] && slideHashRE.MatchString(frag)):
-				out = append(out, deck.Problem{File: deck.Rel(p.File), Msg: fmt.Sprintf("link to %s#%s: no such anchor on that page", strings.TrimSuffix(target, ".html")+".md", frag)})
+			msg, done := memo[key]
+			if !done {
+				msg = linkProblem(p.rel, href, byRel, skip)
+				memo[key] = msg
+			}
+			if msg != "" {
+				out = append(out, deck.Problem{File: deck.Rel(p.file), Msg: msg})
 			}
 		}
 	}
 	return out
+}
+
+// linkProblem is what is wrong with the link href of the page rel ("" when
+// nothing is).
+func linkProblem(rel, href string, byRel map[string]linkPage, skip []string) string {
+	path, frag, _ := strings.Cut(href, "#")
+	target := rel
+	if path != "" {
+		if !strings.HasSuffix(path, ".html") {
+			return ""
+		}
+		target = filepath.ToSlash(filepath.Clean(filepath.Join(filepath.Dir(rel), path)))
+		if strings.HasPrefix(target, "../") {
+			return "" // outside the guide
+		}
+		for _, sp := range skip {
+			if strings.HasPrefix(target, sp) {
+				return ""
+			}
+		}
+	}
+	t, ok := byRel[target]
+	switch {
+	case !ok:
+		return fmt.Sprintf("link to %s: no such page in the guide", strings.TrimSuffix(path, ".html")+".md")
+	case frag != "" && !t.has(frag) && !(t.isDeck && slideHashRE.MatchString(frag)):
+		return fmt.Sprintf("link to %s#%s: no such anchor on that page", strings.TrimSuffix(target, ".html")+".md", frag)
+	}
+	return ""
+}
+
+// guideSubs are the folders of g's sub-guides, books and sites: links into
+// them are checked when that one is built.
+func guideSubs(g *deck.Guide) []string {
+	var subs []string
+	var walk func([]*deck.NavItem)
+	walk = func(its []*deck.NavItem) {
+		for _, it := range its {
+			if it.Sub != "" {
+				if r, err := filepath.Rel(g.Dir, it.Sub); err == nil {
+					subs = append(subs, filepath.ToSlash(r)+"/")
+				}
+			}
+			walk(it.Children)
+		}
+	}
+	walk(g.Items)
+	return subs
 }
