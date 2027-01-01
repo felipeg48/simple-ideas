@@ -135,18 +135,22 @@ See [the cost slide](#cost).
 - **Math:** `$…$` inline and `$$…$$` on lines of their own, in LaTeX. si draws
   them as MathML, which every current browser shows on its own (no script,
   no font, no network) and which prints to PDF as text. A dollar opens math
-  only before a non-space and closes only after one, never before a digit, so
-  `$5 and $10` stays money; `\$` is always a dollar. Scripts, fractions,
+  only before a non-space that is not a digit, and closes only after a
+  non-space and never before a digit (pandoc's rule, plus: an amount never
+  opens), so `$5 and $10`, `$5-$10` and `price $5.00 and then $a+b$` stay
+  money (the last with one formula); `\$` is always a dollar. `$$…$$` inside
+  a sentence is display math too, drawn on a line of its own, as when it
+  stands alone. Scripts, fractions,
   roots, Greek, operators, relations, arrows, accents, `\mathbb` and the other
   fonts, `\left…\right`, `\text{}`, `matrix`/`pmatrix`/`bmatrix`, `cases` and
   `aligned` are drawn; a command si does not know is drawn in red and named by
-  `si check`. `math: off` (front matter) or `markdown.math: off` (si.conf)
+  `si check` at the formula's own line and columns. `math: off` (front matter) or `markdown.math: off` (si.conf)
   turns it off.
 - **Footnotes:** `[^name]` in the text and `[^name]: …` anywhere on the slide
   or page; the notes are listed, numbered, at its end. Ids are unique on the
   page, so every slide can have its own note 1.
 - **Definition lists:** a term on one line, `: meaning` on the next.
-- **Heading ids:** `{#id}` (and `.class`) after a heading. A slide's heading
+- **Heading ids:** `{#id}` (and `.class`, on slides too) after a heading. A slide's heading
   without one gets an id from its words (`## Cost of a parcel` → `#cost-of-a-parcel`),
   and a link to `#id` opens the slide that holds it.
 - **Alerts:** `> [!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]` and
@@ -154,6 +158,10 @@ See [the cost slide](#cost).
 - **Typographer** (opt-in): `typographer: on` (front matter) or
   `markdown.typographer: on` (si.conf) turns `"quotes"` into curly ones, `--`
   and `---` into dashes and `...` into an ellipsis.
+- **One dialect everywhere:** the page's own `typographer:` and `math:` win
+  over si.conf's, and the same choice reaches the HTML, the PDF, flash cards,
+  the Anki file, demo panels, published articles and the book exports
+  (§21). The terminal (`si play --terminal`) shows a formula as its LaTeX.
 
 ### Code from files, highlighted lines, callouts and tabs
 

@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"github.com/felipeg48/simple-ideas/internal/mdx"
+	"github.com/yuin/goldmark"
 	"html"
 	"os"
 	"path/filepath"
@@ -32,15 +33,13 @@ type demoDoc struct {
 // else (text, output, json, …) is shown as plain output.
 var runLangs = map[string]bool{"bash": true, "sh": true, "shell": true, "zsh": true, "console": true, "sql": true, "powershell": true, "ps1": true, "pwsh": true, "fish": true}
 
-var demoMD = mdx.New(mdx.Options{})
-
 var demoCodeRE = regexp.MustCompile(`(?s)<pre><code(?: class="language-([^"]+)")?>(.*?)</code></pre>`)
 
 // demoHTML renders a demo script: GFM markdown, code blocks highlighted, the
 // runnable ones marked for the drawer's Copy / Run buttons.
-func demoHTML(src []byte) string {
+func demoHTML(md goldmark.Markdown, src []byte) string {
 	var buf bytes.Buffer
-	if err := demoMD.Convert(src, &buf); err != nil {
+	if err := md.Convert(src, &buf); err != nil {
 		return "<pre>" + html.EscapeString(string(src)) + "</pre>"
 	}
 	return demoCodeRE.ReplaceAllStringFunc(buf.String(), func(m string) string {
@@ -104,6 +103,7 @@ func (dr *deckRenderer) resolveDemos() {
 	if spec == "" {
 		return
 	}
+	demoMD := mdx.New(dr.mdOptions()) // the deck's own dialect
 	files, missing := demoFiles(filepath.Dir(dr.d.Path), spec)
 	for _, m := range missing {
 		dr.problem(nil, "demos: cannot read %s", m)
@@ -124,7 +124,7 @@ func (dr *deckRenderer) resolveDemos() {
 				body = []byte(string(src)[3+i+4:])
 			}
 		}
-		docs = append(docs, demoDoc{Title: title, File: filepath.Base(f), HTML: demoHTML(body)})
+		docs = append(docs, demoDoc{Title: title, File: filepath.Base(f), HTML: demoHTML(demoMD, body)})
 	}
 	if len(docs) == 0 {
 		if len(missing) == 0 {

@@ -23,6 +23,7 @@ func (o Options) textW() float64 { w, _ := o.page(); return float64(w-2*docxMarg
 func Docx(b *Book, o Options) ([]byte, error) {
 	d := &docx{o: o, pics: map[string]string{}}
 	body := d.document(b)
+	notes := d.footnotes()
 	var buf bytes.Buffer
 	z := zip.NewWriter(&buf)
 	add := func(name, text string) error {
@@ -44,6 +45,7 @@ func Docx(b *Book, o Options) ([]byte, error) {
 		`<Override PartName="/word/settings.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.settings+xml"/>` +
 		`<Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/>` +
 		`<Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/>` +
+		`<Override PartName="/word/footnotes.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footnotes+xml"/>` +
 		`</Types>`
 	rels := `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">` +
@@ -56,7 +58,8 @@ func Docx(b *Book, o Options) ([]byte, error) {
 		`<Relationship Id="rIdStyles" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>` +
 		`<Relationship Id="rIdNumbering" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/numbering" Target="numbering.xml"/>` +
 		`<Relationship Id="rIdSettings" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/settings" Target="settings.xml"/>` +
-		`<Relationship Id="rIdFooter" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="footer1.xml"/>`)
+		`<Relationship Id="rIdFooter" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="footer1.xml"/>` +
+		`<Relationship Id="rIdFootnotes" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footnotes" Target="footnotes.xml"/>`)
 	for _, r := range d.rels {
 		drels.WriteString(r)
 	}
@@ -66,13 +69,13 @@ func Docx(b *Book, o Options) ([]byte, error) {
 		`<dc:title>` + x(b.Title) + `</dc:title><dc:creator>` + x(b.Author) + `</dc:creator>` +
 		`<dcterms:created xsi:type="dcterms:W3CDTF">` + time.Now().UTC().Format(time.RFC3339) + `</dcterms:created></cp:coreProperties>`
 	settings := `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<w:settings xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:defaultTabStop w:val="720"/><w:updateFields w:val="true"/><w:compat><w:compatSetting w:name="compatibilityMode" w:uri="http://schemas.microsoft.com/office/word" w:val="15"/></w:compat></w:settings>`
+<w:settings xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:defaultTabStop w:val="720"/><w:updateFields w:val="true"/><w:footnotePr><w:footnote w:id="-1"/><w:footnote w:id="0"/></w:footnotePr><w:compat><w:compatSetting w:name="compatibilityMode" w:uri="http://schemas.microsoft.com/office/word" w:val="15"/></w:compat></w:settings>`
 	footer := `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <w:ftr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:p><w:pPr><w:jc w:val="center"/></w:pPr>` +
 		`<w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText xml:space="preserve"> PAGE </w:instrText></w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:t>1</w:t></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r></w:p></w:ftr>`
 	for _, f := range [][2]string{{"[Content_Types].xml", types}, {"_rels/.rels", rels}, {"docProps/core.xml", core},
 		{"word/document.xml", body}, {"word/styles.xml", docxStyles}, {"word/numbering.xml", d.numbering()},
-		{"word/settings.xml", settings}, {"word/footer1.xml", footer}, {"word/_rels/document.xml.rels", drels.String()}} {
+		{"word/settings.xml", settings}, {"word/footer1.xml", footer}, {"word/footnotes.xml", notes}, {"word/_rels/document.xml.rels", drels.String()}} {
 		if err := add(f[0], f[1]); err != nil {
 			return nil, err
 		}
@@ -104,7 +107,39 @@ type docx struct {
 	taken map[string]bool
 	nRel  int
 	nPic  int
-	lists []int // the ordered lists: each restarts at its start number
+	lists []int    // the ordered lists: each restarts at its start number
+	notes []string // footnotes.xml's <w:footnote> parts, as the Notes blocks come
+	marks int      // bookmarks written (heading ids, for links inside the book)
+}
+
+// footnotes is word/footnotes.xml: Word's two separators, then the notes.
+func (d *docx) footnotes() string {
+	return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:footnotes xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">` +
+		`<w:footnote w:type="separator" w:id="-1"><w:p><w:pPr><w:spacing w:after="0" w:line="240" w:lineRule="auto"/></w:pPr><w:r><w:separator/></w:r></w:p></w:footnote>` +
+		`<w:footnote w:type="continuationSeparator" w:id="0"><w:p><w:pPr><w:spacing w:after="0" w:line="240" w:lineRule="auto"/></w:pPr><w:r><w:continuationSeparator/></w:r></w:p></w:footnote>` +
+		strings.Join(d.notes, "") + `</w:footnotes>`
+}
+
+// note writes one footnote's blocks into notes: Word numbers it and puts it
+// at the foot of the page its reference is on.
+func (d *docx) note(n int, bs []Block) {
+	body := d.w
+	d.w = strings.Builder{}
+	for i, k := range bs {
+		if i == 0 && k.Kind == Para {
+			d.w.WriteString(`<w:p><w:pPr><w:pStyle w:val="FootnoteText"/></w:pPr><w:r><w:rPr><w:vertAlign w:val="superscript"/></w:rPr><w:footnoteRef/></w:r><w:r><w:t xml:space="preserve"> </w:t></w:r>`)
+			d.runs(k.Runs)
+			d.w.WriteString(`</w:p>`)
+			continue
+		}
+		d.block(k, 0)
+	}
+	if len(bs) == 0 || bs[0].Kind != Para {
+		d.w.WriteString(`<w:p><w:r><w:rPr><w:vertAlign w:val="superscript"/></w:rPr><w:footnoteRef/></w:r></w:p>`)
+	}
+	d.notes = append(d.notes, fmt.Sprintf(`<w:footnote w:id="%d">`, n)+d.w.String()+`</w:footnote>`)
+	d.w = body
 }
 
 // x escapes text for XML (and drops characters XML cannot hold).
@@ -173,10 +208,18 @@ func (d *docx) para(style string, runs []Run, ppr string) {
 
 func (d *docx) runs(runs []Run) {
 	for _, r := range runs {
+		if r.Note != 0 {
+			fmt.Fprintf(&d.w, `<w:r><w:rPr><w:vertAlign w:val="superscript"/></w:rPr><w:footnoteReference w:id="%d"/></w:r>`, r.Note)
+			continue
+		}
 		var rpr strings.Builder
+		if r.Math { // no OMML: the LaTeX as written, in Word's math font
+			rpr.WriteString(`<w:rFonts w:ascii="Cambria Math" w:hAnsi="Cambria Math"/><w:i/>`)
+			r.Italic = false
+		}
 		if r.Code {
 			rpr.WriteString(`<w:rStyle w:val="CodeChar"/>`)
-		} else if r.Link != "" {
+		} else if r.Link != "" || r.Anchor != "" {
 			rpr.WriteString(`<w:rStyle w:val="Hyperlink"/>`)
 		}
 		if r.Bold {
@@ -195,6 +238,8 @@ func (d *docx) runs(runs []Run) {
 			id := fmt.Sprintf("rIdL%d", d.nRel)
 			d.rels = append(d.rels, `<Relationship Id="`+id+`" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink" Target="`+xattr(r.Link)+`" TargetMode="External"/>`)
 			run = `<w:hyperlink r:id="` + id + `">` + run + `</w:hyperlink>`
+		} else if r.Anchor != "" {
+			run = `<w:hyperlink w:anchor="` + xattr(r.Anchor) + `">` + run + `</w:hyperlink>`
 		}
 		d.w.WriteString(run)
 	}
@@ -241,7 +286,15 @@ func (d *docx) block(b Block, lvl int) {
 		if b.Num != "" {
 			runs = append([]Run{{Text: b.Num + " "}}, runs...)
 		}
-		d.para(fmt.Sprintf("Heading%d", min(b.Level, 3)), runs, "")
+		style := fmt.Sprintf("Heading%d", min(b.Level, 3))
+		if b.ID == "" {
+			d.para(style, runs, "")
+			return
+		}
+		d.marks++ // a bookmark named as the id: [text](#id) links reach it
+		fmt.Fprintf(&d.w, `<w:p><w:pPr><w:pStyle w:val="%s"/></w:pPr><w:bookmarkStart w:id="%d" w:name="%s"/>`, style, d.marks, xattr(b.ID))
+		d.runs(runs)
+		fmt.Fprintf(&d.w, `<w:bookmarkEnd w:id="%d"/></w:p>`, d.marks)
 	case Para:
 		d.para("Normal", b.Runs, ind)
 	case Code, Placeholder:
@@ -329,6 +382,12 @@ func (d *docx) block(b Block, lvl int) {
 		d.quoted(b.Blocks, ind)
 	case Rule:
 		d.w.WriteString(`<w:p><w:pPr><w:pBdr><w:bottom w:val="single" w:sz="6" w:space="1" w:color="999999"/></w:pBdr></w:pPr></w:p>`)
+	case Formula:
+		d.para("Normal", []Run{{Text: b.Text, Math: true}}, `<w:jc w:val="center"/>`)
+	case Notes: // footnotes.xml, not the body
+		for i, it := range b.Items {
+			d.note(b.Start+i, it)
+		}
 	}
 }
 
@@ -438,6 +497,7 @@ var docxStyles = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 	`<w:style w:type="paragraph" w:styleId="ListNumber"><w:name w:val="List Number"/><w:basedOn w:val="Normal"/><w:qFormat/><w:pPr><w:spacing w:after="60"/></w:pPr></w:style>` +
 	`<w:style w:type="paragraph" w:styleId="Quote"><w:name w:val="Quote"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:pBdr><w:left w:val="single" w:sz="18" w:space="8" w:color="BBBBBB"/></w:pBdr><w:ind w:left="432" w:right="432"/></w:pPr><w:rPr><w:color w:val="404040"/></w:rPr></w:style>` +
 	`<w:style w:type="paragraph" w:styleId="TableText"><w:name w:val="Table Text"/><w:basedOn w:val="Normal"/><w:pPr><w:spacing w:before="40" w:after="40" w:line="240" w:lineRule="auto"/></w:pPr><w:rPr><w:sz w:val="19"/></w:rPr></w:style>` +
+	`<w:style w:type="paragraph" w:styleId="FootnoteText"><w:name w:val="footnote text"/><w:basedOn w:val="Normal"/><w:pPr><w:spacing w:after="0" w:line="240" w:lineRule="auto"/></w:pPr><w:rPr><w:sz w:val="18"/></w:rPr></w:style>` +
 	`<w:style w:type="character" w:default="1" w:styleId="DefaultParagraphFont"><w:name w:val="Default Paragraph Font"/><w:uiPriority w:val="1"/><w:semiHidden/></w:style>` +
 	`<w:style w:type="character" w:styleId="CodeChar"><w:name w:val="Code Char"/><w:rPr><w:rFonts w:ascii="Courier New" w:hAnsi="Courier New" w:cs="Courier New"/><w:sz w:val="19"/><w:shd w:val="clear" w:color="auto" w:fill="F2F2F2"/></w:rPr></w:style>` +
 	`<w:style w:type="character" w:styleId="Hyperlink"><w:name w:val="Hyperlink"/><w:rPr><w:color w:val="1F5FAD"/><w:u w:val="single"/></w:rPr></w:style>` +

@@ -100,12 +100,19 @@ si play q3-review.md --open
 ## 2. Front matter
 
 Optional deck settings: `key: value` lines between two `---` lines at the very
-top of the file. `#` starts a comment line. It reads like YAML, but only this
-part of it: flat `key: value` lines, quoted values, list keys with `- item`
-lines under them, and block scalars for long text (`description: |` keeps the
-indented lines' breaks, `description: >` folds them into one paragraph).
+top of the file. `#` starts a comment line, and ` # …` after a value is a
+comment too (`lang: en # British spelling` is `en`; `title: Order #4711`
+keeps its `#`, and a quoted value keeps everything inside its quotes). It
+reads like YAML, but only this part of it: flat `key: value` lines, quoted
+values, list keys with `- item` lines under them or a flow list on the line
+(`tags: [retries, queues]`; a key that takes one value reads it as
+`retries, queues`), and block scalars for long text (`description: |` keeps
+the indented lines' breaks, `description: >` folds them into one paragraph).
 Nested maps (`author:` with indented `name:` lines under it) are not read and
-`si check` names each such line; TOML front matter (`+++`) is a problem.
+`si check` names each such line; TOML front matter (`+++`) is one problem
+(its lines are skipped, not read as the first slide). A key si does not know
+is a problem that names the nearest known key (`musci` → did you mean
+`music`?).
 
 ```markdown
 ---
@@ -1437,18 +1444,22 @@ See [the cost slide](#cost).
 - **Math:** `$…$` inline and `$$…$$` on lines of their own, in LaTeX. si draws
   them as MathML, which every current browser shows on its own (no script,
   no font, no network) and which prints to PDF as text. A dollar opens math
-  only before a non-space and closes only after one, never before a digit, so
-  `$5 and $10` stays money; `\$` is always a dollar. Scripts, fractions,
+  only before a non-space that is not a digit, and closes only after a
+  non-space and never before a digit (pandoc's rule, plus: an amount never
+  opens), so `$5 and $10`, `$5-$10` and `price $5.00 and then $a+b$` stay
+  money (the last with one formula); `\$` is always a dollar. `$$…$$` inside
+  a sentence is display math too, drawn on a line of its own, as when it
+  stands alone. Scripts, fractions,
   roots, Greek, operators, relations, arrows, accents, `\mathbb` and the other
   fonts, `\left…\right`, `\text{}`, `matrix`/`pmatrix`/`bmatrix`, `cases` and
   `aligned` are drawn; a command si does not know is drawn in red and named by
-  `si check`. `math: off` (front matter) or `markdown.math: off` (si.conf)
+  `si check` at the formula's own line and columns. `math: off` (front matter) or `markdown.math: off` (si.conf)
   turns it off.
 - **Footnotes:** `[^name]` in the text and `[^name]: …` anywhere on the slide
   or page; the notes are listed, numbered, at its end. Ids are unique on the
   page, so every slide can have its own note 1.
 - **Definition lists:** a term on one line, `: meaning` on the next.
-- **Heading ids:** `{#id}` (and `.class`) after a heading. A slide's heading
+- **Heading ids:** `{#id}` (and `.class`, on slides too) after a heading. A slide's heading
   without one gets an id from its words (`## Cost of a parcel` → `#cost-of-a-parcel`),
   and a link to `#id` opens the slide that holds it.
 - **Alerts:** `> [!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]` and
@@ -1456,6 +1467,10 @@ See [the cost slide](#cost).
 - **Typographer** (opt-in): `typographer: on` (front matter) or
   `markdown.typographer: on` (si.conf) turns `"quotes"` into curly ones, `--`
   and `---` into dashes and `...` into an ellipsis.
+- **One dialect everywhere:** the page's own `typographer:` and `math:` win
+  over si.conf's, and the same choice reaches the HTML, the PDF, flash cards,
+  the Anki file, demo panels, published articles and the book exports
+  (§21). The terminal (`si play --terminal`) shows a formula as its LaTeX.
 
 ### Code from files, highlighted lines, callouts and tabs
 
@@ -2994,7 +3009,13 @@ theme: paper
   plain word, `<!-- … -->` directives and raw HTML are dropped, code callouts
   become `(1)` markers and a numbered list after the block, alerts (and
   AsciiDoc admonitions) a quote with a bold **Note:** label. Works the same
-  from `.adoc` chapters.
+  from `.adoc` chapters. Math, footnotes and heading ids survive (§13):
+  Markdown keeps `$…$` / `$$…$$` as written, `[^1]` notes, `## Cost {#cost}`
+  and its `[…](#cost)` links; EPUB draws formulas as MathML and makes each
+  note a pop-up footnote; Word gets real footnotes and bookmarks for the
+  links, and a formula as its LaTeX in Cambria Math (Word's own equations,
+  OMML, are not written yet); RTF shows the LaTeX in italics and the notes
+  as a numbered list.
 
   ```bash
   si build book/ -o out/ --md      # out/md/book.md (the whole book, a pandoc title block first),

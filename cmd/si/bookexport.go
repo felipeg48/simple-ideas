@@ -11,7 +11,9 @@ import (
 
 	"github.com/felipeg48/simple-ideas/internal/bookexport"
 	"github.com/felipeg48/simple-ideas/internal/cdp"
+	"github.com/felipeg48/simple-ideas/internal/config"
 	"github.com/felipeg48/simple-ideas/internal/deck"
+	"github.com/felipeg48/simple-ideas/internal/mdx"
 )
 
 // Book exports (si build <book> --md --docx --rtf --epub, RULES.md §21): the
@@ -89,7 +91,7 @@ func exportGuide(g *deck.Guide, out string, o *options, stdout, stderr io.Writer
 		fmt.Fprintln(stderr, "si: --md, --docx, --rtf and --epub export books, guides and articles, not a site or a course")
 		return false
 	}
-	b, err := bookexport.FromGuide(g)
+	b, err := bookexport.FromGuide(g, config.Load(o.conf, filepath.Join(g.Dir, "si.conf")))
 	if err != nil {
 		fmt.Fprintf(stderr, "si: export: %v\n", err)
 		return false
@@ -274,3 +276,13 @@ if(toc)toc.querySelectorAll('a[href^="#"]').forEach(function(a){var sp=d.createE
 var st=d.createElement('style');st.textContent=css.join('\n');d.head.appendChild(st);
 window.siBookPages=function(m){d.querySelectorAll('.si-book-pg').forEach(function(sp){sp.textContent=m[sp.dataset.id]||''})};
 return 1}`
+
+// markdownOf is page d's Markdown dialect as si build reads it: the page's
+// own typographer:/math:, then si.conf (--conf, else the one beside the page).
+func markdownOf(d *deck.Deck, o *options) mdx.Options {
+	conf := ""
+	if o != nil {
+		conf = o.conf
+	}
+	return d.MarkdownOptions(config.Load(conf, filepath.Join(filepath.Dir(d.Path), "si.conf")))
+}

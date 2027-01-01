@@ -5,7 +5,8 @@
 //
 // The dialect is CommonMark + GFM (tables, task lists, strikethrough,
 // autolinks), footnotes, definition lists, heading attributes
-// (`## Title {#id .class}`), ==highlight==, and math ($…$ inline, $$…$$ on
+// (`## Title {#id .class}`), ==highlight==, GitHub alerts (`> [!NOTE]`) as
+// callouts, and math ($…$ inline, $$…$$ on
 // its own lines, drawn as MathML). Typographer (curly quotes, dashes,
 // ellipses) is opt-in.
 package mdx
@@ -35,6 +36,7 @@ func Extensions(o Options) []goldmark.Extender {
 		extension.DefinitionList,
 		extension.NewFootnote(extension.WithFootnoteIDPrefixFunction(footnotePrefix)),
 		highlightExt{},
+		alertExt{},
 	}
 	if !o.NoMath {
 		ext = append(ext, mathExt{})

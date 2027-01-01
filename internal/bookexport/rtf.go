@@ -88,6 +88,13 @@ func (r *rtf) par(fmtCodes string, runs []Run) {
 
 func (r *rtf) runs(runs []Run) {
 	for _, run := range runs {
+		if run.Note != 0 {
+			fmt.Fprintf(&r.w, `{\super %d}`, run.Note)
+			continue
+		}
+		if run.Math { // RTF has no formulas: the LaTeX, in italics
+			run.Italic = true
+		}
 		codes := ""
 		if run.Bold {
 			codes += `\b`
@@ -229,5 +236,10 @@ func (r *rtf) block(b Block, lvl int) {
 		}
 	case Rule:
 		r.w.WriteString(`{\pard\plain\brdrb\brdrs\brdrw10\brdrcf4\sa180\par}` + "\n")
+	case Formula:
+		r.par(`\s0\f0\fs22\i\qc\sa180`, []Run{{Text: b.Text}})
+	case Notes: // after a rule, numbered as their references
+		r.block(Block{Kind: Rule}, lvl)
+		r.block(Block{Kind: List, Ordered: true, Start: b.Start, Items: b.Items}, lvl)
 	}
 }

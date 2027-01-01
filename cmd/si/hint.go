@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"regexp"
 	"strings"
+
+	"github.com/felipeg48/simple-ideas/internal/deck"
 )
 
 var (
@@ -25,7 +27,7 @@ func usageHint(msg string) string {
 				flags = append(flags, f)
 			}
 		}
-		if best := closest(word, flags); best != "" {
+		if best := deck.Closest(word, flags); best != "" {
 			return fmt.Sprintf("Did you mean %s?", best)
 		}
 		return ""
@@ -41,41 +43,8 @@ func usageHint(msg string) string {
 	for _, t := range helpCatalogFromUsage().Topics {
 		cmds = append(cmds, t.Name)
 	}
-	if best := closest(strings.ToLower(m[1]), cmds); best != "" {
+	if best := deck.Closest(strings.ToLower(m[1]), cmds); best != "" {
 		return fmt.Sprintf("Did you mean si %s? (si help %s)", best, best)
 	}
 	return ""
-}
-
-// closest is the word of words nearest to w (2 edits off, or a third of its letters
-// off, and never more than 3), or "".
-func closest(w string, words []string) string {
-	best, bestD := "", min(3, max(2, len(w)/3))+1
-	for _, c := range words {
-		if d := editDistance(w, c); d < bestD {
-			best, bestD = c, d
-		}
-	}
-	return best
-}
-
-// editDistance is the Levenshtein distance between a and b.
-func editDistance(a, b string) int {
-	prev := make([]int, len(b)+1)
-	for j := range prev {
-		prev[j] = j
-	}
-	for i := 1; i <= len(a); i++ {
-		cur := make([]int, len(b)+1)
-		cur[0] = i
-		for j := 1; j <= len(b); j++ {
-			cost := 1
-			if a[i-1] == b[j-1] {
-				cost = 0
-			}
-			cur[j] = min(prev[j]+1, cur[j-1]+1, prev[j-1]+cost)
-		}
-		prev = cur
-	}
-	return prev[len(b)]
 }

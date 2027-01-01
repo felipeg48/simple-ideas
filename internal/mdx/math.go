@@ -15,9 +15,11 @@ import (
 )
 
 // Math: $x^2$ inline and $$…$$ as a block (on its own lines), LaTeX drawn as
-// MathML (internal/mathml). A dollar opens only before a non-space and closes
-// only after a non-space and not before a digit (pandoc's rule), so "$5 and
-// $10" stays money; \$ is always a dollar.
+// MathML (internal/mathml). A dollar opens only before a non-space that is
+// not a digit and closes only after a non-space and not before a digit
+// (pandoc's rule, plus: an amount never opens), so "$5 and $10" and
+// "$5.00 … $a+b$" stay money; \$ is always a dollar. $$…$$ inside a line is
+// display math, as on a line of its own.
 
 // KindMath and KindMathBlock are the AST kinds of inline and block math.
 var (
@@ -74,8 +76,8 @@ func (mathInline) Parse(parent ast.Node, block text.Reader, pc parser.Context) a
 		block.Advance(end + 4)
 		return &Math{TeX: strings.TrimSpace(tex), Display: true}
 	}
-	if len(line) < 3 || line[1] == ' ' || line[1] == '\t' || line[1] == '\n' {
-		return nil
+	if len(line) < 3 || line[1] == ' ' || line[1] == '\t' || line[1] == '\n' || line[1] >= '0' && line[1] <= '9' {
+		return nil // "$ x" and "$5": a dollar sign, never the start of math
 	}
 	for j := 2; j < len(line); j++ {
 		if line[j] == '\n' {

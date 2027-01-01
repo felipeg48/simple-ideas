@@ -14,6 +14,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"unicode/utf8"
 
 	"github.com/felipeg48/simple-ideas/internal/config"
 	"github.com/felipeg48/simple-ideas/internal/deck"
@@ -139,26 +140,73 @@ type Result struct {
 	labels map[string]string // id -> "Section 1.2", "Figure 1.1", "Table 1.1"
 }
 
-var mathErrRE = regexp.MustCompile(`data-si-math-error="([^"]*)"`)
+// mathErrRE is a formula si could not draw: its error and its LaTeX.
+var mathErrRE = regexp.MustCompile(`(?s)<math data-si-math-error="([^"]*)".*?<annotation encoding="application/x-tex">(.*?)</annotation>`)
 
-// slideAnchor is the id attribute of a slide's heading: its own {#id}, else
-// a slug of its title unique in the deck (#slug opens that slide).
-func (dr *deckRenderer) slideAnchor(s *deck.Slide) string {
+// findTeX is where a formula's LaTeX is in file, at line from or below: its
+// line, its 1-based character columns (the $ signs included, end
+// exclusive) and the line to look from for the next one. Not found (an
+// include, AsciiDoc written otherwise): line def, no columns.
+func (dr *deckRenderer) findTeX(file string, from int, tex string, def int) (line, col, end, next int) {
+	if dr.srcLines == nil {
+		dr.srcLines = map[string][]string{}
+	}
+	lines, ok := dr.srcLines[file]
+	if !ok {
+		if b, err := os.ReadFile(file); err == nil {
+			lines = strings.Split(string(b), "\n")
+		}
+		dr.srcLines[file] = lines
+	}
+	first := strings.TrimSpace(strings.SplitN(tex, "\n", 2)[0])
+	if first == "" {
+		return def, 0, 0, from
+	}
+	for i := max(from, 1) - 1; i < len(lines); i++ {
+		l := lines[i]
+		at := strings.Index(l, first)
+		if at < 0 {
+			continue
+		}
+		stop := at + len(first)
+		if s := strings.LastIndex(l[:at], "$"); s >= 0 && strings.TrimSpace(strings.Trim(l[s:at], "$")) == "" {
+			at = s
+		}
+		if e := strings.Index(l[stop:], "$"); e >= 0 && strings.TrimSpace(l[stop:stop+e]) == "" {
+			stop += e
+			for stop < len(l) && l[stop] == '$' {
+				stop++
+			}
+		}
+		return i + 1, utf8.RuneCountInString(l[:at]) + 1, utf8.RuneCountInString(l[:stop]) + 1, i + 1
+	}
+	return def, 0, 0, from
+}
+
+// headAttrs are a slide heading's class and id attributes: si-heading plus
+// its own {.class}, and its own {#id}, else a slug of its title (rendered
+// already as title) unique in the deck (#slug opens that slide).
+func (dr *deckRenderer) headAttrs(s *deck.Slide, title string) string {
 	if dr.deckSlugs == nil {
 		dr.deckSlugs = newSlugger()
+	}
+	a := ` class="si-heading"`
+	if s.HeadClass != "" {
+		a = ` class="si-heading ` + html.EscapeString(s.HeadClass) + `"`
 	}
 	id := s.Anchor
 	if id != "" {
 		dr.deckSlugs[id] = true
 	} else if s.Title != "" {
-		id = dr.deckSlugs.slug(html.UnescapeString(plain(dr.inline(s.Title))))
+		id = dr.deckSlugs.slug(html.UnescapeString(plain(title)))
 	} else {
-		return ""
+		return a
 	}
-	return ` id="` + html.EscapeString(id) + `"`
+	return a + ` id="` + html.EscapeString(id) + `"`
 }
 
 type deckRenderer struct {
+	srcLines      map[string][]string  // source files' lines, read once, for diagnostics at a line and column
 	post          []config.Postprocess // the project's postprocess.NAME rules (nil: not read yet)
 	d             *deck.Deck
 	opt           Options
@@ -350,7 +398,7 @@ func (dr *deckRenderer) slide(s *deck.Slide, n, topic int) (string, *slideCtx) {
 		b.WriteString(dr.labSlide(s))
 	case s.Kind == deck.KindTitle || s.Kind == deck.KindClosing:
 		b.WriteString(eyebrow)
-		b.WriteString(dr.userPost(fmt.Sprintf(`<h1 class="si-heading"%s>%s</h1>`, dr.slideAnchor(s), title)) + "\n")
+		b.WriteString(dr.userPost(fmt.Sprintf(`<h1%s>%s</h1>`, dr.headAttrs(s, title), title)) + "\n")
 		if body != "" {
 			fmt.Fprintf(&b, `<div class="si-sub %s">%s</div>`+"\n", bodyClass, body)
 		}
@@ -367,7 +415,7 @@ func (dr *deckRenderer) slide(s *deck.Slide, n, topic int) (string, *slideCtx) {
 			eyebrow = fmt.Sprintf(`<p class="si-kicker">Part %d</p>`+"\n", s.Part)
 		}
 		b.WriteString(eyebrow)
-		b.WriteString(dr.userPost(fmt.Sprintf(`<h1 class="si-heading"%s>%s</h1>`, dr.slideAnchor(s), title)) + "\n")
+		b.WriteString(dr.userPost(fmt.Sprintf(`<h1%s>%s</h1>`, dr.headAttrs(s, title), title)) + "\n")
 		if body != "" {
 			fmt.Fprintf(&b, `<div class="si-sub %s">%s</div>`+"\n", bodyClass, body)
 		}
@@ -375,7 +423,7 @@ func (dr *deckRenderer) slide(s *deck.Slide, n, topic int) (string, *slideCtx) {
 		if s.Title != "" || eyebrow != "" {
 			h := ""
 			if s.Title != "" {
-				h = dr.userPost(`<h2 class="si-heading"` + dr.slideAnchor(s) + `>` + title + `</h2>`) // the project's postprocessors see slide titles too
+				h = dr.userPost(`<h2` + dr.headAttrs(s, title) + `>` + title + `</h2>`) // the project's postprocessors see slide titles too
 			}
 			fmt.Fprintf(&b, `<header class="si-head">%s%s</header>`+"\n", strings.TrimSuffix(eyebrow, "\n"), h)
 		}
@@ -454,8 +502,13 @@ var labPillRE = regexp.MustCompile(`<a href="(tab|file):([^"]*)">(.*?)</a>`)
 
 func (dr *deckRenderer) postprocess(h, dir string, sc *slideCtx) string {
 	if strings.Contains(h, "data-si-math-error") { // a formula with LaTeX si does not draw
+		from := 0 // the same formula twice on a slide: the second is further down
 		for _, m := range mathErrRE.FindAllStringSubmatch(h, -1) {
-			dr.warn(sc, "math: %s (drawn in red; see si rules math)", html.UnescapeString(m[1]))
+			p := dr.at(sc, "math: %s (drawn in red; see si rules math)", html.UnescapeString(m[1]))
+			if sc != nil {
+				p.Line, p.Col, p.EndCol, from = dr.findTeX(sc.s.File, max(sc.s.Line, from), html.UnescapeString(m[2]), p.Line)
+			}
+			dr.warnings = append(dr.warnings, p)
 		}
 	}
 	// a lab's pills: [SQL](tab:SQL) jumps to a shell tab, [the editor](file:app.py#33) opens a file at a line

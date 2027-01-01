@@ -71,7 +71,7 @@ func runFlashcard(args []string, o *options, stdout, stderr io.Writer) int {
 		}
 		_, cards, _ := deck.ParseCards(body)
 		var b bytes.Buffer
-		if err := anki.Export(&b, cards); err != nil {
+		if err := anki.Export(&b, cards, markdownOf(d, o)); err != nil {
 			return flashErr(stderr, err)
 		}
 		out, def = b.Bytes(), base+".anki.txt"

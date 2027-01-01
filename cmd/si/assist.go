@@ -51,7 +51,7 @@ var assistImgRE = regexp.MustCompile(`<img [^>]*src="([^"]*)"[^>]*>`)
 func assistArticle(d *deck.Deck, base string) (assistContent, error) {
 	a, _ := articleFor(d, base, "")
 	var h bytes.Buffer
-	if err := render.NewParser().Convert([]byte(a.Body), &h); err != nil {
+	if err := render.NewParser(markdownOf(d, nil)).Convert([]byte(a.Body), &h); err != nil {
 		return assistContent{}, err
 	}
 	c := assistContent{Title: a.Title}

@@ -275,34 +275,9 @@ func (dr *deckRenderer) markdown() goldmark.Markdown {
 	))
 }
 
-// mdOptions are the page's opt-in Markdown parts: its own typographer: and
-// math: first, then si.conf's markdown.typographer / markdown.math.
-func (dr *deckRenderer) mdOptions() mdx.Options {
-	var o mdx.Options
-	if dr.opt.Config != nil {
-		o.Typographer, o.NoMath = dr.opt.Config.Typographer, dr.opt.Config.NoMath
-	}
-	if dr.d != nil {
-		if v, ok := boolWord(dr.d.Meta.Typographer); ok {
-			o.Typographer = v
-		}
-		if v, ok := boolWord(dr.d.Meta.Math); ok {
-			o.NoMath = !v
-		}
-	}
-	return o
-}
-
-// boolWord reads on/off, true/false, yes/no.
-func boolWord(v string) (bool, bool) {
-	switch strings.ToLower(strings.TrimSpace(v)) {
-	case "on", "true", "yes":
-		return true, true
-	case "off", "false", "no":
-		return false, true
-	}
-	return false, false
-}
+// mdOptions are the page's opt-in Markdown parts (deck.MarkdownOptions:
+// the page's own typographer: and math:, then si.conf's).
+func (dr *deckRenderer) mdOptions() mdx.Options { return dr.d.MarkdownOptions(dr.opt.Config) }
 
 // slideCtx is the per-slide state of the body transform.
 type slideCtx struct {
@@ -323,9 +298,11 @@ func (dr *deckRenderer) toHTML(md string, sc *slideCtx) string {
 	src := []byte(md)
 	doc := dr.md.Parser().Parse(text.NewReader(src))
 	sandboxLinks(doc)
-	if sc != nil {
+	if bytes.Contains(src, []byte("[^")) { // footnote ids unique on the page (slides, flash cards); a block without notes skips it
 		dr.fnSeq++
-		doc.OwnerDocument().AddMeta(mdx.FootnotePrefix, fmt.Sprintf("n%d-", dr.fnSeq)) // footnote ids unique on the page
+		doc.OwnerDocument().AddMeta(mdx.FootnotePrefix, fmt.Sprintf("n%d-", dr.fnSeq))
+	}
+	if sc != nil {
 		dr.slideBlocks(doc, src)
 		dr.transform(doc, src, sc)
 	}
@@ -344,10 +321,10 @@ func (dr *deckRenderer) toHTML(md string, sc *slideCtx) string {
 // userPost runs the project's si.conf postprocess.NAME rules (RULES §49)
 // on a rendered block of the page: find and replace, never code.
 func (dr *deckRenderer) userPost(h string) string {
-	if dr.post == nil {
+	if dr.post == nil { // once per page: a nil result (no si.conf) must not look up again per slide
 		dr.post = []config.Postprocess{}
 		if dr.d != nil && dr.d.Path != "" {
-			dr.post = deck.ProjectExtensions(dr.d.Path).Postprocess
+			dr.post = append(dr.post, deck.ProjectExtensions(dr.d.Path).Postprocess...)
 		}
 	}
 	for _, p := range dr.post {
@@ -364,20 +341,18 @@ func isAdocPath(p string) bool {
 	return e == ".adoc" || e == ".asciidoc"
 }
 
-// slideBlocks gives a slide's headings ids (their own {#id}, else a slug
-// unique in the deck, so links and xrefs can reach them) and turns GitHub
-// alerts into callouts, as documents do.
+// slideBlocks gives a slide's headings ids: their own {#id}, else a slug
+// unique in the deck, so links and xrefs can reach them. (GitHub alerts are
+// callouts in the dialect itself: mdx.)
 func (dr *deckRenderer) slideBlocks(doc ast.Node, src []byte) {
 	if dr.deckSlugs == nil {
 		dr.deckSlugs = newSlugger()
 	}
-	var quotes []*ast.Blockquote
 	_ = ast.Walk(doc, func(n ast.Node, entering bool) (ast.WalkStatus, error) {
 		if !entering {
 			return ast.WalkContinue, nil
 		}
-		switch n := n.(type) {
-		case *ast.Heading:
+		if n, ok := n.(*ast.Heading); ok {
 			if v, ok := n.AttributeString("id"); ok {
 				if id, ok := v.([]byte); ok {
 					dr.deckSlugs[string(id)] = true
@@ -386,16 +361,9 @@ func (dr *deckRenderer) slideBlocks(doc ast.Node, src []byte) {
 				n.SetAttributeString("id", []byte(dr.deckSlugs.slug(textOf(n, src))))
 			}
 			return ast.WalkSkipChildren, nil
-		case *ast.Blockquote:
-			quotes = append(quotes, n)
 		}
 		return ast.WalkContinue, nil
 	})
-	for _, q := range quotes {
-		if cl := callout(q, src); cl != nil && q.Parent() != nil {
-			q.Parent().ReplaceChild(q.Parent(), q, cl)
-		}
-	}
 }
 
 // inline renders a single line of inline markdown (a heading).

@@ -9,6 +9,7 @@ import (
 	"regexp"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/felipeg48/simple-ideas/internal/lint"
 )
@@ -212,11 +213,41 @@ func Project(dir string) *Config {
 	return c
 }
 
+// nearestSeen memoises nearest for a moment: one check or build asks for
+// the same folder's si.conf several times (lint rules, extensions,
+// postprocess), and each walk up stats two files per folder. ponytail: a
+// si.conf created or removed shows within nearestTTL, not at once.
+var (
+	nearestMu   sync.Mutex
+	nearestSeen = map[string]nearestHit{}
+)
+
+type nearestHit struct {
+	path string
+	at   time.Time
+}
+
+const nearestTTL = 2 * time.Second
+
 func nearest(dir string) string {
 	if dir == "" {
 		return ""
 	}
 	dir, _ = filepath.Abs(dir)
+	nearestMu.Lock()
+	h, ok := nearestSeen[dir]
+	nearestMu.Unlock()
+	if ok && time.Since(h.at) < nearestTTL {
+		return h.path
+	}
+	p := nearestWalk(dir)
+	nearestMu.Lock()
+	nearestSeen[dir] = nearestHit{p, time.Now()}
+	nearestMu.Unlock()
+	return p
+}
+
+func nearestWalk(dir string) string {
 	for {
 		if p := filepath.Join(dir, "si.conf"); fileExists(p) {
 			return p

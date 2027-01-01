@@ -9,6 +9,8 @@ import (
 	"os"
 	"strings"
 	"time"
+
+	"github.com/felipeg48/simple-ideas/internal/mdx"
 )
 
 // EPUB is the book as an EPUB 3 file: the mimetype first and stored, the
@@ -41,7 +43,11 @@ func EPUB(b *Book, o Options) ([]byte, error) {
 	var spine []string
 	page := func(id, title, body string) error {
 		href := id + ".xhtml"
-		manifest = append(manifest, item{id, href, "application/xhtml+xml", ""})
+		props := ""
+		if strings.Contains(body, "<math ") { // EPUB 3 readers draw MathML; the manifest says which pages hold it
+			props = "mathml"
+		}
+		manifest = append(manifest, item{id, href, "application/xhtml+xml", props})
 		spine = append(spine, id)
 		return add("OEBPS/"+href, []byte(xhtmlPage(lang, title, body)))
 	}
@@ -185,6 +191,14 @@ func xhtmlRuns(runs []Run) string {
 			b.WriteString("<br/>")
 			continue
 		}
+		if r.Note != 0 {
+			fmt.Fprintf(&b, `<sup><a epub:type="noteref" href="#fn-%d" id="fnref-%d">%d</a></sup>`, r.Note, r.Note, r.Note)
+			continue
+		}
+		if r.Math {
+			b.WriteString(epubMath(r.Text, r.Display))
+			continue
+		}
 		t := h(r.Text)
 		if r.Code {
 			t = "<code>" + t + "</code>"
@@ -197,6 +211,8 @@ func xhtmlRuns(runs []Run) string {
 		}
 		if r.Link != "" {
 			t = `<a href="` + h(r.Link) + `">` + t + `</a>`
+		} else if r.Anchor != "" {
+			t = `<a href="#` + h(r.Anchor) + `">` + t + `</a>`
 		}
 		b.WriteString(t)
 	}
@@ -298,8 +314,23 @@ func xhtmlBlock(b Block, name map[string]string) string {
 		return "<blockquote>" + xhtmlBlocks(b.Blocks, name) + "</blockquote>\n"
 	case Rule:
 		return "<hr/>\n"
+	case Formula:
+		return `<div class="formula">` + epubMath(b.Text, true) + "</div>\n"
+	case Notes: // EPUB 3 footnotes: a reader shows each as a pop-up at its reference
+		var w strings.Builder
+		w.WriteString(`<section class="footnotes" epub:type="footnotes"><hr/>`)
+		for i, it := range b.Items {
+			n := b.Start + i
+			fmt.Fprintf(&w, `<aside epub:type="footnote" id="fn-%d"><p class="fn-num"><a href="#fnref-%d">%d</a></p>%s</aside>`, n, n, n, xhtmlBlocks(it, name))
+		}
+		return w.String() + "</section>\n"
 	}
 	return ""
+}
+
+// epubMath is a formula as MathML in the XHTML namespace EPUB wants.
+func epubMath(tex string, display bool) string {
+	return strings.Replace(mdx.Render(tex, display), "<math ", `<math xmlns="http://www.w3.org/1998/Math/MathML" `, 1)
 }
 
 const epubCSS = `body{font-family:Georgia,serif;line-height:1.5;margin:0 5%}
@@ -322,4 +353,7 @@ figure img{max-width:100%}
 aside.admonition,blockquote{border-left:4px solid #bbb;margin:1em 0;padding:.2em 1em;color:#333}
 aside .label{font-weight:bold;margin-bottom:0}
 .placeholder{font-style:italic;color:#555;text-align:center}
+.formula{text-align:center;margin:1em 0}
+.footnotes{font-size:.9em}
+.fn-num{float:left;margin:0 .5em 0 0}
 `

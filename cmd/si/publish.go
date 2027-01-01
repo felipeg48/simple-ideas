@@ -145,7 +145,7 @@ func runPublish(rest []string, o *options, stdout, stderr io.Writer) int {
 			fmt.Fprintln(stderr, "si: warning:", w)
 		}
 		var h bytes.Buffer
-		if err := render.NewParser().Convert([]byte(a.Body), &h); err != nil {
+		if err := render.NewParser(markdownOf(d, o)).Convert([]byte(a.Body), &h); err != nil {
 			fmt.Fprintf(stderr, "si: %v\n", err)
 			return exitProblems
 		}
@@ -320,7 +320,7 @@ func copyRich(d *deck.Deck, stdout, stderr io.Writer) int {
 		src = "# " + a.Title + "\n\n" + a.Body
 	}
 	var h bytes.Buffer
-	if err := render.NewParser().Convert([]byte(src), &h); err != nil {
+	if err := render.NewParser(markdownOf(d, nil)).Convert([]byte(src), &h); err != nil {
 		fmt.Fprintf(stderr, "si: %v\n", err)
 		return exitProblems
 	}
