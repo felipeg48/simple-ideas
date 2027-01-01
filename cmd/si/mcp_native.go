@@ -502,7 +502,11 @@ func nativeBundle(s *nativeSession, out nativeOut, html, tmp, rel string, sessio
 // project structure, a video edit) it runs si build itself.
 func nativeDeckPage(ctx context.Context, copyPath, snapshot, rel string, tmp func() (string, error)) nativeOut {
 	var out nativeOut
-	d, err := deck.Parse(copyPath)
+	d, err := deck.ParseContext(ctx, copyPath)
+	if ctx.Err() != nil {
+		out.code, out.msg = "cancelled", "request cancelled"
+		return out
+	}
 	if err != nil {
 		out.diagnostics = []map[string]any{{"file": filepath.ToSlash(rel), "line": 0, "severity": "error", "message": err.Error()}}
 		out.code, out.msg = "invalid_document", err.Error()
@@ -653,6 +657,11 @@ var nativeRefPatterns = []*regexp.Regexp{
 	regexp.MustCompile(`(?i)\bfile:(/[^\s,;]+)`),
 }
 
+// nativeRefNeeds is, per pattern of nativeRefPatterns, text a line must hold
+// to match it: most lines hold none and are not run through the patterns
+// (issue #87: a 3,000-slide deck was 22 ms of patterns per preview).
+var nativeRefNeeds = []string{"<!--", "](", "::", ":", "=", ":/"}
+
 // Reject local references that would leave the snapshot before invoking the
 // general parser/renderer. A workspace snapshot never follows source symlinks.
 func nativeUnsafeReference(root, selected string) (map[string]any, error) {
@@ -700,6 +709,9 @@ func nativeScanAll(root, path string) (map[string]any, []string, []string, error
 	var includes, refs []string
 	for i, line := range strings.Split(string(raw), "\n") {
 		for patternIndex, pattern := range nativeRefPatterns {
+			if !strings.Contains(line, nativeRefNeeds[patternIndex]) {
+				continue
+			}
 			for _, match := range pattern.FindAllStringSubmatch(line, -1) {
 				ref := strings.Trim(match[1], `"'`)
 				if ref == "" || strings.HasPrefix(ref, "#") || strings.HasPrefix(ref, "data:") || strings.Contains(ref, "://") || strings.HasPrefix(ref, "mailto:") {

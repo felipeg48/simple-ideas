@@ -25,12 +25,12 @@ type nativeBookChange struct {
 
 var nativeBookChanges = []nativeBookChange{
 	{"nothing", false, func(testing.TB, string, func(string, *string)) {}},
+	{"unrelated article saved", false, func(tb testing.TB, root string, _ func(string, *string)) {
+		writeLater(tb, filepath.Join(root, "small.md"), "# Small\n\nSaved.\n\nNotes: One slide.\n")
+	}},
 	{"deck preview with an edited buffer", false, func(_ testing.TB, _ string, tool func(string, *string)) {
 		s := "# Small\n\nEdited in the editor.\n\nNotes: One slide.\n"
 		tool("small.md", &s)
-	}},
-	{"unrelated article saved", false, func(tb testing.TB, root string, _ func(string, *string)) {
-		writeLater(tb, filepath.Join(root, "small.md"), "# Small\n\nSaved.\n\nNotes: One slide.\n")
 	}},
 	{"new .txt at the root", false, func(tb testing.TB, root string, _ func(string, *string)) {
 		writeLater(tb, filepath.Join(root, "todo.txt"), "later\n")
@@ -148,4 +148,38 @@ func BenchmarkNativeBookPageAfterChange(b *testing.B) {
 			}
 		})
 	}
+}
+
+// BenchmarkNativeCancelEarly: a cancel 1 to 20 ms into a 3,000-slide
+// preview, while its references are read and it is parsed (issue #87: the
+// answer in < 20 ms at any moment). max-ms is the slowest answer.
+func BenchmarkNativeCancelEarly(b *testing.B) {
+	defer removeNativeBundles()
+	root := nativePerfWorkspace(b, 3000, 0)
+	tool := nativePreviewTool(root)
+	src, _ := os.ReadFile(filepath.Join(root, "big.md"))
+	req := func(id, text string) json.RawMessage {
+		r, _ := json.Marshal(map[string]any{"protocol_version": 1, "path": "big.md", "request_id": id, "source": text})
+		return r
+	}
+	tool.CallContext(context.Background(), req("warm", string(src)))
+	var worst time.Duration
+	b.ResetTimer()
+	for i := 0; i < b.N; i++ {
+		for _, at := range []int{1, 2, 3, 5, 8, 10, 15, 20} {
+			raw := req(fmt.Sprint("c", i, "-", at), fmt.Sprintf("%s\nEdit %d %d.\n", src, i, at))
+			ctx, cancel := context.WithCancel(context.Background())
+			returned := make(chan time.Time, 1)
+			go func() {
+				tool.CallContext(ctx, raw)
+				returned <- time.Now()
+			}()
+			time.Sleep(time.Duration(at) * time.Millisecond)
+			t0 := time.Now()
+			cancel()
+			worst = max(worst, (<-returned).Sub(t0))
+		}
+	}
+	b.StopTimer()
+	b.ReportMetric(float64(worst.Microseconds())/1000, "max-ms")
 }
