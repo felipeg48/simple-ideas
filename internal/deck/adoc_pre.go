@@ -54,6 +54,7 @@ type adocPre struct {
 	file      string // the file's name, for {docname}
 	backslash bool   // a line of text had {backslash}: tokBackslash is in the output
 	warn      func(line int, format string, a ...any)
+	warnAt    func(line int, needle, format string, a ...any) // warn, with the columns of needle in the line
 }
 
 func newAdocPre(dir, file string, warn func(int, string, ...any)) *adocPre {
@@ -172,7 +173,9 @@ func (p *adocPre) subst(s string, line int) string {
 		if v, ok := p.attrs[name]; ok {
 			return v
 		}
-		if line > 0 && p.warn != nil {
+		if line > 0 && p.warnAt != nil {
+			p.warnAt(line, ref, "AsciiDoc: attribute {%s} is not set (kept as written)", m[2])
+		} else if line > 0 && p.warn != nil {
 			p.warn(line, "AsciiDoc: attribute {%s} is not set (kept as written)", m[2])
 		}
 		return ref

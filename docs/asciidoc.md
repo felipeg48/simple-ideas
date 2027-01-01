@@ -22,13 +22,17 @@ from the theme. Examples are example blocks, sidebars, verses, tables with
 widths or spans, horizontal lists and the table of contents. A stylesheet
 written for Asciidoctor still finds these blocks.
 
-`si check` reports what the converter could not read, with the `.adoc` file
-and the line of the construct itself (the image, the include, the xref), in an
-included part too: an undefined attribute, an xref to an id that does not
+`si check` reports what the converter could not read, with the `.adoc` file,
+the line of the construct itself and its columns (`one.adoc:9:5:` for the
+image, the include, the xref or the attribute reference), in an included part
+too: an undefined attribute, an xref to an id that does not
 exist in the whole document (the including file and its parts), a duplicate id,
 a short table row, an unknown block macro, or math that does not parse. In a
 guide, book or site, a link to a page or an anchor that does not exist is
-reported at its line, as written (`two.adoc#nope`). It also names what it keeps
+reported where it is written (`two.adoc#nope`): the file that holds it (an
+included part is its own), its line and columns, once for every place it is
+written; a short table row is reported at that row. A part that a page
+includes is not a page of its own: it needs no entry in `_nav.md`. It also names what it keeps
 as plain text or does not apply: a block or list style it does not know, an
 inline macro such as `foo:bar[]`, the `:doctype:`, `:hide-uri-scheme:` and
 `:showtitle:` attributes, and the `indent` option of `include::`.
@@ -244,7 +248,7 @@ si's own syntax, which an `.adoc` page reads too.
 
 si's tests carry a corpus of AsciiDoc files, one per construct on this page,
 with the HTML that Asciidoctor 2.0.26 writes for each. Every run compares the
-structure of si's page with Asciidoctor's: 86 of the 88 files match. The two
+structure of si's page with Asciidoctor's: 96 of the 98 files match. The two
 that differ do so on purpose: footnotes are one numbered list at the end, as
 in a Markdown page, and a figure's caption has no "Figure 1." (books and
 guides number figures themselves). The Markdown side runs the CommonMark

@@ -61,7 +61,7 @@ func TestAdocXrefText(t *testing.T) {
 		}
 	}
 	ps := problemsText(d)
-	if !strings.Contains(ps, `one.adoc:6: AsciiDoc: xref to "missing"`) {
+	if !strings.Contains(ps, `one.adoc:6:5: AsciiDoc: xref to "missing"`) {
 		t.Errorf("want the broken xref at its line:\n%s", ps)
 	}
 	for _, no := range []string{`"pp"`, "Plain Section", "{a}", "{b}", "{zz}"} {
@@ -97,7 +97,7 @@ func TestAdocIncludes(t *testing.T) {
 	if len(d.Problems) > 0 || strings.Contains(ps, "leveloffset") || strings.Contains(ps, "intro-anchor") {
 		t.Errorf("unexpected problems:\n%s", ps)
 	}
-	if !strings.Contains(ps, `parts/p.adoc:5: AsciiDoc: xref to "nowhere"`) {
+	if !strings.Contains(ps, `parts/p.adoc:5:5: AsciiDoc: xref to "nowhere"`) {
 		t.Errorf("want the broken xref in the part, at its line:\n%s", ps)
 	}
 	if strings.Count(ps, `"nowhere"`) != 1 {
@@ -106,7 +106,7 @@ func TestAdocIncludes(t *testing.T) {
 	// without optional, a missing include stays an error
 	dir = writeFiles(t, map[string]string{"m.adoc": "= M\n:type: article\n\ninclude::gone.adoc[]\n"})
 	d, _ = Parse(filepath.Join(dir, "m.adoc"))
-	if len(d.Problems) != 1 || !strings.Contains(d.Problems[0].String(), "m.adoc:4: include not found: gone.adoc") {
+	if len(d.Problems) != 1 || !strings.Contains(d.Problems[0].String(), "m.adoc:4:10: include not found: gone.adoc") {
 		t.Errorf("want the missing include as a problem: %v", d.Problems)
 	}
 }

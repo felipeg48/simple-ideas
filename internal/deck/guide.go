@@ -215,6 +215,7 @@ func (g *Guide) Defaults() Meta {
 	m := g.Meta
 	m.Type, m.Title, m.Description, m.Subtitle = "guide", "", "", ""
 	m.Fonts = absFontFiles(m.Fonts, g.Dir)
+	m.bookPage = g.IsBook()
 	if g.IsCourse() { // course-wide keys a lesson must not inherit
 		m.Duration, m.Minutes, m.Prerequisites, m.Instructor, m.Level, m.Certificate = "", "", "", "", "", ""
 	}

@@ -9,6 +9,7 @@ import (
 	"strconv"
 	"strings"
 	"unicode"
+	"unicode/utf8"
 
 	"github.com/felipeg48/simple-ideas/internal/config"
 )
@@ -58,6 +59,8 @@ type adocConv struct {
 	doc         bool // a document (type: article, lab, …): == is a heading, not a slide
 	script      bool // a screenplay: [stage directions] are content
 	wrote       bool
+	src         []string       // the file's lines, for the columns of a problem
+	spanAt      map[string]int // where the last span of a needle on a line ended
 
 	sh         *adocShared       // what the files of one document share
 	path       string            // the file (for problems and cross-file xrefs)
@@ -89,6 +92,8 @@ type adocXref struct {
 	plain bool
 	file  string
 	line  int
+	col   int // the xref's columns in its line (1-based, end exclusive); 0: not found
+	end   int
 }
 
 // adocShared is what the AsciiDoc files of one document share, in document
@@ -104,6 +109,7 @@ type adocShared struct {
 	xrefs   []adocXref
 	files   map[string]map[string]string // another file's ids and reftexts (cross-file xrefs with no text)
 	noCross bool                         // reading a file for its ids: its own cross-file xrefs are not followed
+	noNums  bool                         // a book's chapter: the book numbers its sections, :sectnums: does not
 }
 
 func newAdocShared() *adocShared {
@@ -123,10 +129,58 @@ const (
 	tokTOC       = "\uE004toc\uE004"
 )
 
+// span finds a construct in its source line: the text from the first of
+// the needles there to close ("" = the needle alone), as 1-based character
+// columns, end exclusive; 0, 0 when the line does not have it as written.
+// The same needle again on the line is the next occurrence.
+func (c *adocConv) span(line int, close string, needles ...string) (col, end int) {
+	if line < 1 || line > len(c.src) {
+		return 0, 0
+	}
+	l := c.src[line-1]
+	for _, nd := range needles {
+		key := strconv.Itoa(line) + ":" + nd
+		from := c.spanAt[key]
+		at := strings.Index(l[min(from, len(l)):], nd)
+		if at < 0 {
+			from = 0 // text read twice (a title, then its id): the first again
+			at = strings.Index(l, nd)
+		}
+		if at < 0 {
+			continue
+		}
+		at += min(from, len(l))
+		stop := at + len(nd)
+		if k := strings.Index(l[stop:], close); close != "" && k >= 0 {
+			stop += k + len(close)
+		}
+		if c.spanAt == nil {
+			c.spanAt = map[string]int{}
+		}
+		c.spanAt[key] = stop
+		return Cols(l, at, stop)
+	}
+	return 0, 0
+}
+
+// Cols is the range of text[a:b] in 1-based character columns, end exclusive.
+func Cols(text string, a, b int) (col, end int) {
+	return utf8.RuneCountInString(text[:a]) + 1, utf8.RuneCountInString(text[:b]) + 1
+}
+
+// warnAt is warnf with the columns of what the problem is about (needle).
+func (c *adocConv) warnAt(line int, needle, format string, a ...any) {
+	n := len(c.warns)
+	c.warnf(line, format, a...)
+	if len(c.warns) > n {
+		c.warns[n].Col, c.warns[n].EndCol = c.span(line, "", needle)
+	}
+}
+
 func (c *adocConv) warnf(line int, format string, a ...any) {
 	p := Problem{Line: line, Msg: fmt.Sprintf(format, a...)}
 	for _, w := range c.warns { // text read twice (a title, then its id) warns once
-		if w == p {
+		if w.Line == p.Line && w.Msg == p.Msg {
 			return
 		}
 	}
@@ -195,11 +249,13 @@ func adocConvertIn(src, path string, inherit map[string]string, doc bool, sh *ad
 		dir, file = filepath.Dir(path), filepath.Base(path)
 	}
 	c.pre = newAdocPre(dir, file, c.warnf)
+	c.pre.warnAt = c.warnAt
 	c.ext = ProjectExtensions(path)
 	for k, v := range inherit {
 		c.pre.attrs[k] = v
 	}
 	lines := strings.Split(strings.ReplaceAll(src, "\r\n", "\n"), "\n")
+	c.src = lines
 	i := 0
 	if off == 0 {
 		i = c.header(lines)
@@ -244,7 +300,12 @@ func adocConvertIn(src, path string, inherit map[string]string, doc bool, sh *ad
 	}
 	if own {
 		for k, l := range c.out {
-			c.out[k] = sh.resolve(l, func(x adocXref) { c.warnf(x.line, "AsciiDoc: xref to %q: no anchor or section has that id", x.id) })
+			c.out[k] = sh.resolve(l, func(x adocXref) {
+				n := len(c.warns)
+				if c.warnf(x.line, "AsciiDoc: xref to %q: no anchor or section has that id", x.id); len(c.warns) > n {
+					c.warns[n].Col, c.warns[n].EndCol = x.col, x.end
+				}
+			})
 		}
 	}
 	return adocResult{md: strings.Join(c.out, "\n"), from: c.from, warns: c.warns, attrs: c.pre.attrs}
@@ -1062,7 +1123,7 @@ func (c *adocConv) section(level int, title string, ba *battrs, line int) {
 			}
 			shown = cap + romanLetter(c.appendix) + ": " + title
 			c.inAppendix, c.appNum = true, nil
-		} else if _, on := c.pre.attrs["sectnums"]; on && !adocSpecial[style] {
+		} else if _, on := c.pre.attrs["sectnums"]; on && !adocSpecial[style] && !c.sh.noNums {
 			lv, _ := strconv.Atoi(c.pre.attrs["sectnumlevels"])
 			if lv == 0 {
 				lv = 3
@@ -1299,16 +1360,30 @@ func (c *adocConv) paragraph(lines []aline, ba *battrs, prefix string, depth int
 			c.emit(prefix, `<div class="title">`+c.inlinePlain(ba.title)+`</div>`, n)
 		}
 		c.blank(prefix, n)
-		c.emit(prefix, md, n)
+		c.emitPara(prefix, md, lines)
 		c.blank(prefix, n)
 		c.emit(prefix, `</div>`, n)
 	} else {
-		c.emit(prefix, md, n)
+		c.emitPara(prefix, md, lines)
 	}
 	c.blank(prefix, n)
 	c.wrote = true
 	if prefix == "" {
 		c.flushFoot(prefix, n)
+	}
+}
+
+// emitPara writes a paragraph's Markdown, each line at its own source line
+// when the text kept its lines (a problem in its second line is there, not
+// at its first).
+func (c *adocConv) emitPara(prefix, md string, lines []aline) {
+	out := strings.Split(md, "\n")
+	for k, l := range out {
+		n := lines[0].n
+		if len(out) == len(lines) {
+			n = lines[k].n
+		}
+		c.emit(prefix, l, n)
 	}
 }
 
@@ -2032,6 +2107,11 @@ func (c *adocConv) xrefLink(target, label string, plain bool, line int) string {
 	}
 	if file == "" {
 		x := adocXref{id: frag, text: label, plain: plain, file: c.path, line: line}
+		if x.col, x.end = c.span(line, "", "<<"+target+">>"); x.col == 0 { // <<id>> before <<id2>>
+			if x.col, x.end = c.span(line, ">>", "<<"+target+",", "<<"+target); x.col == 0 {
+				x.col, x.end = c.span(line, "]", "xref:"+target+"[")
+			}
+		}
 		if strings.ContainsAny(frag, " .'-") {
 			in := &adocInl{c: c, plain: true}
 			x.title = strings.TrimSpace(html.UnescapeString(in.restore(in.replacements(strings.NewReplacer("&", "&amp;", "<", "&lt;", ">", "&gt;").Replace(frag)))))

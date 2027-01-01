@@ -281,6 +281,20 @@ func (dr *deckRenderer) at(sc *slideCtx, format string, a ...any) deck.Problem {
 		if n := refLine(strings.Split(sc.s.Body, "\n"), p.Msg); n > 0 { // the line that names the file
 			p.Line = sc.s.BodyLine(n)
 		}
+		if ref := refFile(p.Msg); ref != "" { // and where on it (an AsciiDoc :imagesdir: is not in the line)
+			l := dr.d.SourceLine(sc.s.File, p.Line)
+			for {
+				if at := strings.Index(l, ref); at >= 0 {
+					p.Col, p.EndCol = deck.Cols(l, at, at+len(ref))
+					break
+				}
+				_, rest, ok := strings.Cut(ref, "/")
+				if !ok {
+					break
+				}
+				ref = rest
+			}
+		}
 	}
 	if wd, err := os.Getwd(); err == nil {
 		if r, err := filepath.Rel(wd, p.File); err == nil && !strings.HasPrefix(r, "..") {

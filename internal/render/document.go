@@ -316,12 +316,7 @@ func emptyRow(row ast.Node) bool {
 // file a problem message names ("missing file: x", "x is 3.1 MB, ..."); 0
 // when there is none.
 func refLine(lines []string, msg string) int {
-	var ref string
-	if r, ok := strings.CutPrefix(msg, "missing file: "); ok {
-		ref, _, _ = strings.Cut(r, " (")
-	} else if r, rest, ok := strings.Cut(msg, " is "); ok && strings.Contains(rest, " MB, inlined") {
-		ref = r
-	}
+	ref := refFile(msg)
 	if ref == "" {
 		return 0
 	}
@@ -331,6 +326,18 @@ func refLine(lines []string, msg string) int {
 		}
 	}
 	return 0
+}
+
+// refFile is the file a problem message names, "" when it names none.
+func refFile(msg string) string {
+	if r, ok := strings.CutPrefix(msg, "missing file: "); ok {
+		ref, _, _ := strings.Cut(r, " (")
+		return ref
+	}
+	if r, rest, ok := strings.Cut(msg, " is "); ok && strings.Contains(rest, " MB, inlined") {
+		return r
+	}
+	return ""
 }
 
 // slugger makes GitHub-style heading ids: lower case, spaces to hyphens,
