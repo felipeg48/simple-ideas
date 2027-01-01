@@ -75,7 +75,7 @@ func TestNativeDiagnosticsAnyWorkingFolder(t *testing.T) {
 	root = filepath.Join(root, "fx", "adoc")
 	main := "= Main\n\n== Intro\n\nText.\n\ninclude::parts/one.adoc[]\n"
 	writeFiles(t, root, map[string]string{"main.adoc": main, "parts/one.adoc": "== Part one\n\nFirst.\n\nMore.\n\nSee <<nowhere>>.\n"})
-	const want = `[{"column":1,"end_column":17,"end_line":7,"file":"parts/one.adoc","line":7,`
+	const want = `[{"column":5,"end_column":16,"end_line":7,"file":"parts/one.adoc","line":7,`
 	for _, cwd := range []string{string(filepath.Separator), root, filepath.Dir(root), filepath.Join(root, "parts"), t.TempDir()} {
 		h := startMCPHelper(t, root, cwd)
 		for _, tool := range []string{"si_native_outline", "si_native_slide", "si_native_preview"} {
