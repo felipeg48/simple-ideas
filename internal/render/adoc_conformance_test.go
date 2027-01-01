@@ -213,7 +213,7 @@ func skeleton(s string) string {
 						flush()
 					} else if mk, ok := skelMark[as]; ok && !skipping() && !(as == "code" && ctx() == "pre") {
 						cur.WriteString(mk)
-					} else if tag == "a" && !skipping() {
+					} else if as == "a" && !skipping() {
 						cur.WriteString("]")
 					}
 					stack = stack[:k]
@@ -276,6 +276,9 @@ func skeleton(s string) string {
 		if tag == "span" && strings.Contains(cls, " hl ") { // si's ==highlight== is AsciiDoc's #mark#
 			as = "mark"
 		}
+		if tag == "a" && !skelHref.MatchString(attrs) { // <a id="x"></a>: an anchor, not a link
+			as = ""
+		}
 		if c == "title" {
 			flush()
 		}
@@ -283,7 +286,7 @@ func skeleton(s string) string {
 			if mk, ok := skelMark[as]; ok {
 				cur.WriteString(mk)
 			}
-			if tag == "a" {
+			if as == "a" {
 				cur.WriteString("[")
 			}
 		}

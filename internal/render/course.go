@@ -612,6 +612,13 @@ func renderCourse(full *deck.Guide, opt Options) (pages []GuidePage, problems, w
 	for _, f := range full.Pages {
 		listed[f] = true
 	}
+	for _, p := range pages {
+		if p.Deck != nil {
+			for _, f := range p.Deck.Includes { // a part a page includes is built with that page
+				listed[f] = true
+			}
+		}
+	}
 	for _, f := range full.Unlisted() {
 		if !listed[f] {
 			warnings = append(warnings, deck.Problem{File: deck.Rel(f), Msg: "not listed in " + deck.CourseFile + ": it is not built"})

@@ -61,7 +61,7 @@ func TestAdocIncludePart(t *testing.T) {
 	if len(d.Problems) > 0 || strings.Contains(ps, "not found: inc") {
 		t.Errorf("a file that exists is never not found:\n%s", ps)
 	}
-	for _, want := range []string{`m.adoc:8: include inc/p.adoc: tag "nope" not found`, `inc/p.adoc:8: AsciiDoc: xref to "nowhere"`} {
+	for _, want := range []string{`m.adoc:8: include inc/p.adoc: tag "nope" not found`, `inc/p.adoc:8:9: AsciiDoc: xref to "nowhere"`} {
 		if !strings.Contains(ps, want) {
 			t.Errorf("want %q in:\n%s", want, ps)
 		}

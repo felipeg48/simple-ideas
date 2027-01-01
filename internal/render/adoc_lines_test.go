@@ -1,6 +1,7 @@
 package render
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -31,8 +32,8 @@ func TestAdocProblemLines(t *testing.T) {
 		"parts/p.adoc": "== Part\n\ntext\n\nmore\n\nimage::nope6.png[]\n",
 	})
 	want := map[string][]string{
-		"d.adoc": {"d.adoc:10: missing file: nope.png", "d.adoc:18: missing file: nope3.png", "d.adoc:21: missing file: nope4.png"},
-		"a.adoc": {"p.adoc:7: missing file: nope6.png"},
+		"d.adoc": {"d.adoc:10:8: missing file: nope.png", "d.adoc:18:11: missing file: nope3.png", "d.adoc:21:13: missing file: nope4.png"},
+		"a.adoc": {"p.adoc:7:8: missing file: nope6.png"},
 	}
 	for f, ws := range want {
 		d, err := deck.Parse(filepath.Join(dir, f))
@@ -70,7 +71,7 @@ func TestGuideLinkProblemLines(t *testing.T) {
 		got = append(got, p.String())
 	}
 	all := strings.Join(got, "\n")
-	for _, w := range []string{"one.adoc:5: link to two.adoc#nope: no such anchor on that page", "one.adoc:6: link to three.adoc: no such page in the guide"} {
+	for _, w := range []string{"one.adoc:5:5: link to two.adoc#nope: no such anchor on that page", "one.adoc:6:1: link to three.adoc: no such page in the guide"} {
 		if !strings.Contains(all, w) {
 			t.Errorf("want %q, got:\n%s", w, all)
 		}
@@ -80,5 +81,57 @@ func TestGuideLinkProblemLines(t *testing.T) {
 	}
 	if one := string(pages[0].Result.HTML); !strings.Contains(one, `<a href="two.html#_second_part">Second part</a>`) {
 		t.Error("a cross-page xref with no text takes the section's title")
+	}
+}
+
+// TestGuideLinkProblemPlaces: a link problem is reported where the link is
+// written (not at a plain mention above it), once for every occurrence, with
+// its columns, in the included part that wrote it; a book does not repeat it
+// for its one-file build; an included part is not an orphan; a short table
+// row is reported at its own line (#90).
+func TestGuideLinkProblemPlaces(t *testing.T) {
+	dir := writeTree(t, map[string]string{
+		"_nav.md":      "---\ntitle: B\ntype: book\n---\n\n- [One](one.adoc)\n- [Two](two.adoc)\n",
+		"one.adoc":     "= One\n\nPlain text: two.adoc#nope here.\n\n== Section\n\nSee xref:two.adoc#nope[a link] and xref:two.adoc#nope[again],\nand xref:three.adoc[gone] with image:gone.png[] and {unset-attr}.\n\ninclude::parts/p.adoc[]\n\n|===\n|a |b\n\n|1 |2\n|3\n|===\n",
+		"parts/p.adoc": "== Part\n\nSee <<localnope>> and xref:two.adoc#partnope[x].\n",
+		"two.adoc":     "= Two\n:sectnums:\n\n== Second\n\ntext\n",
+	})
+	g, err := deck.LoadGuide(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	pages, probs, warns := RenderGuide(g, Options{})
+	for _, p := range pages { // a book numbers its chapters' sections: :sectnums: does not number them again
+		if strings.Contains(string(p.Result.HTML), "1. Second") {
+			t.Errorf("%s: :sectnums: numbered a book chapter's section", p.Rel)
+		}
+	}
+	var got []string
+	for _, p := range append(probs, warns...) {
+		got = append(got, fmt.Sprintf("%s [%d,%d)", p.String(), p.Col, p.EndCol))
+	}
+	all := strings.Join(got, "\n")
+	for _, w := range []string{
+		"one.adoc:7:5: link to two.adoc#nope: no such anchor on that page [5,31)",
+		"one.adoc:7:36: link to two.adoc#nope: no such anchor on that page [36,61)",
+		"one.adoc:8:5: link to three.adoc: no such page in the guide [5,26)",
+		"one.adoc:8:38: missing file: gone.png [38,46)",
+		"one.adoc:8:53: AsciiDoc: attribute {unset-attr} is not set (kept as written) [53,65)",
+		"p.adoc:3:5: link to <<localnope>>: no such anchor on that page [5,18)",
+		"p.adoc:3:5: AsciiDoc: xref to \"localnope\": no anchor or section has that id [5,18)",
+		"p.adoc:3:23: link to two.adoc#partnope: no such anchor on that page [23,48)",
+		"one.adoc:16: AsciiDoc: the last row of this table has 1 of 2 cells",
+	} {
+		if !strings.Contains(all, w) {
+			t.Errorf("want %q, got:\n%s", w, all)
+		}
+	}
+	for _, no := range []string{"one.adoc:3", "book.md", ".md#", "not listed"} {
+		if strings.Contains(all, no) {
+			t.Errorf("unexpected %q in:\n%s", no, all)
+		}
+	}
+	if len(probs) != 6 {
+		t.Errorf("want 6 problems, got %d:\n%s", len(probs), all)
 	}
 }

@@ -1,0 +1,2 @@
+// doc: `{backtick}`
+A {backslash}{backtick} pair, a {backslash} alone and {backtick}code{backtick}.

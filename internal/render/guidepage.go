@@ -56,6 +56,7 @@ func (c *GuideCache) Changed(files []string) {
 // pageFacts is what the other pages need from one rendered page.
 type pageFacts struct {
 	includes           []string // the page's included files
+	links              []linkAt // the links its source writes (pageLinks)
 	key                string
 	parseErr           string
 	unlisted           bool // front matter `unlisted: true`
@@ -102,7 +103,7 @@ func pageKey(f, chapter, kind, prefix string) string {
 // factsOf reads a rendered page's facts: listed book pages also get their
 // index terms and cross-references.
 func factsOf(d *deck.Deck, res Result, rel, loc string, book bool) *pageFacts {
-	pf := &pageFacts{includes: d.Includes, title: plain(d.Title()), isDeck: !d.IsDoc(), problems: res.Problems, warnings: res.Warnings,
+	pf := &pageFacts{includes: d.Includes, links: pageLinks(d), title: plain(d.Title()), isDeck: !d.IsDoc(), problems: res.Problems, warnings: res.Warnings,
 		labels: res.labels, toc: res.toc, body: res.body, ids: map[string]bool{}, unlisted: d.Meta.Unlisted == "true"}
 	h := string(res.HTML)
 	if book {
@@ -330,6 +331,12 @@ func RenderGuidePage(g *deck.Guide, opt Options, file string, c *GuideCache) (pa
 			all = append(all, pageAt{rel: gp[0], file: filepath.Join(g.Dir, strings.TrimSuffix(gp[0], ".html")+".md"), pf: &pageFacts{title: plain(t)}})
 		}
 	}
+	included := map[string]bool{} // a part a page includes is built with that page
+	for _, p := range listed {
+		for _, f := range p.pf.includes {
+			included[f] = true
+		}
+	}
 	for _, f := range g.Unlisted() {
 		if opt.stopped() {
 			return nil, nil, nil
@@ -338,6 +345,9 @@ func RenderGuidePage(g *deck.Guide, opt Options, file string, c *GuideCache) (pa
 			problems = append(problems, pf.problems...)
 			warnings = append(warnings, pf.warnings...)
 			all = append(all, pageAt{f, guideRel(g, f), pf, false})
+			continue
+		}
+		if included[f] {
 			continue
 		}
 		warnings = append(warnings, deck.Problem{File: deck.Rel(f), Msg: "not listed in " + deck.NavFile + ": it is not built"})
@@ -394,12 +404,13 @@ func RenderGuidePage(g *deck.Guide, opt Options, file string, c *GuideCache) (pa
 	}
 	var lps []linkPage
 	for _, p := range all {
-		lp := linkPage{rel: p.rel, file: p.file, includes: p.pf.includes, ids: p.pf.ids, isDeck: p.pf.isDeck, anyAnchor: p.pf.ids == nil, hrefs: finished(p, p.pf.hrefs)}
+		lp := linkPage{rel: p.rel, file: p.file, links: p.pf.links, ids: p.pf.ids, isDeck: p.pf.isDeck, anyAnchor: p.pf.ids == nil, hrefs: finished(p, p.pf.hrefs)}
 		if p.listed && book {
 			lp.ixFrom, lp.ixTo = offset[p.file]+1, offset[p.file]+len(p.pf.entries)
 		}
 		if book && p.rel == "book.html" {
 			lp = bookLinkPage(p.file, listed, offset, finished)
+			lp.quiet = true // its chapters report their links
 		}
 		lps = append(lps, lp)
 	}
@@ -457,7 +468,8 @@ func bookLinkPage(file string, listed []pageAt, offset map[string]int, finished 
 // term anchors ix-ixFrom … ix-ixTo besides), and its links in order.
 type linkPage struct {
 	rel, file    string
-	includes     []string // the page's included files, where its links may be written
+	links        []linkAt // the links its source writes, each at its file and line
+	quiet        bool     // its links are another page's too (the one-file book): not reported again
 	ids          map[string]bool
 	ixFrom, ixTo int
 	isDeck       bool

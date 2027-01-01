@@ -23,8 +23,8 @@ func TestNativeCatalogRequestID(t *testing.T) {
 	}
 }
 
-// Outline diagnostics name the included file, its line and a non-empty
-// range, as the preview's do (issue #82).
+// Outline diagnostics name the included file, its line and the xref's own
+// columns, as the preview's do (issues #82, #90).
 func TestNativeOutlineIncludeDiagnostics(t *testing.T) {
 	root := t.TempDir()
 	writeFiles(t, root, map[string]string{
@@ -37,7 +37,7 @@ func TestNativeOutlineIncludeDiagnostics(t *testing.T) {
 		return string(b)
 	}
 	outline, preview := diag("si_native_outline"), diag("si_native_preview")
-	if outline != preview || !strings.Contains(outline, `"column":1,"end_column":17,"end_line":7,"file":"parts/one.adoc","line":7`) {
+	if outline != preview || !strings.Contains(outline, `"column":5,"end_column":16,"end_line":7,"file":"parts/one.adoc","line":7`) {
 		t.Errorf("outline %s\npreview %s", outline, preview)
 	}
 }
@@ -91,16 +91,12 @@ func TestNativePositionEncoding(t *testing.T) {
 		if got["ok"] != true || len(edits) != 2 || edits[0].Col != col(line3, "intro-anchor") || edits[1].Col != col(line6, "intro-anchor") {
 			t.Errorf("%q rename: %v %v", enc, got["error"], edits)
 		}
-		// the xref warning: the line's text, from the first to the last character
+		// the xref warning: the xref's own columns, not the whole line (#90)
 		args["path"] = "a.adoc"
 		for _, tool := range []string{"si_native_preview", "si_native_outline"} {
 			got = nativeCall(t, indexTool(t, root, tool), args)
 			ds, _ := got["diagnostics"].([]map[string]any)
-			end := len([]rune(line6)) + 1
-			if enc == "utf-16" {
-				end = u16Col(line6+"$", "$")
-			}
-			if len(ds) != 1 || ds[0]["column"] != 1 || ds[0]["end_column"] != end {
+			if len(ds) != 1 || ds[0]["column"] != col(line6, "<<nowhere>>") || ds[0]["end_column"] != col(line6+"$", "<<nowhere>>")+len("<<nowhere>>") {
 				t.Errorf("%q %s diagnostics: %v", enc, tool, ds)
 			}
 		}

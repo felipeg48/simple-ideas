@@ -1,0 +1,8 @@
+// doc: `<<Section Title>>`
+== A -- B
+
+== Wait... what
+
+== It's here
+
+See <<A -- B>> and <<Wait... what>> and <<It's here>>.

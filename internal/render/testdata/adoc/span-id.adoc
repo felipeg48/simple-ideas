@@ -1,0 +1,2 @@
+// doc: `[#id.role]#text#`
+Some [#anid.r]#text# here and [.r]#more#. See <<anid,the span>>.

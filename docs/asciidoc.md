@@ -22,13 +22,17 @@ from the theme. Examples are example blocks, sidebars, verses, tables with
 widths or spans, horizontal lists and the table of contents. A stylesheet
 written for Asciidoctor still finds these blocks.
 
-`si check` reports what the converter could not read, with the `.adoc` file
-and the line of the construct itself (the image, the include, the xref), in an
-included part too: an undefined attribute, an xref to an id that does not
+`si check` reports what the converter could not read, with the `.adoc` file,
+the line of the construct itself and its columns (`one.adoc:9:5:` for the
+image, the include, the xref or the attribute reference), in an included part
+too: an undefined attribute, an xref to an id that does not
 exist in the whole document (the including file and its parts), a duplicate id,
 a short table row, an unknown block macro, or math that does not parse. In a
 guide, book or site, a link to a page or an anchor that does not exist is
-reported at its line, as written (`two.adoc#nope`). It also names what it keeps
+reported where it is written (`two.adoc#nope`): the file that holds it (an
+included part is its own), its line and columns, once for every place it is
+written; a short table row is reported at that row. A part that a page
+includes is not a page of its own: it needs no entry in `_nav.md`. It also names what it keeps
 as plain text or does not apply: a block or list style it does not know, an
 inline macro such as `foo:bar[]`, the `:doctype:`, `:hide-uri-scheme:` and
 `:showtitle:` attributes, and the `indent` option of `include::`.
@@ -64,6 +68,8 @@ si `---` front matter block, and si passes it through unchanged.
 | AsciiDoc | What it does |
 |---|---|
 | `:name: value`, `:name!:` | sets or unsets an attribute, in document order (an entry in the body applies from that line on) |
+| a value ending with ` \` | continues on the next line, joined by a space; ` + \` keeps a line break there |
+| `:imagesdir:` | the folder in front of the image targets below its line (`:imagesdir!:` ends it) |
 | `{name}` | the attribute's value; an undefined one stays as written and `si check` warns (not inside `stem:[…]`, `pass:[…]` or a `+…+` passthrough, which keep it as written) |
 | `{counter:fig}`, `{counter2:fig}`, `{fig}` | counters: number, letter, or a start value with `{counter:fig:A}` |
 | `{empty}`, `{sp}`, `{nbsp}`, `{zwsp}`, `{amp}`, `{lt}`, `{gt}`, `{quot}`, `{apos}`, `{plus}`, `{brvbar}`, `{vbar}`, `{caret}`, `{backtick}`, `{tilde}`, `{startsb}`, `{endsb}`, `{deg}` … | the built-in character attributes |
@@ -85,9 +91,9 @@ si `---` front matter block, and si passes it through unchanged.
 | `== Section` | a new slide in a deck (`---` and `## Section`), a heading in a document |
 | `=== Sub` … `====== Sub` | `###` … `######` headings |
 | `[[id]]`, `[#id]`, `[#id.role]` before a section | that id, and the role as a class: `## Section {#id .role}` |
-| no id given | Asciidoctor's id: `_` + the title in lower case, words joined by `_` (`== Step 1: Reset` is `#_step_1_reset`, `== A -- B` is `#_ab`: replacements are made first); `:idprefix:`, `:idseparator:` and `:sectids!:` change it from the line where they are set (with `:sectids!:` si still gives the heading a plain id for its contents entry) |
-| `:sectnums:`, `:sectnumlevels: 2` | numbered titles (`1.`, `1.1.`) |
-| `[appendix]` | `Appendix A: Title` (`:appendix-caption:`) |
+| no id given | Asciidoctor's id: `_` + the title in lower case, words joined by `_` (`== Step 1: Reset` is `#_step_1_reset`, `== A -- B` is `#_ab`: replacements are made first); `:idprefix:`, `:idseparator:` and `:sectids!:` change it from the line where they are set, and `:idprefix!:` or `:idseparator!:` is `_` again; a link in the title gives its text only (with `:sectids!:` si still gives the heading a plain id for its contents entry) |
+| `:sectnums:`, `:sectnumlevels: 2` | numbered titles (`1.`, `1.1.`), from the line where it is set; `:sectnums!:` stops the numbers there and a later `:sectnums:` carries on |
+| `[appendix]` | `Appendix A: Title` (`:appendix-caption:`); with `:sectnums:` its sections are `A.1.`, `A.1.1.` |
 | `[discrete]` | a heading that is not a section (no slide, not in the contents) |
 | `:toc:`, `toc::[]` with `:toc: macro`, `:toc: preamble`, `:toclevels: 3`, `:toc-title:` | the table of contents (`<div id="toc" class="toc">`) |
 
@@ -165,14 +171,14 @@ a `si check` warning.
 |---|---|
 | `*strong*`, `**un**constrained`, `_emphasis_`, `__un__constrained` | bold and italic |
 | `` `code` ``, `` `+literal+` `` | inline code |
-| `#mark#` | si's highlight, `==mark==`; `[.role]#text#` is a span with that class |
+| `#mark#` | si's highlight, `==mark==`; `[.role]#text#` is a span with that class, `[#id.role]#text#` one with that id too |
 | `^super^`, `~sub~` | superscript and subscript |
 | `` "`double`" ``, `` '`single`' `` | curly quotes |
 | `(C)`, `(R)`, `(TM)`, `--`, `...`, `->`, `=>`, `<-`, `<=`, `it's` | ©, ®, ™, an em dash (at the end of a line too), an ellipsis, arrows and a curly apostrophe (each one in `rock'n'roll`, and `` `'90s `` for one before a word); `\(C)` keeps it as written |
 | `+text+`, `++text++`, `+++html+++`, `pass:[…]`, `$$text$$` | passthroughs: the text as written, `+++html+++` and `pass:[…]` as raw HTML; a `{name}` inside stays as written (`pass:a[…]` replaces it) |
 | `https://example.com[label]`, `link:page.html[label]`, `<https://…>`, a bare URL, `mailto:a@b.c[mail]`, an email address | links; `label^` or `window=_blank` opens a new tab |
-| `<<id>>`, `<<id,text>>`, `xref:other.adoc#id[text]` | links to the section (named by its title or `reftext`), or to the other page |
-| `<<Section Title>>`, `<<missing>>`, `xref:other.adoc#id[]` | an xref by a section's title reaches it; one that names nothing reads `[missing]` (and `si check` warns); one to another page with no text takes that section's `reftext` or title there, else the page's name |
+| `<<id>>`, `<<id,text>>`, `xref:other.adoc#id[text]` | links to the section or the block (named by its title, a block's `.Title`, or `reftext`), or to the other page |
+| `<<Section Title>>`, `<<missing>>`, `xref:other.adoc#id[]` | an xref by a section's title reaches it (`<<A -- B>>` too: the title is compared as it reads); one that names nothing reads `[missing]` (and `si check` warns); one to another page with no text takes that section's `reftext` or title there, else the page's name |
 | `[[id]]`, `anchor:id[]`, `[[[ref]]]` | anchors and bibliography entries; an id may hold Unicode letters, as in Asciidoctor (`[[début]]`, `<<début>>`) |
 | `footnote:[text]`, `footnote:id[text]`, `footnote:id[]` | si's footnotes, numbered, listed at the end of the slide or page; the text runs to its matching `]`, so it may hold a link with text |
 | `image:icon.svg[Icon,20]` | an inline image; with no alt text, Asciidoctor's alt from the file name, and `image:icon.svg[""]` for none |
@@ -251,7 +257,7 @@ si's own syntax, which an `.adoc` page reads too.
 
 si's tests carry a corpus of AsciiDoc files, one per construct on this page,
 with the HTML that Asciidoctor 2.0.26 writes for each. Every run compares the
-structure of si's page with Asciidoctor's: 98 of the 101 files match. The
+structure of si's page with Asciidoctor's: 108 of the 111 files match. The
 three that differ do so on purpose: footnotes are one numbered list at the
 end, as in a Markdown page (two files), and a figure's caption has no "Figure 1." (books and
 guides number figures themselves). The Markdown side runs the CommonMark

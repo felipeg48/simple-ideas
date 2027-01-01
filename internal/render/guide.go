@@ -244,9 +244,20 @@ func RenderGuide(g *deck.Guide, opt Options) (pages []GuidePage, problems, warni
 	// out of the navigator menu (g.Items never holds it) and raises no orphan
 	// warning. Its cta/footer/body links resolve in si check like any page's.
 	opt.Chapter, opt.ChapterKind = "", ""
+	included := map[string]bool{} // a part a page includes is built with that page
+	for _, p := range pages {
+		if p.Deck != nil {
+			for _, f := range p.Deck.Includes {
+				included[f] = true
+			}
+		}
+	}
 	for _, f := range g.Unlisted() {
 		if d, err := deck.ParseWith(f, g.Defaults()); err == nil && d.Meta.Unlisted == "true" {
 			renderPage(f, d)
+			continue
+		}
+		if included[f] {
 			continue
 		}
 		warnings = append(warnings, deck.Problem{File: deck.Rel(f), Msg: "not listed in " + deck.NavFile + ": it is not built"})
@@ -262,38 +273,113 @@ var (
 	hrefRE      = regexp.MustCompile(`<a\b[^>]*\shref="([^"]+)"`)
 )
 
-// linkSource finds where a page's source (the page, then its includes)
-// writes the link to path#frag (path: the built page, x.html, "" for the page
-// itself): its file, line and the link as written there (x.adoc, x.md, or
-// <<frag>>). Not found: the page, no line, and def.
-func linkSource(file string, includes []string, path, frag, def string) (string, int, string) {
-	pat := ""
-	if path != "" {
-		pat = `(?:^|[^\w./-])(` + regexp.QuoteMeta(strings.TrimSuffix(path, ".html")) + `(?:\.md|\.adoc|\.asciidoc|\.html)?`
-		if frag != "" {
-			pat += `#` + regexp.QuoteMeta(frag)
-		}
-		pat += `)(?:[^\w#.-]|$)`
-	} else {
-		pat = `(#` + regexp.QuoteMeta(frag) + `|<<` + regexp.QuoteMeta(frag) + `(?:,[^>]*)?>>)(?:[^\w.-]|$)`
-	}
-	re, err := regexp.Compile(pat)
-	if err != nil {
-		return file, 0, def
-	}
-	files := append([]string{file}, includes...)
-	for _, f := range files {
-		raw, err := os.ReadFile(f)
-		if err != nil {
-			continue
-		}
-		for i, l := range strings.Split(string(raw), "\n") {
-			if m := re.FindStringSubmatch(l); m != nil {
-				return f, i + 1, m[1]
+// linkAt is a link where a page's source writes it: the file (an included
+// part is its own), the line, and the target as written there, without its
+// extension (raw) and cleaned (path; "" is the page itself).
+type linkAt struct {
+	file            string
+	line            int
+	raw, path, frag string
+}
+
+var (
+	linkMdRE  = regexp.MustCompile(`\]\(\s*<?([^)\s>]+)|\bhref="([^"]+)"|^\s{0,3}\[[^\]]+\]:\s*<?([^\s>]+)`)
+	linkExtRE = regexp.MustCompile(`\.(?:md|adoc|asciidoc|html)$`)
+)
+
+// pageLinks reads the links to pages and anchors out of d's parts, each at
+// the file and line that wrote it (an AsciiDoc part's line is its source's:
+// Slide.BodyLine). Code blocks are not read.
+func pageLinks(d *deck.Deck) []linkAt {
+	var out []linkAt
+	for _, s := range d.Slides {
+		fence := ""
+		for i, l := range strings.Split(s.Body, "\n") {
+			if t := strings.TrimSpace(l); strings.HasPrefix(t, "```") || strings.HasPrefix(t, "~~~") {
+				if fence == "" {
+					fence = t[:3]
+				} else if strings.HasPrefix(t, fence) {
+					fence = ""
+				}
+				continue
+			}
+			if fence != "" || !strings.Contains(l, "](") && !strings.Contains(l, "href=") && !strings.Contains(l, "]:") {
+				continue
+			}
+			for _, m := range linkMdRE.FindAllStringSubmatch(l, -1) {
+				t := html.UnescapeString(m[1] + m[2] + m[3])
+				if strings.Contains(t, ":") || strings.HasPrefix(t, "/") {
+					continue
+				}
+				path, frag, _ := strings.Cut(t, "#")
+				if path != "" && !linkExtRE.MatchString(path) {
+					continue
+				}
+				la := linkAt{file: s.File, line: s.BodyLine(i), raw: linkExtRE.ReplaceAllString(path, ""), frag: frag}
+				if la.raw != "" {
+					la.path = filepath.ToSlash(filepath.Clean(la.raw))
+				}
+				out = append(out, la)
 			}
 		}
 	}
-	return file, 0, def
+	return out
+}
+
+// linkSpan finds the nth link to la's target in its source line l: the link
+// as written there (x.adoc#id, <<id>>) and the columns of the whole construct
+// (xref:x.adoc#id[text]), 1-based, end exclusive. Where the line also names
+// the target in plain text, the constructs count, not the mention. Not
+// found: "", 0, 0.
+func linkSpan(l string, la linkAt, nth int) (written string, col, end int) {
+	tgt := ""
+	if la.raw != "" {
+		tgt = regexp.QuoteMeta(la.raw) + `(?:\.md|\.adoc|\.asciidoc|\.html)?`
+	}
+	if la.frag != "" {
+		tgt += "#" + regexp.QuoteMeta(la.frag)
+	}
+	pat := `(?:xref:|link:)?(` + tgt + `)(?:\[[^\]]*\])?`
+	if la.raw == "" {
+		pat = `<<` + regexp.QuoteMeta(la.frag) + `(?:,[^>]*)?>>|` + pat
+	}
+	re, err := regexp.Compile(pat)
+	if err != nil {
+		return "", 0, 0
+	}
+	type hit struct{ a, b, ta, tb int }
+	var all, strong []hit
+	for _, m := range re.FindAllStringSubmatchIndex(l, -1) {
+		h := hit{m[0], m[1], m[0], m[1]}
+		macro := strings.HasPrefix(l[m[0]:], "<<")
+		if m[2] >= 0 { // a target, not <<id>>: whole, not part of a longer path or id
+			h.ta, h.tb = m[2], m[3]
+			if h.ta > 0 && (strings.ContainsRune("./-_#", rune(l[h.ta-1])) || isWord(l[h.ta-1])) && h.ta == h.a {
+				continue
+			}
+			if h.tb < len(l) && h.tb == h.b && (isWord(l[h.tb]) || strings.ContainsRune("-#", rune(l[h.tb])) && la.frag != "" || l[h.tb] == '.' && h.tb+1 < len(l) && isWord(l[h.tb+1])) {
+				continue
+			}
+			macro = h.a < h.ta || h.b > h.tb || h.ta > 0 && strings.ContainsRune(`("<'`, rune(l[h.ta-1]))
+		}
+		all = append(all, h)
+		if macro {
+			strong = append(strong, h)
+		}
+	}
+	if len(strong) > 0 {
+		all = strong
+	}
+	if len(all) == 0 {
+		return "", 0, 0
+	}
+	h := all[min(nth, len(all)-1)]
+	col, end = deck.Cols(l, h.a, h.b)
+	return l[h.ta:h.tb], col, end
+}
+
+func isWord(c byte) bool {
+	return c == '_' || c >= '0' && c <= '9' || c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= 0x80
 }
 
 // checkGuideLinks finds links between the pages of a guide that point at a
@@ -304,7 +390,8 @@ func checkGuideLinks(pages []GuidePage, skip []string) []deck.Problem {
 	for _, p := range pages {
 		lp := linkPage{rel: p.Rel, file: p.File, ids: map[string]bool{}, isDeck: p.Deck != nil && !p.Deck.IsDoc()}
 		if p.Deck != nil {
-			lp.includes = p.Deck.Includes
+			lp.links = pageLinks(p.Deck)
+			lp.quiet = p.Rel == "book.html" && len(p.Deck.Slides) == 0 // the one-file book: its chapters report their links
 		}
 		var b strings.Builder
 		outsideScripts(string(p.Result.HTML), func(seg string) string { b.WriteString(seg + "\n"); return "" })
@@ -328,8 +415,25 @@ func checkLinkPages(pages []linkPage, skip []string) []deck.Problem {
 	}
 	var out []deck.Problem
 	memo := map[[2]string]linkFault{} // (the page's folder, href): the problem, none when msg is ""
+	src := map[string][]string{}      // the source files read for a problem's line
+	srcLine := func(file string, line int) string {
+		ls, ok := src[file]
+		if !ok {
+			b, _ := os.ReadFile(file)
+			ls = strings.Split(strings.ReplaceAll(string(b), "\r\n", "\n"), "\n")
+			src[file] = ls
+		}
+		if line < 1 || line > len(ls) {
+			return ""
+		}
+		return ls[line-1]
+	}
 	for _, p := range pages {
+		if p.quiet {
+			continue
+		}
 		seen := map[string]bool{}
+		told := map[deck.Problem]bool{}
 		for _, href := range p.hrefs {
 			if seen[href] || strings.Contains(href, ":") || strings.HasPrefix(href, "/") {
 				continue
@@ -344,9 +448,39 @@ func checkLinkPages(pages []linkPage, skip []string) []deck.Problem {
 				kind = linkProblem(p.rel, href, byRel, skip)
 				memo[key] = kind
 			}
-			if kind.msg != "" {
-				file, line, written := linkSource(p.file, p.includes, kind.path, kind.frag, kind.def)
-				out = append(out, deck.Problem{File: deck.Rel(file), Line: line, Msg: fmt.Sprintf(kind.msg, written)})
+			if kind.msg == "" {
+				continue
+			}
+			// every place the page's source writes the link, at its file and line
+			want, found := "", false
+			if kind.path != "" {
+				want = filepath.ToSlash(filepath.Clean(strings.TrimSuffix(kind.path, ".html")))
+			}
+			nth := map[linkAt]int{}
+			for _, la := range p.links {
+				if la.path != want || kind.frag != "" && la.frag != kind.frag {
+					continue
+				}
+				found = true
+				n := nth[la]
+				nth[la]++
+				written, col, end := linkSpan(srcLine(la.file, la.line), la, n)
+				if written == "" {
+					if written = la.raw; written != "" {
+						written += filepath.Ext(la.file)
+					}
+					if la.frag != "" {
+						written += "#" + la.frag
+					}
+				}
+				pr := deck.Problem{File: deck.Rel(la.file), Line: la.line, Col: col, EndCol: end, Msg: fmt.Sprintf(kind.msg, written)}
+				if !told[pr] {
+					told[pr] = true
+					out = append(out, pr)
+				}
+			}
+			if !found { // a link si wrote (a navigator, a partial): the page, no line
+				out = append(out, deck.Problem{File: deck.Rel(p.file), Msg: fmt.Sprintf(kind.msg, kind.def)})
 			}
 		}
 	}

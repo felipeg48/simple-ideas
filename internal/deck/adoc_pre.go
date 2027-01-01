@@ -48,11 +48,13 @@ var adocBuiltins = map[string]string{
 
 // adocPre holds the document's attributes while the lines are read.
 type adocPre struct {
-	attrs    map[string]string
-	counters map[string]string
-	dir      string // the file's folder: include:: in a listing reads from here ("" = not read)
-	file     string // the file's name, for {docname}
-	warn     func(line int, format string, a ...any)
+	attrs     map[string]string
+	counters  map[string]string
+	dir       string // the file's folder: include:: in a listing reads from here ("" = not read)
+	file      string // the file's name, for {docname}
+	backslash bool   // a line of text had {backslash}: tokBackslash is in the output
+	warn      func(line int, format string, a ...any)
+	warnAt    func(line int, needle, format string, a ...any) // warn, with the columns of needle in the line
 }
 
 func newAdocPre(dir, file string, warn func(int, string, ...any)) *adocPre {
@@ -114,13 +116,28 @@ func adocLevelOffset(cur, v string) string {
 	return strconv.Itoa(n)
 }
 
-// adocLiveAttrs act from the line where they are set (section ids and
-// levels), not on the whole document: the preprocessor leaves a marker line
+// adocLiveAttrs act from the line where they are set (section ids, levels
+// and numbers, the images' folder), not on the whole document: the preprocessor leaves a marker line
 // (tokAttr + the entry) where one is set, and the block parser applies it
 // when it gets there.
-var adocLiveAttrs = map[string]bool{"idprefix": true, "idseparator": true, "sectids": true, "leveloffset": true}
+var adocLiveAttrs = map[string]bool{"idprefix": true, "idseparator": true, "sectids": true, "leveloffset": true,
+	"imagesdir": true, "sectnums": true, "sectnumlevels": true}
 
 const tokAttr = "\uE005"
+
+// tokBackslash stands for a {backslash} in a line of text until the text is
+// written: the character itself, never an escape of the mark after it.
+const tokBackslash = "\uE006"
+
+// adocContinue joins an attribute value that ends with " \" to its next
+// line: with a space, or as a hard break when it ends with " + \".
+func adocContinue(v, next string) string {
+	v = strings.TrimSuffix(v, " \\")
+	if strings.HasSuffix(v, " +") {
+		return v + "\n" + strings.TrimSpace(next)
+	}
+	return v + " " + strings.TrimSpace(next)
+}
 
 // subst replaces {name} references (built-ins, counters) in s; an
 // undefined one stays as written and is reported.
@@ -156,7 +173,9 @@ func (p *adocPre) subst(s string, line int) string {
 		if v, ok := p.attrs[name]; ok {
 			return v
 		}
-		if line > 0 && p.warn != nil {
+		if line > 0 && p.warnAt != nil {
+			p.warnAt(line, ref, "AsciiDoc: attribute {%s} is not set (kept as written)", m[2])
+		} else if line > 0 && p.warn != nil {
 			p.warn(line, "AsciiDoc: attribute {%s} is not set (kept as written)", m[2])
 		}
 		return ref
@@ -172,8 +191,14 @@ var adocStemMacroRE = regexp.MustCompile(`(?:stem|latexmath|asciimath):\[(?:\\\]
 // macros keep their {name} references as written, with no warning, as
 // Asciidoctor takes them out before it replaces attributes.
 func (p *adocPre) substText(s string, line int) string {
-	if !strings.Contains(s, "{") || !strings.Contains(s, "+") && !strings.Contains(s, ":[") && !strings.Contains(s, "$$") {
-		return p.subst(s, line)
+	if !strings.Contains(s, "{") {
+		return s
+	}
+	if strings.Contains(s, "{backslash}") {
+		p.backslash = true
+	}
+	if !strings.Contains(s, "+") && !strings.Contains(s, ":[") && !strings.Contains(s, "$$") {
+		return p.substLine(s, line)
 	}
 	var spans [][2]int
 	add := func(a, b int) {
@@ -205,18 +230,26 @@ func (p *adocPre) substText(s string, line int) string {
 		add(m[4]-1, m[5]+1)
 	}
 	if len(spans) == 0 {
-		return p.subst(s, line)
+		return p.substLine(s, line)
 	}
 	sort.Slice(spans, func(i, j int) bool { return spans[i][0] < spans[j][0] })
 	var b strings.Builder
 	at := 0
 	for _, sp := range spans {
-		b.WriteString(p.subst(s[at:sp[0]], line))
+		b.WriteString(p.substLine(s[at:sp[0]], line))
 		b.WriteString(s[sp[0]:sp[1]])
 		at = sp[1]
 	}
-	b.WriteString(p.subst(s[at:], line))
+	b.WriteString(p.substLine(s[at:], line))
 	return b.String()
+}
+
+// substLine is subst for text: a {backslash} is held as tokBackslash.
+func (p *adocPre) substLine(s string, line int) string {
+	if p.backslash {
+		s = strings.ReplaceAll(s, "{backslash}", tokBackslash)
+	}
+	return p.subst(s, line)
 }
 
 // counter steps a {counter:name[:start]}: numbers, or letters from a letter.
@@ -472,7 +505,11 @@ func (p *adocPre) lines(src []string, n0 int) []aline {
 					break
 				}
 				i++
-				v = strings.TrimSuffix(strings.TrimSuffix(v, " \\"), " +") + " " + strings.TrimSpace(src[i])
+				if strings.HasSuffix(v, " \\") {
+					v = adocContinue(v, src[i])
+				} else {
+					v = strings.TrimSuffix(v, " +") + " " + strings.TrimSpace(src[i])
+				}
 			}
 			m[4] = v
 			p.entry(m, n)

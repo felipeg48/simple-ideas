@@ -332,7 +332,7 @@ func (c *adocConv) emitList(l *alist, prefix string, depth int) {
 		c.warnf(l.ba.line, "AsciiDoc: list style [%s] is not converted (written as a plain list)", l.ba.style)
 	}
 	if l.ba.id != "" {
-		c.defineID(l.ba.id, l.ba.reftext, line)
+		c.defineID(l.ba.id, c.blockRef(&l.ba), line)
 	}
 	switch {
 	case l.kind == "col" && c.coHTML: // after a listing written as HTML: Asciidoctor's callout list

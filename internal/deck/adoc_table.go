@@ -277,7 +277,11 @@ func (c *adocConv) table(delim string, inner []aline, ba *battrs, prefix string,
 		}
 	}
 	if len(row) > 0 {
-		c.warnf(line, "AsciiDoc: the last row of this table has %d of %d cells", len(row), ncols)
+		at := line
+		if row[0].line > 0 { // the row's own line, not the table's
+			at = row[0].line
+		}
+		c.warnf(at, "AsciiDoc: the last row of this table has %d of %d cells", len(row), ncols)
 		rows = append(rows, row)
 	}
 	header := (implicit || opts["header"]) && !opts["noheader"]
@@ -308,7 +312,7 @@ func (c *adocConv) table(delim string, inner []aline, ba *battrs, prefix string,
 	}
 	c.blank(prefix, line)
 	if ba.id != "" {
-		c.defineID(ba.id, ba.reftext, line)
+		c.defineID(ba.id, c.blockRef(ba), line)
 	}
 	c.emit(prefix, `<table class="`+html.EscapeString(ba.classes(cls))+`"`+ba.idAttr()+style+`>`, line)
 	if t := c.captioned("table", ba); t != "" {

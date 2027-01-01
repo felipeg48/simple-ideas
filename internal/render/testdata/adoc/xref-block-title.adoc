@@ -1,0 +1,41 @@
+// doc: `<<id>>`
+See <<lst>>, <<tbl>>, <<ex>>, <<par>>, <<side>>, <<quo>> and <<notitle>>.
+
+[#lst]
+.Listing Title
+----
+code
+----
+
+[#tbl]
+.Table Title
+|===
+|a |b
+|===
+
+[#ex]
+.Example Title
+====
+text
+====
+
+[#par]
+.Para Title
+A paragraph.
+
+[#side]
+.Side Title
+****
+side
+****
+
+[[quo]]
+.Quote Title
+____
+q
+____
+
+[#notitle]
+----
+x
+----

@@ -119,6 +119,7 @@ var Directives = map[string]string{
 
 // Meta is the deck-level front matter.
 type Meta struct {
+	bookPage    bool   // a book's chapter (Guide.Defaults): the book numbers its sections
 	Type        string // deck (default) | lab | article | guide
 	Title       string
 	Author      string
@@ -404,7 +405,39 @@ type Deck struct {
 	Script    []ScriptBlock // screenplay and playscript: semantic blocks for reading and print
 	Includes  []string      // the files <!-- include: --> spliced in (Markdown and code), in order
 
-	adoc *adocShared // what the deck's AsciiDoc files share (ids, xrefs); nil without any
+	adoc   *adocShared // what the deck's AsciiDoc files share (ids, xrefs); nil without any
+	source string      // the deck's own text, as it was parsed (an editor's buffer may not be saved)
+}
+
+// SourceLine is line (1-based) of file as the deck read it: its own text for
+// the deck's file, the file on disk for an included part; "" when there is
+// none. It is for problems (where on its line a construct is), not for hot
+// paths: nothing is cached.
+func (d *Deck) SourceLine(file string, line int) string {
+	text := d.source
+	if file != d.Path || text == "" {
+		b, err := os.ReadFile(file)
+		if err != nil {
+			return ""
+		}
+		text = string(b)
+	}
+	lines := strings.Split(strings.ReplaceAll(text, "\r\n", "\n"), "\n")
+	if line < 1 || line > len(lines) {
+		return ""
+	}
+	return lines[line-1]
+}
+
+// colsOf puts the columns of needle in its source line on p, when the line
+// has it as written.
+func (d *Deck) colsOf(p Problem, file, needle string) Problem {
+	if l := d.SourceLine(file, p.Line); needle != "" {
+		if at := strings.Index(l, needle); at >= 0 {
+			p.Col, p.EndCol = Cols(l, at, at+len(needle))
+		}
+	}
+	return p
 }
 
 // Types are the accepted values of the `type` front matter key.
@@ -613,12 +646,14 @@ func ParseSource(path, text string, def Meta) (*Deck, error) {
 	var sh *adocShared
 	if ext := strings.ToLower(filepath.Ext(abs)); ext == ".adoc" || ext == ".asciidoc" {
 		sh = newAdocShared()
+		sh.noNums = def.bookPage
 		r := adocConvertIn(src, abs, nil, (&Deck{Meta: def}).IsDoc(), sh, 0) // AsciiDoc decks feed the same Markdown pipeline
 		src, lineFrom, adocWarns, adocAttrs = r.md, r.from, r.warns, r.attrs
 	}
-	d := &Deck{Path: abs, Name: strings.TrimSuffix(filepath.Base(abs), filepath.Ext(abs)), Meta: def, adocAttrs: adocAttrs, adoc: sh}
+	d := &Deck{Path: abs, Name: strings.TrimSuffix(filepath.Base(abs), filepath.Ext(abs)), Meta: def, adocAttrs: adocAttrs, adoc: sh, source: text}
 	for _, w := range adocWarns {
-		d.Warnings = append(d.Warnings, Problem{File: rel(abs), Line: w.Line, Msg: w.Msg})
+		w.File = rel(abs)
+		d.Warnings = append(d.Warnings, w)
 	}
 	if d.Meta.Type == "" {
 		d.Meta.Type = "deck"
@@ -1304,7 +1339,7 @@ func (d *Deck) expandIncludes(file string, lines []srcLine, stack []string) []sr
 		}
 		raw, err := os.ReadFile(target)
 		if err != nil {
-			d.problem(l.file, l.no, "include not found: %s", val)
+			d.Problems = append(d.Problems, d.colsOf(Problem{File: rel(l.file), Line: l.no, Msg: "include not found: " + val}, l.file, val))
 			out = append(out, srcLine{l.file, l.no, ""})
 			continue
 		}
@@ -1325,7 +1360,9 @@ func (d *Deck) expandIncludes(file string, lines []srcLine, stack []string) []sr
 			}
 			rawStr, lineFrom = r.md, r.from
 			for _, w := range r.warns {
-				d.Warnings = append(d.Warnings, Problem{File: rel(target), Line: sourceLine(partNos, w.Line), Msg: w.Msg})
+				w.File = rel(target)
+				w.Line = sourceLine(partNos, w.Line)
+				d.Warnings = append(d.Warnings, w)
 			}
 		}
 		inc := splitLines(rawStr)
@@ -1413,7 +1450,7 @@ func (d *Deck) resolveAdocXrefs(lines []srcLine) {
 			x.text, x.plain = "", false
 			if !seen[x] {
 				seen[x] = true
-				d.Warnings = append(d.Warnings, Problem{File: rel(x.file), Line: x.line, Msg: fmt.Sprintf("AsciiDoc: xref to %q: no anchor or section has that id", x.id)})
+				d.Warnings = append(d.Warnings, Problem{File: rel(x.file), Line: x.line, Col: x.col, EndCol: x.end, Msg: fmt.Sprintf("AsciiDoc: xref to %q: no anchor or section has that id", x.id)})
 			}
 		})
 	}
