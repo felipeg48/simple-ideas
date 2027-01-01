@@ -5,6 +5,16 @@ description: si 7 draws 3D models from plain text: network layers, houses, build
 
 # What's new in si 7
 
+## Faster again, and closer to Asciidoctor (7.2.1)
+
+Decks render as fast as they did before 7.2.0. AsciiDoc pages match
+Asciidoctor in more places: deep lists, includes with `leveloffset` and
+`opts=optional`, ids and cross-references across included parts, index
+terms and collapsible blocks. Prices such as `$5` stay text instead of
+starting a formula, and book exports keep math, footnotes and anchors. In
+the Mac app, a quick outline no longer waits behind a long preview, cancel
+stops a render at once, and an edited book chapter previews in about 20 ms.
+
 ## AsciiDoc and Markdown as their specs read them (7.2.0)
 
 Markdown is one dialect on every page: footnotes, definition lists, heading

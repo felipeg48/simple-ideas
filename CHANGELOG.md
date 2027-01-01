@@ -3,6 +3,36 @@
 What changed in each release of si, newest first. Every release, with its
 binaries and the Mac app: https://github.com/felipeg48/simple-ideas/releases
 
+- **v7.2.1:** fixes from testing 7.2.0. Decks render as fast as in 7.1.2
+  again (a 1,200-slide check 115 ms to 49 ms: the project's si.conf was
+  looked up once per block). Markdown: `$5` never opens math, slide headings
+  keep `{.class}`, one place decides typographer and math for the page and
+  every export (book `--md` keeps `$…$`, footnotes and ids; EPUB gets
+  MathML; Word gets real footnotes, math as its LaTeX), alerts in flash
+  cards and Anki, math warnings at the formula's line and column, front
+  matter `# comments`, `[a, b]` lists and a nearest-key suggestion.
+  AsciiDoc (86 of 88 files now match Asciidoctor 2.0.26): lists nested to
+  any depth with Asciidoctor's numbering, admonitions attached with `+` in
+  documents, `opts=optional`, `leveloffset`, ids de-duplicated across
+  includes, `idprefix`/`idseparator`/`sectids` from their line, no empty
+  xref links (by title, reftext, the other page's title), xrefs resolved
+  across includes, problems at the construct's own line (images, guide
+  links as written), passthroughs and stem keep `{name}`, index terms (and
+  a book's index from them), valid nested TOC, `stemblock`, `literalblock`,
+  `[%collapsible]` as `<details>`, roles on admonitions, the author's email.
+  Catalog: all 170 Asciidoctor document attributes, how si treats each;
+  skipped Vale rules and bad `lint.*` values are warnings at their line;
+  lint reads table cells and footnotes, skips math and passthroughs;
+  postprocessors see slide titles; template values escaped, `javascript:`
+  refused. For the native app: a request line up to 64 MiB, a longer one
+  answered with `request_too_large` (the session goes on), duplicate ids
+  refused, `position_encoding: "utf-16"`, renders no longer block each
+  other (outline p95 0.6 ms during a 3,000-slide preview, was 332 ms),
+  cancel stops a render at once, an edited book chapter previews in about
+  20 ms (was 671 ms), the workspace copy skips `.git`, `node_modules` and
+  big media, unused media and stale session folders are removed. `si play
+  --bundle` serves media by URL, and `--ready` prints `si-ready` as the
+  first stdout line.
 - **v7.2.0:** one Markdown dialect everywhere (footnotes, definition lists,
   heading attributes, math as MathML, an opt-in typographer; alerts and
   heading ids on slides; YAML block scalars in front matter). AsciiDoc is
