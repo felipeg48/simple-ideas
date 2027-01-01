@@ -25,7 +25,7 @@ func TestProjectNotes(t *testing.T) {
 	}{
 		{conf, 1, "lint.banned needs a value"},
 		{conf, 2, "lint.sentence-length wants a whole number above 0"},
-		{conf, 4, "inline-macro.m: template not found: m/nope.md (si.conf:4)"},
+		{conf, 4, "inline-macro.m: template not found: m/nope.md"},
 		{filepath.Join(dir, "styles", "Acme", "Cap.yml"), 1, "extends: capitalization is skipped"},
 	}
 	if len(c.Notes) != len(want) {
@@ -33,11 +33,22 @@ func TestProjectNotes(t *testing.T) {
 	}
 	for i, w := range want {
 		n := c.Notes[i]
-		if n.File != w.file || n.Line != w.line || !strings.Contains(n.Msg, w.msg) {
+		if n.File != w.file || n.Line != w.line || !strings.Contains(n.Msg, w.msg) || strings.Contains(n.Msg, "(si.conf:") { // the note has its place: the text does not say it again
 			t.Errorf("note %d: %+v, want %+v", i, n, w)
 		}
 	}
 	if len(c.Warnings) != 0 {
 		t.Errorf("warnings: %v", c.Warnings)
+	}
+}
+
+// A si.conf warning names its place as every other message does,
+// file:line: (issue #91.9).
+func TestWarningLocation(t *testing.T) {
+	p := filepath.Join(t.TempDir(), "si.conf")
+	os.WriteFile(p, []byte("theme: paper\nno colon here\n"), 0o644)
+	c := Load("", p)
+	if len(c.Warnings) != 1 || c.Warnings[0] != p+":2: expected `key: value`" {
+		t.Errorf("warnings: %q", c.Warnings)
 	}
 }

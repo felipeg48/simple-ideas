@@ -229,7 +229,7 @@ func TestCheckWarnsProjectKey(t *testing.T) {
 	os.WriteFile(filepath.Join(dir, "si.conf"), []byte("theme: paper\nvoice.openai.key: sk-leak-123456789\n"), 0o644)
 	var out, errb bytes.Buffer
 	run([]string{"check", dir}, &out, &errb)
-	if !strings.Contains(errb.String(), filepath.Join(dir, "si.conf")+": line 2: voice.openai.key is ignored") || strings.Contains(errb.String(), "sk-leak") {
+	if !strings.Contains(errb.String(), filepath.Join(dir, "si.conf")+":2: voice.openai.key is ignored") || strings.Contains(errb.String(), "sk-leak") {
 		t.Errorf("stderr: %s", errb.String())
 	}
 }

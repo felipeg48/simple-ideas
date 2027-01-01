@@ -19,6 +19,7 @@ import (
 
 	"github.com/felipeg48/simple-ideas/internal/config"
 	"github.com/felipeg48/simple-ideas/internal/deck"
+	"github.com/felipeg48/simple-ideas/internal/mdx"
 	"github.com/yuin/goldmark"
 	"github.com/yuin/goldmark/ast"
 )
@@ -148,6 +149,9 @@ type Result struct {
 
 // mathErrRE is a formula si could not draw: its error and its LaTeX.
 var mathErrRE = regexp.MustCompile(`(?s)<math data-si-math-error="([^"]*)".*?<annotation encoding="application/x-tex">(.*?)</annotation>`)
+
+// mathOpenRE is a $$ block that was never closed: the line of its $$ in the text read.
+var mathOpenRE = regexp.MustCompile(`<math [^>]*` + mdx.Unclosed + `="(\d+)"`)
 
 // findTeX is where a formula's LaTeX is in file, at line from or below: its
 // line, its 1-based character columns (the $ signs included, end
@@ -382,9 +386,10 @@ func (dr *deckRenderer) slide(s *deck.Slide, n, topic int) (string, *slideCtx) {
 		classes = append(classes, "si-lab")
 		layout = "center"
 	}
+	title := dr.inline(s.Title) // data-title is its text: a formula as its LaTeX, no $ or markup
 	var b strings.Builder
 	fmt.Fprintf(&b, `<section class="%s" id="s%d" data-title="%s" data-layout="%s"`,
-		html.EscapeString(strings.Join(classes, " ")), n, html.EscapeString(plain(s.Title)), layout)
+		html.EscapeString(strings.Join(classes, " ")), n, html.EscapeString(html.UnescapeString(plain(title))), layout)
 	fmt.Fprintf(&b, ` data-topic="%d"`, topic)
 	if s.Transition != "" {
 		fmt.Fprintf(&b, ` data-transition="%s"`, s.Transition)
@@ -399,7 +404,6 @@ func (dr *deckRenderer) slide(s *deck.Slide, n, topic int) (string, *slideCtx) {
 	b.WriteString(layer)
 	b.WriteString(dr.watermark(sc))
 	b.WriteString(`<div class="si-inner">` + "\n")
-	title := dr.inline(s.Title)
 	bodyClass := "si-body"
 	if sc.cols {
 		bodyClass += " si-cols"
@@ -526,6 +530,21 @@ func (dr *deckRenderer) postprocess(h, dir string, sc *slideCtx) string {
 			dr.warnings = append(dr.warnings, p)
 		}
 	}
+	if strings.Contains(h, mdx.Unclosed) { // a $$ with no closing $$: the rest of the text became its formula
+		for _, m := range mathOpenRE.FindAllStringSubmatch(h, -1) {
+			p := dr.at(sc, "math: this $$ has no closing $$, so everything below it is read as one formula (close it with a $$ line)")
+			if sc != nil {
+				n, _ := strconv.Atoi(m[1])
+				if lines := strings.Split(sc.s.Body, "\n"); n < len(lines) {
+					if at := strings.Index(lines[n], "$$"); at >= 0 {
+						p.Line, p.Col = sc.s.BodyLine(n), utf8.RuneCountInString(lines[n][:at])+1
+						p.EndCol = p.Col + 2
+					}
+				}
+			}
+			dr.warnings = append(dr.warnings, p)
+		}
+	}
 	// a lab's pills: [SQL](tab:SQL) jumps to a shell tab, [the editor](file:app.py#33) opens a file at a line
 	h = labPillRE.ReplaceAllString(h, `<a class="si-lab-pill" data-kind="$1" data-target="$2" href="#" role="button">$3</a>`)
 	h = videoImgRE.ReplaceAllString(h, `<video controls preload="metadata" playsinline src="$1"></video>`)
@@ -627,8 +646,14 @@ func linkedFile(href string) bool {
 }
 
 func plain(s string) string {
+	if strings.Contains(s, "<math ") { // a formula is its LaTeX, once: not its MathML's letters and then the LaTeX
+		s = mathTextRE.ReplaceAllString(s, "$1")
+	}
 	return strings.TrimSpace(markRE.ReplaceAllString(tagRE.ReplaceAllString(s, ""), "$1"))
 }
+
+// mathTextRE is a drawn formula and the source it keeps in its annotation.
+var mathTextRE = regexp.MustCompile(`(?s)<math [^>]*>.*?<annotation encoding="[^"]*">(.*?)</annotation></semantics></math>`)
 
 // markRE is a ==highlight== mark, dropped from plain text (titles, search).
 var markRE = regexp.MustCompile(`==([^=\n]+?)==`)

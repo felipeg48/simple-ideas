@@ -138,9 +138,15 @@ See [the cost slide](#cost).
   only before a non-space that is not a digit, and closes only after a
   non-space and never before a digit (pandoc's rule, plus: an amount never
   opens), so `$5 and $10`, `$5-$10` and `price $5.00 and then $a+b$` stay
-  money (the last with one formula); `\$` is always a dollar. `$$…$$` inside
+  money (the last with one formula); `\$` is always a dollar. The first `$`
+  after the opening one closes the formula or there is none: `$x$5 and $x$y`
+  is the text `$x$5 and`, the formula `x`, then `y`. A formula may run over
+  one line break (`$a +` and `b$` on the next line). `$$…$$` inside
   a sentence is display math too, drawn on a line of its own, as when it
-  stands alone. Scripts, fractions,
+  stands alone. A `$$` line with no closing `$$` takes everything below it as
+  one formula: `si check` warns at that `$$` (`talk.md:16:1: math: this $$ has
+  no closing $$ …`). In a table cell write a bar as `\|` (`$a \| b$` is a | b;
+  `\Vert` is the double bar). Scripts, fractions,
   roots, Greek, operators, relations, arrows, accents, `\mathbb` and the other
   fonts, `\left…\right`, `\text{}`, `matrix`/`pmatrix`/`bmatrix`, `cases` and
   `aligned` are drawn; a command si does not know is drawn in red and named by
@@ -152,7 +158,11 @@ See [the cost slide](#cost).
 - **Definition lists:** a term on one line, `: meaning` on the next.
 - **Heading ids:** `{#id}` (and `.class`, on slides too) after a heading. A slide's heading
   without one gets an id from its words (`## Cost of a parcel` → `#cost-of-a-parcel`),
-  and a link to `#id` opens the slide that holds it.
+  and a link to `#id` opens the slide that holds it. The same `{#id}` on two
+  headings of a page (or on two slides of a deck) is a `si check` warning at
+  the second one (`talk.md:15:11: duplicate id: {#cols} is already on the
+  heading at line 9 …`): a page holds an id once. `data-` attributes are
+  kept too, quoted or not (`{#cost data-level=1}`).
 - **Alerts:** `> [!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]` and
   `[!CAUTION]` are callouts on slides as in documents.
 - **Typographer** (opt-in): `typographer: on` (front matter) or

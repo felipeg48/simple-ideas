@@ -44,7 +44,7 @@ A `lint.*` or extension line si cannot use is a warning at its `si.conf`
 line, in `si check` (once per project) and in the native app:
 `lint.banned:` with no value, `lint.sentence-length: -5`, a template file
 that is not there (`si.conf:4: inline-macro.m: template not found:
-m/nope.md (si.conf:4)`).
+m/nope.md`).
 
 **Vale.** With `lint.vale: on`, si reads `StylesPath` and `BasedOnStyles`
 from `.vale.ini` and the `existence` and `substitution` rules of those
@@ -82,8 +82,14 @@ values as ` key=value` fence options, and `{body}` gives a block's lines as
 written. Every value but `{body}` and `{attrs}` is escaped for where it
 stands: HTML-escaped inside an HTML tag (or on a block template's line that
 starts with one), and Markdown-escaped too everywhere else, so a `)` or `]`
-in a value stays text and cannot end a link. A value that is a
-`javascript:` URL is left out, with a warning. A placeholder with no value
+in a value stays text and cannot end a link. Where the template is writing
+a URL (a link's destination, `href=`, `src=`), a value is percent-encoded
+too: `w=a b` in `(https://example.com/?w={w})` gives `?w=a%20b`. A value
+that is a `javascript:` URL is left out, with a warning; so is any
+`javascript:`, `vbscript:` or `data:` URL an expansion would link to or
+load, whoever wrote it (the template's own `(javascript:{target})`, a
+`data:text/html,…` target; a `data:image/…` picture is kept), and one a
+`postprocess` rule writes. A placeholder with no value
 is left empty. Write `\n` for a new line, or
 `@macros/card.md` to read the template from a file inside the project (64 KB
 at most). A ` #` in a `si.conf` value starts a comment, so write `[#{target}]`

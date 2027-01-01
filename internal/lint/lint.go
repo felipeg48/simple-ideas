@@ -162,7 +162,7 @@ var (
 	urlRE       = regexp.MustCompile(`(?:https?|ftp|mailto):[^\s\[\]()<>"]+`)
 	tagRE       = regexp.MustCompile(`<[^>]*>`)
 	attrRefRE   = regexp.MustCompile(`\{[\w-]+(?::[^}]*)?\}`)
-	mdTargetRE  = regexp.MustCompile(`\]\([^)]*\)`)
+	mdTargetRE  = regexp.MustCompile(`\]\(\s*(?:<[^>]*>|[^)\s]*)`) // a link's or image's target; its "title" is text
 	adocMacroRE = regexp.MustCompile(`\b[a-z]+:{1,2}[^\s\[]*\[`)
 	adocAttrRE  = regexp.MustCompile(`^:!?[\w-]+!?:`)
 	// math ($x$, $$x$$: pandoc's rule, a dollar opens before a non-space and

@@ -74,6 +74,7 @@ func Markdown(b *Book, name map[string]string) string {
 		if c.Part != "" {
 			fmt.Fprintf(&w, "# %s\n\n", mdText(c.Part))
 		}
+		c.Blocks = c.Qualified() // one file: ids unique per book
 		w.WriteString(chapterMarkdown(c, name, 1))
 	}
 	return strings.TrimRight(w.String(), "\n") + "\n"
@@ -99,8 +100,15 @@ func mdBlock(b Block, name map[string]string) string {
 		if b.Num != "" {
 			t = b.Num + " " + t
 		}
+		var attrs []string
 		if b.OwnID { // ## Cost {#cost}: its links keep working
-			t += " {#" + b.ID + "}"
+			attrs = append(attrs, "#"+b.ID)
+		}
+		for _, cl := range strings.Fields(b.Class) {
+			attrs = append(attrs, "."+cl)
+		}
+		if len(attrs) > 0 {
+			t += " {" + strings.Join(attrs, " ") + "}"
 		}
 		return strings.Repeat("#", b.Level) + " " + t + "\n"
 	case Para:

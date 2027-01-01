@@ -135,9 +135,9 @@ func (c *Config) resolveTemplates(dir string) {
 			if err != nil {
 				ln := c.extLines[kind+"."+name]
 				if errors.Is(err, fs.ErrNotExist) {
-					c.note(ln, "%s.%s: template not found: %s (si.conf:%d)", kind, name, p, ln)
+					c.note(ln, "%s.%s: template not found: %s", kind, name, p)
 				} else {
-					c.note(ln, "%s.%s: template %s %v (si.conf:%d)", kind, name, p, err, ln)
+					c.note(ln, "%s.%s: template %s %v", kind, name, p, err)
 				}
 				delete(m, name)
 				continue

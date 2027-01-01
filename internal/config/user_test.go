@@ -71,7 +71,7 @@ func TestUserAndProject(t *testing.T) {
 	if c.OpenAIKey != "sk-user-1234567890" || c.ElevenLabsKey != "" {
 		t.Errorf("keys: openai %q (from the user file), elevenlabs %q (project: ignored)", c.OpenAIKey, c.ElevenLabsKey)
 	}
-	if len(c.Warnings) != 1 || !strings.Contains(c.Warnings[0], proj+": line 2: voice.elevenlabs.key is ignored") || strings.Contains(c.Warnings[0], "leaked") {
+	if len(c.Warnings) != 1 || !strings.Contains(c.Warnings[0], proj+":2: voice.elevenlabs.key is ignored") || strings.Contains(c.Warnings[0], "leaked") {
 		t.Errorf("warnings: %v", c.Warnings)
 	}
 	if c.Path != proj {

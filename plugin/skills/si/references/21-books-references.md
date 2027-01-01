@@ -56,7 +56,8 @@ theme: paper
   times, appendices and the index, `book-index.html` is the index, and
   `book.html` is the **whole book in one file** (cover, contents, every
   chapter, index; links between chapters become in-page links). Every page has
-  a bar with Cover · Contents · Index (· PDF). A book has no `index.md`: name the
+  a bar with Cover · Contents · Index (· PDF). A book with no index terms has
+  no Index page and no link to one. A book has no `index.md`: name the
   first page `preface.md` or similar.
 - **PDF.** `si build <book> --pdf` also prints `book.html` to `book.pdf`
   and links it from the cover and the bar: A4 pages (si.conf `book.paper:
@@ -110,12 +111,29 @@ theme: paper
   become `(1)` markers and a numbered list after the block, alerts (and
   AsciiDoc admonitions) a quote with a bold **Note:** label. Works the same
   from `.adoc` chapters. Math, footnotes and heading ids survive (§13):
-  Markdown keeps `$…$` / `$$…$$` as written, `[^1]` notes, `## Cost {#cost}`
-  and its `[…](#cost)` links; EPUB draws formulas as MathML and makes each
-  note a pop-up footnote; Word gets real footnotes and bookmarks for the
-  links, and a formula as its LaTeX in Cambria Math (Word's own equations,
-  OMML, are not written yet); RTF shows the LaTeX in italics and the notes
-  as a numbered list.
+  Markdown keeps `$…$` / `$$…$$` as written, `[^1]` notes, `## Cost {#cost
+  .wide}` and its `[…](#cost)` links; EPUB draws formulas as MathML and makes
+  each note a pop-up footnote; Word gets real footnotes, bookmarks for the
+  links and its own equations (below); RTF shows the LaTeX in italics and the
+  notes as a numbered list. An escaped character is the character in every
+  export (`\$20` is $20), and the Markdown export escapes it again, so the
+  file reads back as the same text. Two chapters may both have `{#cost}`: in
+  the one-file Markdown (`book.md`) and in the .docx, ids and the links to
+  them take the chapter's prefix, as in the one-file HTML book
+  (`{#c-ch1-cost}`, `(#c-ch1-cost)`); a chapter's own `.md` file keeps `{#cost}`.
+
+  **Equations in Word.** A formula is written as a Word equation (OMML), which
+  Word edits with its own equation tools: fractions and binomials,
+  superscripts and subscripts, square and n-th roots, Greek letters and the
+  operator, relation and arrow symbols, sums, products and integrals with
+  their limits, `\lim` and the named functions (`\sin`, `\log`), `\left…\right`
+  delimiters, accents (`\hat`, `\bar`, `\vec`, `\dot`, `\tilde`), `\overline`,
+  `\underline`, `\overbrace` and `\underbrace`, `\text{}`, the fonts (`\mathbf`,
+  `\mathbb`, `\mathcal`, `\mathfrak`, `\mathrm`), `\boxed`, the matrix
+  environments and `cases`, and `{…}` grouping. `aligned` is written as a
+  matrix (its columns centred, not aligned on the `=`), and `\color` keeps
+  the formula without the colour. A formula with a command si does not draw (the ones `si check` names)
+  stays its LaTeX, in Cambria Math.
 
   ```bash
   si build book/ -o out/ --md      # out/md/book.md (the whole book, a pandoc title block first),

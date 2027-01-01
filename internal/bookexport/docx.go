@@ -115,7 +115,7 @@ type docx struct {
 // footnotes is word/footnotes.xml: Word's two separators, then the notes.
 func (d *docx) footnotes() string {
 	return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<w:footnotes xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">` +
+<w:footnotes xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math">` +
 		`<w:footnote w:type="separator" w:id="-1"><w:p><w:pPr><w:spacing w:after="0" w:line="240" w:lineRule="auto"/></w:pPr><w:r><w:separator/></w:r></w:p></w:footnote>` +
 		`<w:footnote w:type="continuationSeparator" w:id="0"><w:p><w:pPr><w:spacing w:after="0" w:line="240" w:lineRule="auto"/></w:pPr><w:r><w:continuationSeparator/></w:r></w:p></w:footnote>` +
 		strings.Join(d.notes, "") + `</w:footnotes>`
@@ -151,7 +151,7 @@ func x(s string) string {
 
 func (d *docx) document(b *Book) string {
 	d.w.WriteString(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><w:body>`)
+<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><w:body>`)
 	d.para("Title", []Run{{Text: b.Title}}, "")
 	if b.Subtitle != "" {
 		d.para("Subtitle", []Run{{Text: b.Subtitle}}, "")
@@ -192,7 +192,7 @@ func (d *docx) document(b *Book) string {
 			d.para("Heading1", []Run{{Text: c.Part}}, "")
 		}
 		d.para("Heading1", []Run{{Text: c.Heading()}}, "")
-		d.blocks(c.Blocks, 0)
+		d.blocks(c.Qualified(), 0) // bookmarks are per document: ids unique per book
 	}
 	fmt.Fprintf(&d.w, `<w:sectPr><w:footerReference w:type="default" r:id="rIdFooter"/><w:pgSz w:w="%d" w:h="%d"/><w:pgMar w:top="%d" w:right="%d" w:bottom="%d" w:left="%d" w:header="720" w:footer="720" w:gutter="0"/></w:sectPr></w:body></w:document>`,
 		pageW(d.o), pageH(d.o), docxMargin, docxMargin, docxMargin, docxMargin)
@@ -213,7 +213,12 @@ func (d *docx) runs(runs []Run) {
 			continue
 		}
 		var rpr strings.Builder
-		if r.Math { // no OMML: the LaTeX as written, in Word's math font
+		if r.Math {
+			if m, ok := OMML(r.Text, r.Display); ok { // Word's own equation
+				d.w.WriteString(m)
+				continue
+			}
+			// outside what OMML covers: the LaTeX as written, in Word's math font
 			rpr.WriteString(`<w:rFonts w:ascii="Cambria Math" w:hAnsi="Cambria Math"/><w:i/>`)
 			r.Italic = false
 		}
@@ -383,7 +388,7 @@ func (d *docx) block(b Block, lvl int) {
 	case Rule:
 		d.w.WriteString(`<w:p><w:pPr><w:pBdr><w:bottom w:val="single" w:sz="6" w:space="1" w:color="999999"/></w:pBdr></w:pPr></w:p>`)
 	case Formula:
-		d.para("Normal", []Run{{Text: b.Text, Math: true}}, `<w:jc w:val="center"/>`)
+		d.para("Normal", []Run{{Text: b.Text, Math: true, Display: true}}, `<w:jc w:val="center"/>`)
 	case Notes: // footnotes.xml, not the body
 		for i, it := range b.Items {
 			d.note(b.Start+i, it)
