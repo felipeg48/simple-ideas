@@ -198,7 +198,7 @@ templates, and HTML postprocessors as find and replace (RULES.md §49):
 block-macro.youtube: [▶ Watch the talk](https://youtu.be/{target})
 inline-macro.issue: [issue {target}](https://github.com/acme/lab/issues/{target})
 block-style.shout: <p class="shout">{body}</p>
-postprocess.wide: <table> => <table class="wide">
+postprocess.wide: <table(?: class="([^"]*)")?> => <table class="wide $1">
 ```
 
 `youtube::dQw4w9WgXcQ[]`, `issue:118[]` and `[shout]` then work in every

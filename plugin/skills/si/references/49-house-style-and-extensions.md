@@ -33,17 +33,28 @@ lint.vale: on                                # also the .vale.ini beside si.conf
 | `sentence-length` | a sentence with more words than the number |
 | `vale` | the `existence` and `substitution` rules of the styles the `.vale.ini` names |
 
-si reads the page's own text and skips front matter, code, comments,
-directives, URLs and tags. `si check` prints each finding with its file,
+si reads the page's own text, table cells and footnotes included, and skips
+front matter, code, comments, directives, URLs, tags, math (`$…$`, `$$…$$`,
+AsciiDoc `stem:[…]`) and passthroughs (`pass:[…]`, `+++…+++`, `+…+`). `si check` prints each finding with its file,
 line and column (`guide/reset.adoc:12:8: "simply" is a banned word
 (lint.banned)`). The native app gets the same findings as diagnostics with
 `column` and `end_column`, so it can underline the word.
+
+A `lint.*` or extension line si cannot use is a warning at its `si.conf`
+line, in `si check` (once per project) and in the native app:
+`lint.banned:` with no value, `lint.sentence-length: -5`, a template file
+that is not there (`si.conf:4: inline-macro.m: template not found:
+m/nope.md (si.conf:4)`).
 
 **Vale.** With `lint.vale: on`, si reads `StylesPath` and `BasedOnStyles`
 from `.vale.ini` and the `existence` and `substitution` rules of those
 styles (`tokens:`, `swap:`, `message:`, `level:`, `ignorecase:`,
 `nonword:`). The other Vale rule kinds need Vale's own language tools, so si
-skips them, and it says which ones. Run Vale itself for those.
+skips them, and it says which ones: a warning at the rule file's
+`extends:` line (`styles/Acme/Cap.yml:1: lint.vale: Acme.Cap: extends:
+capitalization is skipped`), once in `si check` and in the native app's
+diagnostics. Run Vale itself for those. The native catalog names each Vale
+rule's file relative to the project.
 
 ### Extensions
 
@@ -54,7 +65,7 @@ opens no network connection. There are four kinds:
 block-macro.youtube: [▶ Watch the talk](https://youtu.be/{target})
 inline-macro.issue: [issue {target}](https://github.com/acme/lab/issues/{target})
 block-style.shout: <p class="shout">{body}</p>
-postprocess.wide: <table> => <table class="wide">
+postprocess.wide: <table(?: class="([^"]*)")?> => <table class="wide $1">
 ```
 
 | Key | AsciiDoc it reads | What it writes |
@@ -62,19 +73,25 @@ postprocess.wide: <table> => <table class="wide">
 | `block-macro.NAME` | `NAME::target[attrs]` on its own line | the template, as si Markdown (HTML is allowed) |
 | `inline-macro.NAME` | `NAME:target[attrs]` in text | the template, inline |
 | `block-style.NAME` | `[NAME]` on a delimited block or a paragraph | the template, with the block's lines as `{body}` |
-| `postprocess.NAME` | every page, Markdown too | `REGEX => REPLACEMENT` on each rendered block of HTML (`$1` for a group) |
+| `postprocess.NAME` | every page, Markdown too | `REGEX => REPLACEMENT` on each rendered block of HTML and each slide title (`$1` for a group) |
 
 In a template, `{target}` is the macro's target and `{text}` is everything
 between the brackets. `{1}` to `{9}` are the values by position, and `{key}`
 is a value by name (`width=50%` gives `{width}`). `{attrs}` gives the named
 values as ` key=value` fence options, and `{body}` gives a block's lines as
-written. Values are HTML-escaped, except `{body}` and `{attrs}`. A
-placeholder with no value is left empty. Write `\n` for a new line, or
+written. Every value but `{body}` and `{attrs}` is escaped for where it
+stands: HTML-escaped inside an HTML tag (or on a block template's line that
+starts with one), and Markdown-escaped too everywhere else, so a `)` or `]`
+in a value stays text and cannot end a link. A value that is a
+`javascript:` URL is left out, with a warning. A placeholder with no value
+is left empty. Write `\n` for a new line, or
 `@macros/card.md` to read the template from a file inside the project (64 KB
 at most). A ` #` in a `si.conf` value starts a comment, so write `[#{target}]`
 rather than ` #{target}`. Postprocessors use Go regular expressions, which
-run in linear time, and they only see the page's content, never si's own
-scripts.
+run in linear time, and they only see the page's content (slide titles
+included), never si's own scripts. Markdown tables are `<table>` and
+AsciiDoc ones `<table class="tableblock …">`, so the example above matches
+both and keeps Asciidoctor's classes.
 
 ```asciidoc
 See issue:118[] before you reset the lab.

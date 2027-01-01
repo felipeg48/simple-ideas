@@ -1,7 +1,9 @@
 package config
 
 import (
+	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -40,16 +42,26 @@ var extNameRE = regexp.MustCompile(`^[a-z][\w-]*$`)
 // maxTemplate is the largest template file si reads (64 KB).
 const maxTemplate = 64 << 10
 
+// note records a problem with a lint or extension line (its file is set
+// by readFile).
+func (c *Config) note(ln int, f string, a ...any) {
+	c.Notes = append(c.Notes, lint.Note{Line: ln, Msg: fmt.Sprintf(f, a...)})
+}
+
 func (c *Config) setExt(k, v string, ln int) {
 	kind, name, _ := strings.Cut(k, ".")
 	if !extNameRE.MatchString(name) {
-		c.Warnings = append(c.Warnings, fmt.Sprintf("line %d: %s: the name must be lower case letters, digits, - or _ (got %q)", ln, kind, name))
+		c.note(ln, "%s: the name must be lower case letters, digits, - or _ (got %q)", kind, name)
 		return
 	}
 	if v == "" {
-		c.Warnings = append(c.Warnings, fmt.Sprintf("line %d: %s needs a template", ln, k))
+		c.note(ln, "%s needs a template", k)
 		return
 	}
+	if c.extLines == nil {
+		c.extLines = map[string]int{}
+	}
+	c.extLines[k] = ln
 	set := func(m *map[string]string) {
 		if *m == nil {
 			*m = map[string]string{}
@@ -66,12 +78,12 @@ func (c *Config) setExt(k, v string, ln int) {
 	case "postprocess":
 		find, repl, ok := strings.Cut(v, " => ")
 		if !ok {
-			c.Warnings = append(c.Warnings, fmt.Sprintf("line %d: %s wants REGEX => REPLACEMENT", ln, k))
+			c.note(ln, "%s wants REGEX => REPLACEMENT", k)
 			return
 		}
 		re, err := regexp.Compile(strings.TrimSpace(find))
 		if err != nil {
-			c.Warnings = append(c.Warnings, fmt.Sprintf("line %d: %s: %v", ln, k, err))
+			c.note(ln, "%s: %v", k, err)
 			return
 		}
 		c.Ext.Postprocess = append(c.Ext.Postprocess, Postprocess{Name: name, Find: re, Replace: strings.TrimSpace(repl)})
@@ -82,14 +94,18 @@ func (c *Config) setLint(kind, v string, ln int) {
 	if kind == "vale" {
 		on, ok := parseBool(v)
 		if !ok {
-			c.Warnings = append(c.Warnings, fmt.Sprintf("line %d: lint.vale wants on or off, got %q", ln, v))
+			c.note(ln, "lint.vale wants on or off, got %q", v)
 		}
 		c.LintVale = on
+		if c.extLines == nil {
+			c.extLines = map[string]int{}
+		}
+		c.extLines["lint.vale"] = ln
 		return
 	}
 	r, ok, err := lint.ParseRule(kind, v)
 	if err != nil {
-		c.Warnings = append(c.Warnings, fmt.Sprintf("line %d: %v", ln, err))
+		c.note(ln, "%v", err)
 		return
 	}
 	for i, old := range c.Lint { // a later line (the project's) replaces the rule
@@ -106,16 +122,22 @@ func (c *Config) setLint(kind, v string, ln int) {
 // resolveTemplates reads the @file templates of a si.conf in dir: a path
 // inside dir (no .., no absolute path, no link out of it).
 func (c *Config) resolveTemplates(dir string) {
-	for _, m := range []map[string]string{c.Ext.BlockMacros, c.Ext.InlineMacros, c.Ext.BlockStyles} {
+	for kind, m := range map[string]map[string]string{"block-macro": c.Ext.BlockMacros, "inline-macro": c.Ext.InlineMacros, "block-style": c.Ext.BlockStyles} {
 		for name, v := range m {
 			p, ok := strings.CutPrefix(v, "@")
 			if !ok {
 				continue
 			}
-			body, err := projectFile(dir, strings.TrimSpace(p))
-			c.templateFiles = append(c.templateFiles, filepath.Join(dir, strings.TrimSpace(p)))
+			p = strings.TrimSpace(p)
+			body, err := projectFile(dir, p)
+			c.templateFiles = append(c.templateFiles, filepath.Join(dir, p))
 			if err != nil {
-				c.Warnings = append(c.Warnings, fmt.Sprintf("%s template %s: %v", name, p, err))
+				ln := c.extLines[kind+"."+name]
+				if errors.Is(err, fs.ErrNotExist) {
+					c.note(ln, "%s.%s: template not found: %s (si.conf:%d)", kind, name, p, ln)
+				} else {
+					c.note(ln, "%s.%s: template %s %v (si.conf:%d)", kind, name, p, err, ln)
+				}
 				delete(m, name)
 				continue
 			}
@@ -179,7 +201,12 @@ func Project(dir string) *Config {
 	if c.LintVale {
 		rs, notes := lint.Vale(filepath.Dir(p))
 		c.Lint = append(c.Lint, rs...)
-		c.Warnings = append(c.Warnings, notes...)
+		for _, n := range notes {
+			if n.File == "" { // about lint.vale itself: its si.conf line
+				n.File, n.Line = p, c.extLines["lint.vale"]
+			}
+			c.Notes = append(c.Notes, n)
+		}
 	}
 	projectCache[p] = projectEntry{files, stamps(files), c}
 	return c

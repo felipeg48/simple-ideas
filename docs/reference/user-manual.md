@@ -959,7 +959,7 @@ lint.banned: obviously, basically · warn
 lint.prefer: utilize => use · warn
 lint.sentence-length: 30 · error
 inline-macro.issue: [issue {target}](https://github.com/acme/lab/issues/{target})
-postprocess.wide: <table> => <table class="wide">
+postprocess.wide: <table(?: class="([^"]*)")?> => <table class="wide $1">
 ```
 
 - `lint.*` lines in si.conf: heading depth, banned and preferred words, required front matter, link style, sentence length, and a `.vale.ini`'s rules

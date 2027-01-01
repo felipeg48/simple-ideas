@@ -347,7 +347,7 @@ func (dr *deckRenderer) slide(s *deck.Slide, n, topic int) (string, *slideCtx) {
 		b.WriteString(dr.labSlide(s))
 	case s.Kind == deck.KindTitle || s.Kind == deck.KindClosing:
 		b.WriteString(eyebrow)
-		fmt.Fprintf(&b, `<h1 class="si-heading"%s>%s</h1>`+"\n", dr.slideAnchor(s), title)
+		b.WriteString(dr.userPost(fmt.Sprintf(`<h1 class="si-heading"%s>%s</h1>`, dr.slideAnchor(s), title)) + "\n")
 		if body != "" {
 			fmt.Fprintf(&b, `<div class="si-sub %s">%s</div>`+"\n", bodyClass, body)
 		}
@@ -364,7 +364,7 @@ func (dr *deckRenderer) slide(s *deck.Slide, n, topic int) (string, *slideCtx) {
 			eyebrow = fmt.Sprintf(`<p class="si-kicker">Part %d</p>`+"\n", s.Part)
 		}
 		b.WriteString(eyebrow)
-		fmt.Fprintf(&b, `<h1 class="si-heading"%s>%s</h1>`+"\n", dr.slideAnchor(s), title)
+		b.WriteString(dr.userPost(fmt.Sprintf(`<h1 class="si-heading"%s>%s</h1>`, dr.slideAnchor(s), title)) + "\n")
 		if body != "" {
 			fmt.Fprintf(&b, `<div class="si-sub %s">%s</div>`+"\n", bodyClass, body)
 		}
@@ -372,7 +372,7 @@ func (dr *deckRenderer) slide(s *deck.Slide, n, topic int) (string, *slideCtx) {
 		if s.Title != "" || eyebrow != "" {
 			h := ""
 			if s.Title != "" {
-				h = `<h2 class="si-heading"` + dr.slideAnchor(s) + `>` + title + `</h2>`
+				h = dr.userPost(`<h2 class="si-heading"` + dr.slideAnchor(s) + `>` + title + `</h2>`) // the project's postprocessors see slide titles too
 			}
 			fmt.Fprintf(&b, `<header class="si-head">%s%s</header>`+"\n", strings.TrimSuffix(eyebrow, "\n"), h)
 		}

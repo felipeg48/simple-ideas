@@ -1860,7 +1860,7 @@ func check(src string, budget config.Budget, stdout, stderr io.Writer) int {
 		pr.Begin("si check", shown(src))
 	}
 	if g, ok := guideAt(src); ok {
-		return checkGuides([]*deck.Guide{g}, 0, 0, 0, stdout, stderr)
+		return checkGuides([]*deck.Guide{g}, 0, 0, 0, nil, stdout, stderr)
 	}
 	files, err := deck.List(src)
 	if err != nil {
@@ -1869,12 +1869,13 @@ func check(src string, budget config.Budget, stdout, stderr io.Writer) int {
 	}
 	guides := subGuides(src)
 	if len(guides) > 0 && len(files) == 0 {
-		return checkGuides(guides, 0, 0, 0, stdout, stderr)
+		return checkGuides(guides, 0, 0, 0, nil, stdout, stderr)
 	}
 	if strings.EqualFold(filepath.Ext(src), ".json") { // a web demo script in its JSON form
 		return checkWebDemo(src, stdout, stderr)
 	}
 	n, warned := 0, 0
+	seen := map[string]bool{} // a project's si.conf warnings come with every page: once
 	for _, f := range files {
 		if videdit.Is(f) { // a video edit: its lines, files, times and places
 			n += checkVideo(f, stdout, stderr)
@@ -1902,6 +1903,7 @@ func check(src string, budget config.Budget, stdout, stderr io.Writer) int {
 			n++
 		}
 		res := render.Deck(d, render.Options{})
+		res.Warnings = once(seen, res.Warnings)
 		n += len(res.Problems)
 		timelineCheck(f, d, stdout)
 		msg := overBudget(res.HTML, budget)
@@ -1931,7 +1933,7 @@ func check(src string, budget config.Budget, stdout, stderr io.Writer) int {
 		if pr == nil {
 			fmt.Fprintf(stdout, "si check: %d deck(s), %d problem(s)\n", len(files), n)
 		}
-		return checkGuides(guides, n, warned, len(files), stdout, stderr)
+		return checkGuides(guides, n, warned, len(files), seen, stdout, stderr)
 	}
 	if pr != nil {
 		return tally(pr, n, warned, plural(len(files), "deck"))
@@ -1942,6 +1944,18 @@ func check(src string, budget config.Budget, stdout, stderr io.Writer) int {
 	}
 	fmt.Fprintf(stdout, "si check: %d deck(s) OK\n", len(files))
 	return exitOK
+}
+
+// once drops the warnings already in seen (and adds the rest to it).
+func once(seen map[string]bool, ws []deck.Problem) []deck.Problem {
+	out := ws[:0:0]
+	for _, w := range ws {
+		if k := w.String(); !seen[k] {
+			seen[k] = true
+			out = append(out, w)
+		}
+	}
+	return out
 }
 
 // guideAt reports whether path is a guide folder (it holds a _nav.md).
@@ -1977,14 +1991,18 @@ func subGuides(dir string) []*deck.Guide {
 // checkGuides renders every page of each guide and reports problems
 // (including broken links and anchors between pages) and warnings. prior is
 // the number of problems already found (by the decks of the same check).
-func checkGuides(guides []*deck.Guide, prior, warned, decks int, stdout, stderr io.Writer) int {
+func checkGuides(guides []*deck.Guide, prior, warned, decks int, seen map[string]bool, stdout, stderr io.Writer) int {
 	n, pages := prior, 0
+	if seen == nil {
+		seen = map[string]bool{}
+	}
 	pr := printer(stdout, stderr)      // nil: the plain lines
 	for i := 0; i < len(guides); i++ { // a site's menu may link sub-guides and books: check those too
 		guides = append(guides, subGuidesOf(guides[i].Items)...)
 	}
 	for _, g := range guides {
 		ps, probs, warns := render.RenderGuide(g, render.Options{Instructor: true}) // a course: every lesson, the instructor demos too
+		warns = once(seen, warns)
 		pages += len(ps)
 		if pr != nil {
 			problems(pr, ui.Fail, probs)
