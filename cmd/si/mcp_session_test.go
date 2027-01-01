@@ -253,3 +253,105 @@ func TestNativeSessionInvalidateRelease(t *testing.T) {
 		t.Errorf("release protocol: %v", got["error"])
 	}
 }
+
+// Issue #86: an unsaved source is the text of the request that carries it
+// and of no other: a deck that includes the file and a book's other chapter
+// see the saved file, in protocol 1 and 3, and a save wins.
+func TestNativeSourceLivesForItsRequest(t *testing.T) {
+	for _, proto := range []int{1, 3} {
+		t.Run(fmt.Sprint("protocol ", proto), func(t *testing.T) {
+			defer removeNativeBundles()
+			root := t.TempDir()
+			writeFiles(t, root, map[string]string{
+				"deck.md":      "---\ntitle: Deck\n---\n\n# Deck\n\n---\n\n<!-- include: inc.md -->\n",
+				"inc.md":       "# Inc SAVED\n\nText.\n",
+				"book/_nav.md": "---\ntype: book\ntitle: Book\n---\n\n- [A](a.md)\n- [B](b.md)\n",
+				"book/a.md":    "# A\n\n## Part\n\nAlpha.\n",
+				"book/b.md":    "# B\n\nSee [the part](a.md#part).\n",
+			})
+			tool := nativePreviewTool(root)
+			n := 0
+			preview := func(path string, source any) map[string]any {
+				n++
+				args := map[string]any{"protocol_version": proto, "path": path, "request_id": fmt.Sprint(n)}
+				if source != nil {
+					args["source"] = source
+				}
+				return nativeCall(t, tool, args)
+			}
+			html := func(m map[string]any) string {
+				t.Helper()
+				if m["ok"] != true {
+					t.Fatalf("%v %v", m["error"], m["diagnostics"])
+				}
+				return m["html"].(string)
+			}
+			if h := html(preview("inc.md", "# Inc BUFFER\n\nText.\n")); !strings.Contains(h, "Inc BUFFER") {
+				t.Fatal("the request's own source is not shown")
+			}
+			if h := html(preview("deck.md", nil)); strings.Contains(h, "BUFFER") || !strings.Contains(h, "Inc SAVED") {
+				t.Error("the deck shows another request's unsaved text")
+			}
+			if h := html(preview("inc.md", nil)); strings.Contains(h, "BUFFER") {
+				t.Error("inc.md without source shows the unsaved text")
+			}
+			// the same buffer again, then a save: the saved text wins
+			html(preview("inc.md", "# Inc BUFFER\n\nText.\n"))
+			writeFiles(t, root, map[string]string{"inc.md": "# Inc SAVED AGAIN\n\nText.\n"})
+			if h := html(preview("deck.md", nil)); strings.Contains(h, "BUFFER") || !strings.Contains(h, "Inc SAVED AGAIN") {
+				t.Error("a save did not replace the unsaved text")
+			}
+			// a book: chapter a's unsaved text drops the anchor chapter b links
+			html(preview("book/b.md", nil))
+			if m := preview("book/a.md", "# A\n\n## Other\n\nAlpha BUFFER.\n"); !strings.Contains(fmt.Sprint(m["diagnostics"]), "a.md#part: no such anchor") {
+				t.Errorf("chapter a's own source is not what was checked: %v", m["diagnostics"])
+			}
+			if h := html(preview("book/b.md", nil)); strings.Contains(h, "BUFFER") {
+				t.Error("chapter b shows chapter a's unsaved text")
+			}
+			if h := html(preview("book/a.md", nil)); strings.Contains(h, "BUFFER") {
+				t.Error("chapter a without source shows the unsaved text")
+			}
+		})
+	}
+}
+
+// Issue #88: pictures that repeat are embedded once and named by their
+// content, so changing which picture one slide shows patches that slide
+// alone.
+func TestNativeSessionPictureChangePatchesOneSlide(t *testing.T) {
+	defer removeNativeBundles()
+	root := t.TempDir()
+	files := map[string]string{}
+	for i, name := range []string{"p1", "p2", "q"} {
+		files["img/"+name+".png"] = "\x89PNG\r\n\x1a\n" + strings.Repeat(string(rune('a'+i)), 3000)
+	}
+	var src strings.Builder
+	src.WriteString("---\ntitle: Pictures\n---\n\n# Pictures\n")
+	for i, name := range []string{"q", "p1", "q", "p1", "p2", "q", "p1", "p2"} {
+		fmt.Fprintf(&src, "\n---\n\n## Slide %d\n\n![A picture](img/%s.png)\n", i+2, name)
+	}
+	files["talk.md"] = src.String()
+	writeFiles(t, root, files)
+	tool := nativePreviewTool(root)
+	first := nativeCall(t, tool, map[string]any{"protocol_version": 3, "path": "talk.md", "request_id": "1"})
+	if first["ok"] != true || !strings.Contains(first["html"].(string), "data-si-m-src=") {
+		t.Fatalf("no shared pictures: %v", first["error"])
+	}
+	edit := strings.Replace(src.String(), "## Slide 3\n\n![A picture](img/p1.png)", "## Slide 3\n\n![A picture](img/p2.png)", 1)
+	if edit == src.String() {
+		t.Fatal("no edit")
+	}
+	got := nativeCall(t, tool, map[string]any{"protocol_version": 3, "path": "talk.md", "request_id": "2", "source": edit, "base_revision": first["page_revision"]})
+	patch, _ := got["patch"].(map[string]any)
+	if patch == nil {
+		t.Fatalf("no patch: full_load %v", got["full_load"])
+	}
+	if slides := patch["slides"].([]map[string]any); len(slides) != 1 || slides[0]["id"] != "s3" {
+		var ids []any
+		for _, s := range slides {
+			ids = append(ids, s["id"])
+		}
+		t.Errorf("patched %v, want s3 alone", ids)
+	}
+}

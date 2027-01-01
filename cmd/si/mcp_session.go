@@ -71,7 +71,6 @@ type nativeSession struct {
 	overlaid map[string]string      // documents whose editor text is in snap/, by the text's revision
 	// mu guards the rest
 	mu       sync.Mutex
-	seq      uint64
 	used     map[string][]string      // per document, the snapshot files its last render copied
 	refs     map[string]nativeRefScan // by snapshot path
 	hashes   map[string]nativeHash    // media SHA-256 by snapshot path
@@ -116,6 +115,9 @@ func nativeSessionFor(root string) (*nativeSession, error) {
 	if s := nativeSessions.m[root]; s != nil {
 		return s, nil
 	}
+	if nativeClosing.Load() {
+		return nil, errNativeClosing
+	}
 	sweepNativeTemp()
 	dir, err := os.MkdirTemp("", nativeTempPrefix("si-native-session-"))
 	if err != nil {
@@ -143,9 +145,14 @@ func endNativeSessions() {
 	for _, s := range nativeSessions.m {
 		os.RemoveAll(s.dir)
 	}
-	nativeSessions.m = nil
 	render.ForgetThemeFiles()
 	removeNativeHome()
+	if nativeClosing.Load() { // a request caught mid-write may have put a file back: once more
+		for _, s := range nativeSessions.m {
+			os.RemoveAll(s.dir)
+		}
+	}
+	nativeSessions.m = nil
 }
 
 func (s *nativeSession) snap() string { return filepath.Join(s.dir, "snap") }
@@ -163,19 +170,23 @@ func (s *nativeSession) guideCache(dir string) *render.GuideCache {
 	return c
 }
 
-// begin numbers a new request for doc: an older request for it still
-// running is stopped (superseded). current reports whether seq is still the
-// newest for that document.
-func (s *nativeSession) begin(doc string, cancel context.CancelFunc) uint64 {
+// begin starts the request read seq-th from the wire (mcp.Arrival) for doc:
+// an older request for it still running is stopped (superseded). When a
+// request read later began first, this one is the superseded one and stops
+// nothing (issue #88: the last request the client wrote wins, whichever
+// goroutine ran first). current reports whether seq is still the newest for
+// that document.
+func (s *nativeSession) begin(doc string, seq uint64, cancel context.CancelFunc) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	s.seq++
 	d := s.doc(doc)
+	if seq < d.latest {
+		return
+	}
 	if d.cancel != nil {
 		d.cancel()
 	}
-	d.latest, d.cancel = s.seq, cancel
-	return s.seq
+	d.latest, d.cancel = seq, cancel
 }
 
 // end is a request done: its context needs no stopping any more.
@@ -244,10 +255,23 @@ func nativeSkipDir(path, name string) bool {
 
 // sync brings snap/ up to date for a preview of doc (workspace-relative):
 // src is the editor's text (nil: the saved file). It answers the snapshot
-// paths it changed.
+// paths it changed and, without an error, returns with snapMu read-locked
+// (the caller unlocks it when its render is done): no other request's sync
+// changes snap/ between this one and the render that reads it.
+//
+// An editor text lives for the request that carries it (issue #86): every
+// other text still in snap/ is read again from the workspace here, so
+// another document (a deck that includes it, a book's other chapter) sees
+// the saved file, and a save always wins.
 func (s *nativeSession) sync(ctx context.Context, doc string, src *string) ([]string, error) {
 	s.syncMu.Lock()
 	defer s.syncMu.Unlock()
+	for rel := range s.overlaid {
+		if rel != doc || src == nil {
+			delete(s.overlaid, rel)
+			s.files[rel] = nativeStamp{size: -1} // to read again; removed when the workspace has no such file
+		}
+	}
 	var ops []nativeSyncOp
 	var err error
 	if !s.walked {
@@ -258,14 +282,8 @@ func (s *nativeSession) sync(ctx context.Context, doc string, src *string) ([]st
 	if err != nil {
 		return nil, err
 	}
-	rev, over := s.overlaid[doc]
-	switch {
-	case src != nil && (!over || rev != sourceRevision(*src)):
+	if rev, over := s.overlaid[doc]; src != nil && (!over || rev != sourceRevision(*src)) {
 		ops = append(ops, nativeSyncOp{rel: doc, kind: 'o', text: *src})
-	case src == nil && over:
-		if fi, err := os.Stat(filepath.Join(s.root, doc)); err == nil {
-			ops = append(ops, nativeSyncOp{rel: doc, kind: 'c', fi: fi})
-		}
 	}
 	changed, err := s.apply(ops)
 	if err != nil {
@@ -276,6 +294,7 @@ func (s *nativeSession) sync(ctx context.Context, doc string, src *string) ([]st
 	if err != nil {
 		return nil, err
 	}
+	s.snapMu.RLock() // syncMu is held: no writer waits, none comes before the caller's render
 	return append(changed, more...), nil
 }
 
@@ -513,6 +532,9 @@ func (s *nativeSession) apply(ops []nativeSyncOp) ([]string, error) {
 	}
 	under := func(k, rel string) bool { return k == rel || strings.HasPrefix(k, rel+string(filepath.Separator)) }
 	for _, op := range ops {
+		if nativeClosing.Load() { // the folder is being removed: write nothing more into it
+			return changed, errNativeClosing
+		}
 		dest := filepath.Join(snap, op.rel)
 		switch op.kind {
 		case 'd':
@@ -757,8 +779,15 @@ func (s *nativeSession) linkMedia(name, dest string) error {
 
 // nativeSessionTools are the session's own calls.
 func nativeSessionTools(root string) []mcp.Tool {
-	answer := func(requestID string, ok bool, code, message string, extra map[string]any) (mcp.Result, error) {
-		out := map[string]any{"ok": ok, "protocol_version": NativeSessionProtocol, "engine_version": version, "request_id": requestID}
+	type in struct {
+		ProtocolVersion int      `json:"protocol_version"`
+		RequestID       string   `json:"request_id"`
+		Bundles         []string `json:"bundles"`
+		Paths           []string `json:"paths"`
+		enc             string
+	}
+	answer := func(a in, ok bool, code, message string, extra map[string]any) (mcp.Result, error) {
+		out := map[string]any{"ok": ok, "protocol_version": NativeSessionProtocol, "engine_version": version, "request_id": a.RequestID, "position_encoding": a.enc}
 		for k, v := range extra {
 			out[k] = v
 		}
@@ -767,15 +796,11 @@ func nativeSessionTools(root string) []mcp.Tool {
 		}
 		return mcp.Result{Text: message, Structured: out}, nil
 	}
-	type in struct {
-		ProtocolVersion int      `json:"protocol_version"`
-		RequestID       string   `json:"request_id"`
-		Bundles         []string `json:"bundles"`
-		Paths           []string `json:"paths"`
-	}
 	parse := func(raw json.RawMessage) (in, string) {
 		var a in
-		if err := json.Unmarshal(raw, &a); err != nil {
+		err := json.Unmarshal(raw, &a)
+		a.RequestID, a.enc = nativeEcho(raw)
+		if err != nil {
 			return a, err.Error()
 		}
 		if a.ProtocolVersion != NativeSessionProtocol {
@@ -785,9 +810,9 @@ func nativeSessionTools(root string) []mcp.Tool {
 	}
 	fail := func(a in, why string) (mcp.Result, error) {
 		if why == "incompatible_protocol" {
-			return answer(a.RequestID, false, why, "native session protocol version 3 required", nil)
+			return answer(a, false, why, "native session protocol version 3 required", nil)
 		}
-		return answer(a.RequestID, false, "invalid_request", why, nil)
+		return answer(a, false, "invalid_request", why, nil)
 	}
 	release := mcp.Tool{Name: "si_native_release", Title: "Release preview bundles", ReadOnly: true,
 		Description: "Protocol 3: removes preview bundles the client has copied (their ids); released is how many were removed (an unknown or already removed id counts none). Media in the session's content-addressed folder stays.",
@@ -801,7 +826,7 @@ func nativeSessionTools(root string) []mcp.Tool {
 			if why != "" {
 				return fail(a, why)
 			}
-			return answer(a.RequestID, true, "", "released", map[string]any{"released": releaseNativeBundles(a.Bundles)})
+			return answer(a, true, "", "released", map[string]any{"released": releaseNativeBundles(a.Bundles)})
 		}}
 	invalidate := mcp.Tool{Name: "si_native_invalidate", Title: "Forget cached workspace files", ReadOnly: true,
 		Description: "Protocol 3: the next preview reads these workspace-relative paths (files or folders; none: everything) again, whatever their size and modification time say.",
@@ -817,19 +842,19 @@ func nativeSessionTools(root string) []mcp.Tool {
 			}
 			ws, err := studio.OpenWorkspace(root)
 			if err != nil {
-				return answer(a.RequestID, false, "workspace_error", err.Error(), nil)
+				return answer(a, false, "workspace_error", err.Error(), nil)
 			}
 			for _, p := range a.Paths {
 				if _, err := ws.Resolve(p); err != nil {
-					return answer(a.RequestID, false, "outside_workspace", "path is outside the selected workspace", nil)
+					return answer(a, false, "outside_workspace", "path is outside the selected workspace", nil)
 				}
 			}
 			s, err := nativeSessionFor(ws.Root)
 			if err != nil {
-				return answer(a.RequestID, false, "internal", err.Error(), nil)
+				return answer(a, false, "internal", err.Error(), nil)
 			}
 			s.invalidate(a.Paths)
-			return answer(a.RequestID, true, "", "invalidated", nil)
+			return answer(a, true, "", "invalidated", nil)
 		}}
 	return []mcp.Tool{release, invalidate}
 }

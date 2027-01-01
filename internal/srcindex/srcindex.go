@@ -195,6 +195,7 @@ func scanMarkdown(rel, text string) File {
 				s.def(KindHeading, mdSlug(title), plainTitle(title), true, s.at(m[4], m[5]))
 			}
 		}
+		t = maskCode(t) // what an inline code span shows is text, not a link, a footnote or an id (issue #88)
 		if m := mdFootDefRE.FindStringSubmatchIndex(t); m != nil {
 			s.def(KindFootnote, t[m[2]:m[3]], "", false, s.at(m[2], m[3]))
 		} else if m := mdLinkDefRE.FindStringSubmatchIndex(t); m != nil {
@@ -230,6 +231,56 @@ func scanMarkdown(rel, text string) File {
 		}
 	}
 	return s.out
+}
+
+// maskCode blanks the inline code spans of a Markdown line (a run of
+// backticks to the next run of the same length), byte for byte, so offsets
+// stay. ponytail: spans on one line only; a span that wraps lines is rare and
+// its second line is read as text.
+func maskCode(t string) string {
+	if !strings.Contains(t, "`") {
+		return t
+	}
+	b := []byte(t)
+	for i := 0; i < len(b); {
+		if b[i] == '\\' && i+1 < len(b) && b[i+1] == '`' { // an escaped backtick opens nothing
+			i += 2
+			continue
+		}
+		if b[i] != '`' {
+			i++
+			continue
+		}
+		n := 0
+		for i+n < len(b) && b[i+n] == '`' {
+			n++
+		}
+		end := -1
+		for j := i + n; j < len(b); {
+			if b[j] != '`' {
+				j++
+				continue
+			}
+			m := 0
+			for j+m < len(b) && b[j+m] == '`' {
+				m++
+			}
+			if m == n {
+				end = j
+				break
+			}
+			j += m
+		}
+		if end < 0 {
+			i += n
+			continue
+		}
+		for k := i; k < end+n; k++ {
+			b[k] = ' '
+		}
+		i = end + n
+	}
+	return string(b)
 }
 
 // mdSlug is si's heading id (render's slugger, without the repeat numbers).
@@ -587,7 +638,7 @@ func (res Result) Resolve(r Ref) *Def {
 	if r.Name == "" {
 		return nil
 	}
-	var other *Def
+	var others []*Def
 	for i := range res.Defs {
 		d := &res.Defs[i]
 		if d.Name != r.Name || !kinds(d.Kind) {
@@ -602,11 +653,60 @@ func (res Result) Resolve(r Ref) *Def {
 		if d.File == r.File {
 			return d
 		}
-		if other == nil && r.Kind != KindFootnote && r.Kind != KindLinkRef { // ids and attributes reach across included files
-			other = d
+		if r.Kind != KindFootnote && r.Kind != KindLinkRef { // ids and attributes reach across included files
+			others = append(others, d)
 		}
 	}
-	return other
+	if len(others) == 0 {
+		return nil
+	}
+	if len(others) == 1 {
+		return others[0]
+	}
+	// several documents define the name: the one that includes r's file
+	// (or a file that one includes, as a shared attributes file) comes before
+	// an unrelated document elsewhere in the workspace (issue #88)
+	near := res.near(r.File)
+	best := others[0]
+	for _, d := range others[1:] {
+		if a, b := near[d.File], near[best.File]; a != 0 && (b == 0 || a < b) {
+			best = d
+		}
+	}
+	return best
+}
+
+// near ranks the files around file by its includes: 1 for a document that
+// includes it (directly or through others), 2 for a file such a document
+// includes. Other files have no rank.
+func (res Result) near(file string) map[string]int {
+	up, down := map[string][]string{}, map[string][]string{}
+	for _, r := range res.Refs {
+		if r.Kind == KindInclude && r.Target != "" {
+			up[r.Target] = append(up[r.Target], r.File)
+			down[r.File] = append(down[r.File], r.Target)
+		}
+	}
+	rank := map[string]int{}
+	for queue := []string{file}; len(queue) > 0; queue = queue[1:] {
+		for _, f := range up[queue[0]] {
+			if rank[f] == 0 && f != file {
+				rank[f] = 1
+				queue = append(queue, f)
+			}
+		}
+	}
+	for f, n := range rank {
+		if n != 1 {
+			continue
+		}
+		for _, t := range down[f] {
+			if rank[t] == 0 && t != file {
+				rank[t] = 2
+			}
+		}
+	}
+	return rank
 }
 
 // Canonical is the definition that holds d's written id: the anchor above a

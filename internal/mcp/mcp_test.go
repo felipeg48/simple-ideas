@@ -222,3 +222,32 @@ type safeBuf struct {
 
 func (s *safeBuf) Write(p []byte) (int, error) { s.mu.Lock(); defer s.mu.Unlock(); return s.b.Write(p) }
 func (s *safeBuf) String() string              { s.mu.Lock(); defer s.mu.Unlock(); return s.b.String() }
+
+// Arrival is the order the requests were read in, whatever order their
+// goroutines run in.
+func TestArrivalIsWireOrder(t *testing.T) {
+	var mu sync.Mutex
+	got := map[string]uint64{}
+	s := &Server{Tools: []Tool{{Name: "t", CallContext: func(ctx context.Context, raw json.RawMessage) (Result, error) {
+		mu.Lock()
+		got[string(raw)] = Arrival(ctx)
+		mu.Unlock()
+		return Result{}, nil
+	}}}}
+	var in strings.Builder
+	const n = 500
+	for i := 0; i < n; i++ {
+		fmt.Fprintf(&in, `{"jsonrpc":"2.0","id":%d,"method":"tools/call","params":{"name":"t","arguments":%d}}`+"\n", i, i)
+	}
+	if err := s.Serve(strings.NewReader(in.String()), io.Discard); err != nil {
+		t.Fatal(err)
+	}
+	for i := 1; i < n; i++ {
+		if got[fmt.Sprint(i)] <= got[fmt.Sprint(i-1)] {
+			t.Fatalf("request %d arrived as %d, the one before as %d", i, got[fmt.Sprint(i)], got[fmt.Sprint(i-1)])
+		}
+	}
+	if a, b := Arrival(context.Background()), Arrival(context.Background()); b <= a || a <= got[fmt.Sprint(n-1)] {
+		t.Errorf("a direct call counts as read now: %d, %d", a, b)
+	}
+}

@@ -144,7 +144,8 @@ func nativeReviewTool() mcp.Tool {
 				diags = []map[string]any{}
 			}
 			data["ok"], data["protocol_version"], data["engine_version"] = code == "", NativeReviewProtocol, version
-			data["request_id"], data["action"], data["diagnostics"] = a.RequestID, a.Action, diags
+			data["request_id"], data["position_encoding"] = nativeEcho(raw)
+			data["action"], data["diagnostics"] = a.Action, diags
 			if code != "" {
 				data["error"] = map[string]any{"code": code, "message": message}
 			}

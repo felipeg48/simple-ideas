@@ -4,13 +4,14 @@ package main
 // si mcp process (issues #80 and #81, docs/native-preview.md).
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
 	"strconv"
 	"strings"
 	"sync"
-	"time"
+	"sync/atomic"
 
 	"github.com/felipeg48/simple-ideas/internal/deck"
 	"github.com/felipeg48/simple-ideas/internal/render"
@@ -59,9 +60,19 @@ func nativeExclusive(f func()) error {
 	return nil
 }
 
+// nativeClosing is set once si mcp ends on a signal: its private folders
+// are being removed, and a render still running makes no new one (issue
+// #88: a signal during a render left an empty private SI_HOME behind).
+var nativeClosing atomic.Bool
+
+var errNativeClosing = errors.New("si mcp is ending")
+
 func nativeEnter() error {
 	nativeEnv.Lock()
 	defer nativeEnv.Unlock()
+	if nativeClosing.Load() {
+		return errNativeClosing
+	}
 	if nativeEnv.n == 0 {
 		if nativeEnv.home == "" {
 			home, err := os.MkdirTemp("", nativeTempPrefix("si-native-home-"))
@@ -93,11 +104,13 @@ func nativeLeave() {
 	}
 }
 
-// removeNativeHome removes the private SI_HOME: si mcp is ending.
+// removeNativeHome removes the private SI_HOME: si mcp is ending. While a
+// render still uses it, it stays, unless the process itself is going
+// (nativeClosing).
 func removeNativeHome() {
 	nativeEnv.Lock()
 	defer nativeEnv.Unlock()
-	if nativeEnv.home != "" && nativeEnv.n == 0 {
+	if nativeEnv.home != "" && (nativeEnv.n == 0 || nativeClosing.Load()) {
 		os.RemoveAll(nativeEnv.home)
 		nativeEnv.home = ""
 	}
@@ -125,10 +138,6 @@ func nativeTempPrefix(prefix string) string {
 	return fmt.Sprintf("%sp%d-", prefix, os.Getpid())
 }
 
-// nativeStaleAge is how old a private folder of an si before 7.3 (no process
-// id in its name) must be to be taken for stale.
-const nativeStaleAge = 24 * time.Hour
-
 var sweepNativeOnce sync.Once
 
 // sweepNativeTemp removes the private folders (sessions, bundles, homes) of
@@ -149,7 +158,7 @@ func sweepNativeDir(dir string) {
 			continue
 		}
 		for _, prefix := range []string{"si-native-session-", "si-native-bundles-", "si-native-home-"} {
-			if rest, ok := strings.CutPrefix(e.Name(), prefix); ok && nativeFolderStale(rest, e) {
+			if rest, ok := strings.CutPrefix(e.Name(), prefix); ok && nativeFolderStale(rest) {
 				os.RemoveAll(filepath.Join(dir, e.Name()))
 			}
 		}
@@ -157,14 +166,17 @@ func sweepNativeDir(dir string) {
 }
 
 // nativeFolderStale reads a folder name's rest after its prefix: p<pid>-…
-// is stale when that process is gone; an older name when it is a day old.
-func nativeFolderStale(rest string, e os.DirEntry) bool {
+// is stale when that process is gone. A name without a process id is the
+// folder of an si before 7.2.1, whose helper may still run whatever the
+// folder's age (issue #88: a newer helper removed a running older helper's
+// folders): nothing proves it gone, so it is left for the system's own
+// cleaning of the temporary folder.
+func nativeFolderStale(rest string) bool {
 	if pid, tail, ok := strings.Cut(strings.TrimPrefix(rest, "p"), "-"); ok && strings.HasPrefix(rest, "p") && tail != "" {
 		n, err := strconv.Atoi(pid)
 		if err == nil && n > 0 {
 			return n != os.Getpid() && !processAlive(n)
 		}
 	}
-	fi, err := e.Info()
-	return err == nil && time.Since(fi.ModTime()) > nativeStaleAge
+	return false
 }

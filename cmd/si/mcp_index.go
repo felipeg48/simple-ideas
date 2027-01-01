@@ -49,9 +49,9 @@ type nativeIndexIn struct {
 
 func nativeIndexTools(root string) []mcp.Tool {
 	answer := func(a nativeIndexIn, ok bool, code, message string, extra map[string]any) (mcp.Result, error) {
-		enc := a.PosEncoding
-		if enc != posUTF16 {
-			enc = posUTF32
+		enc := posUTF32
+		if a.PosEncoding == posUTF16 {
+			enc = posUTF16
 		}
 		out := map[string]any{"ok": ok, "protocol_version": NativeIndexProtocol, "engine_version": version, "request_id": a.RequestID, "position_encoding": enc}
 		for k, v := range extra {
@@ -67,6 +67,7 @@ func nativeIndexTools(root string) []mcp.Tool {
 	// already in runes).
 	load := func(raw json.RawMessage) (a nativeIndexIn, res srcindex.Result, pos *nativePos, code, msg string) {
 		if err := json.Unmarshal(raw, &a); err != nil {
+			a.RequestID, a.PosEncoding = nativeEcho(raw)
 			return a, res, pos, "invalid_request", err.Error()
 		}
 		if a.ProtocolVersion != NativeIndexProtocol {

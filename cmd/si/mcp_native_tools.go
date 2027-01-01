@@ -80,12 +80,15 @@ func nativeTool(root string, spec nativeSpec, h nativeHandler) mcp.Tool {
 	tool := mcp.Tool{Name: spec.name, Title: spec.title, Description: spec.about, ReadOnly: true,
 		Input: map[string]any{"type": "object", "required": required, "properties": props}}
 	tool.CallContext = func(ctx context.Context, raw json.RawMessage) (mcp.Result, error) {
-		seq := latest.Add(1)
+		seq := mcp.Arrival(ctx) // the newest read from the wire wins, not the goroutine that ran last
+		for cur := latest.Load(); seq > cur && !latest.CompareAndSwap(cur, seq); cur = latest.Load() {
+		}
 		var in nativeIn
 		var pos *nativePos // set once the file is known
 		posRel := ""
+		echoID, echoEnc := nativeEcho(raw)
 		answer := func(data map[string]any, f *nativeFail) (mcp.Result, error) {
-			out := map[string]any{"ok": f == nil, "protocol_version": NativePreviewProtocol, "engine_version": version, "request_id": in.RequestID}
+			out := map[string]any{"ok": f == nil, "protocol_version": NativePreviewProtocol, "engine_version": version, "request_id": echoID, "position_encoding": echoEnc}
 			for k, v := range data {
 				out[k] = v
 			}
@@ -188,33 +191,44 @@ func nativePath(ws *studio.Workspace, rel string, exts []string) (string, *nativ
 
 var nativeDocExts = []string{".md", ".adoc", ".asciidoc"}
 
-// nativeRelDiag turns deck problems into workspace-relative diagnostics. A
-// relative problem file is the workspace's (the renderer ran there); the
-// problem's line is read from src when it is in abs and the request sent
-// source, else from the file (issue #82: an include's problem is the
-// include's, with its line's range).
+// nativeRelDiag turns deck problems into workspace-relative diagnostics
+// (nativeDiag), the document at abs with the text src when the request sent
+// source.
 func nativeRelDiag(ws *studio.Workspace, abs string, src *string, ps []deck.Problem, severity string) []map[string]any {
-	fallback := ws.Rel(abs)
 	out := []map[string]any{}
 	for _, p := range ps {
-		file := p.File
-		if file == "" {
-			file = abs
-		} else if !filepath.IsAbs(file) {
-			file = filepath.Join(ws.Root, file)
-		}
-		r := ws.Rel(file)
-		if r == "" || strings.HasPrefix(r, "..") || filepath.IsAbs(r) {
-			r, file = fallback, abs
-		}
-		d := map[string]any{"file": r, "line": p.Line, "severity": severity, "message": p.Msg}
-		if file == abs && src != nil {
-			out = append(out, nativeRangeIn(d, p, *src))
-		} else {
-			out = append(out, nativeRange(d, p, file))
-		}
+		out = append(out, nativeDiag(p, ws.Root, abs, src, severity))
 	}
 	return out
+}
+
+// nativeDiag is the one way a problem becomes a diagnostic, for every native
+// tool (issue #85): its file relative to base (the workspace, or a session's
+// snapshot of it), its line and the line's range. The parser and renderer
+// name a file below the working folder relative to it (deck.Rel), so a
+// relative problem file is read against the working folder, never against
+// base: the answer is the same whatever folder the helper runs in. doc is
+// the document asked for: a problem with no file, or one outside base, is
+// doc's. The line is read from src when it is in doc and the request sent
+// source, else from the file (issue #82: an include's problem is the
+// include's, with its line's range).
+func nativeDiag(p deck.Problem, base, doc string, src *string, severity string) map[string]any {
+	file := p.File
+	if file == "" {
+		file = doc
+	} else if !filepath.IsAbs(file) {
+		file, _ = filepath.Abs(file)
+	}
+	r, err := filepath.Rel(base, file)
+	if err != nil || r == ".." || strings.HasPrefix(r, ".."+string(filepath.Separator)) {
+		file = doc
+		r, _ = filepath.Rel(base, doc)
+	}
+	d := map[string]any{"file": filepath.ToSlash(r), "line": p.Line, "severity": severity, "message": p.Msg}
+	if file == doc && src != nil {
+		return nativeRangeIn(d, p, *src)
+	}
+	return nativeRange(d, p, file)
 }
 
 // nativeRange gives a diagnostic its range (issue #66): the problem's own
@@ -681,11 +695,11 @@ func nativeCatalogTool(root string) mcp.Tool {
 		}},
 		Call: func(raw json.RawMessage) (mcp.Result, error) {
 			var a struct {
-				ProtocolVersion int    `json:"protocol_version"`
-				RequestID       string `json:"request_id"`
+				ProtocolVersion int `json:"protocol_version"`
 			}
+			requestID, enc := nativeEcho(raw)
 			fail := func(code, msg string) (mcp.Result, error) {
-				return mcp.Result{Text: msg, Structured: map[string]any{"ok": false, "protocol_version": 1, "engine_version": version, "request_id": a.RequestID, "error": map[string]any{"code": code, "message": msg}}}, nil
+				return mcp.Result{Text: msg, Structured: map[string]any{"ok": false, "protocol_version": 1, "engine_version": version, "request_id": requestID, "position_encoding": enc, "error": map[string]any{"code": code, "message": msg}}}, nil
 			}
 			if err := json.Unmarshal(raw, &a); err != nil {
 				return fail("invalid_request", err.Error())
@@ -694,7 +708,7 @@ func nativeCatalogTool(root string) mcp.Tool {
 				return fail("incompatible_protocol", "native catalog protocol version 1 required")
 			}
 			catalog := studio.CatalogFor(root) // the project's si.conf lint rules and extensions too
-			return mcp.Result{Text: "authoring catalog", Structured: map[string]any{"ok": true, "protocol_version": 1, "engine_version": version, "request_id": a.RequestID, "revision": catalog.Revision, "properties": catalog.Properties, "directives": catalog.Directives, "blocks": catalog.Blocks, "types": catalog.Types,
+			return mcp.Result{Text: "authoring catalog", Structured: map[string]any{"ok": true, "protocol_version": 1, "engine_version": version, "request_id": requestID, "position_encoding": enc, "revision": catalog.Revision, "properties": catalog.Properties, "directives": catalog.Directives, "blocks": catalog.Blocks, "types": catalog.Types,
 				"asciidoc": catalog.AsciiDoc, "lint": catalog.Lint, "extensions": catalog.Extensions}}, nil
 		}}
 	return t

@@ -4,6 +4,8 @@ package main
 
 import (
 	"bytes"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"io"
 	"net/http"
@@ -83,6 +85,9 @@ func TestPlayBundleReady(t *testing.T) {
 	} else {
 		u := string(got[i:])
 		u = u[:strings.IndexAny(u, `"') `)]
+		if sum := sha256.Sum256(pic); u != "/_si/bundle-media/"+hex.EncodeToString(sum[:])+".png" { // <sha256><ext>, as documented (issue #88)
+			t.Errorf("the medium's name is %s, not its SHA-256", u)
+		}
 		res, err := http.Get(strings.TrimSuffix(ready.URL, "/talk.html") + u)
 		if err != nil {
 			t.Fatal(err)

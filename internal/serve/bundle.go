@@ -138,7 +138,7 @@ func (s *Server) linkInlined(page []byte) []byte {
 			return m
 		}
 		sum := sha256.Sum256(raw)
-		name := hex.EncodeToString(sum[:16]) + mediaExt(string(g[1]))
+		name := hex.EncodeToString(sum[:]) + mediaExt(string(g[1])) // the whole SHA-256, as docs/native-preview.md says
 		s.blobs.LoadOrStore(name, bundleBlob{typ: string(g[1]), data: raw})
 		return []byte("/_si/bundle-media/" + name)
 	})

@@ -154,3 +154,43 @@ func TestNativeAnchorAboveHeading(t *testing.T) {
 		}
 	}
 }
+
+// Issue #88: every native tool echoes request_id and names its
+// position_encoding, also when an argument has the wrong JSON type.
+func TestNativeEnvelopeOnEveryAnswer(t *testing.T) {
+	defer removeNativeBundles()
+	root := t.TempDir()
+	writeFiles(t, root, map[string]string{"talk.md": "# T\n"})
+	for _, tool := range mcpTools(root) {
+		if !strings.HasPrefix(tool.Name, "si_native_") {
+			continue
+		}
+		for _, args := range []string{
+			`{"protocol_version":"3","request_id":"rid","path":"talk.md"}`,
+			`{"request_id":"rid","protocol_version":1,"path":7,"paths":"x","bundles":3,"buffers":[],"position_encoding":"utf-16"}`,
+			`{"protocol_version":1,"request_id":"rid"}`,
+			`{"protocol_version":3,"request_id":"rid"}`,
+			`{"protocol_version":1,"request_id":"rid","path":"talk.md","source":"# T\n","position_encoding":"utf-16"}`,
+		} {
+			call := tool.CallContext
+			if call == nil {
+				call = func(_ context.Context, raw json.RawMessage) (mcp.Result, error) { return tool.Call(raw) }
+			}
+			res, err := call(context.Background(), json.RawMessage(args))
+			if err != nil {
+				t.Fatalf("%s %s: %v", tool.Name, args, err)
+			}
+			m := res.Structured.(map[string]any)
+			if m["request_id"] != "rid" {
+				t.Errorf("%s %s: request_id %v", tool.Name, args, m["request_id"])
+			}
+			want := posUTF32
+			if strings.Contains(args, posUTF16) {
+				want = posUTF16
+			}
+			if m["position_encoding"] != want {
+				t.Errorf("%s %s: position_encoding %v, want %s (ok %v)", tool.Name, args, m["position_encoding"], want, m["ok"])
+			}
+		}
+	}
+}

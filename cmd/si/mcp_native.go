@@ -62,6 +62,9 @@ func publishNativeBundle(output, doc string, media []string) (id, dir string, er
 	nativeBundles.Lock()
 	defer nativeBundles.Unlock()
 	if nativeBundles.root == "" {
+		if nativeClosing.Load() {
+			return "", "", errNativeClosing
+		}
 		root, err := os.MkdirTemp("", nativeTempPrefix("si-native-bundles-"))
 		if err != nil {
 			return "", "", err
@@ -228,6 +231,7 @@ func nativePreviewTool(root string) mcp.Tool {
 				if ds == nil {
 					ds = []map[string]any{}
 				}
+				a.RequestID, _ = nativeEcho(raw) // also when another argument could not be read
 				pos, _ := newNativePos(a.PosEncoding, nativeText(absRoot, a.Path, a.Source, nil))
 				pos.diags(ds)
 				proto := NativePreviewProtocol
@@ -291,9 +295,10 @@ func nativePreviewTool(root string) mcp.Tool {
 			rel, _ := filepath.Rel(ws.Root, path)
 			// a newer request for the document stops this one (superseded);
 			// no lock is shared with other documents or with the quick tools
+			seq := mcp.Arrival(ctx)
 			ctx, cancel := context.WithCancel(ctx)
 			defer cancel()
-			seq := s.begin(rel, cancel)
+			s.begin(rel, seq, cancel)
 			defer s.end(rel, seq)
 			stopped := func() (mcp.Result, error) {
 				if !s.current(rel, seq) {
@@ -310,8 +315,7 @@ func nativePreviewTool(root string) mcp.Tool {
 				}
 				return answer(false, "", nil, "snapshot_error", err.Error())
 			}
-			// snap/ stays as it is while this request reads it
-			s.snapMu.RLock()
+			// snap/ stays as it is while this request reads it (sync locked it)
 			defer s.snapMu.RUnlock()
 			snapshot := s.snap()
 			copyPath := filepath.Join(snapshot, rel)
@@ -568,15 +572,7 @@ func nativeDeckPage(ctx context.Context, copyPath, snapshot, rel string, tmp fun
 // nativeDiagnostic is p as an answer's diagnostic: a workspace-relative file
 // (rel when p's file is outside the snapshot).
 func nativeDiagnostic(p deck.Problem, snapshot, rel, severity string) map[string]any {
-	f := p.File
-	if !filepath.IsAbs(f) {
-		f, _ = filepath.Abs(f)
-	}
-	r, e := filepath.Rel(snapshot, f)
-	if e != nil || r == ".." || strings.HasPrefix(r, ".."+string(filepath.Separator)) {
-		r = rel
-	}
-	return nativeRange(map[string]any{"file": filepath.ToSlash(r), "line": p.Line, "severity": severity, "message": p.Msg}, p, f)
+	return nativeDiag(p, snapshot, filepath.Join(snapshot, rel), nil, severity)
 }
 
 // nativeGuidePage previews file as si build <guide folder> writes it: the
