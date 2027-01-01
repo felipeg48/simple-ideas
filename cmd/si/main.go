@@ -85,10 +85,12 @@ Usage:
         includes), it is built in the background with a progress line; the index links every PDF
         --bundle <dir> serves a built preview folder (the native app's si_native_preview
         bundle, or si build output) as the deck's page until the first change, so Play does
-        not draw the deck again; media it lacks come from beside the deck
+        not draw the deck again; media it lacks come from beside the deck, media it inlined
+        are linked; a native bundle's settings (no user si.conf) hold after a change too
         --ready prints one line when pages are served, for a client that starts si play
-        before its window opens: si-ready {"url":"http://127.0.0.1:7070/talk.html"};
-        GET /_si/ready answers {"ready":true,...} (false while setup: steps run)
+        before its window opens: si-ready {"url":"http://127.0.0.1:7070/talk.html"}, the only
+        line on stdout (the others go to stderr); GET /_si/ready answers {"ready":true,...}
+        (false while setup: steps run)
   si play --skilljar <course> [--addr 127.0.0.1:7070] [--no-open]
         preview a course (_course.md) as Skilljar's learner view shows it: course page,
         curriculum, lessons, videos, SCORM quizzes; built as si publish --to skilljar builds it,
@@ -2022,6 +2024,10 @@ func play(src string, o *options, stdout, stderr io.Writer) int {
 	if o.terminal && !o.class { // --terminal --class: the server, and the class view in the terminal
 		return playTerminal(src, o, stdout, stderr)
 	}
+	readyOut := stdout
+	if o.ready { // stdout carries the si-ready line alone, so it is the first; the rest goes to stderr
+		stdout = stderr
+	}
 	if _, err := render.LoadCSS(o.css); err != nil {
 		fmt.Fprintf(stderr, "si: %v\n", err)
 		return exitUsage
@@ -2040,6 +2046,7 @@ func play(src string, o *options, stdout, stderr io.Writer) int {
 			return usageErr(stderr, "--bundle needs a folder: the preview bundle's dir")
 		}
 		srv.Bundle = b
+		srv.ProjectConf = serve.BundleSettings(b) // a native preview's: drawn without the user's si.conf, so every render is
 	}
 	srv.Dev = o.dev
 	srv.Transcribe = liveTranscriber()                       // Record's live transcript, when a local engine is installed
@@ -2233,7 +2240,7 @@ func play(src string, o *options, stdout, stderr io.Writer) int {
 	sayReady := func() {
 		if o.ready {
 			j, _ := json.Marshal(map[string]any{"url": openURL, "bundle": srv.Bundle != ""})
-			fmt.Fprintf(stdout, "si-ready %s\n", j)
+			fmt.Fprintf(readyOut, "si-ready %s\n", j)
 		}
 	}
 	if len(stages) > 0 || box != nil {

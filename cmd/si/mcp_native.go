@@ -20,6 +20,7 @@ import (
 	"github.com/felipeg48/simple-ideas/internal/deck"
 	"github.com/felipeg48/simple-ideas/internal/mcp"
 	"github.com/felipeg48/simple-ideas/internal/render"
+	"github.com/felipeg48/simple-ideas/internal/serve"
 	"github.com/felipeg48/simple-ideas/internal/studio"
 	"github.com/felipeg48/simple-ideas/internal/videdit"
 )
@@ -97,17 +98,20 @@ func publishNativeBundle(output, doc string) (id, dir string, err error) {
 	return id, dir, nil
 }
 
-// releaseNativeBundles removes the bundles a client is done with.
-func releaseNativeBundles(ids []string) {
+// releaseNativeBundles removes the bundles a client is done with and
+// reports how many it removed (unknown ids are skipped).
+func releaseNativeBundles(ids []string) (n int) {
 	nativeBundles.Lock()
 	defer nativeBundles.Unlock()
 	for _, id := range ids {
 		if i := slices.Index(nativeBundles.ids, id); i >= 0 {
+			n++
 			os.RemoveAll(filepath.Join(nativeBundles.root, id))
 			nativeBundles.ids = slices.Delete(nativeBundles.ids, i, i+1)
 			nativeBundles.docs = slices.Delete(nativeBundles.docs, i, i+1)
 		}
 	}
+	return n
 }
 
 // removeNativeBundles removes every bundle and session folder: si mcp is
@@ -174,16 +178,18 @@ type nativeOut struct {
 // each request sees one consistent set of source files even while the editor
 // saves a newer version.
 func nativePreviewTool(root string) mcp.Tool {
+	absRoot, _ := filepath.Abs(root) // the renderer changes the working folder
 	tool := mcp.Tool{
 		Name: "si_native_preview", Title: "Preview a document for a native client", ReadOnly: true,
 		Description: "Versioned, listener-free HTML preview and structured diagnostics for one document. The workspace is the si mcp directory. No generated files are written there. A newer request for the same document supersedes older ones. Protocol 2 also answers a bundle: a private folder holding the page and every copied file it links (videos, audio, captions, linked files) with a manifest; it lives until released, until 4 newer bundles exist, or until si mcp ends. Protocol 3 (a long-lived session): media is content-addressed, a newer bundle of the same document replaces the older one, the page's slides or sections carry ids and hashes, and with base_revision the answer has a patch for SI.patch or the reason a full load is needed.",
 		Input: map[string]any{"type": "object", "required": []string{"protocol_version", "path", "request_id"}, "properties": map[string]any{
-			"protocol_version": map[string]any{"type": "integer", "description": "1 (the HTML), 2 (the HTML and an asset bundle) or 3 (protocol 2 in a session, with sections and patches)"},
-			"release":          map[string]any{"type": "array", "items": map[string]any{"type": "string"}, "description": "protocol 2 and 3: IDs of earlier bundles the client has copied and no longer needs"},
-			"path":             map[string]any{"type": "string", "description": "workspace-relative .md, .adoc or .asciidoc file"},
-			"source":           map[string]any{"type": "string", "description": "optional current editor text, including unsaved changes (at most 8 MiB)"},
-			"request_id":       map[string]any{"type": "string", "description": "opaque ID echoed in the result; use a new ID for every edit"},
-			"base_revision":    map[string]any{"type": "string", "description": "protocol 3: page_revision of the page the client shows, to answer a patch"},
+			"protocol_version":  map[string]any{"type": "integer", "description": "1 (the HTML), 2 (the HTML and an asset bundle) or 3 (protocol 2 in a session, with sections and patches)"},
+			"release":           map[string]any{"type": "array", "items": map[string]any{"type": "string"}, "description": "protocol 2 and 3: IDs of earlier bundles the client has copied and no longer needs"},
+			"path":              map[string]any{"type": "string", "description": "workspace-relative .md, .adoc or .asciidoc file"},
+			"source":            map[string]any{"type": "string", "description": "optional current editor text, including unsaved changes (at most 8 MiB)"},
+			"request_id":        map[string]any{"type": "string", "description": "opaque ID echoed in the result; use a new ID for every edit"},
+			"base_revision":     map[string]any{"type": "string", "description": "protocol 3: page_revision of the page the client shows, to answer a patch"},
+			"position_encoding": nativePosProp,
 		}},
 		CallContext: func(ctx context.Context, raw json.RawMessage) (mcp.Result, error) {
 			var a struct {
@@ -193,19 +199,22 @@ func nativePreviewTool(root string) mcp.Tool {
 				RequestID       string   `json:"request_id"`
 				Release         []string `json:"release"`
 				BaseRevision    string   `json:"base_revision"`
+				PosEncoding     string   `json:"position_encoding"`
 			}
 			extra := map[string]any{}
 			answer := func(ok bool, html string, ds []map[string]any, code, message string) (mcp.Result, error) {
 				if ds == nil {
 					ds = []map[string]any{}
 				}
+				pos, _ := newNativePos(a.PosEncoding, nativeText(absRoot, a.Path, a.Source, nil))
+				pos.diags(ds)
 				proto := NativePreviewProtocol
 				if a.ProtocolVersion == NativeBundleProtocol || a.ProtocolVersion == NativeSessionProtocol {
 					proto = a.ProtocolVersion
 				}
 				data := map[string]any{"ok": ok, "protocol_version": proto, "engine_version": version,
 					"supported_protocols": []int{NativePreviewProtocol, NativeBundleProtocol, NativeSessionProtocol},
-					"request_id":          a.RequestID, "diagnostics": ds}
+					"request_id":          a.RequestID, "diagnostics": ds, "position_encoding": pos.enc}
 				if ok {
 					data["html"] = html
 					if a.Source != nil {
@@ -230,6 +239,9 @@ func nativePreviewTool(root string) mcp.Tool {
 			releaseNativeBundles(a.Release)
 			if a.RequestID == "" {
 				return answer(false, "", nil, "invalid_request", "request_id is required")
+			}
+			if _, ok := newNativePos(a.PosEncoding, nil); !ok {
+				return answer(false, "", nil, "invalid_request", "position_encoding must be utf-32 or utf-16")
 			}
 			if a.Source != nil && len(*a.Source) > nativeMaxSource {
 				return answer(false, "", nil, "source_too_large", fmt.Sprintf("source is larger than %d bytes", nativeMaxSource))
@@ -433,6 +445,11 @@ func nativeBundle(s *nativeSession, out nativeOut, html, tmp, rel string, sessio
 		return nil, err
 	}
 	if err := os.WriteFile(dest, []byte(html), 0o644); err != nil {
+		return nil, err
+	}
+	// the settings it was drawn with, for si play --bundle (issue #84): the
+	// session's private home has no user si.conf
+	if err := os.WriteFile(filepath.Join(dir, serve.BundleInfo), []byte(`{"user_conf":false}`+"\n"), 0o644); err != nil {
 		return nil, err
 	}
 	doc := ""

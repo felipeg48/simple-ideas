@@ -25,7 +25,9 @@ func TestPlayBundleReady(t *testing.T) {
 	t.Setenv("SI_HOME", t.TempDir())
 	dir, bundle := t.TempDir(), t.TempDir()
 	talk := filepath.Join(dir, "talk.md")
-	os.WriteFile(talk, []byte("# Talk\n\nWords on the slide.\n"), 0o644)
+	os.WriteFile(talk, []byte("# Talk\n\nWords on the slide.\n\n![A picture](pic.png)\n"), 0o644)
+	pic := bytes.Repeat([]byte{0x89, 'P', 'N', 'G', 7}, 20000) // 100 KB, inlined by si build
+	os.WriteFile(filepath.Join(dir, "pic.png"), pic, 0o644)
 	var bo, be bytes.Buffer
 	if code := run([]string{"build", talk, "-o", bundle}, &bo, &be); code != exitOK {
 		t.Fatalf("build: %s", be.String())
@@ -55,7 +57,7 @@ func TestPlayBundleReady(t *testing.T) {
 	}
 	for i := 0; i < 200 && ready.URL == ""; i++ {
 		time.Sleep(20 * time.Millisecond)
-		if _, rest, ok := strings.Cut(so.String(), "si-ready "); ok {
+		if rest, ok := strings.CutPrefix(so.String(), "si-ready "); ok { // the first line on stdout (issue #84)
 			line, _, _ := strings.Cut(rest, "\n")
 			json.Unmarshal([]byte(line), &ready)
 		}
@@ -71,6 +73,25 @@ func TestPlayBundleReady(t *testing.T) {
 	res.Body.Close()
 	if !bytes.Contains(got, []byte("Drawn by the preview.")) || !bytes.Contains(got, []byte("/_si/events")) {
 		t.Errorf("the page is not the bundle's play page")
+	}
+	// the picture the build inlined is linked, not in the page (issue #84)
+	if len(got) > len(b)-len(pic) || bytes.Contains(got, []byte("data:image/png")) {
+		t.Errorf("the play page is %d bytes, the bundle's %d: the picture is still inlined", len(got), len(b))
+	}
+	if i := bytes.Index(got, []byte("/_si/bundle-media/")); i < 0 {
+		t.Error("no linked medium")
+	} else {
+		u := string(got[i:])
+		u = u[:strings.IndexAny(u, `"') `)]
+		res, err := http.Get(strings.TrimSuffix(ready.URL, "/talk.html") + u)
+		if err != nil {
+			t.Fatal(err)
+		}
+		m, _ := io.ReadAll(res.Body)
+		res.Body.Close()
+		if !bytes.Equal(m, pic) || res.Header.Get("Content-Type") != "image/png" {
+			t.Errorf("the linked medium: %d bytes, %s", len(m), res.Header.Get("Content-Type"))
+		}
 	}
 	syscall.Kill(os.Getpid(), syscall.SIGINT)
 	select {

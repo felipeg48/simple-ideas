@@ -114,3 +114,31 @@ func TestBundleOlderThanTheDeck(t *testing.T) {
 		t.Fatal("an older bundle was served over a newer deck")
 	}
 }
+
+// A native bundle's settings hold after a change: the project's si.conf, not
+// the user's (issue #84); si build output keeps the user's.
+func TestBundleSettings(t *testing.T) {
+	home, dir, bundle := t.TempDir(), t.TempDir(), t.TempDir()
+	t.Setenv("SI_HOME", home)
+	os.WriteFile(filepath.Join(home, "si.conf"), []byte("theme: neon\n"), 0o600)
+	md := filepath.Join(dir, "talk.md")
+	os.WriteFile(md, []byte("# Talk\n"), 0o644)
+	if BundleSettings(bundle) {
+		t.Error("a folder without the file is a native bundle")
+	}
+	os.WriteFile(filepath.Join(bundle, BundleInfo), []byte(`{"user_conf":false}`), 0o644)
+	if !BundleSettings(bundle) {
+		t.Fatal("the native bundle's settings were not read")
+	}
+	s, err := New(md, nil, "", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if s.config().Theme != "neon" {
+		t.Fatalf("the user's si.conf: theme %q", s.config().Theme)
+	}
+	s.ProjectConf = true
+	if s.config().Theme != "" {
+		t.Errorf("a native bundle rendered with the user's theme %q", s.config().Theme)
+	}
+}

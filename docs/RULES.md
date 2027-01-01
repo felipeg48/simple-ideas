@@ -1834,8 +1834,11 @@ fence options go in the same brackets (`[source,go,window=mac,numbers]`);
   reload, the teleprompter, the terminal drawer and the remote roles work as
   usual; a file the bundle does not hold comes from beside the deck.
   `--ready` prints one line once pages are served, so the app can start si
-  play before its window opens; `GET /_si/ready` answers the same
-  (`"ready": false` while a deck's `setup:` steps run):
+  play before its window opens; it is the first and only line on stdout (the
+  others go to stderr). `GET /_si/ready` answers the same
+  (`"ready": false` while a deck's `setup:` steps run). Pictures the bundle
+  inlined are linked from the play page, and a native preview bundle's
+  settings (no personal `si.conf`) hold after a change too:
 
   ```text
   si play talk.md --bundle /tmp/preview/b81-42 --ready --addr 127.0.0.1:0

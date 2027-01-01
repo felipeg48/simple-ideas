@@ -67,6 +67,7 @@ type Server struct {
 	Sandbox     func() *sandbox.Box // the lab's Docker box (si play; nil or nil box: none yet): drawer tabs and checks run in it (sandbox.go)
 	SandboxAll  bool                // the box is a course's (_course.md): every page's checks run in it, not only the pages with sandbox:
 	Bundle      string              // --bundle: a built preview folder; its page is served until the first change (bundle.go)
+	ProjectConf bool                // render with the project's si.conf only, not the user's: a native preview bundle's settings (bundle.go)
 
 	dir     string
 	file    string // set when Root is a single deck
@@ -85,6 +86,8 @@ type Server struct {
 	revOnce sync.Once
 	voiceMu sync.Mutex   // one voicing at a time (voice.go)
 	warned  sync.Map     // auto-play warnings already logged
+	blobs   sync.Map     // --bundle: media the bundle's page inlined, by name (bundle.go)
+	linked  sync.Map     // --bundle: each page with its media linked, by path and stamp (bundle.go)
 	files   atomic.Int64 // files the watcher looked at last (Live)
 
 	Mon      MonitorInfo  // what the monitor shows that only the command knows (monitor.go)
@@ -114,7 +117,7 @@ func New(root string, css []string, theme, conf string) (*Server, error) {
 	s.term = newTermHub(s.dir)
 	s.term.quiet = s.quietly
 	s.term.clean = func() bool {
-		return s.CleanPrompt || config.Load(s.Conf, filepath.Join(s.dir, "si.conf")).TermPrompt == "clean"
+		return s.CleanPrompt || s.config().TermPrompt == "clean"
 	}
 	s.term.deckShell = func(r *http.Request) string { // the page that opens the tab names its deck
 		u, err := url.Parse(r.Referer())
@@ -152,6 +155,7 @@ func (s *Server) Handler() http.Handler {
 		w.Write([]byte("ok\n"))
 	})
 	mux.HandleFunc("GET /_si/ready", s.ready) // a warm start: the client loads the page once (bundle.go)
+	mux.HandleFunc("GET /_si/bundle-media/{name}", s.bundleMedia)
 	mux.HandleFunc("/_si/events", s.events)
 	if s.pos == nil {
 		s.pos = newPositions()
@@ -270,7 +274,7 @@ func (s *Server) deckPage(w http.ResponseWriter, md string, term, audience bool)
 	if videdit.Is(md) { // a video edit: the preview player
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		w.Header().Set("Cache-Control", "no-store")
-		w.Write(videdit.Preview(md, config.Load(s.Conf, filepath.Join(s.dir, "si.conf")), render.LiveReloadJS))
+		w.Write(videdit.Preview(md, s.config(), render.LiveReloadJS))
 		return
 	}
 	d, err := deck.Parse(md)
@@ -279,7 +283,7 @@ func (s *Server) deckPage(w http.ResponseWriter, md string, term, audience bool)
 		return
 	}
 	s.watchIncludes(d.Includes)
-	cfg := config.Load(s.Conf, filepath.Join(s.dir, "si.conf"))
+	cfg := s.config()
 	for _, w := range cfg.Warnings {
 		log.Printf("%s", w)
 	}
@@ -325,7 +329,7 @@ func (s *Server) bookPage(w http.ResponseWriter, p string) bool {
 	case g == nil || !g.IsBook() || filepath.Dir(file) != g.Dir:
 		return false
 	}
-	cfg := config.Load(s.Conf, filepath.Join(s.dir, "si.conf"))
+	cfg := s.config()
 	opt := render.Options{LiveReload: true, ShowProblems: true, UserCSS: s.css(), Media: render.MediaLink, Theme: s.Theme, Config: cfg, Instructor: s.Instructor, Relay: s.Relay, Class: s.Class}
 	s.writeBookPage(w, g, opt, file)
 	return true
@@ -465,7 +469,7 @@ func (s *Server) index(w http.ResponseWriter) {
 	}
 	theme := s.Theme
 	if theme == "" {
-		theme = config.Load(s.Conf, filepath.Join(s.dir, "si.conf")).Theme
+		theme = s.config().Theme
 	}
 	w.Write(render.Index(title, entries, render.Options{LiveReload: true, UserCSS: s.css(), Theme: theme}))
 }

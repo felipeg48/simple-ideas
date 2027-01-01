@@ -243,8 +243,8 @@ func TestNativeSessionInvalidateRelease(t *testing.T) {
 		t.Errorf("outside: %v", got["error"])
 	}
 	b := tools["si_native_preview"](map[string]any{"protocol_version": 3, "path": "a.md", "request_id": "5"})["bundle"].(map[string]any)
-	if got := tools["si_native_release"](map[string]any{"protocol_version": 3, "bundles": []string{b["id"].(string)}}); got["ok"] != true {
-		t.Fatalf("release: %v", got["error"])
+	if got := tools["si_native_release"](map[string]any{"protocol_version": 3, "request_id": "rel", "bundles": []string{b["id"].(string), "b0-unknown", "b0-other"}}); got["ok"] != true || got["released"] != 1 || got["request_id"] != "rel" {
+		t.Fatalf("release (one known id, two unknown): %v", got)
 	}
 	if _, err := os.Stat(b["dir"].(string)); !os.IsNotExist(err) {
 		t.Error("a released bundle is still there")

@@ -155,7 +155,7 @@ is short of cells is a `si check` warning.
 | `+text+`, `++text++`, `+++html+++`, `pass:[…]` | passthroughs: the text as written, the last two as raw HTML |
 | `https://example.com[label]`, `link:page.html[label]`, `<https://…>`, a bare URL, `mailto:a@b.c[mail]`, an email address | links; `label^` or `window=_blank` opens a new tab |
 | `<<id>>`, `<<id,text>>`, `xref:other.adoc#id[text]` | links to the section (named by its title or `reftext`), or to the other page |
-| `[[id]]`, `anchor:id[]`, `[[[ref]]]` | anchors and bibliography entries |
+| `[[id]]`, `anchor:id[]`, `[[[ref]]]` | anchors and bibliography entries; an id may hold Unicode letters, as in Asciidoctor (`[[début]]`, `<<début>>`) |
 | `footnote:[text]`, `footnote:id[text]`, `footnote:id[]` | si's footnotes, numbered, listed at the end of the slide or page |
 | `image:icon.svg[Icon,20]` | an inline image; with no alt text, Asciidoctor's alt from the file name, and `image:icon.svg[""]` for none |
 | `kbd:[Ctrl+C]`, `btn:[OK]`, `menu:File[Save]` | keys, buttons and menu paths, with `:experimental:` set (`si check` warns without it) |

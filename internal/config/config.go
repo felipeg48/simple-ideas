@@ -581,6 +581,18 @@ func Load(paths ...string) *Config {
 		c.Warnings = append(c.Warnings, UserPath()+": structure: belongs in a project's si.conf; ignored here")
 		c.Structure = nil
 	}
+	return c.overlay(paths)
+}
+
+// LoadProject is Load without the user's si.conf: the first of paths that
+// exists over the defaults (a native preview's settings, which si play
+// --bundle keeps on rendering with).
+func LoadProject(paths ...string) *Config {
+	return empty().overlay(paths)
+}
+
+// overlay reads the first of paths that exists over c.
+func (c *Config) overlay(paths []string) *Config {
 	for _, p := range paths {
 		if p == "" {
 			continue

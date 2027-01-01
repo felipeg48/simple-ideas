@@ -7,7 +7,9 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"runtime"
 	"strings"
+	"sync"
 	"testing"
 )
 
@@ -157,3 +159,66 @@ func (b *lineWriter) Write(p []byte) (int, error) {
 	b.lines <- string(p)
 	return len(p), nil
 }
+
+// A line over the limit is answered with request_too_large (its id when it
+// comes before the params) and the session goes on (issue #79).
+func TestOversizedLine(t *testing.T) {
+	s := &Server{Name: "si", Version: "1", MaxLine: 1000}
+	big := `{"jsonrpc":"2.0","id":"big-1","method":"tools/call","params":{"x":"` + strings.Repeat("a", 5000) + `"}}`
+	r := exchange(t, s, big, `{"jsonrpc":"2.0","id":2,"method":"ping"}`, `{"params":{"id":9,"x":"`+strings.Repeat("b", 5000)+`"}}`)
+	e, _ := r[`"big-1"`]["error"].(map[string]any)
+	data, _ := e["data"].(map[string]any)
+	if e == nil || data["code"] != "request_too_large" || data["limit"] != float64(1000) || e["code"] != float64(-32600) {
+		t.Fatalf("oversized line: %v", r)
+	}
+	if r["2"]["result"] == nil {
+		t.Fatal("the session stopped after the oversized line")
+	}
+	if e, _ := r["null"]["error"].(map[string]any); e == nil { // an id inside the params is not the request's
+		t.Fatalf("oversized line with its id in the params: %v", r)
+	}
+}
+
+// A second request with an id still in flight is refused; the first keeps
+// its answer and its cancellation (issue #79).
+func TestDuplicateInFlightID(t *testing.T) {
+	started, release := make(chan struct{}), make(chan struct{})
+	s := &Server{Name: "si", Version: "1", Tools: []Tool{{Name: "wait", CallContext: func(ctx context.Context, _ json.RawMessage) (Result, error) {
+		close(started)
+		select {
+		case <-release:
+			return Result{Text: "done", Structured: map[string]any{"ok": true}}, nil
+		case <-ctx.Done():
+			return Result{Text: "cancelled", Structured: map[string]any{"ok": false}}, nil
+		}
+	}}}}
+	r, w := io.Pipe()
+	var out safeBuf
+	done := make(chan error, 1)
+	go func() { done <- s.Serve(r, &out) }()
+	fmt.Fprintln(w, `{"jsonrpc":"2.0","id":7,"method":"tools/call","params":{"name":"wait","arguments":{}}}`)
+	<-started
+	fmt.Fprintln(w, `{"jsonrpc":"2.0","id":7,"method":"ping"}`)
+	fmt.Fprintln(w, `{"jsonrpc":"2.0","id":8,"method":"ping"}`) // read after the duplicate: its answer is written
+	for !strings.Contains(out.String(), `"id":8`) {
+		runtime.Gosched()
+	}
+	fmt.Fprintln(w, `{"jsonrpc":"2.0","method":"notifications/cancelled","params":{"requestId":7}}`)
+	w.Close()
+	if err := <-done; err != nil {
+		t.Fatal(err)
+	}
+	lines := strings.Split(strings.TrimSpace(out.String()), "\n")
+	if len(lines) != 3 || !strings.Contains(lines[0], `"duplicate_id"`) || !strings.Contains(out.String(), `"cancelled"`) {
+		t.Fatalf("duplicate id: %s", out.String())
+	}
+	close(release)
+}
+
+type safeBuf struct {
+	mu sync.Mutex
+	b  bytes.Buffer
+}
+
+func (s *safeBuf) Write(p []byte) (int, error) { s.mu.Lock(); defer s.mu.Unlock(); return s.b.Write(p) }
+func (s *safeBuf) String() string              { s.mu.Lock(); defer s.mu.Unlock(); return s.b.String() }

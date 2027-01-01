@@ -69,6 +69,33 @@ its echoed `request_id` equals the latest edit's ID. Responses can arrive out
 of order. The caller should use a new JSON-RPC ID and `request_id` for each
 edit. Close stdin and wait for the helper to exit when closing the workspace.
 
+**Limits of the transport.** One JSON-RPC request is one line of at most
+64 MiB (`mcp.MaxRequest`), room for several unsaved buffers at the 8 MiB
+per-source limit (`source`, each of `si_native_index`'s `buffers`). A longer
+line is read to its end and answered with a JSON-RPC error, and the session
+goes on:
+
+```json
+{"jsonrpc":"2.0","id":7,"error":{"code":-32600,"message":"request too large: a request line is at most 67108864 bytes","data":{"code":"request_too_large","limit":67108864}}}
+```
+
+`id` is the request's when it comes before `params` in the line, else
+`null`. A request whose JSON-RPC `id` is still in flight (no answer sent yet)
+is refused with `-32600` and `data.code: "duplicate_id"`; the first request
+keeps running and keeps its cancellation. An id can be used again once its
+answer has arrived.
+
+**Columns.** Every range the native tools send or take (diagnostics, index
+definitions and references, rename edits, lint findings, the `column` of a
+request) is 1-based with the end exclusive. By default columns count Unicode
+scalar values (`position_encoding: "utf-32"`, Go runes): `🎉` is one column,
+`é` written as `e` plus a combining accent two. Send
+`"position_encoding": "utf-16"` in a call's arguments to count UTF-16 code
+units instead, as NSString, NSTextView and LSP clients do (`🎉` two columns, a
+combining accent and a CJK character one each); every column in and out of
+that call uses it. Every answer says which unit it used in
+`position_encoding`; any other value is `invalid_request`.
+
 The snapshot copies regular files only. For a large workspace, startup time
 and temporary disk use scale with its contents. The helper excludes `.git`.
 References requiring an uncached remote asset fail under `--offline` rather
@@ -126,6 +153,8 @@ with two changes:
    ```json
    {"protocol_version":3,"bundles":["b8120-42"],"request_id":"rel-1"}
    ```
+   `released` in the answer is how many bundles were removed: an unknown or
+   already removed id counts none.
 2. Media is content-addressed. Every copied file (video, audio, captions,
    linked file) is stored once in the session's `media_dir` under its
    SHA-256 and extension (`3f9c….mp4`) and hard-linked into the bundle (a
@@ -335,8 +364,18 @@ si-ready {"bundle":true,"url":"http://127.0.0.1:52144/talk.html"}
   if the files it alone holds must stay.
 - Slide decks only. Articles, guide and book pages, and the `--audience`
   page (which must not carry the notes) are rendered as before.
+- Media the bundle's page inlined (data URIs of 1 KB or more: pictures,
+  posters, fonts) is taken out of the play page and served at
+  `/_si/bundle-media/<sha256><ext>`, so the page is about the size si play's
+  own is, not twice it.
+- A native preview bundle holds `.si-bundle.json` (`{"user_conf":false}`): it
+  was drawn with the project's `si.conf` alone. si play keeps those settings
+  after the first change too, so the look does not change mid-talk; a folder
+  without it (si build output) renders with your own `si.conf` as usual.
 - `--ready` prints the `si-ready` line on stdout once pages are served (after
-  a deck's `setup:` steps, if it has any). `GET /_si/ready` answers
+  a deck's `setup:` steps, if it has any). It is the first and only line on
+  stdout: with `--ready` every other line si play prints goes to stderr, so a
+  client reads stdout's first line. `GET /_si/ready` answers
   `{"ready":true,"url":…,"bundle":true}`, `"ready":false` with the steps while
   they run. Start si play when the deck opens (warm) and the Play button only
   loads the URL.
@@ -358,7 +397,8 @@ start off the Play button.
 ## Native editing tools (protocol 1)
 
 `si_native_catalog` is a read-only authoring catalog. It takes only
-`{"protocol_version":1}` and needs no source or network. The answer has
+`{"protocol_version":1}` (and an optional `request_id`, echoed like every
+native tool's) and needs no source or network. The answer has
 `engine_version`, a content hash `revision`, and ordered `properties`,
 `directives`, `blocks`, and `types` arrays. Properties and directives carry
 names, descriptions, examples, applicable document types, and enumerable
@@ -467,8 +507,9 @@ every `.md`, `.adoc` and `.asciidoc` file of the workspace, with unsaved
 `protocol_version: 1` and a `request_id`, echoed back.
 
 `si_native_index` answers `definitions` and `references`, each with `kind`,
-`file`, `line`, `column`, `end_line` and `end_column` (1-based, columns in
-characters, the end exclusive):
+`file`, `line`, `column`, `end_line` and `end_column` (1-based, the end
+exclusive; columns in Unicode scalar values, or UTF-16 code units with
+`position_encoding: "utf-16"`: see Columns above):
 
 | Definitions | References |
 |---|---|
@@ -477,6 +518,13 @@ characters, the end exclusive):
 | `attribute`: `:name: value` | `footnote`: `[^x]`, `footnote:x[]` |
 | `footnote`: `[^x]: text`, `footnote:x[text]` | `linkref`: `[text][x]` |
 | `linkref`: `[x]: url` | `include` and `image`, by `target` (includes inside listings too) |
+
+An anchor line above a heading (`[[id]]` or `[#id]`, then `== Title`) gives two
+definitions of that id: the `anchor` and the `heading`, whose `id_range` is
+where the anchor writes the id. Go to definition, find references and rename
+work from either; a rename edits the anchor. Ids take Unicode letters, as
+Asciidoctor's do (`[[début]]`, `<<début>>`; `{#début}` in Markdown), and si
+draws and resolves them.
 
 A reference that names a definition carries it as `definition`. With `file`,
 `line` and `column`, the answer is only the symbol there: its `definition`
@@ -497,7 +545,8 @@ the heading an explicit id first), `invalid_name`, `name_taken`,
 Every diagnostic of the native tools now has a range: `line`, `column`,
 `end_line` and `end_column`. A lint finding has its own columns; any other
 problem covers its line's text. A problem in an included file names that
-file and its line.
+file and its line, in `si_native_outline` and `si_native_slide` as in
+`si_native_preview`.
 
 Limits: the index reads lines, not the converted page. An AsciiDoc heading's
 id uses the `:idprefix:` and `:idseparator:` of its own file, not those of a

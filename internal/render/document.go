@@ -98,7 +98,7 @@ var (
 	docHeadRE = regexp.MustCompile(`(?s)<h([23])((?:\s[^>]*)?)>(.*?)</h[23]>`)
 	attrIDRE  = regexp.MustCompile(`\sid="([^"]*)"`)
 	// customIDRE is a heading's own id: "## Jitter {#jitter}"
-	customIDRE = regexp.MustCompile(`\s*\{#([A-Za-z][\w-]*)\}\s*$`)
+	customIDRE = regexp.MustCompile(`\s*\{#([\p{L}][\p{L}\p{M}\p{N}_-]*)\}\s*$`)
 )
 
 // docBody renders one part of the lab body (paths relative to the part's

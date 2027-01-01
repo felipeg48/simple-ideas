@@ -24,7 +24,6 @@ import (
 	"time"
 
 	"github.com/felipeg48/simple-ideas/internal/assets"
-	"github.com/felipeg48/simple-ideas/internal/config"
 	"github.com/felipeg48/simple-ideas/internal/deck"
 	"github.com/felipeg48/simple-ideas/internal/render"
 	"github.com/felipeg48/simple-ideas/internal/ui"
@@ -132,7 +131,7 @@ func (s *Server) monitorPage(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if theme == "" {
-		theme = config.Load(s.Conf, filepath.Join(s.dir, "si.conf")).Theme
+		theme = s.config().Theme
 	}
 	_, css, err := render.ThemeLayer(theme, s.dir)
 	if err != nil {

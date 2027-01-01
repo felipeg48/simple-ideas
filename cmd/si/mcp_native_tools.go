@@ -35,6 +35,7 @@ type nativeIn struct {
 	RequestID       string  `json:"request_id"`
 	Path            string  `json:"path"`
 	Source          *string `json:"source"`
+	PosEncoding     string  `json:"position_encoding"` // utf-32 (default) or utf-16 (mcp_positions.go)
 }
 
 type nativeFail struct {
@@ -63,10 +64,11 @@ type nativeSpec struct {
 func nativeTool(root string, spec nativeSpec, h nativeHandler) mcp.Tool {
 	var latest atomic.Uint64
 	props := map[string]any{
-		"protocol_version": map[string]any{"type": "integer", "description": "must be 1"},
-		"request_id":       map[string]any{"type": "string", "description": "opaque ID echoed in the result"},
-		"path":             map[string]any{"type": "string", "description": "workspace-relative " + strings.Join(spec.exts, ", ") + " file"},
-		"source":           map[string]any{"type": "string", "description": "the file's current text (unsaved edits included)"},
+		"protocol_version":  map[string]any{"type": "integer", "description": "must be 1"},
+		"request_id":        map[string]any{"type": "string", "description": "opaque ID echoed in the result"},
+		"path":              map[string]any{"type": "string", "description": "workspace-relative " + strings.Join(spec.exts, ", ") + " file"},
+		"source":            map[string]any{"type": "string", "description": "the file's current text (unsaved edits included)"},
+		"position_encoding": nativePosProp,
 	}
 	for k, v := range spec.props {
 		props[k] = v
@@ -80,6 +82,8 @@ func nativeTool(root string, spec nativeSpec, h nativeHandler) mcp.Tool {
 	tool.CallContext = func(ctx context.Context, raw json.RawMessage) (mcp.Result, error) {
 		seq := latest.Add(1)
 		var in nativeIn
+		var pos *nativePos // set once the file is known
+		posRel := ""
 		answer := func(data map[string]any, f *nativeFail) (mcp.Result, error) {
 			out := map[string]any{"ok": f == nil, "protocol_version": NativePreviewProtocol, "engine_version": version, "request_id": in.RequestID}
 			for k, v := range data {
@@ -96,6 +100,15 @@ func nativeTool(root string, spec nativeSpec, h nativeHandler) mcp.Tool {
 				out["diagnostics"] = ds
 			} else if _, ok := out["diagnostics"]; !ok {
 				out["diagnostics"] = []map[string]any{}
+			}
+			if pos != nil {
+				if text, ok := out["source"].(string); ok && f == nil { // an edit's diagnostics are of the new text
+					pos.source(posRel, text)
+				}
+				if ds, ok := out["diagnostics"].([]map[string]any); ok {
+					pos.diags(ds)
+				}
+				out["position_encoding"] = pos.enc
 			}
 			return mcp.Result{Text: msg, Structured: out}, nil
 		}
@@ -124,6 +137,11 @@ func nativeTool(root string, spec nativeSpec, h nativeHandler) mcp.Tool {
 		abs, f := nativePath(ws, in.Path, spec.exts)
 		if f != nil {
 			return answer(nil, f)
+		}
+		var known bool
+		posRel = ws.Rel(abs)
+		if pos, known = newNativePos(in.PosEncoding, nativeText(ws.Root, posRel, in.Source, nil)); !known {
+			return answer(nil, nativeErr("invalid_request", "position_encoding must be utf-32 or utf-16"))
 		}
 		if ctx.Err() != nil {
 			return answer(nil, nativeErr("cancelled", "request cancelled"))
@@ -170,19 +188,31 @@ func nativePath(ws *studio.Workspace, rel string, exts []string) (string, *nativ
 
 var nativeDocExts = []string{".md", ".adoc", ".asciidoc"}
 
-// nativeRelDiag turns deck problems into workspace-relative diagnostics.
-func nativeRelDiag(ws *studio.Workspace, fallback string, ps []deck.Problem, severity string) []map[string]any {
+// nativeRelDiag turns deck problems into workspace-relative diagnostics. A
+// relative problem file is the workspace's (the renderer ran there); the
+// problem's line is read from src when it is in abs and the request sent
+// source, else from the file (issue #82: an include's problem is the
+// include's, with its line's range).
+func nativeRelDiag(ws *studio.Workspace, abs string, src *string, ps []deck.Problem, severity string) []map[string]any {
+	fallback := ws.Rel(abs)
 	out := []map[string]any{}
 	for _, p := range ps {
 		file := p.File
-		if a, err := filepath.Abs(file); err == nil {
-			file = a
+		if file == "" {
+			file = abs
+		} else if !filepath.IsAbs(file) {
+			file = filepath.Join(ws.Root, file)
 		}
 		r := ws.Rel(file)
 		if r == "" || strings.HasPrefix(r, "..") || filepath.IsAbs(r) {
-			r = fallback
+			r, file = fallback, abs
 		}
-		out = append(out, nativeRange(map[string]any{"file": r, "line": p.Line, "severity": severity, "message": p.Msg}, p, file))
+		d := map[string]any{"file": r, "line": p.Line, "severity": severity, "message": p.Msg}
+		if file == abs && src != nil {
+			out = append(out, nativeRangeIn(d, p, *src))
+		} else {
+			out = append(out, nativeRange(d, p, file))
+		}
 	}
 	return out
 }
@@ -192,6 +222,16 @@ func nativeRelDiag(ws *studio.Workspace, fallback string, ps []deck.Problem, sev
 // first to the last character that is not a space; file is where the line
 // is read (an included file's problem is that file's). No line: no range.
 func nativeRange(d map[string]any, p deck.Problem, file string) map[string]any {
+	b, err := os.ReadFile(file)
+	if err != nil {
+		b = nil
+	}
+	return nativeRangeIn(d, p, string(b))
+}
+
+// nativeRangeIn is nativeRange with the file's text at hand. Columns are
+// 1-based Unicode scalar values (runes), end exclusive.
+func nativeRangeIn(d map[string]any, p deck.Problem, text string) map[string]any {
 	if p.Line <= 0 {
 		return d
 	}
@@ -201,14 +241,12 @@ func nativeRange(d map[string]any, p deck.Problem, file string) map[string]any {
 		return d
 	}
 	d["column"], d["end_column"] = 1, 1
-	if b, err := os.ReadFile(file); err == nil {
-		lines := strings.Split(string(b), "\n")
-		if p.Line <= len(lines) {
-			l := strings.TrimRight(lines[p.Line-1], " \t\r")
-			lead := len(l) - len(strings.TrimLeft(l, " \t"))
-			d["column"] = lead + 1
-			d["end_column"] = utf8.RuneCountInString(l) + 1
-		}
+	lines := strings.Split(text, "\n")
+	if p.Line <= len(lines) {
+		l := strings.TrimRight(lines[p.Line-1], " \t\r")
+		lead := len(l) - len(strings.TrimLeft(l, " \t"))
+		d["column"] = lead + 1
+		d["end_column"] = utf8.RuneCountInString(l) + 1
 	}
 	return d
 }
@@ -477,7 +515,7 @@ func nativeOutlineTool(root string) mcp.Tool {
 		if f != nil {
 			return nil, f
 		}
-		ds := append(nativeRelDiag(ws, rel, res.Problems, "error"), nativeRelDiag(ws, rel, res.Warnings, "warning")...)
+		ds := append(nativeRelDiag(ws, abs, a.Source, res.Problems, "error"), nativeRelDiag(ws, abs, a.Source, res.Warnings, "warning")...)
 		seen := map[string]int{}
 		slides := make([]map[string]any, 0, len(d.Slides))
 		positions := []map[string]any{}
@@ -573,7 +611,7 @@ func nativeSlideTool(root string) mcp.Tool {
 			if f != nil {
 				return nil, nil, nil, f
 			}
-			return d, facts, append(nativeRelDiag(ws, rel, res.Problems, "error"), nativeRelDiag(ws, rel, res.Warnings, "warning")...), nil
+			return d, facts, append(nativeRelDiag(ws, abs, &text, res.Problems, "error"), nativeRelDiag(ws, abs, &text, res.Warnings, "warning")...), nil
 		}
 		d, facts, ds, f := inspect(src)
 		if f != nil {
@@ -667,19 +705,24 @@ func nativeCatalogTool(root string) mcp.Tool {
 		Description: "Versioned, read-only properties, directives, insertable blocks, document types, the AsciiDoc catalog (blocks, styles, admonitions, macros, attributes, table and list options, each with where it applies and an Asciidoctor docs link), lint rules and extensions (si's and the workspace si.conf's) from si's rules. Needs no workspace file or network.",
 		Input: map[string]any{"type": "object", "required": []string{"protocol_version"}, "properties": map[string]any{
 			"protocol_version": map[string]any{"type": "integer", "description": "must be 1"},
+			"request_id":       map[string]any{"type": "string", "description": "optional opaque ID echoed in the result"},
 		}},
 		Call: func(raw json.RawMessage) (mcp.Result, error) {
 			var a struct {
-				ProtocolVersion int `json:"protocol_version"`
+				ProtocolVersion int    `json:"protocol_version"`
+				RequestID       string `json:"request_id"`
+			}
+			fail := func(code, msg string) (mcp.Result, error) {
+				return mcp.Result{Text: msg, Structured: map[string]any{"ok": false, "protocol_version": 1, "engine_version": version, "request_id": a.RequestID, "error": map[string]any{"code": code, "message": msg}}}, nil
 			}
 			if err := json.Unmarshal(raw, &a); err != nil {
-				return mcp.Result{}, err
+				return fail("invalid_request", err.Error())
 			}
 			if a.ProtocolVersion != 1 {
-				return mcp.Result{Structured: map[string]any{"ok": false, "protocol_version": 1, "engine_version": version, "error": map[string]any{"code": "incompatible_protocol", "message": "native catalog protocol version 1 required"}}}, nil
+				return fail("incompatible_protocol", "native catalog protocol version 1 required")
 			}
 			catalog := studio.CatalogFor(root) // the project's si.conf lint rules and extensions too
-			return mcp.Result{Text: "authoring catalog", Structured: map[string]any{"ok": true, "protocol_version": 1, "engine_version": version, "revision": catalog.Revision, "properties": catalog.Properties, "directives": catalog.Directives, "blocks": catalog.Blocks, "types": catalog.Types,
+			return mcp.Result{Text: "authoring catalog", Structured: map[string]any{"ok": true, "protocol_version": 1, "engine_version": version, "request_id": a.RequestID, "revision": catalog.Revision, "properties": catalog.Properties, "directives": catalog.Directives, "blocks": catalog.Blocks, "types": catalog.Types,
 				"asciidoc": catalog.AsciiDoc, "lint": catalog.Lint, "extensions": catalog.Extensions}}, nil
 		}}
 	return t

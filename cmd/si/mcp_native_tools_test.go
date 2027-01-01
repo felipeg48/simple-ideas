@@ -16,6 +16,7 @@ import (
 	"github.com/felipeg48/simple-ideas/internal/mcp"
 	"github.com/felipeg48/simple-ideas/internal/mindmap"
 	"github.com/felipeg48/simple-ideas/internal/motion"
+	"github.com/felipeg48/simple-ideas/internal/serve"
 	"github.com/felipeg48/simple-ideas/internal/studio"
 )
 
@@ -395,6 +396,9 @@ func TestNativePreviewBundle(t *testing.T) {
 	listed := map[string]bool{}
 	for _, f := range bundle["files"].([]map[string]any) {
 		listed[f["path"].(string)] = true
+	}
+	if !listed[serve.BundleInfo] || !serve.BundleSettings(dir) { // si play --bundle renders with the same settings (issue #84)
+		t.Errorf("the bundle does not say how it was drawn: %v", listed)
 	}
 	for _, m := range regexp.MustCompile(`(?:src|href|poster)="([^"#:]+)"`).FindAllStringSubmatch(got["html"].(string), -1) {
 		if !listed[m[1]] {

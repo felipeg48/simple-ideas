@@ -48,12 +48,15 @@ const (
 
 // Def is a definition: Name in File at Range (the name's own span when it
 // is written, else the title's). Auto: a heading id si makes from the title.
+// IDRange: where a heading's id is written when not on its line (an anchor
+// line above it, [[id]] or [#id]); that anchor is a definition too.
 type Def struct {
-	Kind  string `json:"kind"`
-	Name  string `json:"name"`
-	Title string `json:"title,omitempty"`
-	File  string `json:"file"`
-	Auto  bool   `json:"auto,omitempty"`
+	Kind    string `json:"kind"`
+	Name    string `json:"name"`
+	Title   string `json:"title,omitempty"`
+	File    string `json:"file"`
+	Auto    bool   `json:"auto,omitempty"`
+	IDRange *Range `json:"id_range,omitempty"`
 	Range
 }
 
@@ -136,7 +139,7 @@ func (s *scanner) target(t string) string {
 
 var (
 	mdHeadRE    = regexp.MustCompile(`^(#{1,6})[ \t]+(.*?)[ \t]*#*[ \t]*$`)
-	mdHeadIDRE  = regexp.MustCompile(`\{[^}]*#([A-Za-z][\w:.-]*)[^}]*\}\s*$`)
+	mdHeadIDRE  = regexp.MustCompile(`\{[^}]*#(\p{L}[\p{L}\p{M}\p{N}_:.-]*)[^}]*\}\s*$`)
 	mdFenceRE   = regexp.MustCompile("^\\s*(`{3,}|~{3,})")
 	mdFootDefRE = regexp.MustCompile(`^\[\^([^\]\s]+)\]:`)
 	mdFootRefRE = regexp.MustCompile(`\[\^([^\]\s]+)\]`)
@@ -261,10 +264,10 @@ var (
 	adAttrDefRE  = regexp.MustCompile(`^:!?([A-Za-z0-9_][A-Za-z0-9_-]*)!?:`)
 	adAttrRefRE  = regexp.MustCompile(`\\?\{([A-Za-z0-9_][A-Za-z0-9_-]*)\}`)
 	adIfdefRE    = regexp.MustCompile(`^(?:ifdef|ifndef)::([^\[]+)\[`)
-	adAnchorRE   = regexp.MustCompile(`\[\[([A-Za-z_][\w:.-]*)(?:,[^\]]*)?\]\]`)
-	adBlockIDRE  = regexp.MustCompile(`^\[(?:[\w-]*)#([A-Za-z_][\w:-]*)`)
-	adIDAttrRE   = regexp.MustCompile(`^\[[^\]]*\bid=["']?([A-Za-z_][\w:.-]*)`)
-	adAnchorMRE  = regexp.MustCompile(`\banchor:([A-Za-z_][\w:.-]*)\[`)
+	adAnchorRE   = regexp.MustCompile(`\[\[([\p{L}_:][\p{L}\p{M}\p{N}_:.-]*)(?:,[^\]]*)?\]\]`)
+	adBlockIDRE  = regexp.MustCompile(`^\[(?:[\w-]*)#([\p{L}_:][\p{L}\p{M}\p{N}_:-]*)`)
+	adIDAttrRE   = regexp.MustCompile(`^\[[^\]]*\bid=["']?([\p{L}_:][\p{L}\p{M}\p{N}_:.-]*)`)
+	adAnchorMRE  = regexp.MustCompile(`\banchor:([\p{L}_:][\p{L}\p{M}\p{N}_:.-]*)\[`)
 	adXrefRE     = regexp.MustCompile(`<<([^,>\s]+)(?:,[^>]*)?>>`)
 	adXrefMRE    = regexp.MustCompile(`\bxref:([^\[\s]+)\[`)
 	adFootRE     = regexp.MustCompile(`\bfootnote:([A-Za-z_][\w-]*)\[([^\]]*)\]`)
@@ -280,6 +283,7 @@ func scanAdoc(rel, text string) File {
 	verbatim := ""
 	seenIDs := map[string]bool{}
 	pendingID := false // a [[id]] or [#id] line names the next title
+	var pending Def    // that id's definition
 	for i, t := range strings.Split(text, "\n") {
 		s.line, s.text = i+1, strings.TrimRight(t, "\r")
 		t = s.text
@@ -341,12 +345,18 @@ func scanAdoc(rel, text string) File {
 			explicit = true
 		}
 		if explicit {
-			pendingID = true
+			pendingID, pending = true, s.out.Defs[len(s.out.Defs)-1]
 			continue
 		}
-		if m := adHeadRE.FindStringSubmatchIndex(t); m != nil && !pendingID && m[3]-m[2] > 1 { // the document title (=) gets no id
+		if m := adHeadRE.FindStringSubmatchIndex(t); m != nil && m[3]-m[2] > 1 { // the document title (=) gets no id
 			title := t[m[4]:m[5]]
-			s.def(KindHeading, adocID(title, prefix, sep, seenIDs), adInlineMark.ReplaceAllString(title, ""), true, s.at(m[4], m[5]))
+			if pendingID { // the anchor above names it: the heading is a definition of that id too
+				r := pending.Range
+				s.def(KindHeading, pending.Name, adInlineMark.ReplaceAllString(title, ""), false, s.at(m[4], m[5]))
+				s.out.Defs[len(s.out.Defs)-1].IDRange = &r
+			} else {
+				s.def(KindHeading, adocID(title, prefix, sep, seenIDs), adInlineMark.ReplaceAllString(title, ""), true, s.at(m[4], m[5]))
+			}
 		}
 		pendingID = false
 		for _, m := range adAnchorMRE.FindAllStringSubmatchIndex(t, -1) {
@@ -599,6 +609,21 @@ func (res Result) Resolve(r Ref) *Def {
 	return other
 }
 
+// Canonical is the definition that holds d's written id: the anchor above a
+// heading that takes its id from it (IDRange), else d itself. Renames and
+// references go through it.
+func (res Result) Canonical(d *Def) *Def {
+	if d == nil || d.IDRange == nil {
+		return d
+	}
+	for i := range res.Defs {
+		if o := &res.Defs[i]; o.Kind == KindAnchor && o.File == d.File && o.Range == *d.IDRange {
+			return o
+		}
+	}
+	return d
+}
+
 // At finds the definition or reference at file, line, col (nil, nil when none).
 func (res Result) At(file string, line, col int) (*Def, *Ref) {
 	in := func(r Range) bool { return r.Line == line && col >= r.Col && col <= r.EndCol }
@@ -623,7 +648,7 @@ type Edit struct {
 }
 
 var (
-	idNameRE   = regexp.MustCompile(`^[A-Za-z_][\w:.-]*$`)
+	idNameRE   = regexp.MustCompile(`^[\p{L}_:][\p{L}\p{M}\p{N}_:.-]*$`) // Asciidoctors ids: Unicode letters too
 	attrNameRE = regexp.MustCompile(`^[A-Za-z0-9_][A-Za-z0-9_-]*$`)
 	noteNameRE = regexp.MustCompile(`^[^\]\s\[]+$`)
 )
@@ -636,6 +661,7 @@ func (e *RenameError) Error() string { return e.Message }
 // Rename gives the edits that rename d to name in every file: d itself and
 // every reference that resolves to it. Nothing is written.
 func (res Result) Rename(d *Def, name string) ([]Edit, error) {
+	d = res.Canonical(d)
 	if d.Auto {
 		return nil, &RenameError{"not_renamable", "this heading's id comes from its title: give it an explicit id first ({#id} in Markdown, [[id]] or [#id] in AsciiDoc)"}
 	}
@@ -701,4 +727,42 @@ func Apply(text string, edits []Edit) string {
 		lines[e.Line-1] = string(l[:e.Col-1]) + e.NewText + string(l[e.EndCol-1:])
 	}
 	return strings.Join(lines, "\n")
+}
+
+// ---------- columns in UTF-16 (issue #83) ----------
+
+// UTF16Col is the 1-based UTF-16 column of the 1-based rune column col in
+// line: a character outside the Basic Multilingual Plane (most emoji) counts
+// two. A column past the line's end stays one per character past it.
+func UTF16Col(line string, col int) int {
+	n, i := 1, 1
+	for _, r := range line {
+		if i >= col {
+			return n
+		}
+		n += utf16Len(r)
+		i++
+	}
+	return n + max(0, col-i)
+}
+
+// RuneCol is UTF16Col's inverse: the rune column of the UTF-16 column col (a
+// column inside a surrogate pair is its character's).
+func RuneCol(line string, col int) int {
+	n, i := 1, 1
+	for _, r := range line {
+		if n+utf16Len(r) > col {
+			return i
+		}
+		n += utf16Len(r)
+		i++
+	}
+	return i + max(0, col-n)
+}
+
+func utf16Len(r rune) int {
+	if r >= 0x10000 {
+		return 2
+	}
+	return 1
 }

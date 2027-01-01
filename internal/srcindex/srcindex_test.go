@@ -105,6 +105,7 @@ func TestIndexDefsAndRefs(t *testing.T) {
 		want       []string
 	}{
 		{KindAnchor, "setup", []string{"def book.adoc:6"}},
+		{KindHeading, "setup", []string{"def book.adoc:7"}}, // the anchor above names it (issue #82)
 		{KindXref, "setup", []string{"ref chapters/one.adoc:6"}},
 		{KindHeading, "_install_it", []string{"def chapters/one.adoc:1"}},
 		{KindXref, "_install_it", []string{"ref book.adoc:9"}},
@@ -140,6 +141,12 @@ func TestIndexDefsAndRefs(t *testing.T) {
 		return string(l[r.Col-1 : r.EndCol-1])
 	}
 	for _, d := range res.Defs {
+		if d.IDRange != nil { // a heading named by the anchor above it: the id is at IDRange
+			if got := span(d.File, *d.IDRange); got != d.Name {
+				t.Errorf("heading %s: its id at %+v spans %q", d.Name, d.IDRange, got)
+			}
+			continue
+		}
 		if got := span(d.File, d.Range); !d.Auto && got != d.Name {
 			t.Errorf("def %s at %+v spans %q", d.Name, d.Range, got)
 		}

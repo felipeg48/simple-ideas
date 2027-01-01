@@ -44,11 +44,16 @@ type nativeIndexIn struct {
 	Line            int               `json:"line"`
 	Column          int               `json:"column"`
 	NewName         string            `json:"new_name"`
+	PosEncoding     string            `json:"position_encoding"` // utf-32 (default) or utf-16 (mcp_positions.go)
 }
 
 func nativeIndexTools(root string) []mcp.Tool {
 	answer := func(a nativeIndexIn, ok bool, code, message string, extra map[string]any) (mcp.Result, error) {
-		out := map[string]any{"ok": ok, "protocol_version": NativeIndexProtocol, "engine_version": version, "request_id": a.RequestID}
+		enc := a.PosEncoding
+		if enc != posUTF16 {
+			enc = posUTF32
+		}
+		out := map[string]any{"ok": ok, "protocol_version": NativeIndexProtocol, "engine_version": version, "request_id": a.RequestID, "position_encoding": enc}
 		for k, v := range extra {
 			out[k] = v
 		}
@@ -58,25 +63,26 @@ func nativeIndexTools(root string) []mcp.Tool {
 		return mcp.Result{Text: message, Structured: out}, nil
 	}
 	// load reads the arguments and brings the workspace's index up to date;
-	// a refusal is its code and message.
-	load := func(raw json.RawMessage) (a nativeIndexIn, res srcindex.Result, code, msg string) {
+	// a refusal is its code and message. pos converts columns (a.Column is
+	// already in runes).
+	load := func(raw json.RawMessage) (a nativeIndexIn, res srcindex.Result, pos *nativePos, code, msg string) {
 		if err := json.Unmarshal(raw, &a); err != nil {
-			return a, res, "invalid_request", err.Error()
+			return a, res, pos, "invalid_request", err.Error()
 		}
 		if a.ProtocolVersion != NativeIndexProtocol {
-			return a, res, "incompatible_protocol", "native index protocol version 1 required"
+			return a, res, pos, "incompatible_protocol", "native index protocol version 1 required"
 		}
 		if a.RequestID == "" {
-			return a, res, "invalid_request", "request_id is required"
+			return a, res, pos, "invalid_request", "request_id is required"
 		}
 		for _, t := range a.Buffers {
 			if len(t) > nativeMaxSource {
-				return a, res, "source_too_large", "a buffer is larger than the native source limit"
+				return a, res, pos, "source_too_large", "a buffer is larger than the native source limit"
 			}
 		}
 		ws, err := studio.OpenWorkspace(root)
 		if err != nil {
-			return a, res, "workspace_error", err.Error()
+			return a, res, pos, "workspace_error", err.Error()
 		}
 		clean := func(p string) (string, bool) {
 			p = filepath.ToSlash(filepath.Clean(filepath.FromSlash(p)))
@@ -93,7 +99,7 @@ func nativeIndexTools(root string) []mcp.Tool {
 		for p, t := range a.Buffers {
 			c, ok := clean(p)
 			if !ok {
-				return a, res, "outside_workspace", outside
+				return a, res, pos, "outside_workspace", outside
 			}
 			bufs[c] = t
 		}
@@ -101,27 +107,35 @@ func nativeIndexTools(root string) []mcp.Tool {
 		for _, p := range a.Changed {
 			c, ok := clean(p)
 			if !ok {
-				return a, res, "outside_workspace", outside
+				return a, res, pos, "outside_workspace", outside
 			}
 			only = append(only, c)
 		}
 		if a.File != "" {
 			c, ok := clean(a.File)
 			if !ok {
-				return a, res, "outside_workspace", outside
+				return a, res, pos, "outside_workspace", outside
 			}
 			a.File = c
 		}
-		if res, err = nativeIndexFor(ws.Root).Update(ws.Root, bufs, only); err != nil {
-			return a, res, "internal", err.Error()
+		pos, known := newNativePos(a.PosEncoding, nativeText(ws.Root, "", nil, bufs))
+		if !known {
+			return a, res, pos, "invalid_request", "position_encoding must be utf-32 or utf-16"
 		}
-		return a, res, "", ""
+		if res, err = nativeIndexFor(ws.Root).Update(ws.Root, bufs, only); err != nil {
+			return a, res, pos, "internal", err.Error()
+		}
+		if a.File != "" {
+			a.Column = pos.in(a.File, a.Line, a.Column)
+		}
+		return a, res, pos, "", ""
 	}
 	common := map[string]any{
-		"protocol_version": map[string]any{"type": "integer", "description": "must be 1"},
-		"request_id":       map[string]any{"type": "string", "description": "opaque ID echoed in the result (required)"},
-		"buffers":          map[string]any{"type": "object", "additionalProperties": map[string]any{"type": "string"}, "description": "unsaved text by workspace-relative path; read in place of the saved files"},
-		"changed":          map[string]any{"type": "array", "items": map[string]any{"type": "string"}, "description": "re-read only these paths (a changed buffer); absent: check every file's size and time"},
+		"protocol_version":  map[string]any{"type": "integer", "description": "must be 1"},
+		"request_id":        map[string]any{"type": "string", "description": "opaque ID echoed in the result (required)"},
+		"buffers":           map[string]any{"type": "object", "additionalProperties": map[string]any{"type": "string"}, "description": "unsaved text by workspace-relative path; read in place of the saved files"},
+		"changed":           map[string]any{"type": "array", "items": map[string]any{"type": "string"}, "description": "re-read only these paths (a changed buffer); absent: check every file's size and time"},
+		"position_encoding": nativePosProp,
 	}
 	props := func(extra map[string]any) map[string]any {
 		out := map[string]any{}
@@ -134,7 +148,7 @@ func nativeIndexTools(root string) []mcp.Tool {
 		return out
 	}
 	index := mcp.Tool{Name: "si_native_index", Title: "Project index: definitions and references", ReadOnly: true,
-		Description: "Protocol 1: every Markdown and AsciiDoc file of the workspace (unsaved buffers in their place) as definitions (headings with their ids, anchors and ids, attributes, footnotes, link reference definitions) and references (xrefs and links to anchors, attribute uses, footnote uses, link references, includes, images, includes inside listings too), each with file, line, column, end_line, end_column (1-based, columns in characters, end exclusive). A reference that names a definition carries it as `definition`. With file, line and column: only what is at that place, with its definition and every reference to it (go to definition, find references). The index stays in memory between calls: pass `changed` to re-read one buffer.",
+		Description: "Protocol 1: every Markdown and AsciiDoc file of the workspace (unsaved buffers in their place) as definitions (headings with their ids, anchors and ids, attributes, footnotes, link reference definitions) and references (xrefs and links to anchors, attribute uses, footnote uses, link references, includes, images, includes inside listings too), each with file, line, column, end_line, end_column (1-based, end exclusive; columns in Unicode scalar values, or UTF-16 code units with position_encoding utf-16). A reference that names a definition carries it as `definition`. With file, line and column: only what is at that place, with its definition and every reference to it (go to definition, find references). The index stays in memory between calls: pass `changed` to re-read one buffer.",
 		Input: map[string]any{"type": "object", "required": []string{"protocol_version", "request_id"}, "properties": props(map[string]any{
 			"file":   map[string]any{"type": "string", "description": "a workspace-relative file, for the symbol at line and column"},
 			"line":   map[string]any{"type": "integer"},
@@ -142,15 +156,25 @@ func nativeIndexTools(root string) []mcp.Tool {
 		})},
 		CallContext: func(_ context.Context, raw json.RawMessage) (mcp.Result, error) {
 			start := time.Now()
-			a, res, code, msg := load(raw)
+			a, res, pos, code, msg := load(raw)
 			if code != "" {
 				return answer(a, false, code, msg, nil)
 			}
 			reply := func(ok bool, code, msg string, extra map[string]any) (mcp.Result, error) {
 				return answer(a, ok, code, msg, extra)
 			}
+			def := func(d *srcindex.Def) srcindex.Def { // d in the client's columns
+				c := *d
+				c.Range = pos.rng(d.File, d.Range)
+				if d.IDRange != nil {
+					r := pos.rng(d.File, *d.IDRange)
+					c.IDRange = &r
+				}
+				return c
+			}
 			refs := make([]map[string]any, 0, len(res.Refs))
 			withDef := func(r srcindex.Ref) map[string]any {
+				r.Range = pos.rng(r.File, r.Range)
 				m := map[string]any{"kind": r.Kind, "file": r.File, "line": r.Line, "column": r.Col, "end_line": r.EndLine, "end_column": r.EndCol}
 				if r.Name != "" {
 					m["name"] = r.Name
@@ -159,7 +183,8 @@ func nativeIndexTools(root string) []mcp.Tool {
 					m["target"] = r.Target
 				}
 				if d := res.Resolve(r); d != nil {
-					m["definition"] = map[string]any{"kind": d.Kind, "file": d.File, "line": d.Line, "column": d.Col, "end_line": d.EndLine, "end_column": d.EndCol}
+					dr := pos.rng(d.File, d.Range)
+					m["definition"] = map[string]any{"kind": d.Kind, "file": d.File, "line": dr.Line, "column": dr.Col, "end_line": dr.EndLine, "end_column": dr.EndCol}
 				}
 				return m
 			}
@@ -171,9 +196,10 @@ func nativeIndexTools(root string) []mcp.Tool {
 					extra["reference"] = withDef(*r)
 				}
 				if d != nil {
-					extra["definition"] = d
+					extra["definition"] = def(d)
+					c := res.Canonical(d) // a heading named by the anchor above it: that anchor's references
 					for _, o := range res.Refs {
-						if t := res.Resolve(o); t != nil && t.File == d.File && t.Line == d.Line && t.Col == d.Col {
+						if t := res.Resolve(o); t != nil && t.File == c.File && t.Line == c.Line && t.Col == c.Col {
 							refs = append(refs, withDef(o))
 						}
 					}
@@ -185,7 +211,14 @@ func nativeIndexTools(root string) []mcp.Tool {
 			for _, r := range res.Refs {
 				refs = append(refs, withDef(r))
 			}
-			extra["definitions"], extra["references"] = res.Defs, refs
+			defs := res.Defs
+			if pos.enc != posUTF32 {
+				defs = make([]srcindex.Def, len(res.Defs))
+				for i := range res.Defs {
+					defs[i] = def(&res.Defs[i])
+				}
+			}
+			extra["definitions"], extra["references"] = defs, refs
 			extra["took_ms"] = time.Since(start).Milliseconds()
 			return reply(true, "", "project index", extra)
 		}}
@@ -198,7 +231,7 @@ func nativeIndexTools(root string) []mcp.Tool {
 			"new_name": map[string]any{"type": "string"},
 		})},
 		CallContext: func(_ context.Context, raw json.RawMessage) (mcp.Result, error) {
-			a, res, code, msg := load(raw)
+			a, res, pos, code, msg := load(raw)
 			if code != "" {
 				return answer(a, false, code, msg, nil)
 			}
@@ -220,6 +253,10 @@ func nativeIndexTools(root string) []mcp.Tool {
 				}
 				return reply(false, code, err.Error(), nil)
 			}
+			for i := range edits {
+				edits[i].Range = pos.rng(edits[i].File, edits[i].Range)
+			}
+			d = res.Canonical(d)
 			return reply(true, "", "rename edits", map[string]any{"kind": d.Kind, "old_name": d.Name, "new_name": a.NewName, "edits": edits})
 		}}
 	return []mcp.Tool{index, rename}

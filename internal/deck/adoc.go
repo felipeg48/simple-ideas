@@ -185,7 +185,7 @@ var (
 	adocAuthorRE   = regexp.MustCompile(`^([^\s:<>{][^<>:]*?)(?:\s+<([^>]+)>)?\s*$`)
 	adocRevRE      = regexp.MustCompile(`^(?:v?(\d[\w.\-]*))?(?:,\s*([^:]+?))?(?::\s*(.*))?\s*$`)
 	adocBlockAttr  = regexp.MustCompile(`^\[([^\[\]]*|[^\[\]]*\[[^\]]*\][^\[\]]*)\]\s*$`)
-	adocBlockAnch  = regexp.MustCompile(`^\[\[([A-Za-z_:][\w:.-]*)(?:,\s*(.+))?\]\]\s*$`)
+	adocBlockAnch  = regexp.MustCompile(`^\[\[([\p{L}_:][\p{L}\p{M}\p{N}_:.-]*)(?:,\s*(.+))?\]\]\s*$`)
 	adocTitleRE    = regexp.MustCompile(`^\.([^.\s].*)$`)
 	adocULRE       = regexp.MustCompile(`^[ \t]*(\*{1,5}|-)[ \t]+(.*)$`)
 	adocOLRE       = regexp.MustCompile(`^[ \t]*(\.{1,5}|\d+\.|[a-zA-Z]\.|[ivxIVX]+\))[ \t]+(.*)$`)

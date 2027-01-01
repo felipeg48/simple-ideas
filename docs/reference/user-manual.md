@@ -469,7 +469,8 @@ Open on a phone: `si play --addr 0.0.0.0:7070` prints a LAN URL + QR.
 
 Play from an app without drawing the deck twice: `si play talk.md --bundle <dir> --ready`
 serves the app's preview bundle (or a `si build` folder) as the play page until the first
-change on disk, and prints `si-ready {"url":…}` once it serves (also `GET /_si/ready`), so the
+change on disk, and prints `si-ready {"url":…}` once it serves (also `GET /_si/ready`), as the
+only line on stdout (the rest goes to stderr), so the
 app can start si play before its window opens and load the page once. Live reload, the
 teleprompter, the drawer and the remote roles work as usual.
 

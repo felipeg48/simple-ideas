@@ -422,7 +422,7 @@ func nativeSessionTools(root string) []mcp.Tool {
 		return answer(a.RequestID, false, "invalid_request", why, nil)
 	}
 	release := mcp.Tool{Name: "si_native_release", Title: "Release preview bundles", ReadOnly: true,
-		Description: "Protocol 3: removes preview bundles the client has copied (their ids). Media in the session's content-addressed folder stays.",
+		Description: "Protocol 3: removes preview bundles the client has copied (their ids); released is how many were removed (an unknown or already removed id counts none). Media in the session's content-addressed folder stays.",
 		Input: map[string]any{"type": "object", "required": []string{"protocol_version", "bundles"}, "properties": map[string]any{
 			"protocol_version": map[string]any{"type": "integer", "description": "must be 3"},
 			"request_id":       map[string]any{"type": "string", "description": "opaque ID echoed in the result"},
@@ -433,8 +433,7 @@ func nativeSessionTools(root string) []mcp.Tool {
 			if why != "" {
 				return fail(a, why)
 			}
-			releaseNativeBundles(a.Bundles)
-			return answer(a.RequestID, true, "", "released", map[string]any{"released": len(a.Bundles)})
+			return answer(a.RequestID, true, "", "released", map[string]any{"released": releaseNativeBundles(a.Bundles)})
 		}}
 	invalidate := mcp.Tool{Name: "si_native_invalidate", Title: "Forget cached workspace files", ReadOnly: true,
 		Description: "Protocol 3: the next preview reads these workspace-relative paths (files or folders; none: everything) again, whatever their size and modification time say.",
