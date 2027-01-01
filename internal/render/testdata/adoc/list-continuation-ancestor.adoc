@@ -1,0 +1,9 @@
+// doc: a blank line and then `+`
+* parent
+** child
++
+attached to child
+
++
+attached to parent
+* next

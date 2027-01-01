@@ -136,6 +136,12 @@ func (c *adocConv) list(lines []aline, i int, prefix string, ba *battrs) int {
 				j = k
 				break
 			}
+			if strings.TrimSpace(lines[k].t) == "+" && cur != nil { // a + after blank lines: its block goes to an ancestor item, one level up a blank line
+				stack = stack[:max(len(stack)-(k-j), 1)]
+				top := stack[len(stack)-1]
+				cur, j = top.items[len(top.items)-1], k
+				continue
+			}
 			if _, _, _, _, _, ok := c.itemMarker(lines[k].t, true); ok {
 				j, afterBlank = k, true
 				continue
@@ -329,6 +335,19 @@ func (c *adocConv) emitList(l *alist, prefix string, depth int) {
 		c.defineID(l.ba.id, l.ba.reftext, line)
 	}
 	switch {
+	case l.kind == "col" && c.coHTML: // after a listing written as HTML: Asciidoctor's callout list
+		c.coHTML = false
+		h := `<div class="colist arabic"><ol>`
+		for _, it := range l.items {
+			var t []string
+			for _, x := range it.text {
+				t = append(t, x.t)
+			}
+			h += `<li><p>` + c.inlinePlain(strings.Join(t, " ")) + `</p></li>` // ponytail: text only; blocks attached with + are not written here
+		}
+		c.blank(prefix, line)
+		c.emit(prefix, h+`</ol></div>`, line)
+		c.blank(prefix, line)
 	case l.kind == "col":
 		c.blank(prefix, line)
 		n := 0
@@ -352,10 +371,19 @@ func (c *adocConv) emitList(l *alist, prefix string, depth int) {
 		if depth == 0 {
 			c.blank(prefix, line)
 		}
+		// a list right after a list (a //- or [] line between them): the other
+		// Markdown marker, or the two would be one list
+		alt := depth == 0 && c.listEnd > 0 && len(c.out) == c.listEnd && !c.listAlt
 		for k, it := range l.items {
 			mk := "- "
+			if alt {
+				mk = "* "
+			}
 			if l.kind == "ol" {
 				mk = strconv.Itoa(start+k) + ". "
+				if alt {
+					mk = strconv.Itoa(start+k) + ") "
+				}
 			}
 			if it.check != "" {
 				mk += "[" + it.check + "] "
@@ -377,6 +405,7 @@ func (c *adocConv) emitList(l *alist, prefix string, depth int) {
 		}
 		if depth == 0 {
 			c.blank(prefix, line)
+			c.listEnd, c.listAlt = len(c.out), alt
 		}
 	case l.kind == "ul" || l.kind == "ol":
 		tag := "ul"

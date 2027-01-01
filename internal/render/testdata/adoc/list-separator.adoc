@@ -1,0 +1,11 @@
+// doc: `//-` or a bare `[]` line
+* one
+* two
+
+//-
+
+* three
+* four
+
+[]
+* five

@@ -1,0 +1,2 @@
+// doc: `footnote:[text]`
+Text.footnote:[With https://x.org[link].] End.

@@ -1288,6 +1288,10 @@ func (d *Deck) expandIncludes(file string, lines []srcLine, stack []string) []sr
 			val = strings.TrimSpace(val[:len(val)-len(m[0])])
 			off, _ = strconv.Atoi(m[1])
 		}
+		part := map[string]string{} // lines= / tag= of an include::part.adoc[tag=a]: a part of the page
+		for m := includePartRE.FindStringSubmatch(val); m != nil; m = includePartRE.FindStringSubmatch(val) {
+			part[m[1]], val = m[2], strings.TrimSpace(val[:len(val)-len(m[0])])
+		}
 		target := filepath.Join(filepath.Dir(l.file), val)
 		if contains(stack, target) {
 			chain := make([]string, 0, len(stack)+1)
@@ -1305,16 +1309,23 @@ func (d *Deck) expandIncludes(file string, lines []srcLine, stack []string) []sr
 			continue
 		}
 		d.Includes = append(d.Includes, target)
-		rawStr := string(raw)
+		rawStr, partNos, missing := includePart(string(raw), part)
+		for _, tag := range missing {
+			d.Warnings = append(d.Warnings, Problem{File: rel(l.file), Line: l.no, Msg: fmt.Sprintf("include %s: tag %q not found (mark it with tag::%s[] ... end::%s[] in a comment)", val, tag, tag, tag)})
+		}
 		var lineFrom []int
 		if ext := strings.ToLower(filepath.Ext(target)); ext == ".adoc" || ext == ".asciidoc" {
 			if d.adoc == nil {
 				d.adoc = newAdocShared()
 			}
+			x0 := len(d.adoc.xrefs)
 			r := adocConvertIn(rawStr, target, d.adocAttrs, d.IsDoc(), d.adoc, off) // included AsciiDoc is converted too, with the including file's attributes
+			for k := x0; k < len(d.adoc.xrefs); k++ {                               // a part of the page (tag=, lines=): its xrefs at their lines in the file
+				d.adoc.xrefs[k].line = sourceLine(partNos, d.adoc.xrefs[k].line)
+			}
 			rawStr, lineFrom = r.md, r.from
 			for _, w := range r.warns {
-				d.Warnings = append(d.Warnings, Problem{File: rel(target), Line: w.Line, Msg: w.Msg})
+				d.Warnings = append(d.Warnings, Problem{File: rel(target), Line: sourceLine(partNos, w.Line), Msg: w.Msg})
 			}
 		}
 		inc := splitLines(rawStr)
@@ -1323,7 +1334,7 @@ func (d *Deck) expandIncludes(file string, lines []srcLine, stack []string) []sr
 		start := sub.frontMatter(target, inc)
 		var incLines []srcLine
 		for i, t := range inc[start:] {
-			incLines = append(incLines, srcLine{target, sourceLine(lineFrom, start+i+1), t})
+			incLines = append(incLines, srcLine{target, sourceLine(partNos, sourceLine(lineFrom, start+i+1)), t})
 		}
 		sep := "---" // a module is its own run of slides
 		if d.IsDoc() {
@@ -1337,6 +1348,57 @@ func (d *Deck) expandIncludes(file string, lines []srcLine, stack []string) []sr
 }
 
 var adocOffsetRE = regexp.MustCompile(`\s+leveloffset=(-?\d+)\s*$`)
+
+var includePartRE = regexp.MustCompile(`\s+(lines|tag)=(\S+)$`)
+
+// includePart keeps the lines= ranges (5-10,20-24, 5-) or the tag= regions
+// of an included page, as Asciidoctor does for include::part.adoc[tag=a]
+// anywhere in a page: the text, the line each kept line had in the file, and
+// the tags the file does not have. With neither option the page is whole.
+func includePart(raw string, opts map[string]string) (string, []int, []string) {
+	if opts["lines"] == "" && opts["tag"] == "" {
+		return raw, nil, nil
+	}
+	all := splitLines(raw)
+	var keep, missing []string
+	var nos []int
+	add := func(i int) { keep, nos = append(keep, all[i-1]), append(nos, i) }
+	if v := opts["lines"]; v != "" {
+		for _, r := range strings.Split(v, ",") {
+			a, b, rng := strings.Cut(strings.TrimSpace(r), "-")
+			from, _ := strconv.Atoi(a)
+			to := from
+			if rng {
+				if to = len(all); b != "" {
+					to, _ = strconv.Atoi(b)
+				}
+			}
+			for i := max(from, 1); i <= min(to, len(all)); i++ {
+				add(i)
+			}
+		}
+		return strings.Join(keep, "\n"), nos, nil
+	}
+	want := strings.Split(opts["tag"], ",")
+	open, found := map[string]bool{}, map[string]bool{}
+	for i, t := range all {
+		if ms := tagMarkRE.FindAllStringSubmatch(t, -1); ms != nil { // marker lines are never shown
+			for _, m := range ms {
+				open[m[2]], found[m[2]] = m[1] == "tag", true
+			}
+			continue
+		}
+		if slices.ContainsFunc(want, func(name string) bool { return open[strings.TrimSpace(name)] }) {
+			add(i + 1)
+		}
+	}
+	for _, name := range want {
+		if name = strings.TrimSpace(name); !found[name] {
+			missing = append(missing, name)
+		}
+	}
+	return strings.Join(keep, "\n"), nos, missing
+}
 
 // resolveAdocXrefs writes the links of the AsciiDoc xrefs in the expanded
 // lines, against every anchor of the document (includer and includes), and

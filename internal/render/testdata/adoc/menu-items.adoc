@@ -1,0 +1,4 @@
+// doc: `menu:File[Save > As]`
+:experimental:
+
+Choose menu:File[Save > As] and then menu:View[Zoom > Reset > Now].

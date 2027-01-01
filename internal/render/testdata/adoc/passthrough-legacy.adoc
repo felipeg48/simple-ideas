@@ -1,0 +1,4 @@
+// doc: `$$text$$`
+:x: value
+
+Kept $${x}$$ and $$*not bold*$$ but {x}.

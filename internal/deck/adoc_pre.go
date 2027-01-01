@@ -172,7 +172,7 @@ var adocStemMacroRE = regexp.MustCompile(`(?:stem|latexmath|asciimath):\[(?:\\\]
 // macros keep their {name} references as written, with no warning, as
 // Asciidoctor takes them out before it replaces attributes.
 func (p *adocPre) substText(s string, line int) string {
-	if !strings.Contains(s, "{") || !strings.Contains(s, "+") && !strings.Contains(s, ":[") {
+	if !strings.Contains(s, "{") || !strings.Contains(s, "+") && !strings.Contains(s, ":[") && !strings.Contains(s, "$$") {
 		return p.subst(s, line)
 	}
 	var spans [][2]int
@@ -185,6 +185,9 @@ func (p *adocPre) substText(s string, line int) string {
 		spans = append(spans, [2]int{a, b})
 	}
 	for _, m := range adocTriplePassRE.FindAllStringIndex(s, -1) {
+		add(m[0], m[1])
+	}
+	for _, m := range adocDollarPassRE.FindAllStringIndex(s, -1) {
 		add(m[0], m[1])
 	}
 	for _, m := range adocStemMacroRE.FindAllStringIndex(s, -1) {
@@ -378,7 +381,13 @@ func (p *adocPre) lines(src []string, n0 int) []aline {
 		n := n0 + i
 		line := src[i]
 		t := strings.TrimRight(line, " \t")
-		if m := adocCondRE.FindStringSubmatch(t); m != nil && m[1] == "" {
+		// \ifdef::x[] and \include::f[]: the line as written, without the backslash
+		esc := strings.HasPrefix(t, `\`) && (adocCondRE.MatchString(t) || adocIncludeRE.MatchString(t))
+		if esc {
+			line = line[1:]
+			t = t[1:]
+		}
+		if m := adocCondRE.FindStringSubmatch(t); m != nil && m[1] == "" && !esc {
 			kind, target, body := m[2], m[3], m[4]
 			switch kind {
 			case "endif":
@@ -422,7 +431,7 @@ func (p *adocPre) lines(src []string, n0 int) []aline {
 			if verbatim[0] == '/' { // a comment block: dropped
 				continue
 			}
-			if m := adocIncludeRE.FindStringSubmatch(t); m != nil && m[1] == "" && verbatim[0] != '+' && p.dir != "" {
+			if m := adocIncludeRE.FindStringSubmatch(t); m != nil && m[1] == "" && !esc && verbatim[0] != '+' && p.dir != "" {
 				out = append(out, p.include(m[2], m[3], n)...)
 				continue
 			}
@@ -446,6 +455,14 @@ func (p *adocPre) lines(src []string, n0 int) []aline {
 			continue
 		}
 		if strings.HasPrefix(t, "//") && !strings.HasPrefix(t, "///") { // a comment line
+			if k := i + 1; prevBlank {
+				for k < len(src) && strings.TrimSpace(src[k]) == "" {
+					k++
+				}
+				if k > i+1 && k < len(src) && (adocULRE.MatchString(src[k]) || adocOLRE.MatchString(src[k])) {
+					out = append(out, aline{"[]", n}) // //- after a blank line ends a list: the next item starts another
+				}
+			}
 			continue
 		}
 		if m := adocAttrEntryRE.FindStringSubmatch(t); m != nil && prevBlank {
@@ -466,6 +483,9 @@ func (p *adocPre) lines(src []string, n0 int) []aline {
 		}
 		if strings.HasPrefix(t, "[") && strings.HasSuffix(t, "]") && strings.Contains(t, "subs=") && strings.Contains(t, "attributes") {
 			pendingSubs = true
+		}
+		if esc { // text, not a directive: a passthrough keeps the block parser off it
+			line = "pass:c[" + strings.ReplaceAll(t, "]", `\]`) + "]"
 		}
 		out = append(out, aline{p.substText(line, n), n})
 		prevBlank = strings.TrimSpace(t) == ""

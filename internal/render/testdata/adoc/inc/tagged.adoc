@@ -1,0 +1,11 @@
+// tag::a[]
+First part.
+// end::a[]
+
+// tag::b[]
+Second part, with *bold*.
+// end::b[]
+
+// tag::c[]
+Third part.
+// end::c[]

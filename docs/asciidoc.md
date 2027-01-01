@@ -74,6 +74,8 @@ si `---` front matter block, and si passes it through unchanged.
 | `include::part.adoc[leveloffset=+1]`, `:leveloffset: +1` … `:leveloffset!:` | the part's sections one level down (`= Part` becomes `== Part`); absolute (`2`) or relative (`+1`, `-1`) |
 | `include::extra.adoc[opts=optional]` | skipped with no problem when the file is missing; without `optional` a missing include is an error |
 | `include::App.java[lines=5..10;14]`, `[tag=setup]`, `[tags=a;b]` | inside a listing: those lines, or the lines between `// tag::setup[]` and `// end::setup[]` |
+| `include::part.adoc[tag=intro]`, `[tags=a;b]`, `[lines=1..12]` | anywhere else: only that part of the page, converted like a whole one; a tag the file does not have is a `si check` warning |
+| `\ifdef::a[]`, `\include::part.adoc[]` | the line as written, without the backslash |
 | `//` line, `////` block | comments, dropped |
 
 ## Sections
@@ -99,15 +101,18 @@ gets an id when you give it one.
 |---|---|
 | paragraph, `[.lead]` paragraph, `a +` hard break, `[%hardbreaks]` | Markdown text; a role wraps it in `<div class="paragraph lead">` |
 | `[source,go]` + `----` (or `[source,go]` on a paragraph) | ```` ```go ```` with `highlight=2..3` as `hl="2-3"`, `linenums` as `linenos`, `.Title` as `title=`, and si's fence options (`window=mac`, `numbers`, `id=retry`, `step="…"`) |
+| `subs="+quotes"`, `+macros`, `+replacements`, `verbatim,quotes`, `normal` on a listing | Asciidoctor's listing block, with the bold, links or replacements made in the code, its `<1>` markers and its callout list; such a block has no highlighting or copy button (`subs="attributes+"` alone stays a code block) |
 | `<1>` or `<.>` markers + a `<1> text` list | si's code callouts; `<.>` is numbered in order |
 | `....` or an indented paragraph | plain preformatted text, with no language label (Asciidoctor's `literalblock`, with its `.Title`) |
 | `[quote, Ada Reyes, Warehouse lead]` + `____` | a `>` quote; with an attribution, the quote block with its attribution line |
+| a `"quoted paragraph"` with `-- Ada Reyes, Warehouse notes` on the line after it | the same quote block, with that attribution |
 | `[verse, …]` + `____` | a verse block: lines kept, attribution below |
 | `NOTE:` / `TIP:` / `IMPORTANT:` / `WARNING:` / `CAUTION:` or `[NOTE]` + `====` | si's alerts, `> [!NOTE]`; `[NOTE.role]` puts the alert in a `<div>` with that class; attached to a list item with `+` too |
 | `====` | an example block; `.Title` numbers it `Example 1.` |
-| `[%collapsible]` + `====` | a `<details>` block, its `.Title` the summary (`Details` without one); `[%collapsible%open]` starts open |
+| `[%collapsible]` + `====`, `[example%collapsible]` on a paragraph | a `<details>` block, its `.Title` the summary (`Details` without one); `[%collapsible%open]` starts open |
 | `****` | a sidebar |
 | `--` | an open block (its role, if any, on a `<div>`) |
+| `[comment]` paragraph, `[comment]` + `--` | not published |
 | `++++` | raw HTML, passed through |
 | `[stem]` / `[latexmath]` / `[asciimath]` + `++++` | display math as MathML (see Math), in Asciidoctor's `<div class="stemblock">` |
 | `image::floor.svg[Floor plan,width=50%,align=center]` | an si figure (`.Title` is its caption); with a width, link, float or role, Asciidoctor's image block |
@@ -125,6 +130,8 @@ gets an id when you give it one.
 | `* [x] done`, `* [ ] todo` | checklists |
 | `Term:: text` | a Markdown definition list; several terms on one definition, `[horizontal]` and `[qanda]` become Asciidoctor's lists |
 | `+` between an item and a block | the block belongs to the item; a code block stays tight under its item |
+| a blank line and then `+` | the block belongs to the item's parent, one level up for each blank line |
+| `//-` or a bare `[]` line after a blank line | ends the list: the items after it are another list |
 | a blank line inside a list | the list goes on, as in Asciidoctor; an item with a new marker after it nests in the item above |
 
 ## Tables
@@ -147,8 +154,10 @@ cell styles (`a|` AsciiDoc inside a cell, `l|` literal, `m|` monospace, `s|`
 strong, `e|` emphasis, `h|` header), spans (`2+|`, `.3+|`, `2.3+|`),
 duplication (`3*|`), `header`, `footer`, `noheader` and `autowidth`, `frame=`,
 `grid=`, `stripes=`, `width=`, a `.Title` caption (`Table 1.`), and the CSV,
-TSV and DSV formats (`[format=csv]`, `,===`, `:===`, `separator=`). A row that
-is short of cells is a `si check` warning.
+TSV and DSV formats (`[format=csv]`, `,===`, `:===`, `separator=`). With no
+`cols`, the column count is that of the first row, which may wrap over lines:
+it ends where a later line starts with a cell. A row that is short of cells is
+a `si check` warning.
 
 ## Inline text
 
@@ -159,18 +168,18 @@ is short of cells is a `si check` warning.
 | `#mark#` | si's highlight, `==mark==`; `[.role]#text#` is a span with that class |
 | `^super^`, `~sub~` | superscript and subscript |
 | `` "`double`" ``, `` '`single`' `` | curly quotes |
-| `(C)`, `(R)`, `(TM)`, `--`, `...`, `->`, `=>`, `<-`, `<=`, `it's` | ©, ®, ™, an em dash, an ellipsis, arrows and a curly apostrophe; `\(C)` keeps it as written |
-| `+text+`, `++text++`, `+++html+++`, `pass:[…]` | passthroughs: the text as written, the last two as raw HTML; a `{name}` inside stays as written (`pass:a[…]` replaces it) |
+| `(C)`, `(R)`, `(TM)`, `--`, `...`, `->`, `=>`, `<-`, `<=`, `it's` | ©, ®, ™, an em dash (at the end of a line too), an ellipsis, arrows and a curly apostrophe (each one in `rock'n'roll`, and `` `'90s `` for one before a word); `\(C)` keeps it as written |
+| `+text+`, `++text++`, `+++html+++`, `pass:[…]`, `$$text$$` | passthroughs: the text as written, `+++html+++` and `pass:[…]` as raw HTML; a `{name}` inside stays as written (`pass:a[…]` replaces it) |
 | `https://example.com[label]`, `link:page.html[label]`, `<https://…>`, a bare URL, `mailto:a@b.c[mail]`, an email address | links; `label^` or `window=_blank` opens a new tab |
 | `<<id>>`, `<<id,text>>`, `xref:other.adoc#id[text]` | links to the section (named by its title or `reftext`), or to the other page |
 | `<<Section Title>>`, `<<missing>>`, `xref:other.adoc#id[]` | an xref by a section's title reaches it; one that names nothing reads `[missing]` (and `si check` warns); one to another page with no text takes that section's `reftext` or title there, else the page's name |
 | `[[id]]`, `anchor:id[]`, `[[[ref]]]` | anchors and bibliography entries; an id may hold Unicode letters, as in Asciidoctor (`[[début]]`, `<<début>>`) |
-| `footnote:[text]`, `footnote:id[text]`, `footnote:id[]` | si's footnotes, numbered, listed at the end of the slide or page |
+| `footnote:[text]`, `footnote:id[text]`, `footnote:id[]` | si's footnotes, numbered, listed at the end of the slide or page; the text runs to its matching `]`, so it may hold a link with text |
 | `image:icon.svg[Icon,20]` | an inline image; with no alt text, Asciidoctor's alt from the file name, and `image:icon.svg[""]` for none |
-| `kbd:[Ctrl+C]`, `btn:[OK]`, `menu:File[Save]` | keys, buttons and menu paths, with `:experimental:` set (`si check` warns without it) |
+| `kbd:[Ctrl+C]`, `btn:[OK]`, `menu:File[Save]`, `menu:File[Save > As]` | keys, buttons and menu paths (`>` between a menu's items), with `:experimental:` set (`si check` warns without it) |
 | `stem:[sqrt(4)]`, `latexmath:[\frac{a}{b}]`, `asciimath:[…]` | math (see Math) |
 | `indexterm:[…]`, `((term))`, `(((term)))` | index terms: a book lists them all in its index; on any page `((term))` and `indexterm2:[term]` show the term, `(((term)))` and `indexterm:[…]` show nothing |
-| `\*not bold*` | the backslash keeps the markup as written |
+| `\*not bold*`, `\https://example.com` | the backslash keeps the markup as written, and the address is not a link |
 
 ## Math
 
@@ -242,9 +251,9 @@ si's own syntax, which an `.adoc` page reads too.
 
 si's tests carry a corpus of AsciiDoc files, one per construct on this page,
 with the HTML that Asciidoctor 2.0.26 writes for each. Every run compares the
-structure of si's page with Asciidoctor's: 86 of the 88 files match. The two
-that differ do so on purpose: footnotes are one numbered list at the end, as
-in a Markdown page, and a figure's caption has no "Figure 1." (books and
+structure of si's page with Asciidoctor's: 98 of the 101 files match. The
+three that differ do so on purpose: footnotes are one numbered list at the
+end, as in a Markdown page (two files), and a figure's caption has no "Figure 1." (books and
 guides number figures themselves). The Markdown side runs the CommonMark
 0.31.2 and GFM 0.29 spec examples the same way; CI prints the three pass
 rates on every push.

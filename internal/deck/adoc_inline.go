@@ -72,6 +72,7 @@ var (
 	adocTriplePassRE = regexp.MustCompile(`\+\+\+([\s\S]+?)\+\+\+`)
 	adocPassMacroRE  = regexp.MustCompile(`pass:([a-z,]*)\[((?:\\\]|[^\]])*)\]`)
 	adocDoublePassRE = regexp.MustCompile(`\+\+([\s\S]+?)\+\+`)
+	adocDollarPassRE = regexp.MustCompile(`\$\$([\s\S]+?)\$\$`) // the legacy $$text$$, as ++text++
 	adocSinglePassRE = regexp.MustCompile(`(^|[^\w+\\])\+([^\s+](?:[^+]*?[^\s+])?)\+($|[^\w+])`)
 	adocStemRE       = regexp.MustCompile(`(\\)?(stem|latexmath|asciimath):\[((?:\\\]|[^\]])*)\]`)
 	adocBacktickURE  = regexp.MustCompile("``([\\s\\S]+?)``")
@@ -86,7 +87,7 @@ var (
 	adocAnchorRE     = regexp.MustCompile(`(\\)?(?:\[\[([\p{L}_:][\p{L}\p{M}\p{N}_:.-]*)(?:,\s*([^\]]+))?\]\]|anchor:([\p{L}_:][\p{L}\p{M}\p{N}_:.-]*)\[([^\]]*)\])`)
 	adocBiblioRE     = regexp.MustCompile(`\[\[\[([\p{L}_:][\p{L}\p{M}\p{N}_:.-]*)(?:,\s*([^\]]+))?\]\]\]`)
 	adocImgMacroRE   = regexp.MustCompile(`(\\)?image:([^:\s\[][^\s\[]*)\[((?:\\\]|[^\]])*)\]`)
-	adocFootnoteRE   = regexp.MustCompile(`(\\)?footnote(?:ref)?:([\w-]*)\[((?:\\\]|[^\]])*)\]`)
+	adocFootnoteRE   = regexp.MustCompile(`(\\)?footnote(?:ref)?:([\w-]*)\[((?:\\\]|\[[^\[\]]*\]|[^\]])*)\]`) // to the matching ]: the text may hold a macro, https://x.org[link]
 	adocKbdRE        = regexp.MustCompile(`(\\)?kbd:\[((?:\\\]|[^\]])+?)\]`)
 	adocBtnRE        = regexp.MustCompile(`(\\)?btn:\[((?:\\\]|[^\]])+?)\]`)
 	adocMenuRE       = regexp.MustCompile(`(\\)?menu:([^\s\[]+)\[((?:\\\]|[^\]])*)\]`)
@@ -170,6 +171,7 @@ func (in *adocInl) run(s string) string {
 	c := in.c
 	// 1. passthroughs: +++raw+++, pass:[raw], ++text++, +text+
 	s = adocTriplePassRE.ReplaceAllStringFunc(s, func(m string) string { return in.hold(m[3 : len(m)-3]) })
+	s = adocDollarPassRE.ReplaceAllStringFunc(s, func(m string) string { return in.hold(in.literal(m[2 : len(m)-2])) })
 	s = adocPassMacroRE.ReplaceAllStringFunc(s, func(m string) string {
 		g := adocPassMacroRE.FindStringSubmatch(m)
 		body := strings.ReplaceAll(g[2], `\]`, "]")
@@ -401,10 +403,11 @@ var adocCurlyRE = regexp.MustCompile("(^|[^\\w;:\"'`}])([\"'])`(\\S|\\S.*?\\S)`[
 
 var adocReplacer = []struct{ re, to string }{
 	{`\(C\)`, "©"}, {`\(R\)`, "®"}, {`\(TM\)`, "™"},
-	{` -- `, "&#8201;&#8212;&#8201;"}, {`(^|\n)--( |\n|$)`, "${1}&#8212;${2}"},
+	{` --(?: |\n|$)`, "&#8201;&#8212;&#8201;"}, {`(^|\n)--( |\n|$)`, "${1}&#8212;${2}"},
 	{`(\w)--(\w)`, "${1}&#8212;&#8203;${2}"},
 	{`\.\.\.`, "&#8230;&#8203;"},
 	{`-&gt;`, "&#8594;"}, {`=&gt;`, "&#8658;"}, {`&lt;-`, "&#8592;"}, {`&lt;=`, "&#8656;"},
+	{"\\\\?`'", "&#8217;"}, // `'90s
 	{`([\p{L}\p{N}])'([\p{L}])`, "${1}&#8217;${2}"},
 }
 
@@ -422,7 +425,9 @@ var (
 func (in *adocInl) replacements(s string) string {
 	s = adocReplEscRE.ReplaceAllStringFunc(s, func(m string) string { return in.hold(m[1:]) })
 	for i, re := range adocReplacerRE {
-		s = re.ReplaceAllString(s, adocReplacer[i].to)
+		if n := re.ReplaceAllString(s, adocReplacer[i].to); n != s {
+			s = re.ReplaceAllString(n, adocReplacer[i].to) // again: a match takes the letter the next one starts at (rock'n'roll)
+		}
 	}
 	return s
 }
@@ -633,8 +638,8 @@ func (in *adocInl) macros(s string) string {
 	})
 	s = adocBareURLRE.ReplaceAllStringFunc(s, func(m string) string {
 		g := adocBareURLRE.FindStringSubmatch(m)
-		if g[2] != "" {
-			return g[1] + in.hold(g[3])
+		if g[2] != "" { // \https://…: text; the colon as an entity, or Markdown would link the address itself
+			return g[1] + in.hold(strings.Replace(html.EscapeString(g[3]), "://", "&#58;//", 1))
 		}
 		return g[1] + link(g[3], "")
 	})
@@ -685,8 +690,8 @@ func (in *adocInl) macros(s string) string {
 	})
 	ui(adocMenuRE, "menu:[]", func(g []string) string {
 		items := []string{html.UnescapeString(g[2])}
-		for _, it := range strings.Split(unesc(g[3]), ">") {
-			if it = strings.TrimSpace(html.UnescapeString(it)); it != "" {
+		for _, it := range strings.Split(html.UnescapeString(unesc(g[3])), ">") { // > is &gt; by now
+			if it = strings.TrimSpace(it); it != "" {
 				items = append(items, it)
 			}
 		}

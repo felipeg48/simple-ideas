@@ -1,4 +1,5 @@
 # AsciiDoc fixtures whose structure differs from Asciidoctor's, and why
 # (go test ./internal/render -run TestAdocConformance -update-adoc keeps the reasons).
+footnote-link  si's footnotes are one numbered list, as in a Markdown page; Asciidoctor writes [1] paragraphs (the note's text and link match)
 footnotes  si's footnotes are one numbered list, as in a Markdown page; Asciidoctor writes [1] paragraphs
 image-block  si captions a figure without "Figure 1."; books and guides number figures themselves

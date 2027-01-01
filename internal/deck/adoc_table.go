@@ -104,10 +104,7 @@ func psvCells(lines []aline, sep string) (cells []acell, firstLineCells int, imp
 	if len(seps) == 0 {
 		return nil, 0, false
 	}
-	firstLineEnd := strings.IndexByte(s, '\n')
-	if firstLineEnd < 0 {
-		firstLineEnd = len(s)
-	}
+	firstRow := true
 	prevEnd := 0
 	var pending *acell
 	for k, at := range seps {
@@ -141,7 +138,12 @@ func psvCells(lines []aline, sep string) (cells []acell, firstLineCells int, imp
 				cells = append(cells, acell{colspan: -1}) // filled below with the text
 			}
 		}
-		if at < firstLineEnd {
+		// the first row (the column count when cols= is not set) runs to the
+		// first cell that starts a later line: a cell may wrap over lines
+		if k > 0 && s[strings.LastIndexByte(s[:at], '\n')+1:at] == spec {
+			firstRow = false
+		}
+		if firstRow {
 			firstLineCells++
 		}
 		c := cell

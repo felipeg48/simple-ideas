@@ -1,0 +1,14 @@
+// doc: `include::part.adoc[tag=intro]`
+Before.
+
+include::inc/tagged.adoc[tag=b]
+
+Between.
+
+include::inc/tagged.adoc[tags=a;c]
+
+Lines.
+
+include::inc/tagged.adoc[lines=1..3]
+
+After.

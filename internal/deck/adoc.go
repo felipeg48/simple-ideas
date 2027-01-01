@@ -78,6 +78,9 @@ type adocConv struct {
 	tableN, figN, exN    int
 	colistN              int // markers <.> numbered in the last listing
 	topPrefixFootFlushed bool
+	coHTML               bool // the last listing is HTML (subs=): its callout list is too
+	listEnd              int  // len(out) after the last Markdown list
+	listAlt              bool // that list has the other marker (* or 1))
 }
 
 type adocXref struct {
@@ -1219,7 +1222,25 @@ func (c *adocConv) paragraph(lines []aline, ba *battrs, prefix string, depth int
 		c.emit(prefix, body, n)
 		c.blank(prefix, n)
 		return
-	case "", "normal", "abstract", "partintro", "sidebar", "example", "open":
+	case "comment": // [comment]: not published, as in Asciidoctor
+		if !c.script {
+			return
+		}
+	case "example":
+		if ba.opts["collapsible"] {
+			c.collapsible(ba, lines, prefix, depth, n)
+			return
+		}
+	case "":
+		// a quoted paragraph: "text" then -- Author, Source
+		if k := len(text) - 1; k > 0 && strings.HasPrefix(text[0], `"`) && strings.HasSuffix(text[k-1], `"`) && strings.HasPrefix(text[k], "-- ") && !c.script {
+			q := strings.Join(text[:k], "\n")
+			qb := *ba
+			qb.pos = strings.SplitN(text[k][3:], ", ", 2)
+			c.quote([]aline{{q[1 : len(q)-1], n}}, &qb, prefix, depth, n, false)
+			return
+		}
+	case "normal", "abstract", "partintro", "sidebar", "open":
 	default:
 		if tpl, ok := c.blockStyle(strings.ToLower(ba.style)); ok {
 			c.styledBlock(tpl, lines, ba, prefix, n)
@@ -1285,6 +1306,7 @@ func (c *adocConv) flushFoot(prefix string, line int) {
 
 // fence writes a code fence of body, its info string as given.
 func (c *adocConv) fence(prefix, info string, body []aline, line int) {
+	c.coHTML = false
 	ticks := "```"
 	for _, l := range body {
 		for strings.Contains(l.t, ticks) {
@@ -1305,6 +1327,67 @@ var adocCalloutAutoRE = regexp.MustCompile(`<\.>`)
 
 // listing is a [source] / ---- block: a fence si highlights, with its
 // language, highlighted lines, numbers, title and si's fence options.
+var adocConumRE = regexp.MustCompile(`(?:\s*<\d+>)+\s*$`)
+
+// listingHTML writes a listing whose subs= adds inline markup to the code
+// (+quotes, +macros, +replacements, normal) as Asciidoctor's listing block:
+// a Markdown code block shows its text as written. It reports whether it
+// wrote the block; its <1> markers are Asciidoctor's, and so is the
+// callout list after it (emitList).
+func (c *adocConv) listingHTML(body []aline, lang string, ba *battrs, prefix string, line int) bool {
+	var quotes, macros, repl bool
+	for _, v := range strings.Split(ba.named["subs"], ",") {
+		switch strings.Trim(strings.TrimSpace(v), "+") {
+		case "quotes", "q":
+			quotes = true
+		case "macros", "m":
+			macros = true
+		case "replacements", "r":
+			repl = true
+		case "normal", "n":
+			quotes, macros, repl = true, true, true
+		}
+	}
+	if !quotes && !macros && !repl {
+		return false
+	}
+	var pre []string
+	for _, l := range body {
+		in := &adocInl{c: c, line: l.n, plain: true}
+		marks := adocConumRE.FindString(l.t)
+		t := strings.NewReplacer("&", "&amp;", "<", "&lt;", ">", "&gt;").Replace(strings.TrimSuffix(l.t, marks))
+		if macros {
+			t = in.macros(t)
+		}
+		if quotes {
+			t = in.quotes(t)
+		}
+		if repl {
+			t = in.replacements(t)
+		}
+		for _, n := range strings.Fields(marks) {
+			t += ` <b class="conum">(` + strings.Trim(n, "<>") + `)</b>`
+		}
+		pre = append(pre, in.restore(t))
+	}
+	t, open, end := "", "<pre>", "</pre>"
+	if ba.title != "" {
+		t = `<div class="title">` + c.inlinePlain(ba.title) + `</div>`
+	}
+	if lang != "" {
+		open, end = `<pre class="highlight"><code class="language-`+html.EscapeString(lang)+`" data-lang="`+html.EscapeString(lang)+`">`, "</code></pre>"
+	}
+	if ba.id != "" {
+		c.defineID(ba.id, ba.reftext, line)
+	}
+	c.blank(prefix, line)
+	// one line, so a blank line inside cannot end the HTML block
+	c.emit(prefix, `<div class="`+html.EscapeString(ba.classes("listingblock"))+`"`+ba.idAttr()+`>`+t+`<div class="content">`+open+strings.Join(pre, "&#10;")+end+`</div></div>`, line)
+	c.blank(prefix, line)
+	c.wrote = true
+	return true
+}
+
 func (c *adocConv) listing(body []aline, ba *battrs, prefix string, line int) {
 	lang := ""
 	if len(ba.pos) > 0 && ba.style == "source" || ba.style == "" && len(ba.pos) > 0 {
@@ -1361,6 +1444,9 @@ func (c *adocConv) listing(body []aline, ba *battrs, prefix string, line int) {
 		out[k] = l
 	}
 	c.colistN = 0
+	if c.coHTML = c.listingHTML(out, lang, ba, prefix, line); c.coHTML {
+		return
+	}
 	if v := ba.named["id"]; v != "" { // id=NAME: si's code-window show (or chart) id, as in the Markdown fence
 		info += " id=" + v
 	} else if ba.id != "" { // [#name]: an anchor before the block
@@ -1466,6 +1552,9 @@ func (c *adocConv) delimited(kind, delim string, inner []aline, ba *battrs, pref
 	style := strings.ToLower(ba.style)
 	if style == "tabs" && kind == "example" {
 		c.tabs(inner, prefix, depth, line)
+		return
+	}
+	if style == "comment" && kind == "open" && !c.script { // [comment] on an open block: not published
 		return
 	}
 	if tpl, ok := c.blockStyle(style); ok && style != "" && kind != "table" && kind != "comment" && kind != "fence" {

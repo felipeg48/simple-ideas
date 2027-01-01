@@ -58,8 +58,10 @@ b.button{font-weight:600;padding:.05em .5em;border:1px solid var(--si-line);bord
 .menuseq b.caret{font-weight:400;color:var(--si-muted)}
 .paragraph.lead{font-size:1.15em}
 .stemblock{margin:1em 0;overflow-x:auto}
-.literalblock{margin:1em 0}
-.literalblock pre{margin:0;padding:.9em 1.1em;overflow-x:auto;font-family:var(--si-font-mono,ui-monospace,monospace);font-size:.84em;line-height:1.6;background:var(--si-surface);border:1px solid var(--si-line);border-radius:var(--si-radius,.5em)}
+:is(.literalblock,.listingblock){margin:1em 0}
+:is(.literalblock,.listingblock) pre{margin:0;padding:.9em 1.1em;overflow-x:auto;font-family:var(--si-font-mono,ui-monospace,monospace);font-size:.84em;line-height:1.6;background:var(--si-surface);border:1px solid var(--si-line);border-radius:var(--si-radius,.5em)}
+.listingblock .conum,.colist>ol>li::marker{font-family:var(--si-font-mono,ui-monospace,monospace);font-weight:600;color:var(--si-accent)}
+.colist{margin:-.4em 0 1em}
 .page-break{height:0}
 h1.discrete,h2.discrete,h3.discrete,h4.discrete,h5.discrete,h6.discrete{margin-top:1.2em}
 }

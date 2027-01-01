@@ -1,0 +1,7 @@
+// doc: the first row, which may wrap over lines
+|===
+|Cell with
+two lines |Next
+
+|r2a |r2b
+|===

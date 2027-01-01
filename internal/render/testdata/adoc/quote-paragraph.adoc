@@ -1,0 +1,5 @@
+// doc: a `"quoted paragraph"`
+"Start from empty, and keep it that way."
+-- Ada Reyes, Warehouse notes
+
+After.

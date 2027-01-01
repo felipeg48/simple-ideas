@@ -1,0 +1,14 @@
+// doc: `[comment]` paragraph, `[comment]` + `--`
+One.
+
+[comment]
+Not this paragraph.
+
+[comment]
+--
+Nor this open block.
+
+With two paragraphs.
+--
+
+Two.

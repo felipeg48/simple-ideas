@@ -1,0 +1,6 @@
+// doc: `[example%collapsible]`
+.More
+[example%collapsible]
+Hidden until opened.
+
+After.

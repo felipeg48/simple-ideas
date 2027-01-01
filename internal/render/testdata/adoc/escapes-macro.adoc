@@ -1,0 +1,6 @@
+// doc: `\https://example.com`
+Not a link: \https://escaped.org here.
+
+\ifdef::on[]
+
+\include::nope.adoc[]
