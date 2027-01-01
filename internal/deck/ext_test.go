@@ -39,3 +39,30 @@ func TestAdocExtensions(t *testing.T) {
 		t.Errorf("lint: %+v", d.Problems)
 	}
 }
+
+// Template values are escaped for the template's own syntax: a ) or ] in a
+// value cannot end a Markdown link, a javascript: URL is refused, and an
+// HTML line keeps its value as HTML (issue #73).
+func TestTemplateEscaping(t *testing.T) {
+	dir := t.TempDir()
+	conf := "block-macro.yt: [{text}](https://youtu.be/{target})\n" +
+		"inline-macro.go: [{1}]({target})\n" +
+		"block-macro.box: <div class=\"box\">{target}</div>\n"
+	os.WriteFile(filepath.Join(dir, "si.conf"), []byte(conf), 0o644)
+	src := "= Ext\n:type: article\n\nyt::abc[hello,w=1) [click](javascript:alert(1)]\n\nSee go:javascript:alert(1)[x].\n\nbox::a_b[]\n"
+	file := filepath.Join(dir, "x.adoc")
+	os.WriteFile(file, []byte(src), 0o644)
+	r := adocConvert(src, file, nil, false)
+	for _, w := range []string{`[hello,w=1\) \[click\]\(javascript:alert\(1\)](https://youtu.be/abc)`, `[x]()`, `<div class="box">a_b</div>`} {
+		if !strings.Contains(r.md, w) {
+			t.Errorf("missing %q in\n%s", w, r.md)
+		}
+	}
+	refused := false
+	for _, w := range r.warns {
+		refused = refused || strings.Contains(w.Msg, "javascript: URL is refused")
+	}
+	if !refused {
+		t.Errorf("no warning for the javascript: URL: %+v", r.warns)
+	}
+}

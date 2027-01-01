@@ -87,3 +87,38 @@ func TestVale(t *testing.T) {
 }
 
 func itoa(n int) string { return strconv.Itoa(n) }
+
+// Table cells and footnote definitions are text; math and passthroughs
+// are not (issue #73).
+func TestCheckCellsNotesMath(t *testing.T) {
+	rs := rules(t, "banned", "obviously")
+	md := "# T\n\n| a | b |\n|---|---|\n| x | obviously |\n\nText.[^1]\n\n[^1]: It is obviously so.\n\nMath $\\text{obviously}$ and\n\n$$\n\\text{obviously}\n$$\n"
+	got := Check(md, false, nil, rs)
+	if len(got) != 2 || got[0].Line != 5 || got[0].Col != 7 || got[1].Line != 9 {
+		t.Errorf("markdown: %+v", got)
+	}
+	adoc := "= T\n\n|===\n|a |b\n\n|x a|obviously\n|===\n\nText.footnote:[It is obviously so.]\n\nKeep pass:[obviously] and +++obviously+++ and stem:[obviously] and +obviously+.\n"
+	got = Check(adoc, true, nil, rs)
+	if len(got) != 2 || got[0].Line != 6 || got[0].Col != 6 || got[1].Line != 9 {
+		t.Errorf("asciidoc: %+v", got)
+	}
+}
+
+func TestParseRuleEmptyAndNegative(t *testing.T) {
+	for _, kv := range [][2]string{{"banned", ""}, {"banned", " · error"}, {"sentence-length", "-5"}, {"heading-depth", "0"}} {
+		if _, _, err := ParseRule(kv[0], kv[1]); err == nil {
+			t.Errorf("%v: want an error", kv)
+		}
+	}
+}
+
+func TestValeSkippedNoteLine(t *testing.T) {
+	dir := t.TempDir()
+	os.MkdirAll(filepath.Join(dir, "styles", "Acme"), 0o755)
+	os.WriteFile(filepath.Join(dir, ".vale.ini"), []byte("StylesPath = styles\nBasedOnStyles = Acme\n"), 0o644)
+	os.WriteFile(filepath.Join(dir, "styles", "Acme", "Cap.yml"), []byte("# headings\nmessage: x\nextends: capitalization\n"), 0o644)
+	_, notes := Vale(dir)
+	if len(notes) != 1 || notes[0].File != filepath.Join(dir, "styles", "Acme", "Cap.yml") || notes[0].Line != 3 || !strings.Contains(notes[0].Msg, "capitalization is skipped") {
+		t.Errorf("%+v", notes)
+	}
+}

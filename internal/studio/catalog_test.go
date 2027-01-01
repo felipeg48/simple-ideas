@@ -60,7 +60,7 @@ func TestAuthoringCatalogCoverageAndSnippets(t *testing.T) {
 		names = append(names, "x:"+e.Name)
 	}
 	hash := sha256.Sum256([]byte(strings.Join(names, "\n")))
-	if hex.EncodeToString(hash[:]) != "6eac4eb2bd1c256d13924b236c3b7ab8722ae66321cbfc7b638f373495ffca68" {
+	if hex.EncodeToString(hash[:]) != "d67255e2b1b620dff6af1be9f7206aec1b3d51327acb4fe8131a63d011f9cdc1" {
 		t.Errorf("accepted front-matter keys or directives changed; review catalog descriptions and update this schema hash to %x", hash)
 	}
 	for _, typ := range deck.Types {
@@ -113,6 +113,9 @@ func TestAdocCatalogConverts(t *testing.T) {
 		}
 		seen[e.Kind+e.Name] = true
 		body := placeholder.ReplaceAllString(e.Snippet, "$1")
+		if strings.HasPrefix(body, "{") { // an attribute reference: in a sentence ({docfilesuffix} alone, .adoc, is a block title)
+			body = "The value: " + body
+		}
 		src := "= Doc\n:type: article\n:experimental:\n\n" + body + "\n"
 		if e.Where[0] == InHeader {
 			src = "= Doc\n:type: article\n" + body + "\n\nBody.\n"
@@ -123,10 +126,17 @@ func TestAdocCatalogConverts(t *testing.T) {
 			t.Errorf("%s: %v", e.Name, err)
 			continue
 		}
+		warned := false
 		for _, w := range d.Warnings {
 			if strings.Contains(w.Msg, "AsciiDoc:") {
-				t.Errorf("%s %s: %s\n%s", e.Kind, e.Name, w.Msg, src)
+				warned = true
+				if e.SI != adocSIUnset && e.SI != adocSIWarns {
+					t.Errorf("%s %s: %s\n%s", e.Kind, e.Name, w.Msg, src)
+				}
 			}
+		}
+		if (e.SI == adocSIUnset && !strings.HasPrefix(e.Snippet, "ifdef::") || e.SI == adocSIWarns) && !warned { // the catalog says si check warns: it must
+			t.Errorf("%s %s is marked %s but si check does not warn", e.Kind, e.Name, e.SI)
 		}
 		if md := deck.AdocToMarkdown(src); e.Kind == "block-macro" && strings.Contains(md, strings.SplitN(body, "[", 2)[0]+"[") {
 			t.Errorf("%s: written as text", e.Name)
@@ -155,4 +165,57 @@ func TestCatalogForProject(t *testing.T) {
 	if found != 2 {
 		t.Errorf("project entries: %d", found)
 	}
+}
+
+// TestAdocCatalogAttributes: every Asciidoctor built-in document attribute
+// is listed with a description and a link, every attribute an entry takes
+// is described, the link macros and toc list theirs, and the version is
+// the one the conformance test compares with.
+func TestAdocCatalogAttributes(t *testing.T) {
+	c := Catalog().AsciiDoc
+	if c.Asciidoctor != "2.0.26" {
+		t.Errorf("asciidoctor %q", c.Asciidoctor)
+	}
+	byName := map[string]AdocEntry{}
+	for _, e := range c.Entries {
+		byName[e.Name] = e
+		for _, a := range e.Attributes {
+			if a.Description == "" {
+				t.Errorf("%s: attribute %s has no description", e.Name, a.Name)
+			}
+		}
+	}
+	for _, b := range adocBuiltinAttrs {
+		e, ok := byName[b.name]
+		if !ok || e.Kind != "attribute" || e.Description == "" || !strings.HasPrefix(e.Doc, "https://docs.asciidoctor.org/") {
+			t.Errorf("built-in attribute %s: %+v", b.name, e)
+		}
+	}
+	for _, n := range []string{"author", "email", "revnumber", "revdate", "doctype", "icons", "source-highlighter", "xrefstyle", "figure-caption", "nofooter"} {
+		if _, ok := byName[n]; !ok {
+			t.Errorf("missing %s", n)
+		}
+	}
+	for _, e := range c.Entries {
+		if slices.Contains([]string{"link", "xref", "mailto", "toc", "url"}, e.Name) && e.Kind != "attribute" && len(e.Attributes) == 0 {
+			t.Errorf("%s lists no attributes", e.Name)
+		}
+	}
+}
+
+func TestCatalogForValeRelative(t *testing.T) {
+	dir := t.TempDir()
+	os.MkdirAll(filepath.Join(dir, "styles", "Acme"), 0o755)
+	os.WriteFile(filepath.Join(dir, "si.conf"), []byte("lint.vale: on\n"), 0o600)
+	os.WriteFile(filepath.Join(dir, ".vale.ini"), []byte("StylesPath = styles\nBasedOnStyles = Acme\n"), 0o600)
+	os.WriteFile(filepath.Join(dir, "styles", "Acme", "Weasel.yml"), []byte("extends: existence\ntokens:\n  - very\n"), 0o600)
+	for _, e := range CatalogFor(dir).Lint {
+		if e.Name == "Vale Acme.Weasel" {
+			if e.Arguments != "styles/Acme/Weasel.yml" || strings.Contains(e.Example, dir) {
+				t.Errorf("not project-relative: %+v", e)
+			}
+			return
+		}
+	}
+	t.Error("no Vale entry")
 }

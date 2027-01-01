@@ -65,14 +65,17 @@ func ParseRule(kind, value string) (r Rule, ok bool, err error) {
 		}
 	}
 	v = strings.TrimSpace(v)
-	if v == "" || v == "off" {
+	if v == "off" {
 		return r, false, nil
+	}
+	if v == "" {
+		return r, false, fmt.Errorf("lint.%s needs a value (or off)", kind)
 	}
 	switch kind {
 	case "heading-depth", "sentence-length":
 		n, e := strconv.Atoi(v)
 		if e != nil || n < 1 {
-			return r, false, fmt.Errorf("lint.%s wants a number, got %q", kind, v)
+			return r, false, fmt.Errorf("lint.%s wants a whole number above 0, got %q", kind, v)
 		}
 		r.N = n
 	case "banned":
@@ -129,6 +132,15 @@ func wordRE(w string) *regexp.Regexp {
 	return regexp.MustCompile(`(?i)(?:^|\b)` + regexp.QuoteMeta(w) + `(?:\b|$)`)
 }
 
+// Note is a problem with a rule itself: a si.conf line or a Vale rule
+// file that si cannot use. File is absolute ("" for the si.conf), Line
+// 1-based (0: the whole file).
+type Note struct {
+	File string
+	Line int
+	Msg  string
+}
+
 // prose is a line of the page that holds text: code, front matter,
 // comments and verbatim blocks left out. masked keeps its columns with
 // code spans, URLs, tags and attribute references blanked; links keeps
@@ -138,6 +150,7 @@ type prose struct {
 	raw, links    string
 	masked        string
 	heading, list bool
+	row           bool // a table row: its own paragraph
 	depth         int
 }
 
@@ -152,6 +165,14 @@ var (
 	mdTargetRE  = regexp.MustCompile(`\]\([^)]*\)`)
 	adocMacroRE = regexp.MustCompile(`\b[a-z]+:{1,2}[^\s\[]*\[`)
 	adocAttrRE  = regexp.MustCompile(`^:!?[\w-]+!?:`)
+	// math ($x$, $$x$$: pandoc's rule, a dollar opens before a non-space and
+	// closes after one) and footnote labels ([^1]) in Markdown
+	mdMathRE = regexp.MustCompile(`\$\$.+?\$\$|\$[^\s$](?:[^$]*[^\s$\\])?\$`)
+	mdNoteRE = regexp.MustCompile(`\[\^[^\]]*\]:?`)
+	// math and passthroughs in AsciiDoc: stem:[…], pass:[…], +++…+++, +…+
+	adocPassRE = regexp.MustCompile(`\b(?:stem|latexmath|asciimath|pass):[a-z,]*\[(?:\\\]|[^\]])*\]|\+\+\+.*?\+\+\+|\+[^\s+](?:[^+]*[^\s+])?\+`)
+	// a cell's specifier in an AsciiDoc table: 2+| .3+^| a| h|
+	adocCellRE = regexp.MustCompile(`(?:^|\s)(?:\d*\*|\d*(?:\.\d+)?\+)?[<^>]?(?:\.[<^>])?[adehlmsv]?\|`)
 )
 
 func blank(s string, re *regexp.Regexp) string {
@@ -162,7 +183,7 @@ func blank(s string, re *regexp.Regexp) string {
 func lines(src string, adoc bool) []prose {
 	var out []prose
 	ls := strings.Split(strings.ReplaceAll(src, "\r\n", "\n"), "\n")
-	fence, inFront, comment := "", false, false
+	fence, inFront, comment, table := "", false, false, false
 	start := 0
 	if len(ls) > 0 && strings.TrimSpace(strings.TrimPrefix(ls[0], "\uFEFF")) == "---" {
 		inFront = true
@@ -183,7 +204,7 @@ func lines(src string, adoc bool) []prose {
 			continue
 		}
 		if fence != "" {
-			if trim == fence || !adoc && strings.HasPrefix(trim, fence[:3]) && strings.Trim(trim, fence[:1]) == "" {
+			if trim == fence || fence == "$$" && strings.HasSuffix(trim, "$$") || !adoc && len(fence) == 3 && strings.HasPrefix(trim, fence[:3]) && strings.Trim(trim, fence[:1]) == "" {
 				fence = ""
 			}
 			continue
@@ -202,10 +223,17 @@ func lines(src string, adoc bool) []prose {
 			fence = trim[:3]
 			continue
 		}
+		if !adoc && strings.HasPrefix(trim, "$$") && (trim == "$$" || !strings.HasSuffix(trim[2:], "$$")) { // display math
+			fence = "$$"
+			continue
+		}
 		if adoc {
 			switch trim {
-			case "----", "....", "++++", "////", "|===", ",===", ":===":
+			case "----", "....", "++++", "////":
 				fence = trim
+				continue
+			case "|===", ",===", ":===", "!===": // a table: its cells are text
+				table = !table
 				continue
 			}
 			if strings.HasPrefix(trim, "//") || adocAttrRE.MatchString(trim) || header && !adocHeadRE.MatchString(trim) ||
@@ -219,17 +247,26 @@ func lines(src string, adoc bool) []prose {
 			}
 			continue
 		}
-		if strings.HasPrefix(trim, "<") || strings.HasPrefix(trim, "|") || strings.HasPrefix(trim, "[^") {
+		if strings.HasPrefix(trim, "<") {
 			continue
 		}
-		p := prose{n: i + 1, raw: t}
+		p := prose{n: i + 1, raw: t, row: table || !adoc && strings.HasPrefix(trim, "|")}
 		p.links = blank(t, codeSpanRE)
-		m := blank(p.links, mdTargetRE)
+		m := p.links
+		if adoc {
+			m = blank(m, adocPassRE)
+		} else {
+			m = blank(blank(m, mdMathRE), mdNoteRE)
+		}
+		m = blank(m, mdTargetRE)
 		m = blank(m, urlRE)
 		m = blank(m, tagRE)
 		if adoc {
 			m = blank(m, attrRefRE)
 			m = blank(m, adocMacroRE)
+			if table {
+				m = blank(m, adocCellRE)
+			}
 		}
 		p.masked = m
 		re := mdHeadRE
@@ -422,7 +459,7 @@ func sentences(ps []prose, r Rule) []Finding {
 	}
 	last := -1
 	for _, p := range ps {
-		if p.heading || p.list || p.n != last+1 {
+		if p.heading || p.list || p.row || p.n != last+1 {
 			flush()
 		}
 		last = p.n

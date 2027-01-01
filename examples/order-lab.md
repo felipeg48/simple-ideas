@@ -50,11 +50,11 @@ the budget each team was given:
 
 | Team | Hand-off | Budget | Owner | Escalation channel | Dashboard | Last review |
 |------|----------|--------|-------|--------------------|-----------|-------------|
-| Checkout | Order placed | 2 min | Mara | #checkout-oncall | https://dash.northwind.example/checkout | 2026-03-02 |
-| Payment | Card captured | 5 min | Jonas | #payments-oncall | https://dash.northwind.example/payment | 2026-03-09 |
-| Warehouse | Parcel packed | 4 h | Ines | #warehouse-floor | https://dash.northwind.example/warehouse | 2026-02-23 |
-| Courier | Parcel collected | 18 h | Tomas | #courier-desk | https://dash.northwind.example/courier | 2026-03-16 |
-| Delivery | Left at door | 6 h | Priya | #last-mile | https://dash.northwind.example/delivery | 2026-03-16 |
+| Checkout | Order placed | 2 min | Mara | #checkout-oncall | [checkout dashboard](https://dash.northwind.example/checkout) | 2026-03-02 |
+| Payment | Card captured | 5 min | Jonas | #payments-oncall | [payment dashboard](https://dash.northwind.example/payment) | 2026-03-09 |
+| Warehouse | Parcel packed | 4 h | Ines | #warehouse-floor | [warehouse dashboard](https://dash.northwind.example/warehouse) | 2026-02-23 |
+| Courier | Parcel collected | 18 h | Tomas | #courier-desk | [courier dashboard](https://dash.northwind.example/courier) | 2026-03-16 |
+| Delivery | Left at door | 6 h | Priya | #last-mile | [delivery dashboard](https://dash.northwind.example/delivery) | 2026-03-16 |
 
 ### Spot the slack
 

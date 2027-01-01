@@ -194,9 +194,11 @@ type Config struct {
 	Ext                      Extensions        // block-macro.*, inline-macro.*, block-style.*, postprocess.*: the project's extensions (RULES §49)
 	Path                     string            // the project si.conf Load read ("" when none)
 	Warnings                 []string          // unknown keys / bad values, for the caller to report
+	Notes                    []lint.Note       // lint.*, lint.vale and extension lines (and Vale rules) si cannot use: file and line; si check reports them once per project
 
-	secretLines   []string // "line N: key" of each API key the files set
-	templateFiles []string // the @file templates of the extensions read
+	secretLines   []string       // "line N: key" of each API key the files set
+	templateFiles []string       // the @file templates of the extensions read
+	extLines      map[string]int // the si.conf line of each extension (kind.name) and of lint.vale
 }
 
 // Budget is the largest a built page may be, in KB (0: not set).
@@ -556,11 +558,14 @@ func (c *Config) readFile(p string) bool {
 		return false
 	}
 	defer f.Close()
-	n, theme := len(c.Warnings), c.Theme
+	n, notes, theme := len(c.Warnings), len(c.Notes), c.Theme
 	c.parse(f)
 	c.resolveTemplates(filepath.Dir(p))
 	for i := n; i < len(c.Warnings); i++ {
 		c.Warnings[i] = p + ": " + c.Warnings[i]
+	}
+	for i := notes; i < len(c.Notes); i++ {
+		c.Notes[i].File = p
 	}
 	if t := c.Theme; t != theme && strings.HasSuffix(strings.ToLower(t), ".css") && !filepath.IsAbs(t) && !strings.Contains(t, "://") {
 		if q := filepath.Join(filepath.Dir(p), t); fileExists(q) {

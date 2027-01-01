@@ -628,3 +628,29 @@ func TestThemeFileCache(t *testing.T) {
 		t.Error("a changed theme file was not read again")
 	}
 }
+
+// Postprocessors see slide titles, and RULES §49's table example matches
+// Markdown and AsciiDoc tables alike (issue #73).
+func TestPostprocessSlidesAndTables(t *testing.T) {
+	dir := t.TempDir()
+	os.WriteFile(filepath.Join(dir, "si.conf"), []byte("postprocess.mark: (<h2[^>]*>)(.*?)(</h2>) => $1[$2]$3\npostprocess.wide: <table(?: class=\"([^\"]*)\")?> => <table class=\"wide $1\">\n"), 0o644)
+	deckFile := filepath.Join(dir, "talk.md")
+	os.WriteFile(deckFile, []byte("---\ntitle: T\n---\n\n# T\n\n---\n\n## Ports\n\n| a | b |\n|---|---|\n| 1 | 2 |\n"), 0o644)
+	d, err := deck.Parse(deckFile)
+	if err != nil {
+		t.Fatal(err)
+	}
+	h := string(Deck(d, Options{}).HTML)
+	if !strings.Contains(h, `>[Ports]</h2>`) || !strings.Contains(h, `<table class="wide ">`) {
+		t.Error("postprocess did not reach the slide title or the Markdown table")
+	}
+	adocFile := filepath.Join(dir, "a.adoc")
+	os.WriteFile(adocFile, []byte("= A\n:type: article\n\n[cols=\"1,3\"]\n|===\n|a |b\n|===\n"), 0o644)
+	d, err = deck.Parse(adocFile)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if h := string(Document(d, Options{}).HTML); !strings.Contains(h, `<table class="wide tableblock`) {
+		t.Error("the table example did not match the AsciiDoc table")
+	}
+}

@@ -1,7 +1,10 @@
 package studio
 
 import (
+	"regexp"
+	"slices"
 	"sort"
+	"strings"
 
 	"github.com/felipeg48/simple-ideas/internal/assets"
 	"github.com/felipeg48/simple-ideas/internal/deck"
@@ -10,6 +13,10 @@ import (
 // AdocVersion is the version of the catalog's AsciiDoc section; raise it
 // when an entry's shape changes (a new field is not a new version).
 const AdocVersion = 1
+
+// AsciidoctorVersion is the Asciidoctor whose HTML si's conformance test
+// compares with (internal/render/adoc_conformance_test.go).
+const AsciidoctorVersion = "2.0.26"
 
 // Where an AsciiDoc entry applies, so a client completes in context.
 const (
@@ -39,6 +46,22 @@ type AdocEntry struct {
 	Attributes  []AdocAttr `json:"attributes,omitempty"`
 	Values      []string   `json:"values,omitempty"`
 	Default     string     `json:"default,omitempty"`
+	SI          string     `json:"si,omitempty"` // a built-in attribute si does not apply: value, unset or warns (adocSI*); empty: si reads it
+}
+
+// How si treats an Asciidoctor built-in attribute (AdocEntry.SI).
+const (
+	adocSIApplies = ""      // si reads it
+	adocSIValue   = "value" // kept as a value for {name} references; it changes nothing else
+	adocSIUnset   = "unset" // set by Asciidoctor, not by si: {name} stays as written
+	adocSIWarns   = "warns" // si check warns and si does not apply it
+)
+
+// adocBuiltin is one row of Asciidoctor's document attributes reference
+// (catalog_adocattrs.go).
+type adocBuiltin struct {
+	name, values, desc, doc, si string
+	intrinsic, header           bool
 }
 
 // AdocCatalog is the catalog's AsciiDoc section.
@@ -56,11 +79,12 @@ func a(name, desc string, values ...string) AdocAttr {
 var (
 	onOff      = []string{"", "!"}
 	srcAttrs   = []AdocAttr{a("language", "the language, also the first value after source"), a("highlight", "lines to mark: 2..3;5"), a("linenums", "number the lines (an option)"), a("title", "si's code window title"), a("window", "si's code window", "mac", "windows", "terminal", "none"), a("id", "a code show id (si)"), a("step", "a code show step name (si)")}
-	imageAttrs = []AdocAttr{a("alt", "alt text, the first value"), a("width", "a width: 50%, 20em (si keeps layouts fluid)"), a("height", "a height"), a("link", "a link around the image"), a("align", "", "left", "center", "right"), a("float", "", "left", "right"), a("role", "classes")}
-	mediaOpts  = []AdocAttr{a("options", "", "autoplay", "loop", "muted", "nocontrols"), a("poster", "a picture shown first, or youtube / vimeo"), a("start", "seconds"), a("end", "seconds"), a("width", ""), a("height", "")}
-	tableAttrs = []AdocAttr{a("cols", "column specs: 1,3 · 3* · <,^,> align · .^ vertical · a l m s e h styles"), a("options", "", "header", "footer", "noheader", "autowidth"),
-		a("frame", "", "all", "ends", "sides", "none"), a("grid", "", "all", "rows", "cols", "none"), a("stripes", "", "none", "even", "odd", "all", "hover"),
-		a("width", "a width in %"), a("format", "", "psv", "csv", "tsv", "dsv"), a("separator", "the cell separator")}
+	imageAttrs = []AdocAttr{a("alt", "alt text, the first value"), a("width", "a width: 50%, 20em (si keeps layouts fluid)"), a("height", "a height"), a("link", "a link around the image"), a("align", "the image's horizontal place", "left", "center", "right"), a("float", "text flows around the image on the other side", "left", "right"), a("role", "classes")}
+	mediaOpts  = []AdocAttr{a("options", "how it plays: autoplay, loop, muted, nocontrols", "autoplay", "loop", "muted", "nocontrols"), a("poster", "a picture shown first, or youtube / vimeo"), a("start", "seconds"), a("end", "seconds"), a("width", "a width: 50%, 20em (si keeps layouts fluid)"), a("height", "a height")}
+	linkAttrs  = []AdocAttr{a("text", "the label, the first value; label^ opens a new tab"), a("window", "_blank opens a new tab", "_blank"), a("role", "a class on the link")}
+	tableAttrs = []AdocAttr{a("cols", "column specs: 1,3 · 3* · <,^,> align · .^ vertical · a l m s e h styles"), a("options", "the first row a header, the last a footer, or widths from the content", "header", "footer", "noheader", "autowidth"),
+		a("frame", "the border around the table", "all", "ends", "sides", "none"), a("grid", "the lines between cells", "all", "rows", "cols", "none"), a("stripes", "which rows are shaded", "none", "even", "odd", "all", "hover"),
+		a("width", "a width in %"), a("format", "the data format of the cells", "psv", "csv", "tsv", "dsv"), a("separator", "the cell separator")}
 )
 
 // adocCatalog lists what si's AsciiDoc converter reads (docs/asciidoc.md).
@@ -97,7 +121,8 @@ func adocCatalog() AdocCatalog {
 		{Name: "page break", Kind: "style", Description: "A page break in documents and print.", Snippet: "<<<", Doc: u("blocks/breaks"), Where: block},
 		// sections
 		{Name: "section", Kind: "section", Description: "A section: a new slide in a deck, a heading in a document; === … ====== go deeper.", Snippet: "== ${1:Section}", Doc: u("sections/titles-and-levels"), Where: block},
-		{Name: "toc", Kind: "block-macro", Description: "The table of contents here, with :toc: macro in the header.", Snippet: ":toc: macro\n\n== Part\n\ntoc::[]", Doc: u("toc"), Where: []string{InHeader, InBlock}},
+		{Name: "toc", Kind: "block-macro", Description: "The table of contents here, with :toc: macro in the header.", Snippet: ":toc: macro\n\n== Part\n\ntoc::[]", Doc: u("toc"), Where: []string{InHeader, InBlock},
+			Attributes: []AdocAttr{a("toc", "the header attribute: macro places the contents at toc::[]", "macro"), a("toc-title", "the header attribute: the contents' title"), a("toclevels", "the header attribute: how deep the contents go", "1", "2", "3", "4", "5")}},
 		// macros
 		{Name: "image", Kind: "block-macro", Description: "A figure; .Title is its caption.", Snippet: "image::${1:floor.svg}[${2:Floor plan}]", Doc: u("macros/images"), Where: block, Attributes: imageAttrs},
 		{Name: "video", Kind: "block-macro", Description: "A video in the page; [youtube] and [vimeo] become a link, since a built page loads nothing from the network.", Snippet: "video::${1:talk.mp4}[]", Doc: u("macros/audio-and-video"), Where: block, Attributes: mediaOpts},
@@ -106,10 +131,12 @@ func adocCatalog() AdocCatalog {
 		{Name: "ifdef", Kind: "directive", Description: "Lines kept when an attribute is set: a,b (any), a+b (all).", Snippet: "ifdef::${1:draft}[]\n${2:Draft text.}\nendif::[]", Doc: u("directives/conditionals"), Where: block},
 		{Name: "ifndef", Kind: "directive", Description: "Lines kept when an attribute is not set.", Snippet: "ifndef::${1:draft}[]\n${2:Final text.}\nendif::[]", Doc: u("directives/conditionals"), Where: block},
 		{Name: "ifeval", Kind: "directive", Description: "Lines kept when a comparison holds (==, !=, <, <=, >, >=); no code runs.", Snippet: ":level: 2\n\nifeval::[{level} > ${1:1}]\n${2:Text.}\nendif::[]", Doc: u("directives/ifeval"), Where: block},
-		{Name: "url", Kind: "inline-macro", Description: "A link; label^ or window=_blank opens a new tab.", Snippet: "https://${1:example.com}[${2:label}]", Doc: u("macros/url-macro"), Where: []string{InInline, InTable}, Attributes: []AdocAttr{a("window", "", "_blank")}},
-		{Name: "link", Kind: "inline-macro", Description: "A link to a page or path.", Snippet: "link:${1:page.html}[${2:label}]", Doc: u("macros/link-macro"), Where: []string{InInline, InTable}},
-		{Name: "mailto", Kind: "inline-macro", Description: "An email link.", Snippet: "mailto:${1:ada@example.com}[${2:Mail Ada}]", Doc: u("macros/mailto-macro"), Where: []string{InInline, InTable}},
-		{Name: "xref", Kind: "inline-macro", Description: "A link to a section or anchor here (<<id>>) or on another page (xref:other.adoc#id[]).", Snippet: "[[${1:setup}]]\nSetup.\n\nSee <<${1:setup}>>.", Doc: u("macros/xref"), Where: []string{InInline, InTable}},
+		{Name: "url", Kind: "inline-macro", Description: "A link; label^ or window=_blank opens a new tab.", Snippet: "https://${1:example.com}[${2:label}]", Doc: u("macros/url-macro"), Where: []string{InInline, InTable}, Attributes: linkAttrs},
+		{Name: "link", Kind: "inline-macro", Description: "A link to a page or path.", Snippet: "link:${1:page.html}[${2:label}]", Doc: u("macros/link-macro"), Where: []string{InInline, InTable}, Attributes: linkAttrs},
+		{Name: "mailto", Kind: "inline-macro", Description: "An email link.", Snippet: "mailto:${1:ada@example.com}[${2:Mail Ada}]", Doc: u("macros/mailto-macro"), Where: []string{InInline, InTable},
+			Attributes: append(slices.Clip(linkAttrs), a("subject", "Asciidoctor's second value, the mail's subject (si keeps only the label)"), a("body", "Asciidoctor's third value, the mail's text (si keeps only the label)"))},
+		{Name: "xref", Kind: "inline-macro", Description: "A link to a section or anchor here (<<id>>) or on another page (xref:other.adoc#id[]).", Snippet: "[[${1:setup}]]\nSetup.\n\nSee <<${1:setup}>>.", Doc: u("macros/xref"), Where: []string{InInline, InTable},
+			Attributes: []AdocAttr{a("text", "the link text: <<id,text>> or xref:id[text]; none: the section's title")}},
 		{Name: "anchor macro", Kind: "inline-macro", Description: "An inline anchor.", Snippet: "anchor:${1:here}[]Text.", Doc: u("attributes/id"), Where: []string{InInline}},
 		{Name: "footnote", Kind: "inline-macro", Description: "A footnote, numbered and listed at the end of the slide or page; footnote:id[text] names it for reuse.", Snippet: "Text.footnote:[${1:The note.}]", Doc: u("macros/footnote"), Where: []string{InInline, InTable}},
 		{Name: "inline image", Kind: "inline-macro", Description: "An image in text.", Snippet: "image:${1:icon.svg}[${2:Icon},20]", Doc: u("macros/images"), Where: []string{InInline, InTable}, Attributes: imageAttrs[:3]},
@@ -130,7 +157,7 @@ func adocCatalog() AdocCatalog {
 		{Name: "hard break", Kind: "inline", Description: "A line break: + at the end of a line.", Snippet: "${1:First line} +\n${2:Second line}", Doc: u("blocks/hard-line-breaks"), Where: []string{InInline}},
 		// lists
 		{Name: "unordered list", Kind: "list", Description: "A bulleted list, nested by * count.", Snippet: "* ${1:First}\n** ${2:Nested}", Doc: u("lists/unordered"), Where: block},
-		{Name: "ordered list", Kind: "list", Description: "A numbered list; [start=4], [%reversed] and a numbering style.", Snippet: ". ${1:First}\n. ${2:Second}", Doc: u("lists/ordered"), Where: block, Attributes: []AdocAttr{a("start", "the first number"), a("options", "", "reversed")}, Values: []string{"arabic", "decimal", "loweralpha", "upperalpha", "lowerroman", "upperroman", "lowergreek"}},
+		{Name: "ordered list", Kind: "list", Description: "A numbered list; [start=4], [%reversed] and a numbering style.", Snippet: ". ${1:First}\n. ${2:Second}", Doc: u("lists/ordered"), Where: block, Attributes: []AdocAttr{a("start", "the first number"), a("options", "reversed counts down", "reversed")}, Values: []string{"arabic", "decimal", "loweralpha", "upperalpha", "lowerroman", "upperroman", "lowergreek"}},
 		{Name: "checklist", Kind: "list", Description: "A checklist.", Snippet: "* [x] ${1:Done}\n* [ ] ${2:To do}", Doc: u("lists/checklist"), Where: block},
 		{Name: "description list", Kind: "list", Description: "Terms and their descriptions.", Snippet: "${1:Term}:: ${2:What it means}", Doc: u("lists/description"), Where: block},
 		{Name: "horizontal", Kind: "list", Description: "A description list as two columns.", Snippet: "[horizontal]\n${1:Term}:: ${2:What it means}", Doc: u("lists/horizontal"), Where: []string{InAttrLine}},
@@ -206,10 +233,87 @@ func adocCatalog() AdocCatalog {
 		AdocEntry{Name: "document attributes", Kind: "attribute", Description: "The file and the date: {docname}, {docfile}, {docdir}, {localdate}, {localtime}, {localyear}, {docdate}, {docyear}.", Snippet: "Built on {${1:localdate}}.", Doc: u("attributes/document-attributes-ref"), Where: []string{InInline, InTable},
 			Values: []string{"docname", "docfile", "docdir", "docfilesuffix", "localdate", "localtime", "localyear", "docdate", "docyear"}},
 	)
+	e = append(e, builtinAttrs(attr, e)...)
 	snippets := []CatalogSnippet{
 		{"AsciiDoc deck", "A deck in AsciiDoc: the header, two slides and the teleprompter", "= ${1:Title}\n:theme: studio\n\n== ${2:First slide}\n\n${3:Key point}\n\nNotes: ${4:What you say.}\n\n== ${5:Second slide}\n\n* ${6:Point}\n", []string{"deck"}},
 		{"AsciiDoc article", "An article in AsciiDoc with contents and a code listing", "= ${1:Title}\n:type: article\n:toc: left\n\n== ${2:Section}\n\n${3:Text.}\n\n[source,go]\n----\n${4:code}\n----\n", []string{"article"}},
 		{"AsciiDoc tabs", "Code in tabs, one per language", "[tabs]\n====\n${1:Java}::\n+\n[source,java]\n----\n${2:retry();}\n----\n${3:Python}::\n+\n[source,python]\n----\n${4:retry()}\n----\n====\n", []string{"article", "guide"}},
 	}
-	return AdocCatalog{Version: AdocVersion, Asciidoctor: "2.0", Entries: e, Snippets: snippets}
+	return AdocCatalog{Version: AdocVersion, Asciidoctor: AsciidoctorVersion, Entries: e, Snippets: snippets}
+}
+
+var (
+	adocPatternExample = map[string]string{"backend": "html5", "basebackend": "html", "doctype": "article", "filetype": "html"}
+	adocPatternRE      = regexp.MustCompile(`<([a-z]+)>`)
+	adocDefaultRE      = regexp.MustCompile(`\(([^)]+)\)`)
+	adocValueRE        = regexp.MustCompile(`^\(?[a-z0-9][a-z0-9.-]*\)?$`)
+	adocSINote         = map[string]string{
+		adocSIValue: " si keeps it as a value for {%s} references; it changes nothing else.",
+		adocSIUnset: " si does not set it, so {%s} stays as written.",
+		adocSIWarns: " si check warns: si does not apply it.",
+	}
+)
+
+// builtinAttrs are Asciidoctor's built-in document attributes that have no
+// entry of their own in have: each with its description, documentation
+// link and how si treats it.
+func builtinAttrs(attr func(name, desc, doc, def string, values ...string) AdocEntry, have []AdocEntry) []AdocEntry {
+	listed := map[string]bool{}
+	for _, x := range have {
+		if x.Kind == "attribute" {
+			listed[x.Name] = true
+		}
+	}
+	var out []AdocEntry
+	for _, b := range adocBuiltinAttrs {
+		if listed[b.name] {
+			continue
+		}
+		desc := b.desc
+		if v, ok := strings.CutPrefix(b.values, "any "); ok {
+			desc += " Default: " + strings.Trim(v, "()") + "."
+		} else if b.values != "" && b.values != "empty" && b.values != "any" {
+			desc += " Values: " + b.values + "."
+		}
+		if adocPatternRE.MatchString(b.name) && b.si == adocSIUnset {
+			desc += " si does not set it, so ifdef:: on it keeps nothing."
+		} else if n, ok := adocSINote[b.si]; ok {
+			desc += strings.Replace(n, "%s", b.name, 1)
+		}
+		var x AdocEntry
+		switch {
+		case adocPatternRE.MatchString(b.name): // backend-<backend>: set when the backend is that one
+			name := adocPatternRE.ReplaceAllStringFunc(b.name, func(m string) string { return adocPatternExample[m[1:len(m)-1]] })
+			x = AdocEntry{Name: b.name, Kind: "attribute", Description: desc, Snippet: "ifdef::" + name + "[]\n${1:Text.}\nendif::[]", Doc: b.doc, Where: []string{InBlock}}
+		case b.intrinsic:
+			x = AdocEntry{Name: b.name, Kind: "attribute", Description: desc, Snippet: "{" + b.name + "}", Doc: b.doc, Where: []string{InInline, InTable}}
+		default:
+			def := ""
+			if m := adocDefaultRE.FindStringSubmatch(b.values); m != nil {
+				def = m[1]
+			} else if v, ok := strings.CutPrefix(b.values, "any "); ok {
+				def = strings.Trim(v, "()")
+			}
+			var values []string
+			for _, v := range strings.Fields(b.values) {
+				if !adocValueRE.MatchString(v) || slices.Contains([]string{"any", "empty", "integer", "number", "character"}, v) {
+					values = nil
+					break
+				}
+				values = append(values, strings.Trim(v, "()"))
+			}
+			x = attr(b.name, desc, b.doc, def, values...)
+			if b.values == "any" {
+				x.Snippet += " ${1:text}"
+			} else if def != "" {
+				x.Snippet = ":" + b.name + ": ${1:" + def + "}"
+			}
+			if b.header {
+				x.Where = []string{InHeader}
+			}
+		}
+		x.SI = b.si
+		out = append(out, x)
+	}
+	return out
 }
