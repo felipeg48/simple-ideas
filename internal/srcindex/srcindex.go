@@ -137,9 +137,16 @@ func (s *scanner) target(t string) string {
 	return p
 }
 
+// lazyRE compiles a pattern when it is first used: the patterns with Unicode
+// classes are about 70 µs each to compile, paid by every si command at start
+// otherwise (issue #87).
+func lazyRE(pattern string) func() *regexp.Regexp {
+	return sync.OnceValue(func() *regexp.Regexp { return regexp.MustCompile(pattern) })
+}
+
 var (
 	mdHeadRE    = regexp.MustCompile(`^(#{1,6})[ \t]+(.*?)[ \t]*#*[ \t]*$`)
-	mdHeadIDRE  = regexp.MustCompile(`\{[^}]*#(\p{L}[\p{L}\p{M}\p{N}_:.-]*)[^}]*\}\s*$`)
+	mdHeadIDRE  = lazyRE(`\{[^}]*#(\p{L}[\p{L}\p{M}\p{N}_:.-]*)[^}]*\}\s*$`)
 	mdFenceRE   = regexp.MustCompile("^\\s*(`{3,}|~{3,})")
 	mdFootDefRE = regexp.MustCompile(`^\[\^([^\]\s]+)\]:`)
 	mdFootRefRE = regexp.MustCompile(`\[\^([^\]\s]+)\]`)
@@ -189,7 +196,7 @@ func scanMarkdown(rel, text string) File {
 		}
 		if m := mdHeadRE.FindStringSubmatchIndex(t); m != nil {
 			title := t[m[4]:m[5]]
-			if im := mdHeadIDRE.FindStringSubmatchIndex(t); im != nil && im[0] >= m[4] {
+			if im := mdHeadIDRE().FindStringSubmatchIndex(t); im != nil && im[0] >= m[4] {
 				s.def(KindHeading, t[im[2]:im[3]], strings.TrimSpace(t[m[4]:im[0]]), false, s.at(im[2], im[3]))
 			} else {
 				s.def(KindHeading, mdSlug(title), plainTitle(title), true, s.at(m[4], m[5]))
@@ -264,10 +271,10 @@ var (
 	adAttrDefRE  = regexp.MustCompile(`^:!?([A-Za-z0-9_][A-Za-z0-9_-]*)!?:`)
 	adAttrRefRE  = regexp.MustCompile(`\\?\{([A-Za-z0-9_][A-Za-z0-9_-]*)\}`)
 	adIfdefRE    = regexp.MustCompile(`^(?:ifdef|ifndef)::([^\[]+)\[`)
-	adAnchorRE   = regexp.MustCompile(`\[\[([\p{L}_:][\p{L}\p{M}\p{N}_:.-]*)(?:,[^\]]*)?\]\]`)
-	adBlockIDRE  = regexp.MustCompile(`^\[(?:[\w-]*)#([\p{L}_:][\p{L}\p{M}\p{N}_:-]*)`)
-	adIDAttrRE   = regexp.MustCompile(`^\[[^\]]*\bid=["']?([\p{L}_:][\p{L}\p{M}\p{N}_:.-]*)`)
-	adAnchorMRE  = regexp.MustCompile(`\banchor:([\p{L}_:][\p{L}\p{M}\p{N}_:.-]*)\[`)
+	adAnchorRE   = lazyRE(`\[\[([\p{L}_:][\p{L}\p{M}\p{N}_:.-]*)(?:,[^\]]*)?\]\]`)
+	adBlockIDRE  = lazyRE(`^\[(?:[\w-]*)#([\p{L}_:][\p{L}\p{M}\p{N}_:-]*)`)
+	adIDAttrRE   = lazyRE(`^\[[^\]]*\bid=["']?([\p{L}_:][\p{L}\p{M}\p{N}_:.-]*)`)
+	adAnchorMRE  = lazyRE(`\banchor:([\p{L}_:][\p{L}\p{M}\p{N}_:.-]*)\[`)
 	adXrefRE     = regexp.MustCompile(`<<([^,>\s]+)(?:,[^>]*)?>>`)
 	adXrefMRE    = regexp.MustCompile(`\bxref:([^\[\s]+)\[`)
 	adFootRE     = regexp.MustCompile(`\bfootnote:([A-Za-z_][\w-]*)\[([^\]]*)\]`)
@@ -330,14 +337,14 @@ func scanAdoc(rel, text string) File {
 			continue
 		}
 		explicit := false
-		if m := adBlockIDRE.FindStringSubmatchIndex(t); m != nil && strings.HasSuffix(t, "]") {
+		if m := adBlockIDRE().FindStringSubmatchIndex(t); m != nil && strings.HasSuffix(t, "]") {
 			s.def(KindAnchor, t[m[2]:m[3]], "", false, s.at(m[2], m[3]))
 			explicit = true
-		} else if m := adIDAttrRE.FindStringSubmatchIndex(t); m != nil && strings.HasSuffix(t, "]") {
+		} else if m := adIDAttrRE().FindStringSubmatchIndex(t); m != nil && strings.HasSuffix(t, "]") {
 			s.def(KindAnchor, t[m[2]:m[3]], "", false, s.at(m[2], m[3]))
 			explicit = true
 		}
-		anchors := adAnchorRE.FindAllStringSubmatchIndex(t, -1)
+		anchors := adAnchorRE().FindAllStringSubmatchIndex(t, -1)
 		for _, m := range anchors {
 			s.def(KindAnchor, t[m[2]:m[3]], "", false, s.at(m[2], m[3]))
 		}
@@ -359,7 +366,7 @@ func scanAdoc(rel, text string) File {
 			}
 		}
 		pendingID = false
-		for _, m := range adAnchorMRE.FindAllStringSubmatchIndex(t, -1) {
+		for _, m := range adAnchorMRE().FindAllStringSubmatchIndex(t, -1) {
 			s.def(KindAnchor, t[m[2]:m[3]], "", false, s.at(m[2], m[3]))
 		}
 		for _, m := range adXrefRE.FindAllStringSubmatchIndex(t, -1) {
@@ -648,7 +655,7 @@ type Edit struct {
 }
 
 var (
-	idNameRE   = regexp.MustCompile(`^[\p{L}_:][\p{L}\p{M}\p{N}_:.-]*$`) // Asciidoctors ids: Unicode letters too
+	idNameRE   = lazyRE(`^[\p{L}_:][\p{L}\p{M}\p{N}_:.-]*$`) // Asciidoctors ids: Unicode letters too
 	attrNameRE = regexp.MustCompile(`^[A-Za-z0-9_][A-Za-z0-9_-]*$`)
 	noteNameRE = regexp.MustCompile(`^[^\]\s\[]+$`)
 )
@@ -665,7 +672,7 @@ func (res Result) Rename(d *Def, name string) ([]Edit, error) {
 	if d.Auto {
 		return nil, &RenameError{"not_renamable", "this heading's id comes from its title: give it an explicit id first ({#id} in Markdown, [[id]] or [#id] in AsciiDoc)"}
 	}
-	ok := idNameRE
+	ok := idNameRE()
 	switch d.Kind {
 	case KindAttribute:
 		ok = attrNameRE

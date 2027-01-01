@@ -6,6 +6,7 @@ import (
 	"net/url"
 	"regexp"
 	"strings"
+	"sync"
 	"unicode"
 	"unicode/utf8"
 
@@ -83,8 +84,8 @@ var (
 	adocEmailRE      = regexp.MustCompile(`(^|[\s(>])(\\)?([\w.%+-]+@[\w-]+(?:\.[\w-]+)*\.[a-zA-Z]{2,})\b`)
 	adocXrefRE       = regexp.MustCompile(`(\\)?&lt;&lt;([^\s,&>][^,&]*?)(?:,\s*([^&]*?))?&gt;&gt;`)
 	adocXrefMacroRE  = regexp.MustCompile(`(\\)?xref:([^\s\[]+)\[((?:\\\]|[^\]])*)\]`)
-	adocAnchorRE     = regexp.MustCompile(`(\\)?(?:\[\[([\p{L}_:][\p{L}\p{M}\p{N}_:.-]*)(?:,\s*([^\]]+))?\]\]|anchor:([\p{L}_:][\p{L}\p{M}\p{N}_:.-]*)\[([^\]]*)\])`)
-	adocBiblioRE     = regexp.MustCompile(`\[\[\[([\p{L}_:][\p{L}\p{M}\p{N}_:.-]*)(?:,\s*([^\]]+))?\]\]\]`)
+	adocAnchorRE     = adocLazy(`(\\)?(?:\[\[([\p{L}_:][\p{L}\p{M}\p{N}_:.-]*)(?:,\s*([^\]]+))?\]\]|anchor:([\p{L}_:][\p{L}\p{M}\p{N}_:.-]*)\[([^\]]*)\])`)
+	adocBiblioRE     = adocLazy(`\[\[\[([\p{L}_:][\p{L}\p{M}\p{N}_:.-]*)(?:,\s*([^\]]+))?\]\]\]`)
 	adocImgMacroRE   = regexp.MustCompile(`(\\)?image:([^:\s\[][^\s\[]*)\[((?:\\\]|[^\]])*)\]`)
 	adocFootnoteRE   = regexp.MustCompile(`(\\)?footnote(?:ref)?:([\w-]*)\[((?:\\\]|[^\]])*)\]`)
 	adocKbdRE        = regexp.MustCompile(`(\\)?kbd:\[((?:\\\]|[^\]])+?)\]`)
@@ -112,19 +113,19 @@ func quoteRE(mark string, constrained bool) *regexp.Regexp {
 }
 
 var (
-	adocStrongU    = quoteRE("*", false)
-	adocStrongC    = quoteRE("*", true)
-	adocEmU        = quoteRE("_", false)
-	adocEmC        = quoteRE("_", true)
-	adocMarkU      = quoteRE("#", false)
-	adocMarkC      = quoteRE("#", true)
-	adocRoleSpanRE = func() []*regexp.Regexp {
+	adocStrongU    = sync.OnceValue(func() *regexp.Regexp { return quoteRE("*", false) })
+	adocStrongC    = sync.OnceValue(func() *regexp.Regexp { return quoteRE("*", true) })
+	adocEmU        = sync.OnceValue(func() *regexp.Regexp { return quoteRE("_", false) })
+	adocEmC        = sync.OnceValue(func() *regexp.Regexp { return quoteRE("_", true) })
+	adocMarkU      = sync.OnceValue(func() *regexp.Regexp { return quoteRE("#", false) })
+	adocMarkC      = sync.OnceValue(func() *regexp.Regexp { return quoteRE("#", true) })
+	adocRoleSpanRE = sync.OnceValue(func() []*regexp.Regexp {
 		var out []*regexp.Regexp
 		for _, m := range []string{"#", `\*`, "_"} {
 			out = append(out, regexp.MustCompile(`(^|[^\p{L}\p{N}_\]])\[(\.[^\]]+)\](`+m+`)(\S|\S.*?\S)`+m))
 		}
 		return out
-	}()
+	})
 	adocSupRE   = regexp.MustCompile(`(\\)?(?:\[([^\]]+)\])?\^(\S+?)\^`)
 	adocSubRE   = regexp.MustCompile(`(\\)?(?:\[([^\]]+)\])?~(\S+?)~`)
 	adocCurlyDq = regexp.MustCompile("(^|[^\\w])\"`(\\S|\\S.*?\\S)`\"")
@@ -335,17 +336,17 @@ func (in *adocInl) quotes(s string) string {
 		s = replaceGroups(re, s, func(g []string) string { return g[1] + tag(name, g[2], g[3]) + g[4] })
 	}
 	// [.role]#text# first: its ] must not serve as another quote's boundary
-	for _, re := range adocRoleSpanRE {
+	for _, re := range adocRoleSpanRE() {
 		s = adocRepl(re, s, func(m string) string {
 			g := re.FindStringSubmatch(m)
 			name := map[string]string{"#": "span", "*": "strong", "_": "em"}[g[3]]
 			return g[1] + tag(name, g[2], g[4])
 		})
 	}
-	unc(adocStrongU, "strong")
-	unc(adocEmU, "em")
-	s = adocRepl(adocMarkU, s, func(m string) string {
-		g := adocMarkU.FindStringSubmatch(m)
+	unc(adocStrongU(), "strong")
+	unc(adocEmU(), "em")
+	s = adocRepl(adocMarkU(), s, func(m string) string {
+		g := adocMarkU().FindStringSubmatch(m)
 		if g[1] != "" {
 			return strings.TrimPrefix(m, `\`)
 		}
@@ -354,9 +355,9 @@ func (in *adocInl) quotes(s string) string {
 		}
 		return tag("mark", "", g[3])
 	})
-	con(adocStrongC, "strong")
-	con(adocEmC, "em")
-	s = replaceGroups(adocMarkC, s, func(g []string) string {
+	con(adocStrongC(), "strong")
+	con(adocEmC(), "em")
+	s = replaceGroups(adocMarkC(), s, func(g []string) string {
 		if g[2] != "" {
 			return g[1] + tag("span", g[2], g[3]) + g[4]
 		}
@@ -517,8 +518,8 @@ func (in *adocInl) macros(s string) string {
 	c := in.c
 	unesc := func(t string) string { return strings.ReplaceAll(t, `\]`, "]") }
 	// bibliography anchors and anchors
-	s = adocRepl(adocBiblioRE, s, func(m string) string {
-		g := adocBiblioRE.FindStringSubmatch(m)
+	s = adocRepl(adocBiblioRE(), s, func(m string) string {
+		g := adocBiblioRE().FindStringSubmatch(m)
 		label := g[1]
 		if g[2] != "" {
 			label = g[2]
@@ -526,8 +527,8 @@ func (in *adocInl) macros(s string) string {
 		c.defineID(g[1], "["+label+"]", in.line)
 		return in.hold(`<a id="` + html.EscapeString(g[1]) + `"></a>[` + html.EscapeString(label) + `]`)
 	})
-	s = adocRepl(adocAnchorRE, s, func(m string) string {
-		g := adocAnchorRE.FindStringSubmatch(m)
+	s = adocRepl(adocAnchorRE(), s, func(m string) string {
+		g := adocAnchorRE().FindStringSubmatch(m)
 		if g[1] != "" {
 			return m[1:]
 		}

@@ -49,7 +49,7 @@ func TestAdocNeedHolds(t *testing.T) {
 			texts = append(texts, strings.Fields(s)...)
 		}
 	}
-	for re, need := range adocNeed {
+	for re, need := range adocNeed() {
 		hit := false
 		for _, s := range texts {
 			if !re.MatchString(s) {
