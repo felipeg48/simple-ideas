@@ -121,6 +121,7 @@ type Meta struct {
 	Type        string // deck (default) | lab | article | guide
 	Title       string
 	Author      string
+	Email       string // the author's address: a mailto: link in a document's byline
 	Date        string
 	Theme       string // a built-in theme (si theme list), a .css path or a URL
 	Mode        string // auto | light | dark
@@ -288,7 +289,7 @@ func init() { MetaKeys = append(MetaKeys, DemoKeys...) }
 // titleIDRE is a heading's own id at its end: "## Jitter {#jitter}".
 var titleIDRE = regexp.MustCompile(`\s*\{#([\p{L}_][\p{L}\p{M}\p{N}_.:-]*)(?:\s+\.[\w-]+)*\}\s*$`)
 
-var MetaKeys = []string{"title", "author", "date", "theme", "mode", "accent", "transition", "aspect", "mermaid", "typographer", "math", "lang", "background", "status", "version", "year", "copyright", "footer", "footer-band", "footer-position", "rail", "made-with", "watermark", "watermark-opacity", "labs-label", "runbook", "demos", "browser", "type", "description", "edit-url", "header", "footer-page", "repo", "subtitle", "edition", "session", "slides", "duration", "navigator", "logo", "cta", "fonts", "fonts-subset", "layout", "lines", "nodes", "map-theme", "watermark-position", "favicon", "touch-icon", "og-image", "view", "camera", "floors", "kind", "flow", "linkedin", "tags", "canonical", "cover", "handout", "handout-url", "speakers", "app", "viewport", "timeout", "setup", "voice", "voices", "voice-style", "pronounce", "start", "stop", "shell", "with", "prepare", "step", "cleanup", "nav", "level", "instructor-demos", "certificate", "pass", "minutes", "prerequisites", "instructor", "webhook", "webhook-format", "webhook-events", "webhook-token", "webhook-auth", "webhook-learner", "webhook-consent", "webhook-notice", "webhook-base", "orientation", "sources", "steps", "animate", "files", "number", "updated", "meta", "tiles", "sandbox", "sandbox-files", "sandbox-setup", "sandbox-cleanup", "sandbox-ports", "sandbox-limits", "sandbox-start", "lab-base", "lab-layout", "lab-tabs", "feature", "features", "t2s-highlight", "t2s-rate", "t2s-voice", "look", "shuffle", "pomodoro", "occasion", "to", "from", "print", "script-format", "video", "subtitles", "publish", "captions", "music", "thumbnail", "youtube", "instagram", "youtube-thumbnail", "audio", "page-layout"}
+var MetaKeys = []string{"title", "author", "email", "date", "theme", "mode", "accent", "transition", "aspect", "mermaid", "typographer", "math", "lang", "background", "status", "version", "year", "copyright", "footer", "footer-band", "footer-position", "rail", "made-with", "watermark", "watermark-opacity", "labs-label", "runbook", "demos", "browser", "type", "description", "edit-url", "header", "footer-page", "repo", "subtitle", "edition", "session", "slides", "duration", "navigator", "logo", "cta", "fonts", "fonts-subset", "layout", "lines", "nodes", "map-theme", "watermark-position", "favicon", "touch-icon", "og-image", "view", "camera", "floors", "kind", "flow", "linkedin", "tags", "canonical", "cover", "handout", "handout-url", "speakers", "app", "viewport", "timeout", "setup", "voice", "voices", "voice-style", "pronounce", "start", "stop", "shell", "with", "prepare", "step", "cleanup", "nav", "level", "instructor-demos", "certificate", "pass", "minutes", "prerequisites", "instructor", "webhook", "webhook-format", "webhook-events", "webhook-token", "webhook-auth", "webhook-learner", "webhook-consent", "webhook-notice", "webhook-base", "orientation", "sources", "steps", "animate", "files", "number", "updated", "meta", "tiles", "sandbox", "sandbox-files", "sandbox-setup", "sandbox-cleanup", "sandbox-ports", "sandbox-limits", "sandbox-start", "lab-base", "lab-layout", "lab-tabs", "feature", "features", "t2s-highlight", "t2s-rate", "t2s-voice", "look", "shuffle", "pomodoro", "occasion", "to", "from", "print", "script-format", "video", "subtitles", "publish", "captions", "music", "thumbnail", "youtube", "instagram", "youtube-thumbnail", "audio", "page-layout"}
 
 // MetaLine is one front matter line kept as written: its key, its value and
 // its line in the file.
@@ -943,7 +944,7 @@ func (d *Deck) setMeta(key, val string) bool {
 		}
 	}
 	ptr := map[string]*string{
-		"title": &m.Title, "author": &m.Author, "date": &m.Date, "theme": &m.Theme, "mode": &m.Mode,
+		"title": &m.Title, "author": &m.Author, "email": &m.Email, "date": &m.Date, "theme": &m.Theme, "mode": &m.Mode,
 		"accent": &m.Accent, "transition": &m.Transition, "aspect": &m.Aspect, "mermaid": &m.Mermaid, "typographer": &m.Typographer, "math": &m.Math, "lang": &m.Lang,
 		"background": &m.Background, "status": &m.Status, "version": &m.Version, "year": &m.Year, "copyright": &m.Copyright,
 		"footer": &m.Footer, "footer-band": &m.FooterBand, "footer-position": &m.FooterPos, "rail": &m.Rail, "made-with": &m.MadeWith, "watermark": &m.Watermark, "watermark-opacity": &m.WatermarkOpacity, "labs-label": &m.LabsLabel,

@@ -179,10 +179,7 @@ func (dr *deckRenderer) greetingRef(val string, sc *slideCtx) string {
 // adocCSS is the AsciiDoc block looks, for a page written (or partly
 // included) in AsciiDoc.
 func (dr *deckRenderer) adocCSS() string {
-	isAdoc := func(p string) bool {
-		e := strings.ToLower(filepath.Ext(p))
-		return e == ".adoc" || e == ".asciidoc"
-	}
+	isAdoc := isAdocPath
 	if isAdoc(dr.d.Path) {
 		return assets.AdocCSS
 	}

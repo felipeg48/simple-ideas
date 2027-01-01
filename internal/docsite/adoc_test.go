@@ -30,6 +30,7 @@ func TestAdocExamplesRenderTheSame(t *testing.T) {
 		// AsciiDoc: _the_receipt), and AsciiDoc writes an apostrophe as ’
 		out = headIDRE.ReplaceAllString(out, `$1""`)
 		out = cardIDRE.ReplaceAllString(out, "") // a flash card's id is a hash of its source text
+		out = stemRE.ReplaceAllString(out, "$1") // AsciiDoc display math keeps Asciidoctor's stemblock wrapper
 		return strings.ReplaceAll(out, "’", "'")
 	}
 	n := 0
@@ -58,6 +59,8 @@ func TestAdocExamplesRenderTheSame(t *testing.T) {
 		t.Errorf("only %d examples found", n)
 	}
 }
+
+var stemRE = regexp.MustCompile(`(?s)<div class="stemblock">\n(<math display="block">.*?</math>\n?)</div>\n?`)
 
 var cardIDRE = regexp.MustCompile(` data-id="[0-9a-f]{10}"`)
 

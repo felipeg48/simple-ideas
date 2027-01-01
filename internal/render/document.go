@@ -186,14 +186,22 @@ func (dr *deckRenderer) docBody(s *deck.Slide, sl slugger, title *string) (strin
 	if dr.d.IsDesign() {
 		dr.design(doc, src)
 	}
-	var tables []ast.Node
+	var tables, quotes []ast.Node
 	_ = ast.Walk(doc, func(n ast.Node, entering bool) (ast.WalkStatus, error) {
+		if q, ok := n.(*ast.Blockquote); ok && entering && q.Parent() != doc { // an alert in a list item or a quote
+			quotes = append(quotes, q)
+		}
 		if _, ok := n.(*east.Table); ok && entering {
 			tables = append(tables, n)
 			return ast.WalkSkipChildren, nil
 		}
 		return ast.WalkContinue, nil
 	})
+	for _, q := range quotes {
+		if cl := callout(q.(*ast.Blockquote), src); cl != nil {
+			q.Parent().ReplaceChild(q.Parent(), q, cl)
+		}
+	}
 	for _, t := range tables { // a markdown table scrolls inside its own box; "Table: …" after it is its caption
 		if p, ok := t.NextSibling().(*ast.Paragraph); ok && t.Parent() == doc {
 			if cap, ok := strings.CutPrefix(strings.TrimSpace(textOf(p, src)), "Table:"); ok {
@@ -542,11 +550,14 @@ func (dr *deckRenderer) docPage(body string, toc []tocEntry, problems []deck.Pro
 			}
 		}
 	}
-	for _, v := range byline {
+	for i, v := range byline {
 		for _, part := range strings.Split(v, "·") { // "A · B" is two items: CSS draws the separators
 			if part = strings.TrimSpace(part); part != "" {
 				meta = append(meta, "<span>"+html.EscapeString(part)+"</span>")
 			}
+		}
+		if e := strings.TrimSpace(m.Email); i == 0 && v != "" && e != "" { // after the author it belongs to
+			meta = append(meta, `<span class="si-doc-email"><a href="mailto:`+html.EscapeString(e)+`">`+html.EscapeString(e)+`</a></span>`)
 		}
 	}
 	if kind == "article" {

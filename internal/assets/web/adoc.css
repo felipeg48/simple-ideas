@@ -4,7 +4,7 @@
  * finds them. These are their looks, from the theme's tokens; only pages with
  * AsciiDoc carry this file. Sizes are em and %, never px. */
 @layer si.theme{
-:is(.exampleblock,.sidebarblock,.quoteblock,.verseblock,.imageblock,.videoblock,.dlist,.hdlist,.qlist,.ulist,.olist,.stemblock,.paragraph)>.title,
+:is(.exampleblock,.sidebarblock,.quoteblock,.verseblock,.imageblock,.videoblock,.dlist,.hdlist,.qlist,.ulist,.olist,.stemblock,.literalblock,.paragraph)>.title,
 table.tableblock>caption{font-weight:600;margin:0 0 .4em;text-align:start;color:var(--si-fg)}
 .exampleblock,.sidebarblock{margin:1em 0}
 .exampleblock>.content{border:1px solid var(--si-line);border-radius:var(--si-radius,.5em);padding:.8em 1.1em}
@@ -58,6 +58,8 @@ b.button{font-weight:600;padding:.05em .5em;border:1px solid var(--si-line);bord
 .menuseq b.caret{font-weight:400;color:var(--si-muted)}
 .paragraph.lead{font-size:1.15em}
 .stemblock{margin:1em 0;overflow-x:auto}
+.literalblock{margin:1em 0}
+.literalblock pre{margin:0;padding:.9em 1.1em;overflow-x:auto;font-family:var(--si-font-mono,ui-monospace,monospace);font-size:.84em;line-height:1.6;background:var(--si-surface);border:1px solid var(--si-line);border-radius:var(--si-radius,.5em)}
 .page-break{height:0}
 h1.discrete,h2.discrete,h3.discrete,h4.discrete,h5.discrete,h6.discrete{margin-top:1.2em}
 }

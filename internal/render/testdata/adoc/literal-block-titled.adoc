@@ -1,0 +1,9 @@
+// doc: `....` or an indented paragraph
+* Read the scale:
+
+ 12.5 kg
+
+.Label
+....
+DOCK 2
+....

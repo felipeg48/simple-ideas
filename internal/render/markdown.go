@@ -353,7 +353,15 @@ func (dr *deckRenderer) userPost(h string) string {
 	for _, p := range dr.post {
 		h = p.Find.ReplaceAllString(h, p.Replace)
 	}
+	if dr.d != nil && isAdocPath(dr.d.Path) && (dr.opt.Guide == nil || !dr.opt.Guide.IsBook()) { // a book indexes them (finishBook)
+		h = plainIndexTerms(h)
+	}
 	return h
+}
+
+func isAdocPath(p string) bool {
+	e := strings.ToLower(filepath.Ext(p))
+	return e == ".adoc" || e == ".asciidoc"
 }
 
 // slideBlocks gives a slide's headings ids (their own {#id}, else a slug

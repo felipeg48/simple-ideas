@@ -249,8 +249,8 @@ var (
 	adocBlockAttr  = regexp.MustCompile(`^\[([^\[\]]*|[^\[\]]*\[[^\]]*\][^\[\]]*)\]\s*$`)
 	adocBlockAnch  = regexp.MustCompile(`^\[\[([\p{L}_:][\p{L}\p{M}\p{N}_:.-]*)(?:,\s*(.+))?\]\]\s*$`)
 	adocTitleRE    = regexp.MustCompile(`^\.([^.\s].*)$`)
-	adocULRE       = regexp.MustCompile(`^[ \t]*(\*{1,5}|-)[ \t]+(.*)$`)
-	adocOLRE       = regexp.MustCompile(`^[ \t]*(\.{1,5}|\d+\.|[a-zA-Z]\.|[ivxIVX]+\))[ \t]+(.*)$`)
+	adocULRE       = regexp.MustCompile(`^[ \t]*(\*+|-)[ \t]+(.*)$`)
+	adocOLRE       = regexp.MustCompile(`^[ \t]*(\.+|\d+\.|[a-zA-Z]\.|[ivxIVX]+\))[ \t]+(.*)$`)
 	adocDLRE       = regexp.MustCompile(`^[ \t]*(\S.*?)(:{2,4}|;;)(?:[ \t]+(.*))?$`)
 	adocCOLRE      = regexp.MustCompile(`^<(\d+|\.)>[ \t]+(.*)$`)
 	adocAdmonRE    = regexp.MustCompile(`^(NOTE|TIP|IMPORTANT|WARNING|CAUTION):[ \t]+(.*)$`)
@@ -285,6 +285,19 @@ func (c *adocConv) header(lines []string) int {
 	k := i
 	for k < len(lines) && strings.HasPrefix(lines[k], "//") && !strings.HasPrefix(lines[k], "////") {
 		k++
+	}
+	j := k // attribute entries may come before the title, as in Asciidoctor
+	for j < len(lines) && (adocAttrEntryRE.MatchString(strings.TrimRight(lines[j], " \t")) || strings.HasPrefix(lines[j], "//") && !strings.HasPrefix(lines[j], "////")) {
+		j++
+	}
+	if j > k && j < len(lines) {
+		if m := adocHeadingRE.FindStringSubmatch(lines[j]); m != nil && len(m[1]) == 1 {
+			for ; k < j; k++ {
+				if m := adocAttrEntryRE.FindStringSubmatch(strings.TrimRight(lines[k], " \t")); m != nil {
+					c.pre.entry(m, k+1)
+				}
+			}
+		}
 	}
 	if m := adocHeadingRE.FindStringSubmatch(lines[k]); m != nil && len(m[1]) == 1 {
 		title, titleLine = m[2], k+1
@@ -858,7 +871,7 @@ func (c *adocConv) isListStart(t string) bool {
 	if m := adocULRE.FindStringSubmatch(t); m != nil {
 		return m[2] != "" || m[1] != "-"
 	}
-	if adocOLRE.MatchString(t) && !strings.HasPrefix(trim, "...") {
+	if adocOLRE.MatchString(t) {
 		m := adocOLRE.FindStringSubmatch(t)
 		// "a. " and "i) " only count as markers inside a list: a sentence may start so
 		if len(m[1]) == 2 && unicode.IsLetter(rune(m[1][0])) && m[1][1] == '.' {
@@ -1097,7 +1110,7 @@ func (c *adocConv) stemBlock(kind, src string, ba *battrs, line int) string {
 	m := c.math(kind, src, true, line)
 	plain := ba.id == "" && ba.title == "" && len(ba.roles) == 0
 	if plain && strings.Contains(m, `encoding="application/x-tex"`) && !strings.Contains(src, "$$") {
-		return "$$\n" + src + "\n$$"
+		return "<div class=\"stemblock\">\n\n$$\n" + src + "\n$$\n\n</div>" // the wrapper a theme styles, as Asciidoctor's
 	}
 	t := ""
 	if ba.title != "" {
@@ -1369,11 +1382,23 @@ func (c *adocConv) literal(body []aline, ba *battrs, prefix string, line int) {
 		c.wrote = true
 		return
 	}
-	info := "text"
+	// elsewhere Asciidoctor's literal block: preformatted, no language label
+	// (one line, so a blank line inside cannot end the HTML block)
+	t := ""
 	if ba.title != "" {
-		info = fmt.Sprintf("text title=%q", ba.title)
+		t = `<div class="title">` + c.inlinePlain(ba.title) + `</div>`
 	}
-	c.fence(prefix, info, body, line)
+	if ba.id != "" {
+		c.defineID(ba.id, ba.reftext, line)
+	}
+	var pre []string
+	for _, l := range body {
+		pre = append(pre, html.EscapeString(l.t))
+	}
+	c.blank(prefix, line)
+	c.emit(prefix, `<div class="`+html.EscapeString(ba.classes("literalblock"))+`"`+ba.idAttr()+`>`+t+`<div class="content"><pre>`+strings.Join(pre, "&#10;")+`</pre></div></div>`, line)
+	c.blank(prefix, line)
+	c.wrote = true
 }
 
 // afterList: the last text written is a Markdown list, which would take an
@@ -2152,24 +2177,37 @@ func (c *adocConv) tocHTML() string {
 	var b strings.Builder
 	b.WriteString(`<div id="toc" class="toc">` + "\n")
 	b.WriteString(`<div id="toctitle">` + html.EscapeString(c.pre.attrs["toc-title"]) + `</div>` + "\n")
-	cur := 0
+	cur, open := 0, false // the depth, and whether an item at that depth is open: a sublist goes inside it
 	for _, t := range c.toc {
 		if t.level > levels {
 			continue
 		}
+		for cur > t.level {
+			if open {
+				b.WriteString("</li>\n")
+			}
+			b.WriteString("</ul>\n")
+			cur, open = cur-1, true
+		}
+		if cur == t.level && open {
+			b.WriteString("</li>\n")
+		}
 		for cur < t.level {
+			if cur > 0 {
+				b.WriteString("\n")
+			}
 			fmt.Fprintf(&b, `<ul class="sectlevel%d">`+"\n", cur+1)
 			cur++
 		}
-		for cur > t.level {
-			b.WriteString("</ul>\n")
-			cur--
-		}
-		fmt.Fprintf(&b, `<li><a href="#%s">%s</a></li>`+"\n", html.EscapeString(t.id), html.EscapeString(t.text))
+		fmt.Fprintf(&b, `<li><a href="#%s">%s</a>`, html.EscapeString(t.id), html.EscapeString(t.text))
+		open = true
 	}
 	for cur > 0 {
+		if open {
+			b.WriteString("</li>\n")
+		}
 		b.WriteString("</ul>\n")
-		cur--
+		cur, open = cur-1, true
 	}
 	b.WriteString(`</div>`)
 	return b.String()

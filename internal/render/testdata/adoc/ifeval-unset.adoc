@@ -1,0 +1,8 @@
+// doc: `ifeval::[{v} > 1]`
+ifeval::[{nosuch} > 1]
+Dropped: the attribute is not set.
+endif::[]
+
+ifeval::[{nosuch} != 1]
+Kept: nothing is not one.
+endif::[]

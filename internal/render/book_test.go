@@ -176,3 +176,43 @@ func TestDocumentSearchData(t *testing.T) {
 		t.Error("sub/b.html lists page A and its section, hrefs relative to sub/")
 	}
 }
+
+// TestAdocIndexTerms: an AsciiDoc chapter's ((term)), (((term))) and
+// indexterm:[…] fill the book's index; outside a book the shown term is
+// plain text and the hidden ones are dropped, as in Asciidoctor (#78).
+func TestAdocIndexTerms(t *testing.T) {
+	dir := t.TempDir()
+	src := "= Dock\n\n== Arrivals\n\nA ((crate)) waits.indexterm:[dock, bay] The indexterm2:[manifest] lists it.(((pallet)))\n"
+	for name, body := range map[string]string{
+		"_nav.md":   "---\ntype: book\ntitle: Yard\n---\n- [Dock](dock.adoc)\n",
+		"dock.adoc": src,
+	} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	g, err := deck.LoadGuide(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	pages, _, _ := RenderGuide(g, Options{})
+	byRel := map[string]string{}
+	for _, p := range pages {
+		byRel[p.Rel] = string(p.Result.HTML)
+	}
+	for _, want := range []string{"<span>crate</span>", "<span>dock</span>", "<span>bay</span>", "<span>manifest</span>", "<span>pallet</span>"} {
+		if !strings.Contains(byRel["book-index.html"], want) {
+			t.Errorf("book index lacks %q", want)
+		}
+	}
+	art := filepath.Join(t.TempDir(), "dock.adoc")
+	os.WriteFile(art, []byte(":type: article\n"+src), 0o644)
+	d, err := deck.Parse(art)
+	if err != nil {
+		t.Fatal(err)
+	}
+	h := string(Deck(d, Options{}).HTML)
+	if !strings.Contains(h, "A crate waits. The manifest lists it.") || strings.Contains(h, "((crate") {
+		t.Errorf("article: want the shown terms as text, the hidden dropped: %s", h[max(0, strings.Index(h, "((crate")-300):][:400])
+	}
+}

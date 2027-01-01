@@ -1,0 +1,9 @@
+// doc: a blank line inside a list
+* Inbound
+
+** Pallets
+** Parcels
+
+. Outbound
+
+.. Vans

@@ -1,0 +1,5 @@
+// doc: `[stem]` / `[latexmath]` / `[asciimath]` + `++++`
+[latexmath]
+++++
+\frac{a}{b}
+++++

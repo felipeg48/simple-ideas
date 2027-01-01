@@ -717,8 +717,22 @@ func (in *adocInl) macros(s string) string {
 		}
 		return in.hold(`<span class="icon">[` + html.EscapeString(alt) + `]</span>`)
 	})
+	// index terms: written in the book form, ((term)) shown and (((term))) not
+	// (a book indexes both; another page shows the first, drops the second)
+	s = adocIndexTermRE.ReplaceAllStringFunc(s, func(m string) string {
+		g := adocIndexTermRE.FindStringSubmatch(m)
+		if g[1] != "" {
+			return m[1:]
+		}
+		if g[2] == "2" {
+			return "((" + unesc(g[3]) + "))"
+		}
+		return in.hold("(((" + unesc(g[3]) + ")))")
+	})
 	return s
 }
+
+var adocIndexTermRE = regexp.MustCompile(`(\\)?indexterm(2?):\[((?:\\\]|[^\]])*)\]`)
 
 func menuHTML(items []string) string {
 	if len(items) == 1 {

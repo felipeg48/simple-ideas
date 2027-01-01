@@ -5,6 +5,8 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -161,25 +163,56 @@ func (p *adocPre) subst(s string, line int) string {
 	})
 }
 
-// adocNoAttrsRE: inline content Asciidoctor gives no attribute
-// substitution: stem, latexmath and asciimath macros, pass:[] (without
-// subs), and +++, ++ and + passthroughs.
-var adocNoAttrsRE = regexp.MustCompile(`(?:stem|latexmath|asciimath|pass):\[(?:\\\]|[^\]])*\]|\+\+\+.+?\+\+\+|\+\+.+?\+\+|(?:^|[^\w+])\+[^\s+](?:[^+]*[^\s+])?\+(?:$|[^\w+])`)
+// adocStemMacroRE: stem, latexmath and asciimath macros, whose content
+// Asciidoctor gives no attribute substitution.
+var adocStemMacroRE = regexp.MustCompile(`(?:stem|latexmath|asciimath):\[(?:\\\]|[^\]])*\]`)
 
-// substText is subst for a body line: what is passed through keeps its
-// {name} references as written, with no warning.
+// substText is subst for a line of text: the inline passthroughs in it
+// (+x+, ++x++, +++x+++, pass:[x]) and stem, latexmath and asciimath
+// macros keep their {name} references as written, with no warning, as
+// Asciidoctor takes them out before it replaces attributes.
 func (p *adocPre) substText(s string, line int) string {
-	if !strings.Contains(s, "{") {
-		return s
+	if !strings.Contains(s, "{") || !strings.Contains(s, "+") && !strings.Contains(s, ":[") {
+		return p.subst(s, line)
 	}
+	var spans [][2]int
+	add := func(a, b int) {
+		for _, sp := range spans {
+			if a < sp[1] && sp[0] < b {
+				return
+			}
+		}
+		spans = append(spans, [2]int{a, b})
+	}
+	for _, m := range adocTriplePassRE.FindAllStringIndex(s, -1) {
+		add(m[0], m[1])
+	}
+	for _, m := range adocStemMacroRE.FindAllStringIndex(s, -1) {
+		add(m[0], m[1])
+	}
+	for _, m := range adocPassMacroRE.FindAllStringSubmatchIndex(s, -1) {
+		if subs := strings.Split(s[m[2]:m[3]], ","); !slices.Contains(subs, "a") && !slices.Contains(subs, "attributes") { // pass:a[…] replaces them
+			add(m[0], m[1])
+		}
+	}
+	for _, m := range adocDoublePassRE.FindAllStringIndex(s, -1) {
+		add(m[0], m[1])
+	}
+	for _, m := range adocSinglePassRE.FindAllStringSubmatchIndex(s, -1) {
+		add(m[4]-1, m[5]+1)
+	}
+	if len(spans) == 0 {
+		return p.subst(s, line)
+	}
+	sort.Slice(spans, func(i, j int) bool { return spans[i][0] < spans[j][0] })
 	var b strings.Builder
-	last := 0
-	for _, ix := range adocNoAttrsRE.FindAllStringIndex(s, -1) {
-		b.WriteString(p.subst(s[last:ix[0]], line))
-		b.WriteString(s[ix[0]:ix[1]])
-		last = ix[1]
+	at := 0
+	for _, sp := range spans {
+		b.WriteString(p.subst(s[at:sp[0]], line))
+		b.WriteString(s[sp[0]:sp[1]])
+		at = sp[1]
 	}
-	b.WriteString(p.subst(s[last:], line))
+	b.WriteString(p.subst(s[at:], line))
 	return b.String()
 }
 
@@ -235,11 +268,20 @@ func (p *adocPre) defined(target string) bool {
 	return true
 }
 
-var adocEvalRE = regexp.MustCompile(`^\s*(.+?)\s*(==|!=|<=|>=|<|>)\s*(.+?)\s*$`)
+var adocEvalRE = regexp.MustCompile(`^\s*(.*?)\s*(==|!=|<=|>=|<|>)\s*(.*?)\s*$`)
 
 // eval reads an ifeval expression: two values (numbers or quoted strings,
 // after {attribute} references) and a comparison.
 func (p *adocPre) eval(expr string, line int) bool {
+	// an attribute that is not set is empty here, as in Asciidoctor: {nosuch} > 1 is false
+	expr = adocAttrRefRE.ReplaceAllStringFunc(expr, func(ref string) string {
+		g := adocAttrRefRE.FindStringSubmatch(ref)
+		if _, ok := p.attrs[strings.ToLower(g[2])]; g[1] == "" && g[3] == "" && !ok {
+			p.warn(line, "AsciiDoc: attribute {%s} is not set (empty in ifeval)", g[2])
+			return ""
+		}
+		return ref
+	})
 	m := adocEvalRE.FindStringSubmatch(p.subst(expr, line))
 	if m == nil {
 		p.warn(line, "AsciiDoc: ifeval::[%s] is not a comparison (a == b, a < b, …); its lines are dropped", expr)
@@ -254,6 +296,15 @@ func (p *adocPre) eval(expr string, line int) bool {
 	}
 	as, aq := unq(a)
 	bs, bq := unq(b)
+	if a == "" || b == "" { // nothing: equal only to nothing, never less or more
+		switch m[2] {
+		case "==":
+			return a == b
+		case "!=":
+			return a != b
+		}
+		return false
+	}
 	af, aerr := strconv.ParseFloat(as, 64)
 	bf, berr := strconv.ParseFloat(bs, 64)
 	if !aq && !bq && aerr == nil && berr == nil {
@@ -349,7 +400,7 @@ func (p *adocPre) lines(src []string, n0 int) []aline {
 				}
 				if body != "" { // single line: ifdef::x[text]
 					if keep && !skipping() {
-						out = append(out, aline{p.subst(body, n), n})
+						out = append(out, aline{p.substText(body, n), n})
 					}
 					continue
 				}

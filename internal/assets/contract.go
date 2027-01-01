@@ -337,6 +337,7 @@ var Hooks = []Hook{
 	{`.si-doc-head-in`, "lab: the centred inner box of the header"},
 	{`.si-doc-title`, "lab: the title (h1)"},
 	{`.si-doc-meta`, "lab: author, date and version line"},
+	{`.si-doc-email`, "documents: the author's mailto: link in the byline (email:)"},
 	{`.si-doc-mode`, "lab: the light / dark button (d)"},
 	{`.si-doc-layout`, "lab: the two-column grid of contents and guide; one column under ~900px"},
 	{`.si-doc-toc`, "lab: the table of contents (h2 and h3), sticky beside the guide"},

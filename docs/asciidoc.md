@@ -50,7 +50,9 @@ v2.1, 2026-11-04
 ```
 
 The document title becomes `title:` and the title slide (`# The Thursday
-Promise`). The author line becomes `author:`. The revision line becomes
+Promise`). The author line becomes `author:`, and its address `email:` (a
+`mailto:` link in a document's byline). Attribute entries may also come before
+the title. The revision line becomes
 `revnumber`, `revdate` and `revremark`. Any attribute entry whose name is a
 front matter key (`theme`, `type`, `aspect`, `description`, `transition`,
 `lang`, `fonts`, …) goes into the front matter. Other attributes stay AsciiDoc
@@ -67,7 +69,7 @@ si `---` front matter block, and si passes it through unchanged.
 | `{empty}`, `{sp}`, `{nbsp}`, `{zwsp}`, `{amp}`, `{lt}`, `{gt}`, `{quot}`, `{apos}`, `{plus}`, `{brvbar}`, `{vbar}`, `{caret}`, `{backtick}`, `{tilde}`, `{startsb}`, `{endsb}`, `{deg}` … | the built-in character attributes |
 | `{docdir}`, `{docfile}`, `{docname}`, `{localdate}`, `{localtime}`, `{localyear}` | the file and the date |
 | `ifdef::a[]`, `ifdef::a,b[]` (any), `ifdef::a+b[]` (all), `ifndef::…[]`, `endif::[]` | conditional lines, nested; the one-line form `ifdef::a[text]` too |
-| `ifeval::[{v} > 1]` | compares numbers or quoted strings with `==`, `!=`, `<`, `<=`, `>`, `>=`; no code runs |
+| `ifeval::[{v} > 1]` | compares numbers or quoted strings with `==`, `!=`, `<`, `<=`, `>`, `>=`; no code runs; an attribute that is not set is empty, so `{nosuch} > 1` is false and drops the lines |
 | `include::part.adoc[]` | si's `<!-- include: part.adoc -->`: paths relative to the including file, cycles refused, the part converted with the including file's attributes; a section id a part repeats gets `_2`, `_3` in document order, and xrefs reach anchors anywhere in the document |
 | `include::part.adoc[leveloffset=+1]`, `:leveloffset: +1` … `:leveloffset!:` | the part's sections one level down (`= Part` becomes `== Part`); absolute (`2`) or relative (`+1`, `-1`) |
 | `include::extra.adoc[opts=optional]` | skipped with no problem when the file is missing; without `optional` a missing include is an error |
@@ -98,16 +100,16 @@ gets an id when you give it one.
 | paragraph, `[.lead]` paragraph, `a +` hard break, `[%hardbreaks]` | Markdown text; a role wraps it in `<div class="paragraph lead">` |
 | `[source,go]` + `----` (or `[source,go]` on a paragraph) | ```` ```go ```` with `highlight=2..3` as `hl="2-3"`, `linenums` as `linenos`, `.Title` as `title=`, and si's fence options (`window=mac`, `numbers`, `id=retry`, `step="…"`) |
 | `<1>` or `<.>` markers + a `<1> text` list | si's code callouts; `<.>` is numbered in order |
-| `....` or an indented paragraph | plain preformatted text |
+| `....` or an indented paragraph | plain preformatted text, with no language label (Asciidoctor's `literalblock`, with its `.Title`) |
 | `[quote, Ada Reyes, Warehouse lead]` + `____` | a `>` quote; with an attribution, the quote block with its attribution line |
 | `[verse, …]` + `____` | a verse block: lines kept, attribution below |
-| `NOTE:` / `TIP:` / `IMPORTANT:` / `WARNING:` / `CAUTION:` or `[NOTE]` + `====` | si's alerts, `> [!NOTE]`; `[NOTE.role]` puts the alert in a `<div>` with that class |
+| `NOTE:` / `TIP:` / `IMPORTANT:` / `WARNING:` / `CAUTION:` or `[NOTE]` + `====` | si's alerts, `> [!NOTE]`; `[NOTE.role]` puts the alert in a `<div>` with that class; attached to a list item with `+` too |
 | `====` | an example block; `.Title` numbers it `Example 1.` |
 | `[%collapsible]` + `====` | a `<details>` block, its `.Title` the summary (`Details` without one); `[%collapsible%open]` starts open |
 | `****` | a sidebar |
 | `--` | an open block (its role, if any, on a `<div>`) |
 | `++++` | raw HTML, passed through |
-| `[stem]` / `[latexmath]` / `[asciimath]` + `++++` | display math as MathML (see Math) |
+| `[stem]` / `[latexmath]` / `[asciimath]` + `++++` | display math as MathML (see Math), in Asciidoctor's `<div class="stemblock">` |
 | `image::floor.svg[Floor plan,width=50%,align=center]` | an si figure (`.Title` is its caption); with a width, link, float or role, Asciidoctor's image block |
 | `video::talk.mp4[]` | a video in the page; `video::ID[youtube]` and `[vimeo]` become a link, because a built page loads nothing from the network |
 | `audio::clip.mp3[]` | an audio player |
@@ -118,12 +120,12 @@ gets an id when you give it one.
 
 | AsciiDoc | Becomes |
 |---|---|
-| `* item`, `** item`, `- item` | Markdown lists, nested by marker |
-| `. item`, `.. item`, `1. item` | numbered lists; `[start=4]`, `[%reversed]` and the styles `[loweralpha]`, `[upperroman]` … become HTML lists |
+| `* item`, `** item`, `- item` | Markdown lists, nested by marker, to any depth |
+| `. item`, `.. item`, `1. item` | numbered lists, nested to any depth; as in Asciidoctor `..` counts a, b, `...` i, ii, `....` A, B, `.....` I, II (and `a.`, `A.`, `i)`, `I)` start such a list); `[start=4]`, `[%reversed]`, the styles `[loweralpha]`, `[upperroman]` … and the lettered levels become HTML lists |
 | `* [x] done`, `* [ ] todo` | checklists |
 | `Term:: text` | a Markdown definition list; several terms on one definition, `[horizontal]` and `[qanda]` become Asciidoctor's lists |
 | `+` between an item and a block | the block belongs to the item; a code block stays tight under its item |
-| a blank line inside a list | the list goes on, as in Asciidoctor |
+| a blank line inside a list | the list goes on, as in Asciidoctor; an item with a new marker after it nests in the item above |
 
 ## Tables
 
@@ -158,7 +160,7 @@ is short of cells is a `si check` warning.
 | `^super^`, `~sub~` | superscript and subscript |
 | `` "`double`" ``, `` '`single`' `` | curly quotes |
 | `(C)`, `(R)`, `(TM)`, `--`, `...`, `->`, `=>`, `<-`, `<=`, `it's` | ©, ®, ™, an em dash, an ellipsis, arrows and a curly apostrophe; `\(C)` keeps it as written |
-| `+text+`, `++text++`, `+++html+++`, `pass:[…]` | passthroughs: the text as written, the last two as raw HTML |
+| `+text+`, `++text++`, `+++html+++`, `pass:[…]` | passthroughs: the text as written, the last two as raw HTML; a `{name}` inside stays as written (`pass:a[…]` replaces it) |
 | `https://example.com[label]`, `link:page.html[label]`, `<https://…>`, a bare URL, `mailto:a@b.c[mail]`, an email address | links; `label^` or `window=_blank` opens a new tab |
 | `<<id>>`, `<<id,text>>`, `xref:other.adoc#id[text]` | links to the section (named by its title or `reftext`), or to the other page |
 | `<<Section Title>>`, `<<missing>>`, `xref:other.adoc#id[]` | an xref by a section's title reaches it; one that names nothing reads `[missing]` (and `si check` warns); one to another page with no text takes that section's `reftext` or title there, else the page's name |
@@ -167,7 +169,7 @@ is short of cells is a `si check` warning.
 | `image:icon.svg[Icon,20]` | an inline image; with no alt text, Asciidoctor's alt from the file name, and `image:icon.svg[""]` for none |
 | `kbd:[Ctrl+C]`, `btn:[OK]`, `menu:File[Save]` | keys, buttons and menu paths, with `:experimental:` set (`si check` warns without it) |
 | `stem:[sqrt(4)]`, `latexmath:[\frac{a}{b}]`, `asciimath:[…]` | math (see Math) |
-| `indexterm:[…]`, `((term))`, `(((term)))` | index terms, for books |
+| `indexterm:[…]`, `((term))`, `(((term)))` | index terms: a book lists them all in its index; on any page `((term))` and `indexterm2:[term]` show the term, `(((term)))` and `indexterm:[…]` show nothing |
 | `\*not bold*` | the backslash keeps the markup as written |
 
 ## Math
@@ -240,7 +242,7 @@ si's own syntax, which an `.adoc` page reads too.
 
 si's tests carry a corpus of AsciiDoc files, one per construct on this page,
 with the HTML that Asciidoctor 2.0.26 writes for each. Every run compares the
-structure of si's page with Asciidoctor's: 69 of the 71 files match. The two
+structure of si's page with Asciidoctor's: 86 of the 88 files match. The two
 that differ do so on purpose: footnotes are one numbered list at the end, as
 in a Markdown page, and a figure's caption has no "Figure 1." (books and
 guides number figures themselves). The Markdown side runs the CommonMark
