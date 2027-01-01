@@ -6,6 +6,7 @@ import (
 	"net/url"
 	"regexp"
 	"strings"
+	"sync"
 	"unicode"
 	"unicode/utf8"
 
@@ -84,8 +85,8 @@ var (
 	adocEmailRE      = regexp.MustCompile(`(^|[\s(>])(\\)?([\w.%+-]+@[\w-]+(?:\.[\w-]+)*\.[a-zA-Z]{2,})\b`)
 	adocXrefRE       = regexp.MustCompile(`(\\)?&lt;&lt;([^\s,&>][^,&]*?)(?:,\s*([^&]*?))?&gt;&gt;`)
 	adocXrefMacroRE  = regexp.MustCompile(`(\\)?xref:([^\s\[]+)\[((?:\\\]|[^\]])*)\]`)
-	adocAnchorRE     = regexp.MustCompile(`(\\)?(?:\[\[([\p{L}_:][\p{L}\p{M}\p{N}_:.-]*)(?:,\s*([^\]]+))?\]\]|anchor:([\p{L}_:][\p{L}\p{M}\p{N}_:.-]*)\[([^\]]*)\])`)
-	adocBiblioRE     = regexp.MustCompile(`\[\[\[([\p{L}_:][\p{L}\p{M}\p{N}_:.-]*)(?:,\s*([^\]]+))?\]\]\]`)
+	adocAnchorRE     = adocLazy(`(\\)?(?:\[\[([\p{L}_:][\p{L}\p{M}\p{N}_:.-]*)(?:,\s*([^\]]+))?\]\]|anchor:([\p{L}_:][\p{L}\p{M}\p{N}_:.-]*)\[([^\]]*)\])`)
+	adocBiblioRE     = adocLazy(`\[\[\[([\p{L}_:][\p{L}\p{M}\p{N}_:.-]*)(?:,\s*([^\]]+))?\]\]\]`)
 	adocImgMacroRE   = regexp.MustCompile(`(\\)?image:([^:\s\[][^\s\[]*)\[((?:\\\]|[^\]])*)\]`)
 	adocFootnoteRE   = regexp.MustCompile(`(\\)?footnote(?:ref)?:([\w-]*)\[((?:\\\]|\[[^\[\]]*\]|[^\]])*)\]`) // to the matching ]: the text may hold a macro, https://x.org[link]
 	adocKbdRE        = regexp.MustCompile(`(\\)?kbd:\[((?:\\\]|[^\]])+?)\]`)
@@ -113,19 +114,19 @@ func quoteRE(mark string, constrained bool) *regexp.Regexp {
 }
 
 var (
-	adocStrongU    = quoteRE("*", false)
-	adocStrongC    = quoteRE("*", true)
-	adocEmU        = quoteRE("_", false)
-	adocEmC        = quoteRE("_", true)
-	adocMarkU      = quoteRE("#", false)
-	adocMarkC      = quoteRE("#", true)
-	adocRoleSpanRE = func() []*regexp.Regexp {
+	adocStrongU    = sync.OnceValue(func() *regexp.Regexp { return quoteRE("*", false) })
+	adocStrongC    = sync.OnceValue(func() *regexp.Regexp { return quoteRE("*", true) })
+	adocEmU        = sync.OnceValue(func() *regexp.Regexp { return quoteRE("_", false) })
+	adocEmC        = sync.OnceValue(func() *regexp.Regexp { return quoteRE("_", true) })
+	adocMarkU      = sync.OnceValue(func() *regexp.Regexp { return quoteRE("#", false) })
+	adocMarkC      = sync.OnceValue(func() *regexp.Regexp { return quoteRE("#", true) })
+	adocRoleSpanRE = sync.OnceValue(func() []*regexp.Regexp {
 		var out []*regexp.Regexp
 		for _, m := range []string{"#", `\*`, "_"} {
 			out = append(out, regexp.MustCompile(`(^|[^\p{L}\p{N}_\]])\[(\.[^\]]+)\](`+m+`)(\S|\S.*?\S)`+m))
 		}
 		return out
-	}()
+	})
 	adocSupRE   = regexp.MustCompile(`(\\)?(?:\[([^\]]+)\])?\^(\S+?)\^`)
 	adocSubRE   = regexp.MustCompile(`(\\)?(?:\[([^\]]+)\])?~(\S+?)~`)
 	adocCurlyDq = regexp.MustCompile("(^|[^\\w])\"`(\\S|\\S.*?\\S)`\"")
@@ -170,9 +171,9 @@ var adocMDPunctRE = regexp.MustCompile("[\\\\`*_\\[\\]#!=~$|{}]")
 func (in *adocInl) run(s string) string {
 	c := in.c
 	// 1. passthroughs: +++raw+++, pass:[raw], ++text++, +text+
-	s = adocTriplePassRE.ReplaceAllStringFunc(s, func(m string) string { return in.hold(m[3 : len(m)-3]) })
+	s = adocRepl(adocTriplePassRE, s, func(m string) string { return in.hold(m[3 : len(m)-3]) })
 	s = adocDollarPassRE.ReplaceAllStringFunc(s, func(m string) string { return in.hold(in.literal(m[2 : len(m)-2])) })
-	s = adocPassMacroRE.ReplaceAllStringFunc(s, func(m string) string {
+	s = adocRepl(adocPassMacroRE, s, func(m string) string {
 		g := adocPassMacroRE.FindStringSubmatch(m)
 		body := strings.ReplaceAll(g[2], `\]`, "]")
 		if strings.Contains(g[1], "q") || strings.Contains(g[1], "quotes") {
@@ -183,7 +184,7 @@ func (in *adocInl) run(s string) string {
 		}
 		return in.hold(body)
 	})
-	s = adocStemRE.ReplaceAllStringFunc(s, func(m string) string {
+	s = adocRepl(adocStemRE, s, func(m string) string {
 		g := adocStemRE.FindStringSubmatch(m)
 		if g[1] != "" {
 			return in.hold(html.EscapeString(m[1:]))
@@ -198,7 +199,7 @@ func (in *adocInl) run(s string) string {
 		}
 		return g[1] + in.hold(o) + g[3] + in.hold(cl) + g[4]
 	})
-	s = adocBacktickURE.ReplaceAllStringFunc(s, func(m string) string { return in.hold(in.code(m[2 : len(m)-2])) })
+	s = adocRepl(adocBacktickURE, s, func(m string) string { return in.hold(in.code(m[2 : len(m)-2])) })
 	s = replaceGroups(adocBacktickRE, s, func(g []string) string {
 		body := g[3]
 		if strings.HasPrefix(body, "+") && strings.HasSuffix(body, "+") && len(body) > 1 { // `+literal+`
@@ -210,14 +211,14 @@ func (in *adocInl) run(s string) string {
 		}
 		return g[1] + in.hold(code) + g[4]
 	})
-	s = adocDoublePassRE.ReplaceAllStringFunc(s, func(m string) string { return in.hold(in.literal(m[2 : len(m)-2])) })
+	s = adocRepl(adocDoublePassRE, s, func(m string) string { return in.hold(in.literal(m[2 : len(m)-2])) })
 	s = replaceGroups(adocSinglePassRE, s, func(g []string) string { return g[1] + in.hold(in.literal(g[2])) + g[3] })
 
 	// 2. special characters
 	if in.plain {
-		s = strings.NewReplacer("&", "&amp;", "<", "&lt;", ">", "&gt;").Replace(s)
+		s = adocEscAll.Replace(s)
 	} else { // Markdown reads & itself, and text read raw (map topics, timeline eras) keeps it plain
-		s = strings.NewReplacer("<", "&lt;", ">", "&gt;").Replace(s)
+		s = adocEscAngle.Replace(s)
 	}
 
 	// macros that must not see quote marks in their targets (URLs with _ and *)
@@ -274,6 +275,9 @@ func (in *adocInl) code(body string) string {
 
 // replaceAt is ReplaceAllStringFunc with the byte offset of each match.
 func replaceAt(re *regexp.Regexp, s string, f func(m string, at int) string) string {
+	if adocSkip(re, s) {
+		return s
+	}
 	var b strings.Builder
 	last := 0
 	for _, ix := range re.FindAllStringIndex(s, -1) {
@@ -286,6 +290,9 @@ func replaceAt(re *regexp.Regexp, s string, f func(m string, at int) string) str
 }
 
 func replaceGroups(re *regexp.Regexp, s string, f func(g []string) string) string {
+	if adocSkip(re, s) {
+		return s
+	}
 	// run until stable: constrained patterns share their boundary characters
 	for k := 0; k < 4; k++ {
 		n := re.ReplaceAllStringFunc(s, func(m string) string { return f(re.FindStringSubmatch(m)) })
@@ -330,7 +337,7 @@ func (in *adocInl) quotes(s string) string {
 		return in.hold("<"+name+cls+">") + body + in.hold("</"+name+">")
 	}
 	unc := func(re *regexp.Regexp, name string) {
-		s = re.ReplaceAllStringFunc(s, func(m string) string {
+		s = adocRepl(re, s, func(m string) string {
 			g := re.FindStringSubmatch(m)
 			if g[1] != "" { // \**escaped**
 				return strings.TrimPrefix(m, `\`)
@@ -342,17 +349,17 @@ func (in *adocInl) quotes(s string) string {
 		s = replaceGroups(re, s, func(g []string) string { return g[1] + tag(name, g[2], g[3]) + g[4] })
 	}
 	// [.role]#text# first: its ] must not serve as another quote's boundary
-	for _, re := range adocRoleSpanRE {
-		s = re.ReplaceAllStringFunc(s, func(m string) string {
+	for _, re := range adocRoleSpanRE() {
+		s = adocRepl(re, s, func(m string) string {
 			g := re.FindStringSubmatch(m)
 			name := map[string]string{"#": "span", "*": "strong", "_": "em"}[g[3]]
 			return g[1] + tag(name, g[2], g[4])
 		})
 	}
-	unc(adocStrongU, "strong")
-	unc(adocEmU, "em")
-	s = adocMarkU.ReplaceAllStringFunc(s, func(m string) string {
-		g := adocMarkU.FindStringSubmatch(m)
+	unc(adocStrongU(), "strong")
+	unc(adocEmU(), "em")
+	s = adocRepl(adocMarkU(), s, func(m string) string {
+		g := adocMarkU().FindStringSubmatch(m)
 		if g[1] != "" {
 			return strings.TrimPrefix(m, `\`)
 		}
@@ -361,9 +368,9 @@ func (in *adocInl) quotes(s string) string {
 		}
 		return tag("mark", "", g[3])
 	})
-	con(adocStrongC, "strong")
-	con(adocEmC, "em")
-	s = replaceGroups(adocMarkC, s, func(g []string) string {
+	con(adocStrongC(), "strong")
+	con(adocEmC(), "em")
+	s = replaceGroups(adocMarkC(), s, func(g []string) string {
 		if g[2] != "" {
 			return g[1] + tag("span", g[2], g[3]) + g[4]
 		}
@@ -373,7 +380,7 @@ func (in *adocInl) quotes(s string) string {
 		re   *regexp.Regexp
 		name string
 	}{{adocSupRE, "sup"}, {adocSubRE, "sub"}} {
-		s = q.re.ReplaceAllStringFunc(s, func(m string) string {
+		s = adocRepl(q.re, s, func(m string) string {
 			g := q.re.FindStringSubmatch(m)
 			if g[1] != "" {
 				return m[1:]
@@ -434,8 +441,11 @@ var (
 )
 
 func (in *adocInl) replacements(s string) string {
-	s = adocReplEscRE.ReplaceAllStringFunc(s, func(m string) string { return in.hold(m[1:]) })
+	s = adocRepl(adocReplEscRE, s, func(m string) string { return in.hold(m[1:]) })
 	for i, re := range adocReplacerRE {
+		if adocSkip(re, s) {
+			continue
+		}
 		if n := re.ReplaceAllString(s, adocReplacer[i].to); n != s {
 			s = re.ReplaceAllString(n, adocReplacer[i].to) // again: a match takes the letter the next one starts at (rock'n'roll)
 		}
@@ -524,8 +534,8 @@ func (in *adocInl) macros(s string) string {
 	c := in.c
 	unesc := func(t string) string { return strings.ReplaceAll(t, `\]`, "]") }
 	// bibliography anchors and anchors
-	s = adocBiblioRE.ReplaceAllStringFunc(s, func(m string) string {
-		g := adocBiblioRE.FindStringSubmatch(m)
+	s = adocRepl(adocBiblioRE(), s, func(m string) string {
+		g := adocBiblioRE().FindStringSubmatch(m)
 		label := g[1]
 		if g[2] != "" {
 			label = g[2]
@@ -533,8 +543,8 @@ func (in *adocInl) macros(s string) string {
 		c.defineID(g[1], "["+label+"]", in.line)
 		return in.hold(`<a id="` + html.EscapeString(g[1]) + `"></a>[` + html.EscapeString(label) + `]`)
 	})
-	s = adocAnchorRE.ReplaceAllStringFunc(s, func(m string) string {
-		g := adocAnchorRE.FindStringSubmatch(m)
+	s = adocRepl(adocAnchorRE(), s, func(m string) string {
+		g := adocAnchorRE().FindStringSubmatch(m)
 		if g[1] != "" {
 			return m[1:]
 		}
@@ -569,7 +579,7 @@ func (in *adocInl) macros(s string) string {
 		return xref(html.UnescapeString(g[2]), html.UnescapeString(unesc(g[3])), lineAt(s, at))
 	})
 	// images
-	s = adocImgMacroRE.ReplaceAllStringFunc(s, func(m string) string {
+	s = adocRepl(adocImgMacroRE, s, func(m string) string {
 		g := adocImgMacroRE.FindStringSubmatch(m)
 		if g[1] != "" {
 			return m[1:]
@@ -577,7 +587,7 @@ func (in *adocInl) macros(s string) string {
 		return in.hold(c.inlineImage(html.UnescapeString(g[2]), html.UnescapeString(unesc(g[3])), in.plain))
 	})
 	// footnotes
-	s = adocFootnoteRE.ReplaceAllStringFunc(s, func(m string) string {
+	s = adocRepl(adocFootnoteRE, s, func(m string) string {
 		g := adocFootnoteRE.FindStringSubmatch(m)
 		if g[1] != "" {
 			return m[1:]
@@ -621,7 +631,7 @@ func (in *adocInl) macros(s string) string {
 		}
 		return in.hold("[" + mdl + "](" + mdURL(target) + ")")
 	}
-	s = adocLinkPrefixRE.ReplaceAllStringFunc(s, func(m string) string {
+	s = adocRepl(adocLinkPrefixRE, s, func(m string) string {
 		g := adocLinkPrefixRE.FindStringSubmatch(m)
 		if g[1] != "" {
 			return m[1:]
@@ -632,7 +642,7 @@ func (in *adocInl) macros(s string) string {
 		}
 		return link(t, unesc(g[4]))
 	})
-	s = adocLinkMacroRE.ReplaceAllStringFunc(s, func(m string) string {
+	s = adocRepl(adocLinkMacroRE, s, func(m string) string {
 		g := adocLinkMacroRE.FindStringSubmatch(m)
 		if g[1] != "" {
 			return m[1:]
@@ -643,18 +653,18 @@ func (in *adocInl) macros(s string) string {
 		}
 		return link(t, unesc(g[3]))
 	})
-	s = adocAngleURLRE.ReplaceAllStringFunc(s, func(m string) string {
+	s = adocRepl(adocAngleURLRE, s, func(m string) string {
 		g := adocAngleURLRE.FindStringSubmatch(m)
 		return link(g[1], "")
 	})
-	s = adocBareURLRE.ReplaceAllStringFunc(s, func(m string) string {
+	s = adocRepl(adocBareURLRE, s, func(m string) string {
 		g := adocBareURLRE.FindStringSubmatch(m)
 		if g[2] != "" { // \https://…: text; the colon as an entity, or Markdown would link the address itself
 			return g[1] + in.hold(strings.Replace(html.EscapeString(g[3]), "://", "&#58;//", 1))
 		}
 		return g[1] + link(g[3], "")
 	})
-	s = adocEmailRE.ReplaceAllStringFunc(s, func(m string) string {
+	s = adocRepl(adocEmailRE, s, func(m string) string {
 		g := adocEmailRE.FindStringSubmatch(m)
 		if g[2] != "" || strings.ContainsRune(g[3], phOpen) {
 			return g[1] + g[3]
@@ -664,7 +674,7 @@ func (in *adocInl) macros(s string) string {
 	// UI macros: experimental in Asciidoctor, so only with :experimental:
 	_, exp := c.pre.attrs["experimental"]
 	ui := func(re *regexp.Regexp, name string, f func(g []string) string) {
-		s = re.ReplaceAllStringFunc(s, func(m string) string {
+		s = adocRepl(re, s, func(m string) string {
 			g := re.FindStringSubmatch(m)
 			if g[1] != "" {
 				return m[1:]
@@ -709,7 +719,7 @@ func (in *adocInl) macros(s string) string {
 		return menuHTML(items)
 	})
 	if exp {
-		s = adocMenuInlRE.ReplaceAllStringFunc(s, func(m string) string {
+		s = adocRepl(adocMenuInlRE, s, func(m string) string {
 			g := adocMenuInlRE.FindStringSubmatch(m)
 			if g[1] != "" {
 				return m[1:]
@@ -721,7 +731,7 @@ func (in *adocInl) macros(s string) string {
 			return in.hold(menuHTML(items))
 		})
 	}
-	s = adocIconRE.ReplaceAllStringFunc(s, func(m string) string {
+	s = adocRepl(adocIconRE, s, func(m string) string {
 		g := adocIconRE.FindStringSubmatch(m)
 		if g[1] != "" {
 			return m[1:]
@@ -735,7 +745,7 @@ func (in *adocInl) macros(s string) string {
 	})
 	// index terms: written in the book form, ((term)) shown and (((term))) not
 	// (a book indexes both; another page shows the first, drops the second)
-	s = adocIndexTermRE.ReplaceAllStringFunc(s, func(m string) string {
+	s = adocRepl(adocIndexTermRE, s, func(m string) string {
 		g := adocIndexTermRE.FindStringSubmatch(m)
 		if g[1] != "" {
 			return m[1:]

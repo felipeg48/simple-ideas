@@ -78,7 +78,7 @@ func (c *adocConv) itemMarker(t string, inList bool) (kind, marker, text, term s
 func (c *adocConv) blockExtent(lines []aline, j int) int {
 	for j < len(lines) {
 		t := strings.TrimSpace(lines[j].t)
-		if adocBlockAnch.MatchString(t) || adocBlockAttr.MatchString(t) || adocTitleRE.MatchString(t) && !strings.HasPrefix(t, "..") {
+		if adocBlockAnch().MatchString(t) || adocBlockAttr.MatchString(t) || adocTitleRE.MatchString(t) && !strings.HasPrefix(t, "..") {
 			j++
 			continue
 		}
@@ -225,7 +225,7 @@ func (c *adocConv) list(lines []aline, i int, prefix string, ba *battrs) int {
 			break
 		}
 		// a block attribute line or a delimiter right after the text: a new block, not this item's
-		if _, ok := c.delimiter(trim); ok || adocBlockAttr.MatchString(trim) || adocBlockAnch.MatchString(trim) || adocHeadingRE.MatchString(t) || adocSiDirective.MatchString(trim) {
+		if _, ok := c.delimiter(trim); ok || adocBlockAttr.MatchString(trim) || adocBlockAnch().MatchString(trim) || adocHeadingRE.MatchString(t) || adocSiDirective.MatchString(trim) {
 			break
 		}
 		cur.text = append(cur.text, aline{trim, l.n}) // the item's text goes on

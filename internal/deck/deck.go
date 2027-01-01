@@ -4,6 +4,7 @@
 package deck
 
 import (
+	"context"
 	"fmt"
 	"math"
 	"os"
@@ -406,8 +407,9 @@ type Deck struct {
 	Script    []ScriptBlock // screenplay and playscript: semantic blocks for reading and print
 	Includes  []string      // the files <!-- include: --> spliced in (Markdown and code), in order
 
-	adoc   *adocShared // what the deck's AsciiDoc files share (ids, xrefs); nil without any
-	source string      // the deck's own text, as it was parsed (an editor's buffer may not be saved)
+	ctx    context.Context // ParseContext: the parse stops when it is done
+	adoc   *adocShared     // what the deck's AsciiDoc files share (ids, xrefs); nil without any
+	source string          // the deck's own text, as it was parsed (an editor's buffer may not be saved)
 }
 
 // SourceLine is line (1-based) of file as the deck read it: its own text for
@@ -633,9 +635,34 @@ func ParseWith(path string, def Meta) (*Deck, error) {
 	return ParseSource(abs, string(raw), def)
 }
 
+// ParseContext is Parse that stops when ctx is done, with ctx's error (a
+// cancelled preview of a long deck answers at once, issue #87).
+func ParseContext(ctx context.Context, path string) (*Deck, error) {
+	abs, err := filepath.Abs(path)
+	if err != nil {
+		return nil, err
+	}
+	raw, err := os.ReadFile(abs)
+	if err != nil {
+		return nil, err
+	}
+	d, err := parseSource(ctx, abs, string(raw), Meta{Type: "deck"})
+	if cerr := ctx.Err(); cerr != nil {
+		return nil, cerr
+	}
+	return d, err
+}
+
 // ParseSource parses a deck from text that may not be saved yet (an editor's
 // buffer); path still names the file, for relative paths and includes.
 func ParseSource(path, text string, def Meta) (*Deck, error) {
+	return parseSource(nil, path, text, def)
+}
+
+// stopped reports whether the parse's context (ParseContext) is done.
+func (d *Deck) stopped() bool { return d.ctx != nil && d.ctx.Err() != nil }
+
+func parseSource(ctx context.Context, path, text string, def Meta) (*Deck, error) {
 	abs, err := filepath.Abs(path)
 	if err != nil {
 		return nil, err
@@ -651,7 +678,7 @@ func ParseSource(path, text string, def Meta) (*Deck, error) {
 		r := adocConvertIn(src, abs, nil, (&Deck{Meta: def}).IsDoc(), sh, 0) // AsciiDoc decks feed the same Markdown pipeline
 		src, lineFrom, adocWarns, adocAttrs = r.md, r.from, r.warns, r.attrs
 	}
-	d := &Deck{Path: abs, Name: strings.TrimSuffix(filepath.Base(abs), filepath.Ext(abs)), Meta: def, adocAttrs: adocAttrs, adoc: sh, source: text}
+	d := &Deck{Path: abs, Name: strings.TrimSuffix(filepath.Base(abs), filepath.Ext(abs)), Meta: def, adocAttrs: adocAttrs, adoc: sh, source: text, ctx: ctx}
 	for _, w := range adocWarns {
 		w.File = rel(abs)
 		d.Warnings = append(d.Warnings, w)
@@ -665,11 +692,14 @@ func ParseSource(path, text string, def Meta) (*Deck, error) {
 	if d.Meta.Type == "task" {                                // a task list: its summary, boards and tables (internal/tasks)
 		lines = splitLines(tasks.Page(src, time.Now().Format(tasks.DateFmt)))
 	}
-	var out []srcLine
+	out := make([]srcLine, 0, len(lines)-start)
 	for i, t := range lines[start:] {
 		out = append(out, srcLine{abs, sourceLine(lineFrom, start+i+1), t})
 	}
 	out = d.expandIncludes(abs, out, []string{abs})
+	if d.stopped() {
+		return d, nil
+	}
 	d.resolveAdocXrefs(out)
 	if d.IsTimeline() {
 		d.buildTimeline(out)
@@ -1270,7 +1300,7 @@ func oneOf(what, val string, allowed []string) string {
 // expandIncludes splices `<!-- include: x.md -->` lines; stack holds the
 // files being expanded, to refuse cycles.
 func (d *Deck) expandIncludes(file string, lines []srcLine, stack []string) []srcLine {
-	var out []srcLine
+	out := make([]srcLine, 0, len(lines))
 	var ft fenceTracker
 	for _, l := range lines {
 		if ft.inFence(l.text) {
@@ -1509,20 +1539,21 @@ func (d *Deck) checkHeadingIDs(lines []srcLine) {
 
 // buildSlides splits on `---` outside fences and builds the slides.
 func (d *Deck) buildSlides(lines []srcLine) {
-	var chunks [][]srcLine
-	cur := []srcLine{}
+	var chunks [][]srcLine // runs of lines between separators (capped: an append never reaches the next run)
+	from := 0
 	var ft fenceTracker
-	for _, l := range lines {
+	for i, l := range lines {
 		if !ft.inFence(l.text) && sepRE.MatchString(l.text) {
-			chunks = append(chunks, cur)
-			cur = []srcLine{}
-			continue
+			chunks = append(chunks, lines[from:i:i])
+			from = i + 1
 		}
-		cur = append(cur, l)
 	}
-	chunks = append(chunks, cur)
+	chunks = append(chunks, lines[from:len(lines):len(lines)])
 	parts := 0
 	for _, c := range chunks {
+		if d.stopped() {
+			return
+		}
 		c = trimBlank(c)
 		if len(c) == 0 {
 			continue

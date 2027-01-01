@@ -5,6 +5,16 @@ description: si 7 draws 3D models from plain text: network layers, houses, build
 
 # What's new in si 7
 
+## Steadier previews, quicker books (7.2.2)
+
+A book chapter previews in about 16 ms even after you edit another
+document, and a 200-chapter AsciiDoc book checks in about a second. Unsaved
+text stays with the document it belongs to. AsciiDoc reads tagged includes
+anywhere, attributes from the line they are set on, and cross-references to
+titled blocks; every link problem points at its own file, line and columns.
+Word exports carry real equations, and `si check` warns about a repeated
+`{#id}` or a formula that never closes.
+
 ## Faster again, and closer to Asciidoctor (7.2.1)
 
 Decks render as fast as they did before 7.2.0. AsciiDoc pages match

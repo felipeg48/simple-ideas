@@ -143,6 +143,14 @@ func eachIndexTerm(h string, labels map[string]string, loc *string, add func(str
 // are most of its bytes: the regexes that read its text skip them this way.
 func outsideScripts(h string, fn func(string) string) string {
 	var out strings.Builder
+	out.Grow(len(h))
+	scriptParts(h, func(seg string) { out.WriteString(fn(seg)) }, func(el string) { out.WriteString(el) })
+	return out.String()
+}
+
+// scriptParts calls text for the parts of h outside <style> and <script>
+// elements and raw for those elements, in order.
+func scriptParts(h string, text, raw func(string)) {
 	for {
 		i, end := len(h), ""
 		if j := strings.Index(h, "<style"); j >= 0 {
@@ -152,18 +160,18 @@ func outsideScripts(h string, fn func(string) string) string {
 			i, end = j, "</script>"
 		}
 		if end == "" {
-			out.WriteString(fn(h))
-			return out.String()
+			text(h)
+			return
 		}
 		k := strings.Index(h[i:], end)
 		if k < 0 {
-			out.WriteString(fn(h[:i]))
-			out.WriteString(h[i:])
-			return out.String()
+			text(h[:i])
+			raw(h[i:])
+			return
 		}
 		k += i + len(end)
-		out.WriteString(fn(h[:i]))
-		out.WriteString(h[i:k])
+		text(h[:i])
+		raw(h[i:k])
 		h = h[k:]
 	}
 }
@@ -174,31 +182,31 @@ var rawBlockRE = regexp.MustCompile(`(?is)<(script|style|pre|textarea|title)\b.*
 // inline code, tracking the section an occurrence is in.
 func termsInHTML(h string, labels map[string]string, loc *string, add func(string, bool) string) string {
 	var out strings.Builder
+	out.Grow(len(h))
 	code := 0
-	for _, t := range htmlPartRE.FindAllString(h, -1) {
-		if strings.HasPrefix(t, "<") {
-			low := strings.ToLower(t)
-			if strings.HasPrefix(low, "<code") {
-				code++
-			} else if strings.HasPrefix(low, "</code") {
-				code--
-			}
+	htmlParts(h, func(t string) {
+		if len(t) >= 6 && strings.EqualFold(t[:6], "</code") {
+			code--
+		} else if len(t) >= 5 && strings.EqualFold(t[:5], "<code") {
+			code++
+		}
+		if strings.HasPrefix(t, `<h2 id="`) {
 			if m := h2OpenRE.FindStringSubmatch(t); m != nil {
 				if l, ok := labels[m[1]]; ok {
 					*loc = strings.TrimPrefix(l, "Section ")
 				}
 			}
-			out.WriteString(t)
-			continue
 		}
+		out.WriteString(t)
+	}, func(t string) {
 		if code > 0 || !strings.Contains(t, "((") {
 			out.WriteString(t)
-			continue
+			return
 		}
 		t = ixHiddenRE.ReplaceAllStringFunc(t, func(m string) string { return add(ixHiddenRE.FindStringSubmatch(m)[1], false) })
 		t = ixShownRE.ReplaceAllStringFunc(t, func(m string) string { return add(ixShownRE.FindStringSubmatch(m)[1], true) })
 		out.WriteString(t)
-	}
+	})
 	return out.String()
 }
 

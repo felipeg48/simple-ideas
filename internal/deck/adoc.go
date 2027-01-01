@@ -319,7 +319,7 @@ var (
 	adocAuthorRE   = regexp.MustCompile(`^([^\s:<>{][^<>:]*?)(?:\s+<([^>]+)>)?\s*$`)
 	adocRevRE      = regexp.MustCompile(`^(?:v?(\d[\w.\-]*))?(?:,\s*([^:]+?))?(?::\s*(.*))?\s*$`)
 	adocBlockAttr  = regexp.MustCompile(`^\[([^\[\]]*|[^\[\]]*\[[^\]]*\][^\[\]]*)\]\s*$`)
-	adocBlockAnch  = regexp.MustCompile(`^\[\[([\p{L}_:][\p{L}\p{M}\p{N}_:.-]*)(?:,\s*(.+))?\]\]\s*$`)
+	adocBlockAnch  = adocLazy(`^\[\[([\p{L}_:][\p{L}\p{M}\p{N}_:.-]*)(?:,\s*(.+))?\]\]\s*$`)
 	adocTitleRE    = regexp.MustCompile(`^\.([^.\s].*)$`)
 	adocULRE       = regexp.MustCompile(`^[ \t]*(\*+|-)[ \t]+(.*)$`)
 	adocOLRE       = regexp.MustCompile(`^[ \t]*(\.+|\d+\.|[a-zA-Z]\.|[ivxIVX]+\))[ \t]+(.*)$`)
@@ -717,7 +717,7 @@ func (c *adocConv) blocks(lines []aline, prefix string, depth int) {
 			continue
 		}
 		// block metadata
-		if m := adocBlockAnch.FindStringSubmatch(trim); m != nil {
+		if m := adocBlockAnch().FindStringSubmatch(trim); m != nil {
 			ba.id, ba.reftext, ba.any, ba.line = m[1], m[2], true, l.n
 			i++
 			continue
@@ -878,7 +878,7 @@ func (c *adocConv) paraEnd(lines []aline, i int) int {
 		if _, ok := c.delimiter(t); ok {
 			break
 		}
-		if adocBlockAttr.MatchString(t) && !c.script || adocBlockAnch.MatchString(t) {
+		if adocBlockAttr.MatchString(t) && !c.script || adocBlockAnch().MatchString(t) {
 			break
 		}
 		if t == "+" {

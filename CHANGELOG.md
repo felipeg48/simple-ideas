@@ -3,6 +3,38 @@
 What changed in each release of si, newest first. Every release, with its
 binaries and the Mac app: https://github.com/felipeg48/simple-ideas/releases
 
+- **Unreleased (7.2.2):** fixes from testing 7.2.1. For the native app:
+  outline and slide problems name the same workspace-relative file, line
+  and range as the preview whatever folder the helper runs in (a Mac app's
+  is `/`); an unsaved `source` lives for its own request only, and a saved
+  file always wins; the later of two requests is never the superseded one
+  (the order they were read in); a helper never removes another live
+  helper's folders, and a signal leaves nothing behind; one changed picture
+  changes that slide's hash alone (pictures are named by content); inline
+  code is not indexed or renamed; an attribute resolves in the including
+  document first; `position_encoding` on every answer; bundle media names
+  are the full SHA-256. Faster: a chapter preview stays about 16 ms after
+  an unrelated file or another document changes (was about 590 ms: the
+  whole book again), cancel answers within about 8 ms during parsing (was
+  up to 44 ms), a 200-chapter AsciiDoc book checks in 1.1 s (was 2.8 s)
+  and a Markdown one in 0.7 s (was 1.5 s), a book with math and footnotes
+  is faster than in 7.1.2. AsciiDoc (108 of 111 files match Asciidoctor
+  2.0.26): `tag=`, `tags=` and `lines=` includes anywhere, `+` after a
+  blank line attaches to the parent item, `[comment]` blocks dropped, a
+  footnote may hold a link, a wrapped first table cell, `//-` and `[]`
+  list separators, `subs=` on listings, quoted paragraphs, `menu:` items,
+  `\https://` and other escapes; `imagesdir` and `sectnums` act from their
+  line, `A.1.` in appendices, a text-less xref takes the block's title,
+  xref by title after replacements, `:idprefix!:`, link text only in a
+  section id, `[#id.role]#text#`; link problems name the part they are in
+  (as written), their line and columns, once each, and an included part is
+  no longer "not listed". Markdown: `\$` in every export, ids unique per
+  book in Word and the combined Markdown, Word math as real equations
+  (OMML), `{#id .class}` kept by `--md`, `si check` warns about a
+  duplicate `{#id}` and an unclosed `$$`, inline math over one line break,
+  `{data-x=1}` kept, template values in a URL percent-encoded,
+  `javascript:` and `data:` links refused wherever they come from, no
+  empty Index page.
 - **v7.2.1:** fixes from testing 7.2.0. Decks render as fast as in 7.1.2
   again (a 1,200-slide check 115 ms to 49 ms: the project's si.conf was
   looked up once per block). Markdown: `$5` never opens math, slide headings

@@ -164,9 +164,49 @@ func (dr *deckRenderer) partial(name string) string {
 // readingTime is the article's reading time in minutes (230 words a minute,
 // at least 1), counted on the rendered text outside code blocks.
 func readingTime(body string) int {
-	noCode := regexp.MustCompile(`(?s)<pre.*?</pre>`).ReplaceAllString(body, " ")
-	words := len(strings.Fields(html.UnescapeString(tagRE.ReplaceAllString(noCode, " "))))
+	words := len(strings.Fields(html.UnescapeString(readingText(body))))
 	return int(math.Max(1, math.Ceil(float64(words)/230)))
+}
+
+// readingText is body with its <pre> elements, then its tags and the marks
+// * _ ` each made a space: what the patterns (?s)<pre.*?</pre> and tagRE
+// did, by hand (a book's contents read every chapter twice, issue #87).
+func readingText(body string) string {
+	var pre strings.Builder
+	pre.Grow(len(body))
+	for {
+		i := strings.Index(body, "<pre")
+		if i < 0 {
+			break
+		}
+		j := strings.Index(body[i+4:], "</pre>")
+		if j < 0 {
+			break
+		}
+		pre.WriteString(body[:i])
+		pre.WriteByte(' ')
+		body = body[i+4+j+len("</pre>"):]
+	}
+	pre.WriteString(body)
+	t := pre.String()
+	var b strings.Builder
+	b.Grow(len(t))
+	for i := 0; i < len(t); i++ {
+		switch c := t[i]; c {
+		case '<':
+			if j := strings.IndexByte(t[i+1:], '>'); j > 0 { // <[^>]+>
+				b.WriteByte(' ')
+				i += j + 1
+				continue
+			}
+			b.WriteByte(c)
+		case '*', '_', '`':
+			b.WriteByte(' ')
+		default:
+			b.WriteByte(c)
+		}
+	}
+	return b.String()
 }
 
 var stepRE = regexp.MustCompile(`^(?:Step\s+)?(\d{1,2})[:.]\s+(\S.*)$`)
@@ -393,12 +433,8 @@ func checkGuideLinks(pages []GuidePage, skip []string) []deck.Problem {
 			lp.links = pageLinks(p.Deck)
 			lp.quiet = p.Rel == "book.html" && len(p.Deck.Slides) == 0 // the one-file book: its chapters report their links
 		}
-		var b strings.Builder
-		outsideScripts(string(p.Result.HTML), func(seg string) string { b.WriteString(seg + "\n"); return "" })
-		text := b.String()
-		for _, m := range idAttrRE.FindAllStringSubmatch(text, -1) {
-			lp.ids[html.UnescapeString(m[1])] = true
-		}
+		text := outsideText(string(p.Result.HTML))
+		attrValues(text, "id", func(v string) { lp.ids[html.UnescapeString(v)] = true })
 		for _, m := range hrefRE.FindAllStringSubmatch(text, -1) {
 			lp.hrefs = append(lp.hrefs, html.UnescapeString(m[1]))
 		}
