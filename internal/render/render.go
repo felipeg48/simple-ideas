@@ -141,21 +141,26 @@ type Result struct {
 
 var mathErrRE = regexp.MustCompile(`data-si-math-error="([^"]*)"`)
 
-// slideAnchor is the id attribute of a slide's heading: its own {#id}, else
-// a slug of its title unique in the deck (#slug opens that slide).
-func (dr *deckRenderer) slideAnchor(s *deck.Slide) string {
+// headAttrs are a slide heading's class and id attributes: si-heading plus
+// its own {.class}, and its own {#id}, else a slug of its title (rendered
+// already as title) unique in the deck (#slug opens that slide).
+func (dr *deckRenderer) headAttrs(s *deck.Slide, title string) string {
 	if dr.deckSlugs == nil {
 		dr.deckSlugs = newSlugger()
+	}
+	a := ` class="si-heading"`
+	if s.HeadClass != "" {
+		a = ` class="si-heading ` + html.EscapeString(s.HeadClass) + `"`
 	}
 	id := s.Anchor
 	if id != "" {
 		dr.deckSlugs[id] = true
 	} else if s.Title != "" {
-		id = dr.deckSlugs.slug(html.UnescapeString(plain(dr.inline(s.Title))))
+		id = dr.deckSlugs.slug(html.UnescapeString(plain(title)))
 	} else {
-		return ""
+		return a
 	}
-	return ` id="` + html.EscapeString(id) + `"`
+	return a + ` id="` + html.EscapeString(id) + `"`
 }
 
 type deckRenderer struct {
@@ -347,7 +352,7 @@ func (dr *deckRenderer) slide(s *deck.Slide, n, topic int) (string, *slideCtx) {
 		b.WriteString(dr.labSlide(s))
 	case s.Kind == deck.KindTitle || s.Kind == deck.KindClosing:
 		b.WriteString(eyebrow)
-		fmt.Fprintf(&b, `<h1 class="si-heading"%s>%s</h1>`+"\n", dr.slideAnchor(s), title)
+		fmt.Fprintf(&b, `<h1%s>%s</h1>`+"\n", dr.headAttrs(s, title), title)
 		if body != "" {
 			fmt.Fprintf(&b, `<div class="si-sub %s">%s</div>`+"\n", bodyClass, body)
 		}
@@ -364,7 +369,7 @@ func (dr *deckRenderer) slide(s *deck.Slide, n, topic int) (string, *slideCtx) {
 			eyebrow = fmt.Sprintf(`<p class="si-kicker">Part %d</p>`+"\n", s.Part)
 		}
 		b.WriteString(eyebrow)
-		fmt.Fprintf(&b, `<h1 class="si-heading"%s>%s</h1>`+"\n", dr.slideAnchor(s), title)
+		fmt.Fprintf(&b, `<h1%s>%s</h1>`+"\n", dr.headAttrs(s, title), title)
 		if body != "" {
 			fmt.Fprintf(&b, `<div class="si-sub %s">%s</div>`+"\n", bodyClass, body)
 		}
@@ -372,7 +377,7 @@ func (dr *deckRenderer) slide(s *deck.Slide, n, topic int) (string, *slideCtx) {
 		if s.Title != "" || eyebrow != "" {
 			h := ""
 			if s.Title != "" {
-				h = `<h2 class="si-heading"` + dr.slideAnchor(s) + `>` + title + `</h2>`
+				h = `<h2` + dr.headAttrs(s, title) + `>` + title + `</h2>`
 			}
 			fmt.Fprintf(&b, `<header class="si-head">%s%s</header>`+"\n", strings.TrimSuffix(eyebrow, "\n"), h)
 		}

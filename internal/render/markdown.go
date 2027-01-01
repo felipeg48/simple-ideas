@@ -324,8 +324,10 @@ func (dr *deckRenderer) toHTML(md string, sc *slideCtx) string {
 	doc := dr.md.Parser().Parse(text.NewReader(src))
 	sandboxLinks(doc)
 	if sc != nil {
-		dr.fnSeq++
-		doc.OwnerDocument().AddMeta(mdx.FootnotePrefix, fmt.Sprintf("n%d-", dr.fnSeq)) // footnote ids unique on the page
+		if bytes.Contains(src, []byte("[^")) { // footnote ids unique on the page; a slide without notes skips it
+			dr.fnSeq++
+			doc.OwnerDocument().AddMeta(mdx.FootnotePrefix, fmt.Sprintf("n%d-", dr.fnSeq))
+		}
 		dr.slideBlocks(doc, src)
 		dr.transform(doc, src, sc)
 	}
@@ -344,10 +346,10 @@ func (dr *deckRenderer) toHTML(md string, sc *slideCtx) string {
 // userPost runs the project's si.conf postprocess.NAME rules (RULES §49)
 // on a rendered block of the page: find and replace, never code.
 func (dr *deckRenderer) userPost(h string) string {
-	if dr.post == nil {
+	if dr.post == nil { // once per page: a nil result (no si.conf) must not look up again per slide
 		dr.post = []config.Postprocess{}
 		if dr.d != nil && dr.d.Path != "" {
-			dr.post = deck.ProjectExtensions(dr.d.Path).Postprocess
+			dr.post = append(dr.post, deck.ProjectExtensions(dr.d.Path).Postprocess...)
 		}
 	}
 	for _, p := range dr.post {
