@@ -3,8 +3,10 @@ package render
 import (
 	"fmt"
 	"html"
+	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -22,35 +24,116 @@ import (
 
 // GuideCache remembers, per page file, what RenderGuidePage needs from the
 // pages it does not answer. A page's facts are used again while its chapter
-// number stays the same and Changed has not named a file since: the caller
-// must report every file that changed (the native session does, it owns its
-// snapshot) or Reset.
+// number stays the same and Changed has not named a file the guide reads
+// since: the caller must report every file that changed (the native session
+// does, it owns its snapshot) or Reset.
 type GuideCache struct {
-	run   sync.Mutex // ponytail: one page at a time per cache (each is a few ms); the facts are shared
-	mu    sync.Mutex
-	pages map[string]*pageFacts
+	run     sync.Mutex // ponytail: one page at a time per cache (each is a few ms); the facts are shared
+	mu      sync.Mutex
+	pages   map[string]*pageFacts
+	dir     string            // the guide's folder, as of the last render
+	text    map[string]string // source text by file, read when reads asks (forgotten with the file)
+	renders int
 }
 
 // Reset forgets every page.
 func (c *GuideCache) Reset() {
 	c.mu.Lock()
-	c.pages = map[string]*pageFacts{}
+	c.pages, c.text = map[string]*pageFacts{}, nil
 	c.mu.Unlock()
 }
 
+// Renders counts the pages rendered so far (a test reads it: a preview
+// after an unrelated change renders one page).
+func (c *GuideCache) Renders() int {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.renders
+}
+
 // Changed takes the files (absolute) that changed since the last render: a
-// page's own file is read again; any other file (an include, a partial, the
-// nav, si.conf, a theme, a picture) may change every page, so all are.
+// page's own file is read again, and so are the pages that include a file.
+// Another file the guide reads (reads: the nav, a partial, si.conf, a
+// theme, a picture) may change every page, so all are. A file the guide
+// does not read (another document, a file elsewhere in the workspace)
+// changes nothing (issue #87).
 func (c *GuideCache) Changed(files []string) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	for _, f := range files {
-		if _, ok := c.pages[f]; !ok {
-			c.pages = map[string]*pageFacts{}
+		delete(c.text, f)
+		if _, ok := c.pages[f]; ok {
+			delete(c.pages, f)
+			continue
+		}
+		included := false
+		for k, pf := range c.pages {
+			if slices.Contains(pf.includes, f) {
+				delete(c.pages, k)
+				included = true
+			}
+		}
+		if !included && c.reads(f) {
+			c.pages, c.text = map[string]*pageFacts{}, nil
 			return
 		}
-		delete(c.pages, f)
 	}
+}
+
+var guideDocExts = map[string]bool{".md": true, ".markdown": true, ".adoc": true, ".asciidoc": true}
+
+// reads reports whether the remembered pages may depend on f, which is
+// neither a page nor an include of one: a style sheet; si.conf or a _file
+// (the nav, the site file, a partial) in the guide's folder or above it; a
+// file or folder in the guide's folder that is not a document (a picture, a
+// data file, captions found beside a video); a folder holding a page or an
+// include; or any file a page, an include, the nav or si.conf names.
+// ponytail: "names" is the file's base name found in their text, so a file
+// reached only by a pattern or an encoded name outside the guide's folder is
+// missed (si_native_invalidate reads everything again); upgrade path: the
+// renderer records each file it opens.
+func (c *GuideCache) reads(f string) bool {
+	if len(c.pages) == 0 {
+		return false
+	}
+	base := filepath.Base(f)
+	if strings.HasPrefix(base, ".") { // .DS_Store, an editor's swap file
+		return false
+	}
+	ext := strings.ToLower(filepath.Ext(base))
+	if ext == ".css" {
+		return true
+	}
+	under := func(p, dir string) bool { return p == dir || strings.HasPrefix(p, dir+string(filepath.Separator)) }
+	in := c.dir != "" && under(f, c.dir)
+	if base == "si.conf" || strings.HasPrefix(base, "_") {
+		return in || under(c.dir, filepath.Dir(f))
+	}
+	if in && !guideDocExts[ext] {
+		return true
+	}
+	files := []string{filepath.Join(c.dir, deck.NavFile), filepath.Join(c.dir, deck.SiteFile), filepath.Join(c.dir, "si.conf")}
+	for k, pf := range c.pages {
+		files = append(append(files, k), pf.includes...)
+	}
+	if c.text == nil {
+		c.text = map[string]string{}
+	}
+	for _, k := range files {
+		if under(k, f) {
+			return true
+		}
+		t, ok := c.text[k]
+		if !ok {
+			b, _ := os.ReadFile(k)
+			t = string(b)
+			c.text[k] = t
+		}
+		if strings.Contains(t, base) {
+			return true
+		}
+	}
+	return false
 }
 
 // pageFacts is what the other pages need from one rendered page.
@@ -191,6 +274,7 @@ func RenderGuidePage(g *deck.Guide, opt Options, file string, c *GuideCache) (pa
 	if c.pages == nil {
 		c.pages = map[string]*pageFacts{}
 	}
+	c.dir = g.Dir
 	c.mu.Unlock()
 	var target *GuidePage
 	// facts parses and renders f (or reads its facts); listed pages of a book
@@ -219,6 +303,9 @@ func RenderGuidePage(g *deck.Guide, opt Options, file string, c *GuideCache) (pa
 			built := listed || d.Meta.Unlisted == "true"
 			if built {
 				res = Deck(d, o)
+				c.mu.Lock()
+				c.renders++
+				c.mu.Unlock()
 			}
 			loc := nums[f]
 			if loc == "" {
