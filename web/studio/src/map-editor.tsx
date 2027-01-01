@@ -256,13 +256,13 @@ export function MapEditor(p: {
 export function Field(p: { id: string; label: string; value: string; placeholder?: string; list?: string; onSet(v: string): void }) {
   const [v, setV] = useState(p.value);
   useEffect(() => setV(p.value), [p.value]);
-  const commit = () => { if (v.trim() !== p.value) p.onSet(v.trim()); };
+  const commit = (el: HTMLInputElement) => { if (el.value.trim() !== p.value) p.onSet(el.value.trim()); }; // the box's own value: Enter can come before the render that sets v
   return (
     <>
       <label for={p.id}>{p.label}</label>
       <input id={p.id} class="field" value={v} placeholder={p.placeholder} list={p.list} spellcheck={false}
-        onInput={(e) => setV(e.currentTarget.value)} onBlur={commit}
-        onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); commit(); } if (e.key === "Escape") setV(p.value); }} />
+        onInput={(e) => setV(e.currentTarget.value)} onBlur={(e) => commit(e.currentTarget)}
+        onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); commit(e.currentTarget); } if (e.key === "Escape") setV(p.value); }} />
     </>
   );
 }

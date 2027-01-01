@@ -239,10 +239,11 @@ export function DiagramEditor(p: { path: string; text: string; line: number; get
 function NameInput(p: { id: string; value: string; inputRef: { current: HTMLInputElement | null }; onSet(v: string): void }) {
   const [v, setV] = useState(p.value);
   useEffect(() => setV(p.value), [p.value]);
-  const commit = () => { if (v.trim() && v.trim() !== p.value) p.onSet(v.trim()); };
+  // the box's own value: Enter can come before the render that sets v
+  const commit = (el: HTMLInputElement) => { const t = el.value.trim(); if (t && t !== p.value) p.onSet(t); };
   return (
     <input id={p.id} ref={(el) => { p.inputRef.current = el; }} class="field" value={v} spellcheck={false}
-      onInput={(e) => setV(e.currentTarget.value)} onBlur={commit}
-      onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); commit(); } if (e.key === "Escape") setV(p.value); }} />
+      onInput={(e) => setV(e.currentTarget.value)} onBlur={(e) => commit(e.currentTarget)}
+      onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); commit(e.currentTarget); } if (e.key === "Escape") setV(p.value); }} />
   );
 }
