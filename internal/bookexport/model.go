@@ -11,6 +11,7 @@ package bookexport
 import (
 	"fmt"
 	"github.com/felipeg48/simple-ideas/internal/mdx"
+	"html"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -19,6 +20,7 @@ import (
 	"unicode"
 
 	"github.com/felipeg48/simple-ideas/internal/codeshow"
+	"github.com/felipeg48/simple-ideas/internal/config"
 	"github.com/felipeg48/simple-ideas/internal/deck"
 	"github.com/yuin/goldmark"
 	"github.com/yuin/goldmark/ast"
@@ -30,7 +32,10 @@ import (
 type Run struct {
 	Text               string
 	Bold, Italic, Code bool
+	Math, Display      bool   // a formula: Text is its LaTeX ($…$; Display: $$…$$)
+	Note               int    // a footnote reference: the note's number in the book (Text empty)
 	Link               string // an outside link (http, https, mailto); "" for none
+	Anchor             string // a link to an id on the same page ([text](#id)); "" for none
 	xref               string // a cross-reference waiting for its label: "file#id"
 }
 
@@ -49,6 +54,8 @@ const (
 	Quote                   // Blocks
 	Rule                    // a thematic break
 	Placeholder             // a figure si draws that has no picture here: Runs say what it is; Lang, Text keep the fence
+	Formula                 // display math ($$…$$ on lines of its own): Text is its LaTeX
+	Notes                   // the page's footnotes: Items, numbered from Start (the Note of their references)
 )
 
 // Block is one block of a chapter.
@@ -57,6 +64,7 @@ type Block struct {
 	Level    int
 	Num      string // a numbered section: "1.2"
 	ID       string
+	OwnID    bool // the heading's id was written ({#id}), not made from its words
 	Runs     []Run
 	Lang     string
 	Text     string
@@ -127,16 +135,17 @@ func (b *Book) Rights() string {
 	return "© " + b.Copyright
 }
 
-// FromGuide reads a book or a guide: every page of _nav.md in order, the
+// FromGuide reads a book or a guide (cfg: si.conf, for the Markdown
+// options; may be nil): every page of _nav.md in order, the
 // sections of _nav.md as parts.
-func FromGuide(g *deck.Guide) (*Book, error) {
+func FromGuide(g *deck.Guide, cfg *config.Config) (*Book, error) {
 	b := &Book{Title: g.Meta.Title, Subtitle: g.Meta.Subtitle, Author: g.Meta.Author, Edition: g.Meta.Edition,
 		Date: g.Meta.Date, Copyright: g.Meta.Copyright, Year: g.Meta.Year, Lang: g.Meta.Lang, IsBook: g.IsBook()}
 	nums, kinds := g.BookNumbers()
 	if !b.IsBook {
 		nums, kinds = map[string]string{}, map[string]string{}
 	}
-	c := newConv()
+	c := newConv(cfg)
 	for _, name := range []string{"_cover.md", "_cover.adoc"} {
 		if raw, err := os.ReadFile(filepath.Join(g.Dir, name)); err == nil {
 			src := string(raw)
@@ -184,10 +193,10 @@ func FromGuide(g *deck.Guide) (*Book, error) {
 }
 
 // FromDeck reads one article (any document page) as a book of one chapter.
-func FromDeck(d *deck.Deck) *Book {
+func FromDeck(d *deck.Deck, cfg *config.Config) *Book {
 	b := &Book{Title: d.Title(), Subtitle: d.Meta.Subtitle, Author: d.Meta.Author, Date: d.Meta.Date,
 		Copyright: d.Meta.Copyright, Year: d.Meta.Year, Lang: d.Meta.Lang}
-	c := newConv()
+	c := newConv(cfg)
 	ch := c.chapter(d, "", "")
 	b.Chapters = []Chapter{ch}
 	c.resolve(b)
@@ -196,21 +205,38 @@ func FromDeck(d *deck.Deck) *Book {
 
 // conv reads pages into blocks, keeping the labels cross-references point to.
 type conv struct {
-	md     goldmark.Markdown
-	labels map[string]string // "file#id" (or "file") -> "Section 1.2"
-	file   string            // the page being read (absolute)
-	num    string            // its chapter number
+	cfg    *config.Config
+	md     goldmark.Markdown                 // the dialect of the page being read
+	mds    map[mdx.Options]goldmark.Markdown // one per set of options in the book
+	notes  int                               // footnotes read so far: the book numbers them 1, 2, 3, …
+	base   int                               // the notes before the text being read
+	labels map[string]string                 // "file#id" (or "file") -> "Section 1.2"
+	file   string                            // the page being read (absolute)
+	num    string                            // its chapter number
 	sec    int
 	fig    int
 	tbl    int
 	slugs  map[string]bool
 }
 
-func newConv() *conv {
-	return &conv{md: mdx.New(mdx.Options{}), labels: map[string]string{}}
+func newConv(cfg *config.Config) *conv {
+	c := &conv{cfg: cfg, mds: map[mdx.Options]goldmark.Markdown{}, labels: map[string]string{}}
+	c.dialect(nil)
+	return c
+}
+
+// dialect switches to page d's Markdown options (deck.MarkdownOptions, as
+// its HTML reads them; nil: si.conf's alone).
+func (c *conv) dialect(d *deck.Deck) {
+	o := d.MarkdownOptions(c.cfg)
+	if c.mds[o] == nil {
+		c.mds[o] = mdx.New(o)
+	}
+	c.md = c.mds[o]
 }
 
 func (c *conv) chapter(d *deck.Deck, num, kind string) Chapter {
+	c.dialect(d)
 	ch := Chapter{Kind: kind, Num: num, Title: plainTerms(d.Title()), Name: d.Name}
 	c.file, c.num, c.sec, c.fig, c.tbl, c.slugs = d.Path, num, 0, 0, 0, map[string]bool{}
 	if num != "" {
@@ -230,7 +256,6 @@ func (c *conv) chapter(d *deck.Deck, num, kind string) Chapter {
 
 var (
 	customIDRE   = regexp.MustCompile(`\s*\{#([A-Za-z][\w-]*)\}\s*$`)
-	alertRE      = regexp.MustCompile(`(?i)^\[!(note|tip|important|warning|caution)\]\s*`)
 	calloutRE    = regexp.MustCompile(`^<(\d+|\.)>\s+(.+)$`)
 	markRE       = regexp.MustCompile(`^(.*?)\s*(?:(?://|#|--|;|/\*)\s*)?((?:<(?:\d+|\.)>\s*)+)(?:\*/\s*)?$|^(.*?)\s*<!--\s*(\d+|\.)\s*-->\s*$`)
 	markNumRE    = regexp.MustCompile(`<(\d+|\.)>|\d+|\.`)
@@ -250,6 +275,7 @@ var drawn = map[string]string{"chart": "a chart", "scene": "a scene", "stage": "
 func (c *conv) blocks(src, dir, file, title, num string) []Block {
 	s := []byte(src)
 	doc := c.md.Parser().Parse(text.NewReader(s))
+	c.base = c.notes
 	var out []Block
 	for n := doc.FirstChild(); n != nil; n = n.NextSibling() {
 		// a "Table:" caption after a table, and a callout list after a code block
@@ -288,6 +314,7 @@ func (c *conv) block(n ast.Node, s []byte, dir, num string) []Block {
 		} else if m := customIDRE.FindStringSubmatch(raw); m != nil {
 			id = m[1]
 		}
+		own := id != ""
 		runs := c.inlines(n, s)
 		trimID(runs)
 		if id == "" {
@@ -295,7 +322,7 @@ func (c *conv) block(n ast.Node, s []byte, dir, num string) []Block {
 		} else {
 			c.slugs[id] = true
 		}
-		b := Block{Kind: Heading, Level: max(n.Level, 2), ID: id, Runs: runs}
+		b := Block{Kind: Heading, Level: max(n.Level, 2), ID: id, OwnID: own, Runs: runs}
 		if n.Level == 2 && num != "" {
 			c.sec++
 			b.Num = fmt.Sprintf("%s.%d", num, c.sec)
@@ -341,17 +368,8 @@ func (c *conv) block(n ast.Node, s []byte, dir, num string) []Block {
 		for k := n.FirstChild(); k != nil; k = k.NextSibling() {
 			inner = append(inner, c.block(k, s, dir, num)...)
 		}
-		if len(inner) > 0 && inner[0].Kind == Para && len(inner[0].Runs) > 0 {
-			if m := alertRE.FindStringSubmatch(inner[0].Runs[0].Text); m != nil {
-				inner[0].Runs[0].Text = strings.TrimLeft(inner[0].Runs[0].Text[len(m[0]):], " \n")
-				if inner[0].Runs[0].Text == "" {
-					inner[0].Runs = inner[0].Runs[1:]
-				}
-				if len(inner[0].Runs) == 0 {
-					inner = inner[1:]
-				}
-				return []Block{{Kind: Admonition, Label: strings.ToUpper(m[1][:1]) + strings.ToLower(m[1][1:]), Blocks: inner}}
-			}
+		if k := mdx.AlertKind(n); k != "" { // > [!TIP]: the dialect took the marker off
+			return []Block{{Kind: Admonition, Label: strings.ToUpper(k[:1]) + k[1:], Blocks: inner}}
 		}
 		return []Block{{Kind: Quote, Blocks: inner}}
 	case *east.Table:
@@ -383,8 +401,8 @@ func (c *conv) block(n ast.Node, s []byte, dir, num string) []Block {
 			}
 		}
 		return out
-	case *east.FootnoteList: // the page's notes, numbered, after a rule
-		b := Block{Kind: List, Ordered: true, Start: 1}
+	case *east.FootnoteList: // the page's notes, numbered on from the book's notes before them
+		b := Block{Kind: Notes, Start: c.base + 1}
 		for f := n.FirstChild(); f != nil; f = f.NextSibling() {
 			var item []Block
 			for k := f.FirstChild(); k != nil; k = k.NextSibling() {
@@ -392,9 +410,10 @@ func (c *conv) block(n ast.Node, s []byte, dir, num string) []Block {
 			}
 			b.Items = append(b.Items, item)
 		}
-		return []Block{{Kind: Rule}, b}
-	case *mdx.MathBlock: // a formula: its LaTeX, as the editions without MathML can show it
-		return []Block{{Kind: Code, Lang: "latex", Text: n.TeXOf(s)}}
+		c.notes = c.base + len(b.Items)
+		return []Block{b}
+	case *mdx.MathBlock: // a formula: its LaTeX; each format draws it as it can
+		return []Block{{Kind: Formula, Text: n.TeXOf(s)}}
 	case *ast.HTMLBlock:
 		name, val, ok := deck.ParseDirective(strings.TrimSpace(linesOf(n, s)))
 		if ok && name == "svg" { // an animated canvas: its file, as a picture
@@ -517,16 +536,18 @@ func (c *conv) inlines(n ast.Node, s []byte) []Run {
 			switch k := k.(type) {
 			case *ast.Text:
 				t := string(k.Segment.Value(s))
-				out = append(out, Run{Text: t, Bold: r.Bold, Italic: r.Italic, Link: r.Link, xref: r.xref})
+				out = append(out, r.with(t))
 				if k.HardLineBreak() {
 					out = append(out, Run{Text: "\n"})
 				} else if k.SoftLineBreak() {
-					out = append(out, Run{Text: " ", Bold: r.Bold, Italic: r.Italic, Link: r.Link, xref: r.xref})
+					out = append(out, r.with(" "))
 				}
-			case *ast.String:
-				out = append(out, Run{Text: string(k.Value), Bold: r.Bold, Italic: r.Italic, Link: r.Link})
+			case *ast.String: // the typographer's “ ” – …, written as HTML entities
+				out = append(out, r.with(html.UnescapeString(string(k.Value))))
 			case *ast.CodeSpan:
-				out = append(out, Run{Text: plainText(k, s), Code: true, Bold: r.Bold, Italic: r.Italic, Link: r.Link})
+				c := r.with(plainText(k, s))
+				c.Code, c.xref = true, ""
+				out = append(out, c)
 			case *ast.Emphasis:
 				e := r
 				if k.Level >= 2 {
@@ -540,6 +561,8 @@ func (c *conv) inlines(n ast.Node, s []byte) []Run {
 				dest := string(k.Destination)
 				if isOutside(dest) {
 					e.Link = dest
+				} else if frag, ok := strings.CutPrefix(dest, "#"); ok && k.FirstChild() != nil {
+					e.Anchor = frag // [the cost slide](#cost): a link on the page
 				} else if k.FirstChild() == nil { // [](#tbl-x): the target's label
 					e.xref = c.target(dest)
 					out = append(out, Run{Bold: r.Bold, Italic: r.Italic, xref: e.xref})
@@ -556,10 +579,10 @@ func (c *conv) inlines(n ast.Node, s []byte) []Run {
 			case *ast.Image:
 				out = append(out, Run{Text: plainText(k, s), Bold: r.Bold, Italic: r.Italic})
 			case *east.FootnoteLink:
-				out = append(out, Run{Text: fmt.Sprintf("[%d]", k.Index), Bold: r.Bold, Italic: r.Italic})
+				out = append(out, Run{Note: c.base + k.Index})
 			case *east.FootnoteBacklink:
 			case *mdx.Math:
-				out = append(out, Run{Text: k.TeX, Italic: true, Bold: r.Bold})
+				out = append(out, Run{Text: k.TeX, Math: true, Display: k.Display})
 			case *ast.RawHTML:
 				// inline HTML has no place outside the web page
 			default:
@@ -569,6 +592,12 @@ func (c *conv) inlines(n ast.Node, s []byte) []Run {
 	}
 	walk(n, Run{})
 	return terms(merge(out))
+}
+
+// with is a run of text t in r's look.
+func (r Run) with(t string) Run {
+	r.Text = t
+	return r
 }
 
 // target is a link's "file#id" key in labels.
@@ -638,7 +667,8 @@ func merge(runs []Run) []Run {
 	var out []Run
 	for _, r := range runs {
 		if n := len(out); n > 0 && r.xref == "" && out[n-1].xref == "" && out[n-1].Bold == r.Bold && out[n-1].Italic == r.Italic &&
-			out[n-1].Code == r.Code && out[n-1].Link == r.Link && r.Text != "\n" && out[n-1].Text != "\n" {
+			out[n-1].Code == r.Code && out[n-1].Link == r.Link && out[n-1].Anchor == r.Anchor && !r.Math && !out[n-1].Math &&
+			r.Note == 0 && out[n-1].Note == 0 && r.Text != "\n" && out[n-1].Text != "\n" {
 			out[n-1].Text += r.Text
 			continue
 		}
@@ -652,10 +682,10 @@ func merge(runs []Run) []Run {
 func terms(runs []Run) []Run {
 	out := runs[:0]
 	for _, r := range runs {
-		if !r.Code {
+		if !r.Code && !r.Math {
 			r.Text = plainTerms(r.Text)
 		}
-		if r.Text != "" || r.xref != "" {
+		if r.Text != "" || r.xref != "" || r.Note != 0 {
 			out = append(out, r)
 		}
 	}

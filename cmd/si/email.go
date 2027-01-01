@@ -193,8 +193,9 @@ func publishEmail(path string, d *deck.Deck, o *options, creds publish.Creds, dr
 		content := mailContent(page)
 		m.Text = strings.TrimSpace(body + "\n\n" + content)
 		var h, c bytes.Buffer
-		if err := render.NewParser().Convert([]byte(body), &h); err == nil {
-			if err := render.NewParser().Convert([]byte(content), &c); err == nil {
+		mdp := render.NewParser(markdownOf(page, o))
+		if err := mdp.Convert([]byte(body), &h); err == nil {
+			if err := mdp.Convert([]byte(content), &c); err == nil {
 				m.HTML = h.String() + gif + `<div style="max-width:36em;margin:1.5em auto;padding:1.5em 2em;border:1px solid #d9d4cc;border-radius:12px;font-family:Georgia,serif;line-height:1.5;text-align:` + map[bool]string{true: "center", false: "left"}[page.IsGreeting()] + `">` + c.String() + `</div>`
 			}
 		}

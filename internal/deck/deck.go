@@ -379,9 +379,10 @@ func (p Problem) String() string {
 
 // Deck is a parsed deck.
 type Deck struct {
-	Path string
-	Name string // file name without .md
-	Meta Meta
+	Path      string
+	Name      string // file name without .md
+	Meta      Meta
+	tomlFront bool // the file opened with TOML front matter (+++): reported once, not again as a missing title
 	// adocAttrs: an AsciiDoc deck's attributes; its included AsciiDoc files read them too
 	adocAttrs map[string]string
 	Slides    []*Slide
@@ -704,11 +705,78 @@ func splitLines(s string) []string {
 // metaCommentRE is a comment after a front matter value: two spaces (or a
 // tab) and a #, as the examples in RULES.md write them; `title: Order #4711`
 // keeps its #.
-var metaCommentRE = regexp.MustCompile(`(?:\s{2,}|\t)#.*$`)
+var metaCommentRE = regexp.MustCompile(`(?:\s{2,}|\t)#.*$|\s#(?:\s.*)?$`)
+
+// metaValue is a front matter value as written after the colon: a quoted
+// value up to its closing quote, else the text before a comment (` # …`,
+// or two spaces and a #; `title: Order #4711` keeps its #).
+func metaValue(raw string) string {
+	raw = strings.TrimSpace(raw)
+	if len(raw) > 1 && (raw[0] == '"' || raw[0] == '\'') {
+		if end := strings.IndexByte(raw[1:], raw[0]); end >= 0 {
+			return raw[1 : end+1]
+		}
+	}
+	return strings.Trim(strings.TrimSpace(metaCommentRE.ReplaceAllString(raw, "")), `"'`)
+}
+
+// flowList reads YAML's flow list, `[a, "b c", d]`, into its items.
+func flowList(v string) ([]string, bool) {
+	v = strings.TrimSpace(v)
+	if len(v) < 2 || v[0] != '[' || v[len(v)-1] != ']' {
+		return nil, false
+	}
+	var out []string
+	for _, it := range strings.Split(v[1:len(v)-1], ",") {
+		if it = strings.Trim(strings.TrimSpace(it), `"'`); it != "" {
+			out = append(out, it)
+		}
+	}
+	return out, true
+}
+
+// Closest is the word of words nearest to w (2 edits off, or a third of its
+// letters off, and never more than 3), or "".
+func Closest(w string, words []string) string {
+	best, bestD := "", min(3, max(2, len(w)/3))+1
+	for _, c := range words {
+		if d := editDistance(w, c); d < bestD {
+			best, bestD = c, d
+		}
+	}
+	return best
+}
+
+// editDistance is the Levenshtein distance between a and b.
+func editDistance(a, b string) int {
+	prev := make([]int, len(b)+1)
+	for j := range prev {
+		prev[j] = j
+	}
+	for i := 1; i <= len(a); i++ {
+		cur := make([]int, len(b)+1)
+		cur[0] = i
+		for j := 1; j <= len(b); j++ {
+			cost := 1
+			if a[i-1] == b[j-1] {
+				cost = 0
+			}
+			cur[j] = min(prev[j]+1, cur[j-1]+1, prev[j-1]+cost)
+		}
+		prev = cur
+	}
+	return prev[len(b)]
+}
 
 func (d *Deck) frontMatter(file string, lines []string) int {
 	if len(lines) >= 2 && strings.TrimSpace(lines[0]) == "+++" {
 		d.problem(file, 1, "TOML front matter (+++) is not read: write it as --- with `key: value` lines")
+		for i := 1; i < len(lines); i++ { // skip it, so its lines are not read as the first slide too
+			if strings.TrimSpace(lines[i]) == "+++" {
+				d.tomlFront = true
+				return i + 1
+			}
+		}
 		return 0
 	}
 	if len(lines) < 2 || strings.TrimSpace(lines[0]) != "---" {
@@ -737,11 +805,21 @@ func (d *Deck) frontMatter(file string, lines []string) int {
 		list = ""
 		if ListKeys[m[1]] {
 			list = m[1]
-			if m[2] != "" {
+			if _, flow := flowList(m[2]); m[2] != "" && !flow {
 				d.problem(file, f.ln, "%s: write its items as `- …` lines under it", m[1])
 			}
 		}
-		key, val := m[1], strings.Trim(metaCommentRE.ReplaceAllString(m[2], ""), `"'`)
+		key, val := m[1], metaValue(m[2])
+		if items, ok := flowList(val); ok { // tags: [a, b, c]: YAML's flow list
+			if ListKeys[key] {
+				for _, it := range items {
+					d.Meta.Lists = append(d.Meta.Lists, MetaLine{key, it, f.ln})
+				}
+				list = ""
+				continue
+			}
+			val = strings.Join(items, ", ")
+		}
 		if f.block {
 			key, val = m[1], f.value // a block scalar's text, as written
 		}
@@ -750,7 +828,11 @@ func (d *Deck) frontMatter(file string, lines []string) int {
 			d.Meta.Lifecycle = append(d.Meta.Lifecycle, MetaLine{key, m[2], f.ln})
 		}
 		if !d.setMeta(key, val) {
-			d.problem(file, f.ln, "unknown front matter key %q (known: %s)", key, strings.Join(MetaKeys, ", "))
+			if near := Closest(key, MetaKeys); near != "" {
+				d.problem(file, f.ln, "unknown front matter key %q: did you mean %q? (si rules front matter lists them all)", key, near)
+			} else {
+				d.problem(file, f.ln, "unknown front matter key %q (si rules front matter lists them all)", key)
+			}
 			continue
 		}
 		if key == "transition" || key == "layout" || key == "aspect" { // checked below, once the type is known (web demos, infographics)
@@ -1268,7 +1350,7 @@ func (d *Deck) buildSlides(lines []srcLine) {
 		d.problem(d.Path, 0, "empty deck: start with a `# Title` line")
 		return
 	}
-	if d.Slides[0].Kind != KindTitle {
+	if d.Slides[0].Kind != KindTitle && !d.tomlFront { // TOML front matter is reported once, above
 		d.problem(d.Path, d.Slides[0].Line, "missing title: a deck starts with a `# H1` title slide")
 	}
 	if last := d.Slides[len(d.Slides)-1]; len(d.Slides) > 1 && last.Kind == KindSection {

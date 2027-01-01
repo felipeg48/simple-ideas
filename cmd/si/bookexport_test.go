@@ -40,3 +40,30 @@ func TestBuildArticleExportAndDeckRefusal(t *testing.T) {
 		t.Errorf("a deck with --docx: exit %d, %s", code, stderr.String())
 	}
 }
+
+// si.conf's markdown switches reach the HTML and every export alike, and a
+// page's own switch wins (issue #72).
+func TestMarkdownSwitchesMatchAcrossOutputs(t *testing.T) {
+	dir := t.TempDir()
+	os.WriteFile(filepath.Join(dir, "si.conf"), []byte("markdown.typographer: on\nmarkdown.math: off\n"), 0o644)
+	os.WriteFile(filepath.Join(dir, "note.md"), []byte("---\ntype: article\n---\n# Note\n\nSay \"hi\" for $x$ here.\n"), 0o644)
+	os.WriteFile(filepath.Join(dir, "own.md"), []byte("---\ntype: article\ntypographer: off\nmath: on\n---\n# Own\n\nSay \"hi\" for $x$ here.\n"), 0o644)
+	out := t.TempDir()
+	var stdout, stderr bytes.Buffer
+	if code := run([]string{"build", "-o", out, "--md", "--epub", dir}, &stdout, &stderr); code != 0 {
+		t.Fatalf("exit %d: %s", code, stderr.String())
+	}
+	read := func(f string) string { b, _ := os.ReadFile(filepath.Join(out, f)); return string(b) }
+	if h := read("note.html"); !strings.Contains(h, "&ldquo;hi&rdquo; for $x$") || strings.Contains(h, "<math") {
+		t.Errorf("note.html does not follow si.conf")
+	}
+	if md := read("md/note.md"); !strings.Contains(md, `“hi” for \$x\$`) {
+		t.Errorf("md/note.md does not match its HTML:\n%s", md)
+	}
+	if h := read("own.html"); !strings.Contains(h, "&quot;hi&quot; for <math") && !strings.Contains(h, `"hi" for <math`) {
+		t.Errorf("own.html: the page's own switches should win")
+	}
+	if md := read("md/own.md"); !strings.Contains(md, `"hi" for $x$`) {
+		t.Errorf("md/own.md does not match its HTML:\n%s", md)
+	}
+}

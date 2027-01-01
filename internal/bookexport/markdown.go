@@ -99,6 +99,9 @@ func mdBlock(b Block, name map[string]string) string {
 		if b.Num != "" {
 			t = b.Num + " " + t
 		}
+		if b.OwnID { // ## Cost {#cost}: its links keep working
+			t += " {#" + b.ID + "}"
+		}
 		return strings.Repeat("#", b.Level) + " " + t + "\n"
 	case Para:
 		return mdRuns(b.Runs) + "\n"
@@ -203,6 +206,19 @@ func mdBlock(b Block, name map[string]string) string {
 		return w.String()
 	case Rule:
 		return "---\n"
+	case Formula:
+		return "$$\n" + b.Text + "\n$$\n"
+	case Notes: // [^3]: The note. (later paragraphs indented under it)
+		var w strings.Builder
+		for i, it := range b.Items {
+			var parts []string
+			for _, k := range it {
+				parts = append(parts, strings.TrimRight(mdBlock(k, name), "\n"))
+			}
+			body := strings.ReplaceAll(strings.Join(parts, "\n\n"), "\n", "\n    ")
+			w.WriteString(fmt.Sprintf("[^%d]: %s\n", b.Start+i, strings.ReplaceAll(body, "\n    \n", "\n\n")))
+		}
+		return w.String()
 	}
 	return ""
 }
@@ -221,6 +237,18 @@ func mdRuns(runs []Run) string {
 	for _, r := range runs {
 		if r.Text == "\n" {
 			w.WriteString("\\\n")
+			continue
+		}
+		if r.Note != 0 {
+			fmt.Fprintf(&w, "[^%d]", r.Note)
+			continue
+		}
+		if r.Math { // the LaTeX as written: $…$, $$…$$
+			d := "$"
+			if r.Display {
+				d = "$$"
+			}
+			w.WriteString(d + r.Text + d)
 			continue
 		}
 		t := r.Text
@@ -250,6 +278,8 @@ func mdRuns(runs []Run) string {
 		}
 		if r.Link != "" {
 			core = "[" + core + "](" + r.Link + ")"
+		} else if r.Anchor != "" {
+			core = "[" + core + "](#" + r.Anchor + ")"
 		}
 		w.WriteString(lead + core + trail)
 	}
@@ -269,7 +299,7 @@ func mdText(t string) string {
 	rs := []rune(t)
 	for i, r := range rs {
 		switch r {
-		case '\\', '`', '*', '[', ']', '<':
+		case '\\', '`', '*', '[', ']', '<', '$':
 			w.WriteRune('\\')
 		case '_':
 			if i > 0 && i < len(rs)-1 && isWord(rs[i-1]) && isWord(rs[i+1]) {

@@ -12,9 +12,10 @@ import (
 // KindHighlight is the AST node kind of a ==highlight==.
 var KindHighlight = mdx.KindHighlight
 
-// NewParser is si's markdown dialect (internal/mdx) for walking the AST;
-// its HTML renderer is not si's.
-func NewParser() goldmark.Markdown { return mdx.New(mdx.Options{}) }
+// NewParser is si's markdown dialect (internal/mdx) with a page's options
+// (deck.MarkdownOptions), for walking the AST or plain HTML; its HTML
+// renderer is not si's page renderer.
+func NewParser(o mdx.Options) goldmark.Markdown { return mdx.New(o) }
 
 // Highlight is si's code highlighter: HTML with <span class="si-tk-KIND"> tokens
 // (c comment, s string, k keyword, n number, f function, v variable, m meta, y type).

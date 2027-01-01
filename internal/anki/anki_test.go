@@ -6,13 +6,14 @@ import (
 	"testing"
 
 	"github.com/felipeg48/simple-ideas/internal/deck"
+	"github.com/felipeg48/simple-ideas/internal/mdx"
 )
 
 func TestRoundTrip(t *testing.T) {
 	src := "## What does `statement_timeout` cancel? · tag=Postgres basics\n?\nAny **single** statement, ==cancelled==.\n\n## Code\n?\n```sql\nSET a = 1;\nSET b = 2;\n```\n\n## Fill\nSet {{timeouts}} per {{role}}.\n"
 	_, cards, _ := deck.ParseCards(src)
 	var b bytes.Buffer
-	if err := Export(&b, cards); err != nil {
+	if err := Export(&b, cards, mdx.Options{}); err != nil {
 		t.Fatal(err)
 	}
 	out := b.String()

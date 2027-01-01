@@ -13,6 +13,7 @@ import (
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
 	"github.com/felipeg48/simple-ideas/internal/deck"
+	"github.com/felipeg48/simple-ideas/internal/mdx"
 	"github.com/felipeg48/simple-ideas/internal/render"
 	"github.com/yuin/goldmark/ast"
 	east "github.com/yuin/goldmark/extension/ast"
@@ -55,7 +56,9 @@ type textRenderer struct {
 	src        []byte
 }
 
-var md = render.NewParser()
+// md is the dialect with its default switches: the terminal draws text, so
+// typographer: (HTML entities) stays off; a formula shows as its LaTeX.
+var md = render.NewParser(mdx.Options{})
 
 func (r *textRenderer) st() lipgloss.Style { return lipgloss.NewStyle().Foreground(r.pal.FG) }
 
@@ -298,6 +301,8 @@ func (r *textRenderer) inline(n ast.Node, st lipgloss.Style) string {
 			b.WriteString(st.Foreground(r.pal.Accent).Underline(true).Hyperlink(u).Render(u))
 		case *ast.Image:
 			b.WriteString(st.Foreground(r.pal.Muted).Render("▣ " + render.TextOf(x, r.src)))
+		case *mdx.Math:
+			b.WriteString(st.Italic(true).Render(x.TeX))
 		case *ast.RawHTML:
 			// inline tags are dropped; a <br> becomes a line break
 			for i := 0; i < x.Segments.Len(); i++ {

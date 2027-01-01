@@ -14,6 +14,7 @@ import (
 
 	"github.com/felipeg48/simple-ideas/internal/assets"
 	"github.com/felipeg48/simple-ideas/internal/deck"
+	"github.com/felipeg48/simple-ideas/internal/mdx"
 	"github.com/yuin/goldmark/ast"
 	east "github.com/yuin/goldmark/extension/ast"
 	"github.com/yuin/goldmark/text"
@@ -94,7 +95,6 @@ type tocEntry struct {
 }
 
 var (
-	calloutRE = regexp.MustCompile(`(?i)^\[!(note|tip|important|warning|caution)\]$`)
 	docHeadRE = regexp.MustCompile(`(?s)<h([23])((?:\s[^>]*)?)>(.*?)</h[23]>`)
 	attrIDRE  = regexp.MustCompile(`\sid="([^"]*)"`)
 	// customIDRE is a heading's own id: "## Jitter {#jitter}"
@@ -145,9 +145,7 @@ func (dr *deckRenderer) docBody(s *deck.Slide, sl slugger, title *string) (strin
 				*title = ""
 			}
 		case *ast.Blockquote:
-			if cl := callout(n, src); cl != nil {
-				doc.ReplaceChild(doc, n, cl)
-			} else if dr.d.IsDemo() {
+			if mdx.AlertKind(n) == "" && dr.d.IsDemo() { // an alert is a callout (mdx); another quote in a demo may be a said line
 				if say := sayCallout(n, src); say != nil {
 					doc.ReplaceChild(doc, n, say)
 				}
@@ -330,53 +328,6 @@ func refLine(lines []string, msg string) int {
 		}
 	}
 	return 0
-}
-
-// calloutIcons are the 24×24 stroke icons of the five callout kinds.
-var calloutIcons = map[string]string{
-	"note":      `<circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 7.5h.01"/>`,
-	"tip":       `<path d="M9 18h6"/><path d="M10 21h4"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1 2V16h5.2v-.2c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/>`,
-	"important": `<path d="M4 5h16v11H9l-5 4z"/><path d="M12 8v3.5"/><path d="M12 14h.01"/>`,
-	"warning":   `<path d="M12 3.5 2.5 20h19z"/><path d="M12 10v4"/><path d="M12 17h.01"/>`,
-	"caution":   `<path d="M8.2 3h7.6L21 8.2v7.6L15.8 21H8.2L3 15.8V8.2z"/><path d="M12 8v4.5"/><path d="M12 16h.01"/>`,
-}
-
-// callout turns a GitHub alert (a blockquote whose first line is `[!NOTE]`,
-// `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]` or `[!CAUTION]`) into a callout;
-// nil for an ordinary quote.
-func callout(bq *ast.Blockquote, src []byte) ast.Node {
-	p, ok := bq.FirstChild().(*ast.Paragraph)
-	if !ok || p.Lines().Len() == 0 {
-		return nil
-	}
-	line := p.Lines().At(0)
-	m := calloutRE.FindStringSubmatch(strings.TrimSpace(string(line.Value(src))))
-	if m == nil {
-		return nil
-	}
-	for c := p.FirstChild(); c != nil; {
-		next := c.NextSibling()
-		t, ok := c.(*ast.Text)
-		if !ok || t.Segment.Start >= line.Stop {
-			break
-		}
-		p.RemoveChild(p, c)
-		c = next
-	}
-	if p.ChildCount() == 0 {
-		bq.RemoveChild(bq, p)
-	}
-	kind := strings.ToLower(m[1])
-	d := &divNode{class: "si-callout", attrs: [][2]string{{"data-kind", kind}}}
-	d.AppendChild(d, &rawNode{html: fmt.Sprintf(`<p class="si-callout-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">%s</svg>%s</p>`,
-		calloutIcons[kind], strings.ToUpper(kind[:1])+kind[1:])})
-	for c := bq.FirstChild(); c != nil; {
-		next := c.NextSibling()
-		bq.RemoveChild(bq, c)
-		d.AppendChild(d, c)
-		c = next
-	}
-	return d
 }
 
 // slugger makes GitHub-style heading ids: lower case, spaces to hyphens,

@@ -19,7 +19,7 @@ func exampleBook(t *testing.T) *Book {
 	if err != nil {
 		t.Fatal(err)
 	}
-	b, err := FromGuide(g)
+	b, err := FromGuide(g, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -75,7 +75,7 @@ func TestCodeLinesMarkers(t *testing.T) {
 }
 
 func TestAdmonitionsAndLists(t *testing.T) {
-	c := newConv()
+	c := newConv(nil)
 	c.file = "/x/a.md"
 	c.slugs = map[string]bool{}
 	bs := c.blocks("> [!WARNING]\n> Do not retry twice.\n\n1. one\n2. two\n   - nested\n\n<!-- steps: focus -->\n\n```chart\nbar\n```\n", "/x", "/x/a.md", "", "")
@@ -247,5 +247,67 @@ func TestLetterPaper(t *testing.T) {
 	}
 	if (Options{Letter: true}).textW() != 468 || (Options{}).textW() != float64(11906-2880)/20 {
 		t.Error("text widths")
+	}
+}
+
+// The exports read the page as its HTML does (issue #72): math kept as LaTeX
+// in Markdown, MathML in EPUB, footnotes as real notes, {#id} and its links
+// kept, the page's typographer: and math: switches obeyed.
+func TestDialectInExports(t *testing.T) {
+	dir := t.TempDir()
+	page := func(front string) *Book {
+		p := filepath.Join(dir, "note.md")
+		os.WriteFile(p, []byte("---\ntype: article\ntitle: Costs\n"+front+"---\n\n# Costs\n\n"+
+			"Intro \"quoted\" -- and $5.\n\n## Cost of a parcel {#cost .wide}\n\n> [!TIP]\n> Weigh it first.\n\n"+
+			"Rate: $p = w \\cdot r$ for weight $w$[^card].\n\n$$\n\\sum_i w_i\n$$\n\n## Later\n\nSee [the cost section](#cost).\n\n[^card]: The rate card changes monthly.\n"), 0o600)
+		d, err := deck.Parse(p)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return FromDeck(d, nil)
+	}
+	b := page("typographer: on\n")
+	md := Markdown(b, nil)
+	for _, want := range []string{"“quoted” – and \\$5", "## Cost of a parcel {#cost}", "> **Tip:** Weigh it first.", `$p = w \cdot r$ for weight $w$[^1]`,
+		"$$\n\\sum_i w_i\n$$", "See [the cost section](#cost).", "[^1]: The rate card changes monthly."} {
+		if !strings.Contains(md, want) {
+			t.Errorf("md lacks %q:\n%s", want, md)
+		}
+	}
+	data, err := EPUB(b, Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, files := unzip(t, data)
+	ch := string(files["OEBPS/ch01.xhtml"])
+	for _, want := range []string{`<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline">`, `<math xmlns="http://www.w3.org/1998/Math/MathML" display="block">`,
+		`epub:type="noteref" href="#fn-1"`, `<aside epub:type="footnote" id="fn-1">`, `<a href="#cost">`, `<h2 id="cost">`, "“quoted”"} {
+		if !strings.Contains(ch, want) {
+			t.Errorf("epub chapter lacks %q", want)
+		}
+	}
+	if !strings.Contains(string(files["OEBPS/content.opf"]), `properties="mathml"`) {
+		t.Error("the opf does not mark the chapter as holding MathML")
+	}
+	data, err = Docx(b, Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, files = unzip(t, data)
+	doc, notes := string(files["word/document.xml"]), string(files["word/footnotes.xml"])
+	wellFormed(t, "word/footnotes.xml", files["word/footnotes.xml"])
+	for _, want := range []string{`<w:footnoteReference w:id="1"/>`, `w:name="cost"`, `<w:hyperlink w:anchor="cost">`, `Cambria Math`, "“quoted”"} {
+		if !strings.Contains(doc, want) {
+			t.Errorf("document.xml lacks %q", want)
+		}
+	}
+	if !strings.Contains(notes, `<w:footnote w:id="1">`) || !strings.Contains(notes, "The rate card changes monthly.") {
+		t.Errorf("footnotes.xml: %s", notes)
+	}
+	if md := Markdown(page(""), nil); !strings.Contains(md, `"quoted" -- and`) {
+		t.Errorf("typographer off by default:\n%s", md)
+	}
+	if md := Markdown(page("math: off\n"), nil); !strings.Contains(md, `Rate: \$p = w \\cdot r\$`) {
+		t.Errorf("math: off keeps the dollars as text:\n%s", md)
 	}
 }

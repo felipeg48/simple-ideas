@@ -1,12 +1,19 @@
 # 2. Front matter
 
 Optional deck settings: `key: value` lines between two `---` lines at the very
-top of the file. `#` starts a comment line. It reads like YAML, but only this
-part of it: flat `key: value` lines, quoted values, list keys with `- item`
-lines under them, and block scalars for long text (`description: |` keeps the
-indented lines' breaks, `description: >` folds them into one paragraph).
+top of the file. `#` starts a comment line, and ` # …` after a value is a
+comment too (`lang: en # British spelling` is `en`; `title: Order #4711`
+keeps its `#`, and a quoted value keeps everything inside its quotes). It
+reads like YAML, but only this part of it: flat `key: value` lines, quoted
+values, list keys with `- item` lines under them or a flow list on the line
+(`tags: [retries, queues]`; a key that takes one value reads it as
+`retries, queues`), and block scalars for long text (`description: |` keeps
+the indented lines' breaks, `description: >` folds them into one paragraph).
 Nested maps (`author:` with indented `name:` lines under it) are not read and
-`si check` names each such line; TOML front matter (`+++`) is a problem.
+`si check` names each such line; TOML front matter (`+++`) is one problem
+(its lines are skipped, not read as the first slide). A key si does not know
+is a problem that names the nearest known key (`musci` → did you mean
+`music`?).
 
 ```markdown
 ---

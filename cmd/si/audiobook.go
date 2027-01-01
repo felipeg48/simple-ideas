@@ -35,7 +35,7 @@ func buildAudiobook(src, out string, o *options, cfg *config.Config, stdout, std
 	if why := v.Ready(); why != "" {
 		return fmt.Errorf("voice %s: %s", v, why)
 	}
-	b, err := bookexport.FromGuide(g)
+	b, err := bookexport.FromGuide(g, cfg)
 	if err != nil {
 		return err
 	}

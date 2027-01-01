@@ -655,7 +655,34 @@ func TestFrontMatterYAMLSubset(t *testing.T) {
 		t.Errorf("nested: %+v", d.Warnings)
 	}
 	d, _ = Parse(filepath.Join(dir, "c.md"))
-	if len(d.Problems) == 0 || !strings.Contains(d.Problems[0].Msg, "TOML") {
-		t.Errorf("toml: %+v", d.Problems)
+	if len(d.Problems) != 1 || !strings.Contains(d.Problems[0].Msg, "TOML") || len(d.Warnings) != 0 {
+		t.Errorf("toml, once: %+v %+v", d.Problems, d.Warnings)
+	}
+}
+
+// YAML comments leave the value, flow lists are read, an unknown key names
+// the nearest known one (issue #72).
+func TestFrontMatterCommentsFlowListsAndSuggestions(t *testing.T) {
+	d, _ := ParseSource("d.md", "---\ntitle: \"A # b\"\nlang: en # trailing comment\nsubtitle: Order #4711\ntags: [a, \"b c\", d]\nmusci: x\nzzqqxx: y\n---\n\n# T\n", Meta{Type: "deck"})
+	if d.Meta.Title != "A # b" || d.Meta.Lang != "en" || d.Meta.Subtitle != "Order #4711" || d.Meta.Tags != "a, b c, d" {
+		t.Errorf("meta = title %q lang %q subtitle %q tags %q", d.Meta.Title, d.Meta.Lang, d.Meta.Subtitle, d.Meta.Tags)
+	}
+	if len(d.Problems) != 2 || !strings.Contains(d.Problems[0].Msg, `did you mean "music"?`) || strings.Contains(d.Problems[1].Msg, "did you mean") || strings.Contains(d.Problems[1].Msg, "title, author") {
+		t.Errorf("unknown keys: %+v", d.Problems)
+	}
+	d, _ = ParseSource("m.md", "---\ntype: status\ntitle: S\nmeta: [Owner Ada, Due May]\n---\n\n# S\n", Meta{Type: "deck"})
+	if len(d.Meta.Lists) != 2 || d.Meta.Lists[1].Val != "Due May" {
+		t.Errorf("flow list for a list key: %+v %+v", d.Meta.Lists, d.Problems)
+	}
+}
+
+// A slide heading's own {#id .class} gives the slide its anchor and classes.
+func TestSlideHeadingAttributes(t *testing.T) {
+	d, _ := ParseSource("d.md", "# T\n\n---\n\n## Cost {#cost .wide .wide}\n\nx\n\n---\n\n## Two {.big .red}\n\ny\n", Meta{Type: "deck"})
+	if s := d.Slides[1]; s.Title != "Cost" || s.Anchor != "cost" || s.HeadClass != "wide" {
+		t.Errorf("slide 2: %q %q %q", s.Title, s.Anchor, s.HeadClass)
+	}
+	if s := d.Slides[2]; s.Title != "Two" || s.Anchor != "" || s.HeadClass != "big red" {
+		t.Errorf("slide 3: %q %q %q", s.Title, s.Anchor, s.HeadClass)
 	}
 }

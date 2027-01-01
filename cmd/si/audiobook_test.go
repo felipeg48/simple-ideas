@@ -28,7 +28,7 @@ func TestAudiobookTextAndSelection(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	b, err := bookexport.FromGuide(g)
+	b, err := bookexport.FromGuide(g, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

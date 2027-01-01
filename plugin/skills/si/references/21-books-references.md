@@ -109,7 +109,13 @@ theme: paper
   plain word, `<!-- … -->` directives and raw HTML are dropped, code callouts
   become `(1)` markers and a numbered list after the block, alerts (and
   AsciiDoc admonitions) a quote with a bold **Note:** label. Works the same
-  from `.adoc` chapters.
+  from `.adoc` chapters. Math, footnotes and heading ids survive (§13):
+  Markdown keeps `$…$` / `$$…$$` as written, `[^1]` notes, `## Cost {#cost}`
+  and its `[…](#cost)` links; EPUB draws formulas as MathML and makes each
+  note a pop-up footnote; Word gets real footnotes and bookmarks for the
+  links, and a formula as its LaTeX in Cambria Math (Word's own equations,
+  OMML, are not written yet); RTF shows the LaTeX in italics and the notes
+  as a numbered list.
 
   ```bash
   si build book/ -o out/ --md      # out/md/book.md (the whole book, a pandoc title block first),

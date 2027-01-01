@@ -17,10 +17,10 @@ import (
 	"strings"
 
 	"github.com/felipeg48/simple-ideas/internal/deck"
+	"github.com/yuin/goldmark"
 )
 
 var (
-	md      = mdx.New(mdx.Options{})
 	markRE  = regexp.MustCompile(`==([^=\n]+)==`)
 	preRE   = regexp.MustCompile(`(?s)<pre.*?</pre>`)
 	headRE  = regexp.MustCompile(`^#{1,6}\s+`)
@@ -28,8 +28,8 @@ var (
 )
 
 // toHTML is one field: the Markdown as HTML on one line (a code block keeps
-// its lines as <br>).
-func toHTML(src string) string {
+// its lines as <br>), in si's dialect (alerts, footnotes, math as MathML).
+func toHTML(md goldmark.Markdown, src string) string {
 	var b bytes.Buffer
 	md.Convert([]byte(markRE.ReplaceAllString(src, "<mark>$1</mark>")), &b)
 	out := preRE.ReplaceAllStringFunc(strings.TrimSpace(b.String()), func(p string) string {
@@ -40,8 +40,10 @@ func toHTML(src string) string {
 
 // Export writes the cards as an Anki import file: Basic notes (front, back)
 // and Cloze notes (each gap its own cN, so Anki asks them one at a time), a
-// card's tag as its Anki tag.
-func Export(w io.Writer, cards []deck.Card) error {
+// card's tag as its Anki tag. o is the page's Markdown dialect
+// (deck.MarkdownOptions).
+func Export(w io.Writer, cards []deck.Card, o mdx.Options) error {
+	md := mdx.New(o)
 	if _, err := io.WriteString(w, "#separator:tab\n#html:true\n#notetype column:4\n#tags column:3\n"); err != nil {
 		return err
 	}
@@ -49,7 +51,7 @@ func Export(w io.Writer, cards []deck.Card) error {
 	cw.Comma = '\t'
 	for _, c := range cards {
 		front := headRE.ReplaceAllString(c.Front, "")
-		kind, back := "Basic", toHTML(c.Back)
+		kind, back := "Basic", toHTML(md, c.Back)
 		if c.Cloze {
 			n := 0
 			front = deck.GapRE.ReplaceAllStringFunc(front, func(m string) string {
@@ -59,7 +61,7 @@ func Export(w io.Writer, cards []deck.Card) error {
 			kind, back = "Cloze", ""
 		}
 		tag := strings.Join(strings.Fields(c.Tag), "_")
-		if err := cw.Write([]string{toHTML(front), back, tag, kind}); err != nil {
+		if err := cw.Write([]string{toHTML(md, front), back, tag, kind}); err != nil {
 			return err
 		}
 	}

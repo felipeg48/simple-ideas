@@ -1676,7 +1676,7 @@ func build(src string, o *options, stdout, stderr io.Writer) int {
 			}
 			if o.wantsExport() {
 				if exportable(d) {
-					if !exportDocs(bookexport.FromDeck(d), out, d.Name, d.Meta.Theme, o, stdout, stderr) {
+					if !exportDocs(bookexport.FromDeck(d, cfg), out, d.Name, d.Meta.Theme, o, stdout, stderr) {
 						failed = true
 					}
 				} else if len(files) == 1 {
@@ -2981,7 +2981,7 @@ func buildGuide(g *deck.Guide, out string, o *options, css []render.Stylesheet, 
 	}
 	if chrome != "" { // a book: the one-file edition printed to PDF
 		err := fmt.Errorf("no book")
-		if b, berr := bookexport.FromGuide(g); berr != nil {
+		if b, berr := bookexport.FromGuide(g, cfg); berr != nil {
 			err = berr
 		} else {
 			if o.splitChapters || len(o.chapters) > 0 {
