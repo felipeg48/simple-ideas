@@ -81,7 +81,17 @@ export function DiagramEditor(p: { path: string; text: string; line: number; get
     const w = frame.current?.contentWindow;
     if (w && ready.current) w.postMessage({ type: "si-dg-data", html: r.html, select: r.select }, "*");
   };
-  const run = async (op: DiagramOp | null, select = last.current.select): Promise<Resp | null> => {
+  // One request at a time, in the order asked: each reads the text and the
+  // selection the one before it left. Side by side, a redraw sent while a
+  // click's selection was on its way answered last and took the selection
+  // (and the name being typed) away.
+  const queue = useRef<Promise<unknown>>(Promise.resolve());
+  const run = (op: DiagramOp | null, select?: string): Promise<Resp | null> => {
+    const next = queue.current.then(() => runNow(op, select ?? last.current.select));
+    queue.current = next;
+    return next;
+  };
+  const runNow = async (op: DiagramOp | null, select: string): Promise<Resp | null> => {
     const cur = props.current;
     try {
       const r = await api.diagram(cur.path, cur.getText(), line.current, select, op) as Resp; // the editor's text now (an Undo may be newer than p.text)
@@ -238,7 +248,10 @@ export function DiagramEditor(p: { path: string; text: string; line: number; get
 
 function NameInput(p: { id: string; value: string; inputRef: { current: HTMLInputElement | null }; onSet(v: string): void }) {
   const [v, setV] = useState(p.value);
-  useEffect(() => setV(p.value), [p.value]);
+  // a new value from outside replaces what is typed, in the render itself: an
+  // effect runs after the paint, late enough to undo text typed meanwhile
+  const [from, setFrom] = useState(p.value);
+  if (from !== p.value) { setFrom(p.value); setV(p.value); }
   // the box's own value: Enter can come before the render that sets v
   const commit = (el: HTMLInputElement) => { const t = el.value.trim(); if (t && t !== p.value) p.onSet(t); };
   return (

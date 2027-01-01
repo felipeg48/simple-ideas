@@ -40,7 +40,10 @@ export function Inspector(p: { slide: Slide | null; rules: Rules | null; onSet(n
 /** Field is a text input that writes its value back on Enter or when it loses focus. */
 function Field(p: { id: string; label: string; value: string; placeholder: string; onSet(v: string): void }) {
   const [v, setV] = useState(p.value);
-  useEffect(() => setV(p.value), [p.value]);
+  // a new value from outside replaces what is typed, in the render itself: an
+  // effect runs after the paint, late enough to undo text typed meanwhile
+  const [from, setFrom] = useState(p.value);
+  if (from !== p.value) { setFrom(p.value); setV(p.value); }
   const commit = (el: HTMLInputElement) => { if (el.value.trim() !== p.value) p.onSet(el.value); }; // the box's own value: Enter can come before the render that sets v
   return (
     <>
