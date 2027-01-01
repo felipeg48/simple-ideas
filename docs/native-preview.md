@@ -334,9 +334,17 @@ and links), read again only for the pages whose files changed: the page's
 cross-references, index term numbers, search data and the book's link
 checks come out as the whole folder build writes them. A chapter of a
 200-chapter book answers an edit in about 20 ms (`BenchmarkNativeBookPageEdit`;
-7.2 rendered the whole book, about 700 ms). A change to any other file (an
-include, `_nav.md`, a partial, `si.conf`, a theme, a picture) renders every
-page again once. Previewing `_nav.md` (the cover) renders the whole book. Every page of the folder is checked for references outside the
+7.2 rendered the whole book, about 700 ms). A changed include renders the
+pages that include it again. A change to another file the book reads
+(`_nav.md`, a partial, `si.conf`, a style sheet, a picture or data file in
+the book's folder, a file outside it that a page names) renders every page
+again once. A file the book does not read changes nothing: another
+document saved or previewed with an edited buffer, a new file elsewhere in
+the workspace, a new document in the book's folder that `_nav.md` does not
+list, a `.DS_Store` (`BenchmarkNativeBookPageAfterChange`). A file outside
+the book's folder counts as read when a page, an include, `_nav.md` or
+`si.conf` holds its name; `si_native_invalidate` reads everything again.
+Previewing `_nav.md` (the cover) renders the whole book. Every page of the folder is checked for references outside the
 workspace, not only the selected one. A course folder (`_course.md`) still
 previews page by page. `si check book/_nav.md` checks the whole book.
 
