@@ -115,7 +115,7 @@ await click("Pay");
 await until(async () => (await page.inputValue("#dg-name")) === "Pay", 4000, "Pay selected");
 await page.fill("#dg-name", "Charge");
 await page.press("#dg-name", "Enter");
-await until(async () => (await text()).includes("Start → Charge") && (await text()).includes("Charge → End"), 4000, "the rename");
+await until(async () => (await text()).includes("Start → Charge") && (await text()).includes("Charge → End"), 4000, "the rename").catch(async (e) => { throw new Error(e.message + ": text " + JSON.stringify(await text()) + ", name box " + JSON.stringify(await page.inputValue("#dg-name")) + ", panel " + JSON.stringify(await page.textContent(".dgx .mapx-side"))); });
 ok(true, "renaming writes every line");
 
 await click("Charge");
