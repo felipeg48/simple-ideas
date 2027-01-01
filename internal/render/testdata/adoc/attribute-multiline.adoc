@@ -1,0 +1,10 @@
+// doc: ` + \`
+:long: first line + \
+second line \
+third
+:plain: one \
+two
+
+{long}
+
+{plain}

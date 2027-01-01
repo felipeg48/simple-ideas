@@ -1,0 +1,17 @@
+// doc: `:idprefix!:`
+:idprefix:
+:idseparator: -
+
+== Five Six
+
+:idprefix!:
+:idseparator!:
+
+== Seven Eight
+
+:idprefix: x_
+:!idseparator:
+
+== Nine Ten
+
+See <<five-six>>, <<_seven_eight>> and <<x_nine_ten>>.

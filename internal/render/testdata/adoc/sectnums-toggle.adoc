@@ -1,0 +1,14 @@
+// doc: `:sectnums!:`
+:sectnums:
+
+== One
+
+=== One Sub
+
+:sectnums!:
+
+== Unnumbered
+
+:sectnums:
+
+== Two

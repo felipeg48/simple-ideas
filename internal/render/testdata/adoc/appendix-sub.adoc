@@ -1,0 +1,16 @@
+// doc: `[appendix]`
+:sectnums:
+
+== Body
+
+[appendix]
+== App
+
+=== App Sub
+
+==== App Sub Sub
+
+[appendix]
+== App Two
+
+=== App Two Sub

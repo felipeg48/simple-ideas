@@ -1,0 +1,8 @@
+// doc: no id given
+== Section with `code` and *bold* and https://x.org[link]
+
+== See link:foo.html[the page] now
+
+== Read https://x.org[the site]
+
+See <<_see_the_page_now>> and <<_read_the_site>>.

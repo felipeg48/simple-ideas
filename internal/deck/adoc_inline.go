@@ -247,6 +247,7 @@ func (in *adocInl) run(s string) string {
 	// what is left is text: escape what Markdown would read
 	if !in.plain {
 		s = adocEscapeMD(s)
+		s = strings.ReplaceAll(s, tokBackslash, in.hold(`\\`)) // {backslash}: the character, in Markdown
 	} else {
 		s = strings.ReplaceAll(s, `\`, "")
 	}
@@ -297,8 +298,18 @@ func replaceGroups(re *regexp.Regexp, s string, f func(g []string) string) strin
 func (in *adocInl) quotes(s string) string {
 	tag := func(name, role, body string) string {
 		cls := ""
-		if role != "" {
-			cls = ` class="` + html.EscapeString(adocRoles(role)) + `"`
+		if i := strings.IndexByte(role, '#'); i >= 0 { // [#id.role]#text#: the span keeps its id
+			id := role[i+1:]
+			if j := strings.IndexAny(id, ".% "); j >= 0 {
+				id = id[:j]
+			}
+			if id != "" {
+				in.c.defineID(id, "", in.line)
+				cls = ` id="` + html.EscapeString(id) + `"`
+			}
+		}
+		if r := adocRoles(role); r != "" {
+			cls += ` class="` + html.EscapeString(r) + `"`
 		}
 		body = in.quotes(body)
 		if !in.plain && role == "" && (name == "strong" || name == "em") && mdFlankSafe(body) {

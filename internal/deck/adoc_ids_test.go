@@ -121,3 +121,21 @@ func TestAdocCollapsibleAndRoles(t *testing.T) {
 		}
 	}
 }
+
+// TestAdocAttributesFromTheirLine: imagesdir and sectnums act from their
+// line, an unset idprefix or idseparator is the default again, a link in a
+// title gives the id its text, a span keeps its id (#90).
+func TestAdocAttributesFromTheirLine(t *testing.T) {
+	md := adocToMarkdown("= T\n\nimage::a.png[]\n\n:imagesdir: img\n\nimage::b.png[]\n\n:sectnums:\n\n== One\n\n:sectnums!:\n\n== Plain\n\n:sectnums:\n\n== Two\n\n[appendix]\n== App\n\n=== App Sub\n\n" +
+		":sectnums!:\n:idprefix:\n:idseparator: -\n\n== Five Six\n\n:idprefix!:\n:idseparator!:\n\n== Seven Eight\n\n== Section with `code` and *bold* and https://x.org[link]\n\n" +
+		"Some [#anid.r]#text#. A {backslash}{backtick} pair.\n\n[#fig]\n.Floor plan\nimage::c.png[]\n\nSee <<fig>>.\n")
+	for _, w := range []string{"](a.png)", "](img/b.png)", `## 1\. One {#_one}`, "## Plain {#_plain}", `## 2\. Two {#_two}`, "### A.1. App Sub {#_app_sub}", "{#five-six}", "{#_seven_eight}",
+		"{#_section_with_code_and_bold_and_link}", `<span id="anid" class="r">text</span>`, "A \\\\\\` pair", "[Floor plan](#fig)"} {
+		if !strings.Contains(md, w) {
+			t.Errorf("missing %q in:\n%s", w, md)
+		}
+	}
+	if md := adocToMarkdown("= T\n:long: first + \\\nsecond \\\nthird\n\n{long}\n"); !strings.Contains(md, "first<br>\nsecond third") {
+		t.Errorf("a + \\ in an attribute value is a hard break:\n%s", md)
+	}
+}

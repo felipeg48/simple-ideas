@@ -306,7 +306,7 @@ func (c *adocConv) table(delim string, inner []aline, ba *battrs, prefix string,
 	}
 	c.blank(prefix, line)
 	if ba.id != "" {
-		c.defineID(ba.id, ba.reftext, line)
+		c.defineID(ba.id, c.blockRef(ba), line)
 	}
 	c.emit(prefix, `<table class="`+html.EscapeString(ba.classes(cls))+`"`+ba.idAttr()+style+`>`, line)
 	if t := c.captioned("table", ba); t != "" {

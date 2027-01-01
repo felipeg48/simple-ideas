@@ -1,0 +1,12 @@
+// doc: `:imagesdir:`
+image::a.png[]
+
+:imagesdir: img
+
+image::b.png[]
+
+An image:c.png[] inline.
+
+:imagesdir!:
+
+image::d.png[]

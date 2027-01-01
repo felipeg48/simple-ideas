@@ -64,6 +64,8 @@ si `---` front matter block, and si passes it through unchanged.
 | AsciiDoc | What it does |
 |---|---|
 | `:name: value`, `:name!:` | sets or unsets an attribute, in document order (an entry in the body applies from that line on) |
+| a value ending with ` \` | continues on the next line, joined by a space; ` + \` keeps a line break there |
+| `:imagesdir:` | the folder in front of the image targets below its line (`:imagesdir!:` ends it) |
 | `{name}` | the attribute's value; an undefined one stays as written and `si check` warns (not inside `stem:[…]`, `pass:[…]` or a `+…+` passthrough, which keep it as written) |
 | `{counter:fig}`, `{counter2:fig}`, `{fig}` | counters: number, letter, or a start value with `{counter:fig:A}` |
 | `{empty}`, `{sp}`, `{nbsp}`, `{zwsp}`, `{amp}`, `{lt}`, `{gt}`, `{quot}`, `{apos}`, `{plus}`, `{brvbar}`, `{vbar}`, `{caret}`, `{backtick}`, `{tilde}`, `{startsb}`, `{endsb}`, `{deg}` … | the built-in character attributes |
@@ -83,9 +85,9 @@ si `---` front matter block, and si passes it through unchanged.
 | `== Section` | a new slide in a deck (`---` and `## Section`), a heading in a document |
 | `=== Sub` … `====== Sub` | `###` … `######` headings |
 | `[[id]]`, `[#id]`, `[#id.role]` before a section | that id, and the role as a class: `## Section {#id .role}` |
-| no id given | Asciidoctor's id: `_` + the title in lower case, words joined by `_` (`== Step 1: Reset` is `#_step_1_reset`, `== A -- B` is `#_ab`: replacements are made first); `:idprefix:`, `:idseparator:` and `:sectids!:` change it from the line where they are set (with `:sectids!:` si still gives the heading a plain id for its contents entry) |
-| `:sectnums:`, `:sectnumlevels: 2` | numbered titles (`1.`, `1.1.`) |
-| `[appendix]` | `Appendix A: Title` (`:appendix-caption:`) |
+| no id given | Asciidoctor's id: `_` + the title in lower case, words joined by `_` (`== Step 1: Reset` is `#_step_1_reset`, `== A -- B` is `#_ab`: replacements are made first); `:idprefix:`, `:idseparator:` and `:sectids!:` change it from the line where they are set, and `:idprefix!:` or `:idseparator!:` is `_` again; a link in the title gives its text only (with `:sectids!:` si still gives the heading a plain id for its contents entry) |
+| `:sectnums:`, `:sectnumlevels: 2` | numbered titles (`1.`, `1.1.`), from the line where it is set; `:sectnums!:` stops the numbers there and a later `:sectnums:` carries on |
+| `[appendix]` | `Appendix A: Title` (`:appendix-caption:`); with `:sectnums:` its sections are `A.1.`, `A.1.1.` |
 | `[discrete]` | a heading that is not a section (no slide, not in the contents) |
 | `:toc:`, `toc::[]` with `:toc: macro`, `:toc: preamble`, `:toclevels: 3`, `:toc-title:` | the table of contents (`<div id="toc" class="toc">`) |
 
@@ -156,14 +158,14 @@ is short of cells is a `si check` warning.
 |---|---|
 | `*strong*`, `**un**constrained`, `_emphasis_`, `__un__constrained` | bold and italic |
 | `` `code` ``, `` `+literal+` `` | inline code |
-| `#mark#` | si's highlight, `==mark==`; `[.role]#text#` is a span with that class |
+| `#mark#` | si's highlight, `==mark==`; `[.role]#text#` is a span with that class, `[#id.role]#text#` one with that id too |
 | `^super^`, `~sub~` | superscript and subscript |
 | `` "`double`" ``, `` '`single`' `` | curly quotes |
 | `(C)`, `(R)`, `(TM)`, `--`, `...`, `->`, `=>`, `<-`, `<=`, `it's` | ©, ®, ™, an em dash, an ellipsis, arrows and a curly apostrophe; `\(C)` keeps it as written |
 | `+text+`, `++text++`, `+++html+++`, `pass:[…]` | passthroughs: the text as written, the last two as raw HTML; a `{name}` inside stays as written (`pass:a[…]` replaces it) |
 | `https://example.com[label]`, `link:page.html[label]`, `<https://…>`, a bare URL, `mailto:a@b.c[mail]`, an email address | links; `label^` or `window=_blank` opens a new tab |
-| `<<id>>`, `<<id,text>>`, `xref:other.adoc#id[text]` | links to the section (named by its title or `reftext`), or to the other page |
-| `<<Section Title>>`, `<<missing>>`, `xref:other.adoc#id[]` | an xref by a section's title reaches it; one that names nothing reads `[missing]` (and `si check` warns); one to another page with no text takes that section's `reftext` or title there, else the page's name |
+| `<<id>>`, `<<id,text>>`, `xref:other.adoc#id[text]` | links to the section or the block (named by its title, a block's `.Title`, or `reftext`), or to the other page |
+| `<<Section Title>>`, `<<missing>>`, `xref:other.adoc#id[]` | an xref by a section's title reaches it (`<<A -- B>>` too: the title is compared as it reads); one that names nothing reads `[missing]` (and `si check` warns); one to another page with no text takes that section's `reftext` or title there, else the page's name |
 | `[[id]]`, `anchor:id[]`, `[[[ref]]]` | anchors and bibliography entries; an id may hold Unicode letters, as in Asciidoctor (`[[début]]`, `<<début>>`) |
 | `footnote:[text]`, `footnote:id[text]`, `footnote:id[]` | si's footnotes, numbered, listed at the end of the slide or page |
 | `image:icon.svg[Icon,20]` | an inline image; with no alt text, Asciidoctor's alt from the file name, and `image:icon.svg[""]` for none |

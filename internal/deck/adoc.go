@@ -66,6 +66,8 @@ type adocConv struct {
 	secIDs     map[string]bool   // sh's
 	secNum     []int
 	appendix   int
+	inAppendix bool  // under an [appendix] section
+	appNum     []int // its sections' numbers
 	toc        []adocTOC
 	tocPlaced  bool
 	inPreamble bool
@@ -82,6 +84,7 @@ type adocConv struct {
 
 type adocXref struct {
 	id    string // the target as written: an id or a title
+	title string // the target as a title reads once its replacements are made (A -- B)
 	text  string // the link text, converted (Markdown, or HTML when plain); "" = the target's
 	plain bool
 	file  string
@@ -234,6 +237,11 @@ func adocConvertIn(src, path string, inherit map[string]string, doc bool, sh *ad
 	c.blocks(body, "", 0)
 	c.flushFoot("", 0)
 	c.finish()
+	if c.pre.backslash {
+		for k, l := range c.out {
+			c.out[k] = strings.ReplaceAll(l, tokBackslash, `\`) // in code and HTML: as it is
+		}
+	}
 	if own {
 		for k, l := range c.out {
 			c.out[k] = sh.resolve(l, func(x adocXref) { c.warnf(x.line, "AsciiDoc: xref to %q: no anchor or section has that id", x.id) })
@@ -326,7 +334,7 @@ func (c *adocConv) header(lines []string) int {
 		}
 		for strings.HasSuffix(m[4], " \\") && k+1 < len(lines) {
 			k++
-			m[4] = strings.TrimSuffix(m[4], " \\") + " " + strings.TrimSpace(lines[k])
+			m[4] = adocContinue(m[4], lines[k])
 		}
 		c.pre.entry(m, k+1)
 	}
@@ -925,7 +933,23 @@ func dedent(lines []aline) []aline {
 // not a letter, digit, space, hyphen or period dropped, spaces, periods and
 // hyphens as idseparator, idprefix in front, a number for a repeat.
 func (c *adocConv) adocSectionID(title string) string {
-	prefix, sep := c.pre.attrs["idprefix"], c.pre.attrs["idseparator"]
+	prefix, ok := c.pre.attrs["idprefix"]
+	if !ok {
+		prefix = "_" // :idprefix!: is the default again, as in Asciidoctor
+	}
+	sep, ok := c.pre.attrs["idseparator"]
+	if !ok {
+		sep = "_"
+	}
+	// a link in the title gives the id its text only
+	for _, re := range []*regexp.Regexp{adocLinkPrefixRE, adocLinkMacroRE} {
+		title = re.ReplaceAllStringFunc(title, func(m string) string {
+			if g := re.FindStringSubmatch(m); g[1] == "" && g[len(g)-1] != "" {
+				return g[len(g)-1]
+			}
+			return m
+		})
+	}
 	// the title as Asciidoctor has it then: replacements made (A -- B is
 	// A&#8201;&#8212;&#8201;B), character references and tags dropped
 	in := &adocInl{c: c, plain: true}
@@ -992,6 +1016,15 @@ func (c *adocConv) defineID(id, reftext string, line int) {
 	c.ids[id] = reftext
 }
 
+// blockRef is what an xref with no text calls a block: its reftext, else
+// its .Title, as in Asciidoctor.
+func (c *adocConv) blockRef(ba *battrs) string {
+	if ba.reftext != "" || ba.title == "" {
+		return ba.reftext
+	}
+	return c.plainTitle(ba.title)
+}
+
 func romanLetter(n int) string { return string(rune('A' + (n-1)%26)) }
 
 func (c *adocConv) section(level int, title string, ba *battrs, line int) {
@@ -1028,20 +1061,31 @@ func (c *adocConv) section(level int, title string, ba *battrs, line int) {
 				cap += " "
 			}
 			shown = cap + romanLetter(c.appendix) + ": " + title
-		} else if _, on := c.pre.attrs["sectnums"]; on && !adocSpecial[style] && c.appendix == 0 {
+			c.inAppendix, c.appNum = true, nil
+		} else if _, on := c.pre.attrs["sectnums"]; on && !adocSpecial[style] {
 			lv, _ := strconv.Atoi(c.pre.attrs["sectnumlevels"])
 			if lv == 0 {
 				lv = 3
 			}
-			for len(c.secNum) < level {
-				c.secNum = append(c.secNum, 0)
+			if level == 1 {
+				c.inAppendix = false
 			}
-			c.secNum = c.secNum[:level]
-			c.secNum[level-1]++
+			nums := &c.secNum
+			if c.inAppendix { // an appendix's sections: A.1., A.1.1.
+				nums = &c.appNum
+			}
+			for len(*nums) < level {
+				*nums = append(*nums, 0)
+			}
+			*nums = (*nums)[:level]
+			(*nums)[level-1]++
 			if level <= lv {
 				var parts []string
-				for _, n := range c.secNum {
+				for _, n := range *nums {
 					parts = append(parts, strconv.Itoa(n))
+				}
+				if c.inAppendix {
+					parts[0] = romanLetter(c.appendix)
 				}
 				shown = strings.Join(parts, ".") + ". " + title
 				numbered = true
@@ -1249,7 +1293,7 @@ func (c *adocConv) paragraph(lines []aline, ba *battrs, prefix string, depth int
 		}
 		c.emit(prefix, `<div class="`+html.EscapeString(ba.classes(cls))+`"`+ba.idAttr()+`>`, n)
 		if ba.id != "" {
-			c.defineID(ba.id, ba.reftext, n)
+			c.defineID(ba.id, c.blockRef(ba), n)
 		}
 		if ba.title != "" {
 			c.emit(prefix, `<div class="title">`+c.inlinePlain(ba.title)+`</div>`, n)
@@ -1364,7 +1408,7 @@ func (c *adocConv) listing(body []aline, ba *battrs, prefix string, line int) {
 	if v := ba.named["id"]; v != "" { // id=NAME: si's code-window show (or chart) id, as in the Markdown fence
 		info += " id=" + v
 	} else if ba.id != "" { // [#name]: an anchor before the block
-		c.defineID(ba.id, ba.reftext, line)
+		c.defineID(ba.id, c.blockRef(ba), line)
 		c.blank(prefix, line)
 		c.emit(prefix, `<a id="`+html.EscapeString(ba.id)+`"></a>`, line)
 	}
@@ -1389,7 +1433,7 @@ func (c *adocConv) literal(body []aline, ba *battrs, prefix string, line int) {
 		t = `<div class="title">` + c.inlinePlain(ba.title) + `</div>`
 	}
 	if ba.id != "" {
-		c.defineID(ba.id, ba.reftext, line)
+		c.defineID(ba.id, c.blockRef(ba), line)
 	}
 	var pre []string
 	for _, l := range body {
@@ -1447,7 +1491,7 @@ func (c *adocConv) wrapped(cls string, ba *battrs, kind string, inner []aline, p
 	c.blank(prefix, line)
 	c.emit(prefix, `<div class="`+html.EscapeString(ba.classes(cls))+`"`+ba.idAttr()+`>`, line)
 	if ba.id != "" {
-		c.defineID(ba.id, ba.reftext, line)
+		c.defineID(ba.id, c.blockRef(ba), line)
 	}
 	if t := c.captioned(kind, ba); t != "" {
 		c.emit(prefix, `<div class="title">`+t+`</div>`, line)
@@ -1578,7 +1622,7 @@ func (c *adocConv) delimited(kind, delim string, inner []aline, ba *battrs, pref
 // %open, its title the summary (Details without one), as in Asciidoctor.
 func (c *adocConv) collapsible(ba *battrs, inner []aline, prefix string, depth int, line int) {
 	if ba.id != "" {
-		c.defineID(ba.id, ba.reftext, line)
+		c.defineID(ba.id, c.blockRef(ba), line)
 	}
 	cls := ""
 	if len(ba.roles) > 0 {
@@ -1611,7 +1655,7 @@ var adocAdmonStyles = map[string]bool{"note": true, "tip": true, "important": tr
 func (c *adocConv) admonition(kind string, inner []aline, para bool, ba *battrs, prefix string, depth int, line int) {
 	c.blank(prefix, line)
 	if ba.id != "" {
-		c.defineID(ba.id, ba.reftext, line)
+		c.defineID(ba.id, c.blockRef(ba), line)
 		c.emit(prefix, `<a id="`+html.EscapeString(ba.id)+`"></a>`, line)
 		c.blank(prefix, line)
 	}
@@ -1691,7 +1735,7 @@ func (c *adocConv) quote(inner []aline, ba *battrs, prefix string, depth int, li
 	c.blank(prefix, line)
 	c.emit(prefix, `<div class="`+html.EscapeString(ba.classes("quoteblock"))+`"`+ba.idAttr()+`>`, line)
 	if ba.id != "" {
-		c.defineID(ba.id, ba.reftext, line)
+		c.defineID(ba.id, c.blockRef(ba), line)
 	}
 	if ba.title != "" {
 		c.emit(prefix, `<div class="title">`+c.inlinePlain(ba.title)+`</div>`, line)
@@ -1889,7 +1933,7 @@ func (c *adocConv) blockImage(target string, pos []string, noAlt bool, ba *battr
 	}
 	c.emit(prefix, `<div class="`+html.EscapeString(cls)+`"`+ba.idAttr()+`>`, line)
 	if ba.id != "" {
-		c.defineID(ba.id, ba.reftext, line)
+		c.defineID(ba.id, c.blockRef(ba), line)
 	}
 	img := `<img src="` + html.EscapeString(src) + `" alt="` + html.EscapeString(alt) + `"` + sizeAttrs(w, h) + `>`
 	if link != "" {
@@ -1987,7 +2031,12 @@ func (c *adocConv) xrefLink(target, label string, plain bool, line int) string {
 		}
 	}
 	if file == "" {
-		c.sh.xrefs = append(c.sh.xrefs, adocXref{id: frag, text: label, plain: plain, file: c.path, line: line})
+		x := adocXref{id: frag, text: label, plain: plain, file: c.path, line: line}
+		if strings.ContainsAny(frag, " .'-") {
+			in := &adocInl{c: c, plain: true}
+			x.title = strings.TrimSpace(html.UnescapeString(in.restore(in.replacements(strings.NewReplacer("&", "&amp;", "<", "&lt;", ">", "&gt;").Replace(frag)))))
+		}
+		c.sh.xrefs = append(c.sh.xrefs, x)
 		return string(tokXrefOpen) + strconv.Itoa(len(c.sh.xrefs)-1) + string(tokXrefClose)
 	}
 	if ext := filepath.Ext(file); ext == "" {
@@ -2088,6 +2137,9 @@ func (sh *adocShared) resolve(l string, warn func(adocXref)) string {
 		}
 		x := sh.xrefs[n]
 		id, ok := sh.lookup(x.id)
+		if !ok && x.title != "" {
+			id, ok = sh.lookup(x.title)
+		}
 		if !ok {
 			id = x.id
 			warn(x)
