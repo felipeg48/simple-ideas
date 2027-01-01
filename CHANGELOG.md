@@ -3,7 +3,7 @@
 What changed in each release of si, newest first. Every release, with its
 binaries and the Mac app: https://github.com/felipeg48/simple-ideas/releases
 
-- **Unreleased (7.2.2):** fixes from testing 7.2.1. For the native app:
+- **v7.2.2:** fixes from testing 7.2.1. For the native app:
   outline and slide problems name the same workspace-relative file, line
   and range as the preview whatever folder the helper runs in (a Mac app's
   is `/`); an unsaved `source` lives for its own request only, and a saved
