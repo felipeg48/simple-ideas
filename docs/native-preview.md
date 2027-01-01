@@ -60,10 +60,9 @@ a preview obsolete:
 
 Cancellation returns `ok: false` with `error.code: "cancelled"` and stops that
 request only: other requests on the helper keep running. A new preview
-request for the same document also supersedes older requests for it; their
-result has `error.code: "superseded"` if they finish later (one still waiting
-for the renderer is answered at once, without rendering). Previews of other
-documents are not superseded. Rendering can finish before a
+request for the same document also supersedes older requests for it: an
+older one still rendering stops and answers `error.code: "superseded"`.
+Previews of other documents are not superseded. Rendering can finish before a
 cancellation is observed, so the client must still display a result only when
 its echoed `request_id` equals the latest edit's ID. Responses can arrive out
 of order. The caller should use a new JSON-RPC ID and `request_id` for each
@@ -96,8 +95,13 @@ combining accent and a CJK character one each); every column in and out of
 that call uses it. Every answer says which unit it used in
 `position_encoding`; any other value is `invalid_request`.
 
-The snapshot copies regular files only. For a large workspace, startup time
-and temporary disk use scale with its contents. The helper excludes `.git`.
+The snapshot copies regular files only, and leaves out `.git`,
+`node_modules`, si build output folders (those holding `.si-build.json`) and
+media files of 8 MiB or more (video, audio, pictures) until a document names
+them (a reference, or only the file's name, in the document or its
+includes): a folder of recordings is not copied until a page uses one. The
+first preview walks the workspace once; later previews do not walk it (see
+[What the session keeps](#sessions-protocol-3)).
 References requiring an uncached remote asset fail under `--offline` rather
 than downloading during preview. The helper rejects local references that
 escape the workspace in the selected source and included documents.
@@ -114,25 +118,46 @@ stdin closed, wait for the answer) still works for every protocol.
 
 **Many requests at once.** Each request is answered in its own goroutine and
 matched to its question by the JSON-RPC `id`: answers can arrive in any
-order (a quick outline is not held up by a slow book preview). Renders
-themselves run one at a time (the renderer works in the snapshot folder), so
-two previews in flight queue for it; a preview superseded while it waits is
-answered `superseded` without rendering.
+order. Renders run side by side (7.3): none reads the helper's working
+folder, and the quick tools (`si_native_outline`, `si_native_slide`,
+`si_native_mindmap`, `si_native_theme_preview`, index, catalog) share no lock
+with a preview, so an outline answers in about a millisecond while a
+3,000-slide deck or a book chapter renders. Previews of one workspace share
+its snapshot: a preview whose refresh copies a changed file (or writes the
+editor's new text) waits for the renders reading the snapshot to finish,
+and a newer request for the same document stops the older one's render at
+once. Only a preview that needs a whole `si build` (a project `structure:`,
+a video edit) runs alone.
 
 **Cancel.** `notifications/cancelled` with a request's JSON-RPC id stops that
-request only. The render checks for cancellation between its stages (waiting
-for the renderer, refreshing the snapshot, rendering, writing the bundle): a
-stage already running finishes, then the request answers `cancelled`. A
+request only. The render itself checks for cancellation (between slides,
+document parts and guide pages, before each code block and diagram), so it
+stops within a few milliseconds and frees the snapshot for the next preview
+(`BenchmarkNativeCancel`: under 1 ms after a cancel 50 ms into a 3,000-slide
+preview; parsing, at most about 20 ms for 3,000 slides, runs to its end). A
 cancelled or superseded request publishes no bundle and leaves no files: its
 working folder is removed before it answers.
 
-**What the session keeps.** The workspace copy (refreshed by size and
-modification time), the reference check of every file (by the same stamp),
-each media file's SHA-256, every theme `.css` file's CSS (by path, size and
-time), the authoring catalog, the stills ffmpeg could not make of a video,
-and the last four pages answered per document (for patches). A file whose
-content changed while size and time did not (a tool that restores times)
-needs `si_native_invalidate`:
+**What the session keeps.** The workspace copy, the reference check of
+every file (by size and modification time), each media file's SHA-256,
+every theme `.css` file's CSS (by path, size and time), the authoring
+catalog, the stills ffmpeg could not make of a video, what each book or
+guide page gives the others (below), and the last four pages answered per
+document: the page memory. A patch can start from any of those four
+(`base_revision`); a client that shows an older page, because it skipped
+four or more answers, gets `full_load: "base"` and loads the whole page.
+
+The copy is refreshed without walking the workspace: a preview lists again
+the folders whose modification time changed (a file added, removed or
+renamed there) and reads the size and time of the source files (`.md`,
+`.adoc`, `.asciidoc`, `.conf`, `.css`, `.svg`, `.csv`, `.tsv`, `.json`,
+`.yml`, `.yaml`), of every file the document and its includes reference,
+and of the media its last render used; a changed one is copied again. With
+20,000 small files beside a one-slide deck a warm preview takes about 1 ms
+(`BenchmarkNativePreviewManyFiles`); the first one still copies them. A file
+of another kind changed in place, one no document references, and a file
+whose content changed while size and time did not (a tool that restores
+times) need `si_native_invalidate`:
 
 ```json
 {"protocol_version":3,"paths":["parts/text.md","theme/"],"request_id":"inv-1"}
@@ -164,11 +189,24 @@ with two changes:
    ```json
    {"path":"m/clip.mp4","size":3000000,"sha256":"3f9c…","media":"3f9c….mp4"}
    ```
-   `bundle.media_dir` is the folder. It lives until the helper ends.
+   `bundle.media_dir` is the folder. A media file stays there as long as a
+   kept bundle links it: when the last bundle that uses a version is
+   released or replaced, that version is removed (copy what you need from
+   `media_dir` before releasing the bundle). The folder goes when the helper
+   ends.
 
-Disk use stays bounded: one bundle per document, media once per content,
-no request folders left (`TestNativeSessionThousandPreviews`: 1,000 previews
-of one document, one bundle, one media file).
+Disk use stays bounded: one bundle per document, media once per content and
+only while a kept bundle uses it, no request folders left
+(`TestNativeSessionThousandPreviews`: 1,000 previews of one document, one
+bundle, one media file; `TestNativeSessionMediaVersions`).
+
+**Private folders.** A helper's folders in the system temporary folder carry
+its process id: `si-native-session-p<pid>-…`, `si-native-bundles-p<pid>-…`,
+`si-native-home-p<pid>-…`. When a helper starts its first session it removes
+the folders of helpers that are gone (killed outright, so nothing removed
+them): those whose process is not running (checked on macOS, Linux and
+Windows), and folders of helpers before 7.3 (no process id in the name) a
+day old.
 
 ### Sections, hashes and patches
 
@@ -266,6 +304,19 @@ diagnostics and the build were separate renders), no second process start.
 Run them
 with `go test ./cmd/si -run '^$' -bench 'NativePreview|NativeProcess'`.
 
+7.3 (issues #80, #81), same machine, in process: the 30-chapter book page
+takes 2.4 ms warm (only that page is rendered), the 40-slide deck 2.8 ms.
+`cmd/si/mcp_native_perf_test.go` measures the rest: a one-slide outline
+answers in 0.6 ms (p95) while 3,000-slide previews run back to back
+(`BenchmarkNativeOutlineDuringPreview`; 7.2: 332 ms), a cancel 50 ms into a
+3,000-slide preview frees the snapshot in 0.1 ms (`BenchmarkNativeCancel`;
+7.2: 261 ms), an edited chapter of a 200-chapter book answers in about 20 ms
+(`BenchmarkNativeBookPageEdit`; 7.2: 671 ms), and a one-slide deck beside
+20,000 small files in about 1 ms warm (`BenchmarkNativePreviewManyFiles`;
+7.2: 76 ms). Rendering a 3,000-slide deck itself fell from 371 ms to about
+70 ms: a page without extensions no longer looks for the project's si.conf
+once per block.
+
 ## Books, guides and sites (6.9.3)
 
 A file inside a folder with `_nav.md` or `_site.md` previews as `si build
@@ -276,9 +327,16 @@ number and the book navigation). Previewing `_nav.md` or `_site.md` itself
 returns the book's cover (`index.html`) or the guide's first page; a bundle's
 `page` names that page (`ch03.html`, `index.html`). Unsaved `source` works as
 for any page: it replaces that file in the snapshot before the folder
-renders. The whole folder is rendered (numbering and links need every page)
-but only the one page is written: a 30-chapter book answers well under a
-second. Every page of the folder is checked for references outside the
+renders. The first preview renders every page; later previews render only
+the page asked for and take the rest from what the session remembers of each
+page (its numbered labels, index terms, section titles and snippets, anchors
+and links), read again only for the pages whose files changed: the page's
+cross-references, index term numbers, search data and the book's link
+checks come out as the whole folder build writes them. A chapter of a
+200-chapter book answers an edit in about 20 ms (`BenchmarkNativeBookPageEdit`;
+7.2 rendered the whole book, about 700 ms). A change to any other file (an
+include, `_nav.md`, a partial, `si.conf`, a theme, a picture) renders every
+page again once. Previewing `_nav.md` (the cover) renders the whole book. Every page of the folder is checked for references outside the
 workspace, not only the selected one. A course folder (`_course.md`) still
 previews page by page. `si check book/_nav.md` checks the whole book.
 
@@ -330,8 +388,8 @@ newer one. A published bundle stays until the first of:
    call (do this as soon as the copy is done);
 2. four newer bundles have been published (the oldest is removed);
 3. the helper ends: stdin closed, SIGINT or SIGTERM. A helper killed outright
-   leaves its `si-native-bundles-*` folder for the system's temporary-file
-   cleanup.
+   leaves its `si-native-bundles-p<pid>-*` folder; the next helper's first
+   session removes it (see Private folders).
 
 Copy the files named by the manifest into your own preview folder right after
 the answer arrives and verify `size`/`sha256` if you need to. `supported_protocols`

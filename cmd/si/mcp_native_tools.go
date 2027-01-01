@@ -303,38 +303,10 @@ func nativeSourceRefs(ws *studio.Workspace, abs, src string) *nativeFail {
 	return nil
 }
 
-// nativeLocked runs f with the CLI's package settings held: offline, the
-// workspace as working folder, a private SI_HOME.
+// nativeLocked runs f as a native render (nativeShared): offline, a private
+// SI_HOME, beside other native renders. Paths are absolute: no working folder.
 func nativeLocked(ws *studio.Workspace, f func()) error {
-	mcpMu.Lock()
-	defer mcpMu.Unlock()
-	prior, err := os.Getwd()
-	if err != nil {
-		return err
-	}
-	home, err := os.MkdirTemp("", "si-native-home-")
-	if err != nil {
-		return err
-	}
-	defer os.RemoveAll(home)
-	priorHome, hadHome := os.LookupEnv("SI_HOME")
-	if err := os.Chdir(ws.Root); err != nil {
-		return err
-	}
-	os.Setenv("SI_HOME", home)
-	wasOffline := deck.Offline
-	deck.Offline = true
-	defer func() {
-		deck.Offline = wasOffline
-		if hadHome {
-			os.Setenv("SI_HOME", priorHome)
-		} else {
-			os.Unsetenv("SI_HOME")
-		}
-		os.Chdir(prior)
-	}()
-	f()
-	return nil
+	return nativeShared(f)
 }
 
 func sourceRevision(s string) string {
@@ -507,7 +479,7 @@ func nativeOutlineTool(root string) mcp.Tool {
 				f = nativeErr("unsupported_document", "%s is a %s, not a slide deck", rel, d.Meta.Type)
 				return
 			}
-			res = render.Deck(d, render.Options{})
+			res = render.Deck(d, render.Options{Ctx: ctx})
 			facts = studio.NativeSlides(ws, d)
 		}); err != nil {
 			return nil, nativeErr("internal", "%v", err)
@@ -603,7 +575,7 @@ func nativeSlideTool(root string) mcp.Tool {
 					f = nativeErr("unsupported_document", "%s is a %s, not a slide deck", rel, d.Meta.Type)
 					return
 				}
-				res = render.Deck(d, render.Options{})
+				res = render.Deck(d, render.Options{Ctx: ctx})
 				facts = studio.NativeSlides(ws, d)
 			}); err != nil {
 				return nil, nil, nil, nativeErr("internal", "%v", err)

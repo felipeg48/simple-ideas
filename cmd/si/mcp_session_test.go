@@ -184,7 +184,7 @@ func TestNativeSessionThousandPreviews(t *testing.T) {
 	sess := sessionDirOf(t, root)
 	media, _ := os.ReadDir(filepath.Join(sess, "media"))
 	top, _ := os.ReadDir(sess)
-	if len(media) != 1 || len(top) != 3 { // snap, home, media: no req-* left
+	if len(media) != 1 || len(top) != 2 { // snap, media: no req-* left
 		t.Errorf("session folder: %d media files, %d entries", len(media), len(top))
 	}
 	// cancelled: no answer bundle, nothing new on disk

@@ -121,10 +121,15 @@ func fillGuideSearch(g *deck.Guide, pages []GuidePage, terms []ixEntry) {
 			}
 			items = append(items, searchItem{Href: relHref(p.Rel, rel) + "#" + frag, Title: label, Page: t.loc, Kind: "term"})
 		}
-		data := searchJSON(items)
-		data = strings.TrimSuffix(strings.TrimPrefix(data, `<script type="application/json" id="si-search">`), "</script>\n")
-		p.Result.HTML = []byte(strings.Replace(string(p.Result.HTML), searchSlot, data, 1))
+		fillSearchSlot(p, items)
 	}
+}
+
+// fillSearchSlot writes items into p's search data block.
+func fillSearchSlot(p *GuidePage, items []searchItem) {
+	data := searchJSON(items)
+	data = strings.TrimSuffix(strings.TrimPrefix(data, `<script type="application/json" id="si-search">`), "</script>\n")
+	p.Result.HTML = []byte(strings.Replace(string(p.Result.HTML), searchSlot, data, 1))
 }
 
 // relHref is the link from the built page `from` to the built page `to`,
