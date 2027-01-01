@@ -1,6 +1,7 @@
 package deck
 
 import (
+	"fmt"
 	"html"
 	"path/filepath"
 	"regexp"
@@ -52,17 +53,24 @@ var placeholderRE = regexp.MustCompile(`\{([A-Za-z0-9_-]+)\}`)
 // {body} and {attrs} is escaped for where it stands: HTML-escaped inside an
 // HTML tag or on a block template's line that starts with one (an HTML
 // block, not read as Markdown), and also Markdown-escaped in Markdown text
-// (so a ) or ] in a value cannot end a link); a value that is a javascript: (or vbscript:)
-// URL is refused: left empty, with refused(value) called. A placeholder
-// with no value is empty.
+// (so a ) or ] in a value cannot end a link), and percent-encoded where a
+// URL is being written (a link's destination, href=, src=: a space is %20);
+// a value that is a javascript: (or vbscript:) URL is refused: left empty,
+// with refused(value) called. A placeholder with no value is empty. A
+// javascript:, vbscript: or data: URL the expansion would link to, whoever
+// wrote it (the template itself, a value), is taken out too (safeURLs).
 func expandTemplate(tpl string, inline bool, name, target, text string, pos []string, named map[string]string, body string, refused func(string)) string {
-	fill := func(k string, raw bool) string {
+	const bodyMark = "\x00body\x00" // the block's own lines are not the template's: checked by no one here
+	fill := func(k string, raw, url bool) string {
 		esc := func(v string) string {
 			if scriptURL(v) {
 				if refused != nil {
 					refused(v)
 				}
 				return ""
+			}
+			if url {
+				v = urlValue(v)
 			}
 			v = html.EscapeString(v)
 			if !raw {
@@ -72,7 +80,7 @@ func expandTemplate(tpl string, inline bool, name, target, text string, pos []st
 		}
 		switch k {
 		case "body":
-			return body
+			return bodyMark
 		case "name":
 			return html.EscapeString(name) // lower case letters, digits, - and _: also a fence's language
 		case "target":
@@ -110,10 +118,71 @@ func expandTemplate(tpl string, inline bool, name, target, text string, pos []st
 		line := before[strings.LastIndexByte(before, '\n')+1:]
 		raw := strings.LastIndexByte(before, '<') > strings.LastIndexByte(before, '>') || !inline && strings.HasPrefix(strings.TrimSpace(line), "<")
 		out.WriteString(tpl[last:loc[0]])
-		out.WriteString(fill(tpl[loc[0]+1:loc[1]-1], raw))
+		out.WriteString(fill(tpl[loc[0]+1:loc[1]-1], raw, urlTailRE.MatchString(before)))
 		last = loc[1]
 	}
 	out.WriteString(tpl[last:])
+	return strings.ReplaceAll(SafeURLs(out.String(), true, refused), bodyMark, body)
+}
+
+// urlStartRE is where a URL starts: an HTML attribute that holds one, or
+// (group 1) a Markdown link's or image's destination. urlTailRE is text
+// that ends inside one.
+var (
+	urlStartRE = regexp.MustCompile(`(?i)\b(?:href|src|action|formaction|poster|xlink:href)\s*=\s*["']?|(\]\(\s*<?)`)
+	urlTailRE  = regexp.MustCompile(`(?i)(?:\b(?:href|src|action|formaction|poster|xlink:href)\s*=\s*["']?|\]\(\s*<?)[^\s"'<>()]*$`)
+)
+
+// urlValue percent-encodes what cannot stand in a URL as written (a space,
+// a quote, a bracket), and leaves the URL's own characters (: / ? # & = %).
+func urlValue(v string) string {
+	var b strings.Builder
+	for i := 0; i < len(v); i++ {
+		if c := v[i]; c <= ' ' || c == 0x7f || strings.IndexByte("\"'<>`()[]{}|\\^", c) >= 0 {
+			fmt.Fprintf(&b, "%%%02X", c)
+		} else {
+			b.WriteByte(c)
+		}
+	}
+	return b.String()
+}
+
+// SafeURLs takes every javascript:, vbscript: and data: URL (a data:image/
+// picture is kept) out of the URL attributes of HTML s, and with markdown
+// also out of its Markdown link destinations, calling refused with each: an
+// extension is text, and text it writes never runs.
+func SafeURLs(s string, markdown bool, refused func(string)) string {
+	locs := urlStartRE.FindAllStringSubmatchIndex(s, -1)
+	if locs == nil {
+		return s
+	}
+	var out strings.Builder
+	last := 0
+	for _, loc := range locs {
+		start := loc[1]
+		if start < last || loc[2] >= 0 && !markdown {
+			continue
+		}
+		stop := " \t\n>" // an unquoted attribute value
+		switch c := s[start-1]; {
+		case loc[2] >= 0:
+			stop = " \n)>"
+		case c == '"' || c == '\'':
+			stop = string(c)
+		}
+		end := len(s)
+		if i := strings.IndexAny(s[start:], stop); i >= 0 {
+			end = start + i
+		}
+		if u := s[start:end]; unsafeURL(u) {
+			out.WriteString(s[last:start])
+			last = end
+			if refused != nil {
+				refused(u)
+			}
+		}
+	}
+	out.WriteString(s[last:])
 	return out.String()
 }
 
@@ -133,10 +202,34 @@ func scriptURL(v string) bool {
 	return strings.HasPrefix(v, "javascript:") || strings.HasPrefix(v, "vbscript:")
 }
 
+// unsafeURL is a URL a page must not link to or load: a script URL, or a
+// data: URL that is not a picture (data:text/html runs what it holds).
+func unsafeURL(v string) bool {
+	if scriptURL(v) {
+		return true
+	}
+	v = strings.ToLower(strings.TrimLeft(html.UnescapeString(v), " \t\r\n"))
+	return strings.HasPrefix(v, "data:") && !strings.HasPrefix(v, "data:image/")
+}
+
+// URLScheme is a refused URL's scheme as a warning names it: "javascript:".
+func URLScheme(v string) string {
+	v = strings.Map(func(r rune) rune {
+		if r <= ' ' {
+			return -1
+		}
+		return r
+	}, strings.ToLower(html.UnescapeString(v)))
+	if i := strings.IndexByte(v, ':'); i >= 0 {
+		return v[:i+1]
+	}
+	return "script"
+}
+
 // refused warns of a script URL left out of a template's expansion.
 func (c *adocConv) refused(line int, name string) func(string) {
 	return func(v string) {
-		c.warnf(line, "AsciiDoc: %s: a javascript: URL is refused (%q)", name, v)
+		c.warnf(line, "AsciiDoc: %s: a %s URL is refused (%q)", name, URLScheme(v), v)
 	}
 }
 

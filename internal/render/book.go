@@ -277,15 +277,27 @@ func finishBook(g *deck.Guide, opt Options, pages []GuidePage, probs *[]deck.Pro
 		}
 		return GuidePage{File: d.Path, Rel: rel, Deck: d, Result: Result{HTML: dr.docPage(body, nil, nil), body: body}}
 	}
-	contents := contentsHTML(g, pages, nums, kinds, "")
-	index := indexHTML(entries, "")
+	contents := contentsHTML(g, pages, nums, kinds, "", len(entries) > 0)
 	out := append(pages,
 		gen("index.html", g.Meta.Title, "cover", ""),
-		gen("contents.html", "Contents", "contents", contents),
-		gen("book-index.html", "Index", "index", index))
+		gen("contents.html", "Contents", "contents", contents))
+	if len(entries) > 0 { // a book with no index terms has no Index page
+		out = append(out, gen("book-index.html", "Index", "index", indexHTML(entries, "")))
+	}
 	out = append(out, gen("book.html", g.Meta.Title, "book", wholeBook(g, pages, nums, kinds, entries)))
+	if len(entries) == 0 {
+		for i := range out {
+			out[i].Result.HTML = noIndexLink(out[i].Result.HTML)
+		}
+	}
 	return out, entries
 }
+
+// bookIndexLinkRE is the book bar's link to the Index page.
+var bookIndexLinkRE = regexp.MustCompile(`<a href="[^"]*book-index\.html"[^>]*>Index</a>`)
+
+// noIndexLink takes the Index link off a page of a book that has no index.
+func noIndexLink(h []byte) []byte { return bookIndexLinkRE.ReplaceAll(h, nil) }
 
 // coverHTML is the cover: kind and edition, title, subtitle, byline, the way in.
 func (dr *deckRenderer) coverHTML(pages []GuidePage, nums map[string]string, oneFile bool) string {
@@ -337,7 +349,7 @@ func (dr *deckRenderer) coverHTML(pages []GuidePage, nums map[string]string, one
 // contentsHTML lists the book: front matter, parts with numbered chapters and
 // their numbered sections, appendices, the index. prefix turns page hrefs into
 // in-page anchors for the one-file book ("" keeps page links).
-func contentsHTML(g *deck.Guide, pages []GuidePage, nums, kinds map[string]string, prefix string) string {
+func contentsHTML(g *deck.Guide, pages []GuidePage, nums, kinds map[string]string, prefix string, index bool) string {
 	byFile := map[string]*GuidePage{}
 	for i := range pages {
 		byFile[pages[i].File] = &pages[i]
@@ -390,6 +402,10 @@ func contentsHTML(g *deck.Guide, pages []GuidePage, nums, kinds map[string]strin
 	}
 	b.WriteString(`<div class="si-book-contents">`)
 	walk(g.Items)
+	if !index {
+		b.WriteString(`</div>`)
+		return b.String()
+	}
 	ix := "book-index.html"
 	if prefix != "" {
 		ix = "#si-book-index"
@@ -512,7 +528,7 @@ func wholeBook(g *deck.Guide, pages []GuidePage, nums, kinds map[string]string, 
 		rels[p.Rel] = true
 	}
 	var b strings.Builder
-	b.WriteString(`<section class="si-book-part-page" id="si-book-contents"><h1>Contents</h1>` + contentsHTML(g, pages, nums, kinds, "#") + `</section>`)
+	b.WriteString(`<section class="si-book-part-page" id="si-book-contents"><h1>Contents</h1>` + contentsHTML(g, pages, nums, kinds, "#", len(entries) > 0) + `</section>`)
 	for _, p := range pages {
 		a := chapterAnchor(p.Rel)
 		body := bookIDRE.ReplaceAllStringFunc(p.Result.body, func(m string) string {
@@ -547,6 +563,8 @@ func wholeBook(g *deck.Guide, pages []GuidePage, nums, kinds map[string]string, 
 		}
 		fmt.Fprintf(&b, `<section class="si-book-chapter" id="%s">%s<h1 class="si-doc-title">%s</h1>%s</section>`, a, head, html.EscapeString(plain(p.Deck.Title())), body)
 	}
-	b.WriteString(`<section class="si-book-chapter" id="si-book-index"><h1 class="si-doc-title">Index</h1>` + indexHTML(entries, "#") + `</section>`)
+	if len(entries) > 0 {
+		b.WriteString(`<section class="si-book-chapter" id="si-book-index"><h1 class="si-doc-title">Index</h1>` + indexHTML(entries, "#") + `</section>`)
+	}
 	return b.String()
 }

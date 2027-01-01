@@ -26,6 +26,7 @@ import (
 	"github.com/yuin/goldmark/ast"
 	east "github.com/yuin/goldmark/extension/ast"
 	"github.com/yuin/goldmark/text"
+	"github.com/yuin/goldmark/util"
 )
 
 // Run is a piece of inline text with one look.
@@ -64,7 +65,8 @@ type Block struct {
 	Level    int
 	Num      string // a numbered section: "1.2"
 	ID       string
-	OwnID    bool // the heading's id was written ({#id}), not made from its words
+	OwnID    bool   // the heading's id was written ({#id}), not made from its words
+	Class    string // a heading's classes as written ({.wide .dark}): "wide dark"
 	Runs     []Run
 	Lang     string
 	Text     string
@@ -94,7 +96,55 @@ type Chapter struct {
 	Num    string
 	Title  string
 	Name   string // file name without extension: per-chapter output files
+	Anchor string // a book's page: its anchor in one-file editions ("c-ch1", as the HTML book's); "" for one article
 	Blocks []Block
+}
+
+// Qualified is the chapter's blocks for a one-file edition: every id and
+// in-page link prefixed with the chapter's anchor ("cost" -> "c-ch1-cost"),
+// as the one-file HTML book does, so two chapters can both have {#cost}.
+func (c Chapter) Qualified() []Block {
+	if c.Anchor == "" {
+		return c.Blocks
+	}
+	return qualify(c.Blocks, c.Anchor+"-")
+}
+
+func qualify(bs []Block, p string) []Block {
+	runs := func(rs []Run) []Run {
+		out := append([]Run(nil), rs...)
+		for i := range out {
+			if out[i].Anchor != "" {
+				out[i].Anchor = p + out[i].Anchor
+			}
+		}
+		return out
+	}
+	out := make([]Block, len(bs))
+	for i, b := range bs {
+		if b.ID != "" {
+			b.ID = p + b.ID
+		}
+		b.Runs = runs(b.Runs)
+		b.Callouts = append([]Callout(nil), b.Callouts...)
+		for j := range b.Callouts {
+			b.Callouts[j].Runs = runs(b.Callouts[j].Runs)
+		}
+		b.Items = append([][]Block(nil), b.Items...)
+		for j := range b.Items {
+			b.Items[j] = qualify(b.Items[j], p)
+		}
+		b.Rows = append([][][]Run(nil), b.Rows...)
+		for j := range b.Rows {
+			b.Rows[j] = append([][]Run(nil), b.Rows[j]...)
+			for k := range b.Rows[j] {
+				b.Rows[j][k] = runs(b.Rows[j][k])
+			}
+		}
+		b.Blocks = qualify(b.Blocks, p)
+		out[i] = b
+	}
+	return out
 }
 
 // Heading is the chapter's title as the exports print it: "Chapter 1 · The order journey".
@@ -177,6 +227,9 @@ func FromGuide(g *deck.Guide, cfg *config.Config) (*Book, error) {
 					ch.Title = it.Title
 				}
 				ch.Part, part = part, ""
+				if rel, err := filepath.Rel(g.Dir, it.File); err == nil { // render's chapterAnchor
+					ch.Anchor = "c-" + strings.ReplaceAll(strings.TrimSuffix(filepath.ToSlash(rel), filepath.Ext(rel)), "/", "-")
+				}
 				b.Chapters = append(b.Chapters, ch)
 			}
 			if err := walk(it.Children); err != nil {
@@ -323,6 +376,11 @@ func (c *conv) block(n ast.Node, s []byte, dir, num string) []Block {
 			c.slugs[id] = true
 		}
 		b := Block{Kind: Heading, Level: max(n.Level, 2), ID: id, OwnID: own, Runs: runs}
+		if v, ok := n.AttributeString("class"); ok { // ## Title {.wide}
+			if cl, ok := v.([]byte); ok {
+				b.Class = string(cl)
+			}
+		}
 		if n.Level == 2 && num != "" {
 			c.sec++
 			b.Num = fmt.Sprintf("%s.%d", num, c.sec)
@@ -535,8 +593,7 @@ func (c *conv) inlines(n ast.Node, s []byte) []Run {
 		for k := n.FirstChild(); k != nil; k = k.NextSibling() {
 			switch k := k.(type) {
 			case *ast.Text:
-				t := string(k.Segment.Value(s))
-				out = append(out, r.with(t))
+				out = append(out, r.with(textOf(k, s)))
 				if k.HardLineBreak() {
 					out = append(out, Run{Text: "\n"})
 				} else if k.SoftLineBreak() {
@@ -760,6 +817,17 @@ func soleImage(p ast.Node, s []byte) (*ast.Image, bool) {
 	return im, im != nil
 }
 
+// textOf is a text node's words as the page shows them: \$ is a dollar,
+// &amp; an ampersand (goldmark keeps the source and resolves both when it
+// writes HTML). Code keeps every character.
+func textOf(k *ast.Text, s []byte) string {
+	v := k.Segment.Value(s)
+	if !k.IsRaw() {
+		v = util.ResolveEntityNames(util.ResolveNumericReferences(util.UnescapePunctuations(v)))
+	}
+	return string(v)
+}
+
 func linesOf(n ast.Node, s []byte) string {
 	var b strings.Builder
 	for i := 0; i < n.Lines().Len(); i++ {
@@ -778,7 +846,7 @@ func plainText(n ast.Node, s []byte) string {
 		}
 		switch k := k.(type) {
 		case *ast.Text:
-			b.Write(k.Segment.Value(s))
+			b.WriteString(textOf(k, s))
 			if k.SoftLineBreak() {
 				b.WriteByte(' ')
 			}

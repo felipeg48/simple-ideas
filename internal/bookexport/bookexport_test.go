@@ -268,7 +268,7 @@ func TestDialectInExports(t *testing.T) {
 	}
 	b := page("typographer: on\n")
 	md := Markdown(b, nil)
-	for _, want := range []string{"“quoted” – and \\$5", "## Cost of a parcel {#cost}", "> **Tip:** Weigh it first.", `$p = w \cdot r$ for weight $w$[^1]`,
+	for _, want := range []string{"“quoted” – and \\$5", "## Cost of a parcel {#cost .wide}", "> **Tip:** Weigh it first.", `$p = w \cdot r$ for weight $w$[^1]`,
 		"$$\n\\sum_i w_i\n$$", "See [the cost section](#cost).", "[^1]: The rate card changes monthly."} {
 		if !strings.Contains(md, want) {
 			t.Errorf("md lacks %q:\n%s", want, md)
@@ -296,7 +296,7 @@ func TestDialectInExports(t *testing.T) {
 	_, files = unzip(t, data)
 	doc, notes := string(files["word/document.xml"]), string(files["word/footnotes.xml"])
 	wellFormed(t, "word/footnotes.xml", files["word/footnotes.xml"])
-	for _, want := range []string{`<w:footnoteReference w:id="1"/>`, `w:name="cost"`, `<w:hyperlink w:anchor="cost">`, `Cambria Math`, "“quoted”"} {
+	for _, want := range []string{`<w:footnoteReference w:id="1"/>`, `w:name="cost"`, `<w:hyperlink w:anchor="cost">`, `<m:oMath>`, "“quoted”"} {
 		if !strings.Contains(doc, want) {
 			t.Errorf("document.xml lacks %q", want)
 		}

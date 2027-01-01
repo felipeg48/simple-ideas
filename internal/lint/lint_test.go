@@ -122,3 +122,14 @@ func TestValeSkippedNoteLine(t *testing.T) {
 		t.Errorf("%+v", notes)
 	}
 }
+
+// An image's (and a link's) title is text the reader sees: lint reads it,
+// and still not the target (issue #91.9).
+func TestCheckImageTitle(t *testing.T) {
+	rs := rules(t, "banned", "obviously")
+	md := "# T\n\n![The map](obviously.png \"It is obviously a map\")\n\nSee [the site](obviously.html).\n"
+	got := Check(md, false, nil, rs)
+	if len(got) != 1 || got[0].Line != 3 || got[0].Col != 33 || got[0].EndCol != 42 {
+		t.Errorf("image title: %+v", got)
+	}
+}

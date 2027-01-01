@@ -1447,9 +1447,15 @@ See [the cost slide](#cost).
   only before a non-space that is not a digit, and closes only after a
   non-space and never before a digit (pandoc's rule, plus: an amount never
   opens), so `$5 and $10`, `$5-$10` and `price $5.00 and then $a+b$` stay
-  money (the last with one formula); `\$` is always a dollar. `$$…$$` inside
+  money (the last with one formula); `\$` is always a dollar. The first `$`
+  after the opening one closes the formula or there is none: `$x$5 and $x$y`
+  is the text `$x$5 and`, the formula `x`, then `y`. A formula may run over
+  one line break (`$a +` and `b$` on the next line). `$$…$$` inside
   a sentence is display math too, drawn on a line of its own, as when it
-  stands alone. Scripts, fractions,
+  stands alone. A `$$` line with no closing `$$` takes everything below it as
+  one formula: `si check` warns at that `$$` (`talk.md:16:1: math: this $$ has
+  no closing $$ …`). In a table cell write a bar as `\|` (`$a \| b$` is a | b;
+  `\Vert` is the double bar). Scripts, fractions,
   roots, Greek, operators, relations, arrows, accents, `\mathbb` and the other
   fonts, `\left…\right`, `\text{}`, `matrix`/`pmatrix`/`bmatrix`, `cases` and
   `aligned` are drawn; a command si does not know is drawn in red and named by
@@ -1461,7 +1467,11 @@ See [the cost slide](#cost).
 - **Definition lists:** a term on one line, `: meaning` on the next.
 - **Heading ids:** `{#id}` (and `.class`, on slides too) after a heading. A slide's heading
   without one gets an id from its words (`## Cost of a parcel` → `#cost-of-a-parcel`),
-  and a link to `#id` opens the slide that holds it.
+  and a link to `#id` opens the slide that holds it. The same `{#id}` on two
+  headings of a page (or on two slides of a deck) is a `si check` warning at
+  the second one (`talk.md:15:11: duplicate id: {#cols} is already on the
+  heading at line 9 …`): a page holds an id once. `data-` attributes are
+  kept too, quoted or not (`{#cost data-level=1}`).
 - **Alerts:** `> [!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]` and
   `[!CAUTION]` are callouts on slides as in documents.
 - **Typographer** (opt-in): `typographer: on` (front matter) or
@@ -2956,7 +2966,8 @@ theme: paper
   times, appendices and the index, `book-index.html` is the index, and
   `book.html` is the **whole book in one file** (cover, contents, every
   chapter, index; links between chapters become in-page links). Every page has
-  a bar with Cover · Contents · Index (· PDF). A book has no `index.md`: name the
+  a bar with Cover · Contents · Index (· PDF). A book with no index terms has
+  no Index page and no link to one. A book has no `index.md`: name the
   first page `preface.md` or similar.
 - **PDF.** `si build <book> --pdf` also prints `book.html` to `book.pdf`
   and links it from the cover and the bar: A4 pages (si.conf `book.paper:
@@ -3010,12 +3021,29 @@ theme: paper
   become `(1)` markers and a numbered list after the block, alerts (and
   AsciiDoc admonitions) a quote with a bold **Note:** label. Works the same
   from `.adoc` chapters. Math, footnotes and heading ids survive (§13):
-  Markdown keeps `$…$` / `$$…$$` as written, `[^1]` notes, `## Cost {#cost}`
-  and its `[…](#cost)` links; EPUB draws formulas as MathML and makes each
-  note a pop-up footnote; Word gets real footnotes and bookmarks for the
-  links, and a formula as its LaTeX in Cambria Math (Word's own equations,
-  OMML, are not written yet); RTF shows the LaTeX in italics and the notes
-  as a numbered list.
+  Markdown keeps `$…$` / `$$…$$` as written, `[^1]` notes, `## Cost {#cost
+  .wide}` and its `[…](#cost)` links; EPUB draws formulas as MathML and makes
+  each note a pop-up footnote; Word gets real footnotes, bookmarks for the
+  links and its own equations (below); RTF shows the LaTeX in italics and the
+  notes as a numbered list. An escaped character is the character in every
+  export (`\$20` is $20), and the Markdown export escapes it again, so the
+  file reads back as the same text. Two chapters may both have `{#cost}`: in
+  the one-file Markdown (`book.md`) and in the .docx, ids and the links to
+  them take the chapter's prefix, as in the one-file HTML book
+  (`{#c-ch1-cost}`, `(#c-ch1-cost)`); a chapter's own `.md` file keeps `{#cost}`.
+
+  **Equations in Word.** A formula is written as a Word equation (OMML), which
+  Word edits with its own equation tools: fractions and binomials,
+  superscripts and subscripts, square and n-th roots, Greek letters and the
+  operator, relation and arrow symbols, sums, products and integrals with
+  their limits, `\lim` and the named functions (`\sin`, `\log`), `\left…\right`
+  delimiters, accents (`\hat`, `\bar`, `\vec`, `\dot`, `\tilde`), `\overline`,
+  `\underline`, `\overbrace` and `\underbrace`, `\text{}`, the fonts (`\mathbf`,
+  `\mathbb`, `\mathcal`, `\mathfrak`, `\mathrm`), `\boxed`, the matrix
+  environments and `cases`, and `{…}` grouping. `aligned` is written as a
+  matrix (its columns centred, not aligned on the `=`), and `\color` keeps
+  the formula without the colour. A formula with a command si does not draw (the ones `si check` names)
+  stays its LaTeX, in Cambria Math.
 
   ```bash
   si build book/ -o out/ --md      # out/md/book.md (the whole book, a pandoc title block first),
@@ -8956,7 +8984,7 @@ A `lint.*` or extension line si cannot use is a warning at its `si.conf`
 line, in `si check` (once per project) and in the native app:
 `lint.banned:` with no value, `lint.sentence-length: -5`, a template file
 that is not there (`si.conf:4: inline-macro.m: template not found:
-m/nope.md (si.conf:4)`).
+m/nope.md`).
 
 **Vale.** With `lint.vale: on`, si reads `StylesPath` and `BasedOnStyles`
 from `.vale.ini` and the `existence` and `substitution` rules of those
@@ -8994,8 +9022,14 @@ values as ` key=value` fence options, and `{body}` gives a block's lines as
 written. Every value but `{body}` and `{attrs}` is escaped for where it
 stands: HTML-escaped inside an HTML tag (or on a block template's line that
 starts with one), and Markdown-escaped too everywhere else, so a `)` or `]`
-in a value stays text and cannot end a link. A value that is a
-`javascript:` URL is left out, with a warning. A placeholder with no value
+in a value stays text and cannot end a link. Where the template is writing
+a URL (a link's destination, `href=`, `src=`), a value is percent-encoded
+too: `w=a b` in `(https://example.com/?w={w})` gives `?w=a%20b`. A value
+that is a `javascript:` URL is left out, with a warning; so is any
+`javascript:`, `vbscript:` or `data:` URL an expansion would link to or
+load, whoever wrote it (the template's own `(javascript:{target})`, a
+`data:text/html,…` target; a `data:image/…` picture is kept), and one a
+`postprocess` rule writes. A placeholder with no value
 is left empty. Write `\n` for a new line, or
 `@macros/card.md` to read the template from a file inside the project (64 KB
 at most). A ` #` in a `si.conf` value starts a comment, so write `[#{target}]`

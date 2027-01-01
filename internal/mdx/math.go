@@ -2,12 +2,14 @@ package mdx
 
 import (
 	"bytes"
+	"fmt"
 	"html"
 	"strings"
 
 	"github.com/felipeg48/simple-ideas/internal/mathml"
 	"github.com/yuin/goldmark"
 	"github.com/yuin/goldmark/ast"
+	east "github.com/yuin/goldmark/extension/ast"
 	"github.com/yuin/goldmark/parser"
 	"github.com/yuin/goldmark/renderer"
 	"github.com/yuin/goldmark/text"
@@ -18,8 +20,10 @@ import (
 // MathML (internal/mathml). A dollar opens only before a non-space that is
 // not a digit and closes only after a non-space and not before a digit
 // (pandoc's rule, plus: an amount never opens), so "$5 and $10" and
-// "$5.00 … $a+b$" stay money; \$ is always a dollar. $$…$$ inside a line is
-// display math, as on a line of its own.
+// "$5.00 … $a+b$" stay money; \$ is always a dollar. The first $ after the
+// opening one is the closing one or there is no math ("$x$5 and $x$y" is
+// "$x$5 and", then x, then y), and the formula may run over one line break.
+// $$…$$ inside a line is display math, as on a line of its own.
 
 // KindMath and KindMathBlock are the AST kinds of inline and block math.
 var (
@@ -39,8 +43,19 @@ func (n *Math) Dump(src []byte, level int) {
 	ast.DumpHelper(n, src, level, map[string]string{"TeX": n.TeX}, nil)
 }
 
-// MathBlock is $$…$$ on lines of its own.
-type MathBlock struct{ ast.BaseBlock }
+// MathBlock is $$…$$ on lines of its own. Closed is false when the opening $$
+// has no closing one (everything below it became the formula); At is where
+// the opening $$ is in the source.
+type MathBlock struct {
+	ast.BaseBlock
+	Closed bool
+	At     int
+}
+
+// Unclosed is the data-si-math-open attribute's name: a $$ block without its
+// closing $$ carries it, with the 0-based line of the $$ in the text read,
+// for si check.
+const Unclosed = "data-si-math-open"
 
 func (n *MathBlock) Kind() ast.NodeKind { return KindMathBlock }
 func (n *MathBlock) IsRaw() bool        { return true }
@@ -79,24 +94,56 @@ func (mathInline) Parse(parent ast.Node, block text.Reader, pc parser.Context) a
 	if len(line) < 3 || line[1] == ' ' || line[1] == '\t' || line[1] == '\n' || line[1] >= '0' && line[1] <= '9' {
 		return nil // "$ x" and "$5": a dollar sign, never the start of math
 	}
-	for j := 2; j < len(line); j++ {
-		if line[j] == '\n' {
-			return nil
-		}
-		if line[j] != '$' {
-			continue
-		}
-		if line[j-1] == ' ' || line[j-1] == '\t' || line[j-1] == '\\' {
-			continue
-		}
-		if j+1 < len(line) && line[j+1] >= '0' && line[j+1] <= '9' {
-			continue
-		}
-		tex := string(line[1:j])
-		block.Advance(j + 1)
-		return &Math{TeX: tex}
+	j, found := closing(line, 2)
+	if found && j < 0 {
+		return nil
 	}
-	return nil
+	if found {
+		block.Advance(j + 1)
+		return &Math{TeX: cellTeX(parent, string(line[1:j]))}
+	}
+	if line[len(line)-1] != '\n' {
+		return nil
+	}
+	l, pos := block.Position() // the formula may close on the next line
+	block.AdvanceLine()
+	next, _ := block.PeekLine()
+	if j, found = closing(next, 0); !found || j < 0 {
+		block.SetPosition(l, pos)
+		return nil
+	}
+	block.Advance(j + 1)
+	return &Math{TeX: cellTeX(parent, string(line[1:])+string(next[:j]))}
+}
+
+// closing is the index of the first $ in line at or after from that is not
+// escaped; found is false when the line has none. The index is -1 when that
+// $ cannot close a formula: after a space (or first on its line), or before
+// a digit.
+func closing(line []byte, from int) (j int, found bool) {
+	for j = from; j < len(line); j++ {
+		switch line[j] {
+		case '\\':
+			j++
+		case '$':
+			if j == 0 || line[j-1] == ' ' || line[j-1] == '\t' || line[j-1] == '\n' || j+1 < len(line) && line[j+1] >= '0' && line[j+1] <= '9' {
+				return -1, true
+			}
+			return j, true
+		}
+	}
+	return 0, false
+}
+
+// cellTeX is a formula's LaTeX as written: in a table cell a | is written \|
+// (the table would end the cell there), so \| is a bar, not LaTeX's ‖.
+func cellTeX(parent ast.Node, tex string) string {
+	for p := parent; p != nil; p = p.Parent() {
+		if p.Kind() == east.KindTableCell {
+			return strings.ReplaceAll(tex, `\|`, "|")
+		}
+	}
+	return tex
 }
 
 type mathBlockParser struct{}
@@ -114,7 +161,7 @@ func (mathBlockParser) Open(parent ast.Node, reader text.Reader, pc parser.Conte
 		return nil, parser.NoChildren
 	}
 	rest := bytes.TrimSpace(t[2:])
-	n := &MathBlock{}
+	n := &MathBlock{At: seg.Start + bytes.Index(line, []byte("$$"))}
 	if len(rest) > 0 { // $$ x $$ on one line, or $$ x … closed below
 		if bytes.HasSuffix(rest, []byte("$$")) {
 			body := rest[:len(rest)-2]
@@ -123,14 +170,25 @@ func (mathBlockParser) Open(parent ast.Node, reader text.Reader, pc parser.Conte
 			}
 			start := seg.Start + bytes.Index(line, body)
 			n.Lines().Append(text.NewSegment(start, start+len(body)))
-			reader.Advance(seg.Len() - 1)
+			n.Closed = true
+			advanceLine(reader, line)
 			return n, parser.Close
 		}
 		start := seg.Start + bytes.Index(line, rest)
 		n.Lines().Append(text.NewSegment(start, seg.Stop))
 	}
-	reader.Advance(seg.Len() - 1)
+	advanceLine(reader, line)
 	return n, parser.NoChildren
+}
+
+// advanceLine moves to the end of line, before its line break: the last line
+// of a text has none.
+func advanceLine(reader text.Reader, line []byte) {
+	n := len(line)
+	if n > 0 && line[n-1] == '\n' {
+		n--
+	}
+	reader.Advance(n)
 }
 
 func (mathBlockParser) Continue(node ast.Node, reader text.Reader, pc parser.Context) parser.State {
@@ -142,11 +200,12 @@ func (mathBlockParser) Continue(node ast.Node, reader text.Reader, pc parser.Con
 	if bytes.HasSuffix(t, []byte("$$")) {
 		body := t[:len(t)-2]
 		node.Lines().Append(text.NewSegment(seg.Start, seg.Start+len(body)))
-		reader.Advance(seg.Len() - 1)
+		node.(*MathBlock).Closed = true
+		advanceLine(reader, line)
 		return parser.Close
 	}
 	node.Lines().Append(seg)
-	reader.Advance(seg.Len() - 1)
+	advanceLine(reader, line)
 	return parser.Continue | parser.NoChildren
 }
 
@@ -176,7 +235,12 @@ func (mathRenderer) RegisterFuncs(reg renderer.NodeRendererFuncRegisterer) {
 	})
 	reg.Register(KindMathBlock, func(w util.BufWriter, src []byte, n ast.Node, entering bool) (ast.WalkStatus, error) {
 		if entering {
-			w.WriteString(Render(n.(*MathBlock).TeXOf(src), true) + "\n")
+			m := n.(*MathBlock)
+			out := Render(m.TeXOf(src), true)
+			if !m.Closed { // si check names the line
+				out = strings.Replace(out, ` display="`, fmt.Sprintf(` %s="%d" display="`, Unclosed, bytes.Count(src[:m.At], []byte("\n"))), 1)
+			}
+			w.WriteString(out + "\n")
 		}
 		return ast.WalkSkipChildren, nil
 	})

@@ -549,6 +549,17 @@ func (c *Config) parse(r io.Reader) {
 // user from project to project, API keys included.
 func UserPath() string { return home.Path("si.conf", home.Config) }
 
+// located is a warning of the file at p as every other si message names a
+// place: "line 8: expected …" becomes "si.conf:8: expected …".
+func located(p, w string) string {
+	if rest, ok := strings.CutPrefix(w, "line "); ok {
+		if n, msg, ok := strings.Cut(rest, ": "); ok && n != "" && strings.Trim(n, "0123456789") == "" {
+			return p + ":" + n + ": " + msg
+		}
+	}
+	return p + ": " + w
+}
+
 // readFile parses the file at p into c (its values win) and reports whether
 // it exists. Its warnings carry its path; a .css theme it sets is relative
 // to it (when the file is there).
@@ -562,7 +573,7 @@ func (c *Config) readFile(p string) bool {
 	c.parse(f)
 	c.resolveTemplates(filepath.Dir(p))
 	for i := n; i < len(c.Warnings); i++ {
-		c.Warnings[i] = p + ": " + c.Warnings[i]
+		c.Warnings[i] = located(p, c.Warnings[i])
 	}
 	for i := notes; i < len(c.Notes); i++ {
 		c.Notes[i].File = p
@@ -609,7 +620,7 @@ func (c *Config) overlay(paths []string) *Config {
 			continue
 		}
 		for _, l := range c.secretLines[before:] {
-			c.Warnings = append(c.Warnings, p+": "+l+" is ignored: a project si.conf goes to git, so API keys and secrets go only in your own "+UserPath()+" (si voice login; or SI_WEBHOOK_SECRET)")
+			c.Warnings = append(c.Warnings, located(p, l)+" is ignored: a project si.conf goes to git, so API keys and secrets go only in your own "+UserPath()+" (si voice login; or SI_WEBHOOK_SECRET)")
 		}
 		c.secretLines, c.ElevenLabsKey, c.OpenAIKey, c.WebhookSecret, c.Publish, c.Path = c.secretLines[:before], eleven, openai, secret, pub, p
 		break

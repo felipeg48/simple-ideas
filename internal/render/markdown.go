@@ -328,7 +328,13 @@ func (dr *deckRenderer) userPost(h string) string {
 		}
 	}
 	for _, p := range dr.post {
-		h = p.Find.ReplaceAllString(h, p.Replace)
+		out := p.Find.ReplaceAllString(h, p.Replace)
+		if out != h && deck.SafeURLs(h, false, nil) == h { // a rule is text: a script URL it writes is taken out (the page's own stay the page's)
+			out = deck.SafeURLs(out, false, func(u string) {
+				dr.warn(dr.cur, "postprocess.%s: a %s URL is refused (%q)", p.Name, deck.URLScheme(u), u)
+			})
+		}
+		h = out
 	}
 	if dr.d != nil && isAdocPath(dr.d.Path) && (dr.opt.Guide == nil || !dr.opt.Guide.IsBook()) { // a book indexes them (finishBook)
 		h = plainIndexTerms(h)

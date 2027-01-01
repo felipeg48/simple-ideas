@@ -66,3 +66,42 @@ func TestTemplateEscaping(t *testing.T) {
 		t.Errorf("no warning for the javascript: URL: %+v", r.warns)
 	}
 }
+
+// Issue #91.8: a value in URL position is percent-encoded, and a javascript:
+// or data: URL is refused wherever it comes from: the template itself, a
+// value, an entity or a line break hiding the scheme. A picture's data: URL
+// and a block's own lines are left alone.
+func TestTemplateURLs(t *testing.T) {
+	dir := t.TempDir()
+	conf := "block-macro.yt: [Watch {1}](https://youtu.be/{target}?w={w})\n" +
+		"inline-macro.go: [go {1}](javascript:{target})\n" +
+		"inline-macro.open: [open]({target})\n" +
+		"inline-macro.a: <a href=\"{target}\" title=\"{1}\">{1}</a>\n" +
+		"inline-macro.ent: <a href=\"&#106;avascript:{target}\">x</a>\n" +
+		"block-style.keep: <pre>{body}</pre>\n"
+	os.WriteFile(filepath.Join(dir, "si.conf"), []byte(conf), 0o644)
+	src := "= Ext\n:type: article\n\nyt::abc[hello,w=a b]\n\nSee go:alert(1)[now], open:data:text/html,<script>alert(1)</script>[], " +
+		"open:data:image/png;base64,AAAA[], a:my%20page.html?q=a&b=c[a title], ent:x[].\n\n[keep]\n----\n<a href=\"javascript:void(0)\">sample</a>\n----\n"
+	file := filepath.Join(dir, "x.adoc")
+	os.WriteFile(file, []byte(src), 0o644)
+	r := adocConvert(src, file, nil, false)
+	for _, w := range []string{`[Watch hello](https://youtu.be/abc?w=a%20b)`, `[go now]()`, `[open]()`, `[open](data:image/png;base64,AAAA)`,
+		`<a href="my%20page.html?q=a&amp;b=c" title="a title">a title</a>`, `<a href="">x</a>`, `<pre><a href="javascript:void(0)">sample</a></pre>`} {
+		if !strings.Contains(r.md, w) {
+			t.Errorf("missing %q in\n%s", w, r.md)
+		}
+	}
+	var got []string
+	for _, w := range r.warns {
+		got = append(got, w.Msg)
+	}
+	all := strings.Join(got, "\n")
+	for _, w := range []string{"go: a javascript: URL is refused", "open: a data: URL is refused", "ent: a javascript: URL is refused"} {
+		if !strings.Contains(all, w) {
+			t.Errorf("no warning %q in\n%s", w, all)
+		}
+	}
+	if len(got) != 3 {
+		t.Errorf("warnings: %q", got)
+	}
+}

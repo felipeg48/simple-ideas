@@ -14,6 +14,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/felipeg48/simple-ideas/internal/assets"
 	"github.com/felipeg48/simple-ideas/internal/music"
@@ -700,6 +701,7 @@ func ParseSource(path, text string, def Meta) (*Deck, error) {
 	} else {
 		d.buildSlides(out)
 	}
+	d.checkHeadingIDs(out)
 	if d.Meta.Music != "" {
 		if _, _, _, err := d.MusicFile(); err != nil {
 			d.problem(abs, 0, "%v", err)
@@ -1463,6 +1465,46 @@ func contains(list []string, s string) bool {
 		}
 	}
 	return false
+}
+
+var headingRE = regexp.MustCompile(`^ {0,3}#{1,6}\s+(.+?)\s*#*\s*$`)
+
+// checkHeadingIDs warns about an id written on two headings of the page
+// ({#same} twice, or the same {#cols} on two slides): the page would hold the
+// id twice and every link to it reaches the first. The range is the second
+// one's #id.
+func (d *Deck) checkHeadingIDs(lines []srcLine) {
+	seen := map[string]int{}
+	var ft fenceTracker
+	for _, l := range lines {
+		if ft.inFence(l.text) {
+			continue
+		}
+		h := headingRE.FindStringSubmatch(l.text)
+		if h == nil {
+			continue
+		}
+		m := titleIDRE.FindStringSubmatch(h[1])
+		if m == nil {
+			continue
+		}
+		for _, a := range strings.Fields(m[1]) {
+			if a[0] != '#' {
+				continue
+			}
+			first, dup := seen[a]
+			if !dup {
+				seen[a] = l.no
+				continue
+			}
+			p := Problem{File: rel(l.file), Line: l.no, Msg: fmt.Sprintf("duplicate id: {%s} is already on the heading at line %d, so links reach that one only; give this heading its own id", a, first)}
+			if at := strings.LastIndex(l.text, a); at >= 0 && !strings.HasSuffix(strings.ToLower(l.file), "doc") { // AsciiDoc: the line read is not the line written
+				p.Col = utf8.RuneCountInString(l.text[:at]) + 1
+				p.EndCol = p.Col + utf8.RuneCountInString(a)
+			}
+			d.Warnings = append(d.Warnings, p)
+		}
+	}
 }
 
 // buildSlides splits on `---` outside fences and builds the slides.

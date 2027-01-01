@@ -3,6 +3,7 @@ package render
 import (
 	"fmt"
 	"html"
+	"path"
 	"path/filepath"
 	"regexp"
 	"strconv"
@@ -297,6 +298,9 @@ func RenderGuidePage(g *deck.Guide, opt Options, file string, c *GuideCache) (pa
 				}
 				p.pf.termsHTML = ""
 				target.Result.HTML = []byte(bookLinks(h, p.rel, labels, chapters, p.file, &problems))
+				if len(terms) == 0 {
+					target.Result.HTML = noIndexLink(target.Result.HTML)
+				}
 				continue
 			}
 			for _, x := range p.pf.refs {
@@ -324,6 +328,9 @@ func RenderGuidePage(g *deck.Guide, opt Options, file string, c *GuideCache) (pa
 	all := append([]pageAt{}, listed...)
 	if book { // finishBook's generated pages: targets of links and search entries
 		for _, gp := range [][2]string{{"index.html", g.Meta.Title}, {"contents.html", "Contents"}, {"book-index.html", "Index"}, {"book.html", g.Meta.Title}} {
+			if gp[0] == "book-index.html" && len(terms) == 0 { // no index terms: no Index page
+				continue
+			}
 			t := gp[1]
 			if t == "" {
 				t = strings.TrimSuffix(gp[0], ".html")
@@ -407,6 +414,14 @@ func RenderGuidePage(g *deck.Guide, opt Options, file string, c *GuideCache) (pa
 		lp := linkPage{rel: p.rel, file: p.file, links: p.pf.links, ids: p.pf.ids, isDeck: p.pf.isDeck, anyAnchor: p.pf.ids == nil, hrefs: finished(p, p.pf.hrefs)}
 		if p.listed && book {
 			lp.ixFrom, lp.ixTo = offset[p.file]+1, offset[p.file]+len(p.pf.entries)
+		}
+		if book && len(terms) == 0 { // the book bar's Index link was taken off the page (noIndexLink)
+			for i, h := range lp.hrefs {
+				if path.Base(h) == "book-index.html" {
+					lp.hrefs = append(append([]string{}, lp.hrefs[:i]...), lp.hrefs[i+1:]...)
+					break
+				}
+			}
 		}
 		if book && p.rel == "book.html" {
 			lp = bookLinkPage(p.file, listed, offset, finished)
