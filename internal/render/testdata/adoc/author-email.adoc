@@ -1,0 +1,5 @@
+// doc: The author line
+= Receiving
+Ada Reyes <ada@example.com>
+
+Crates arrive at dawn.

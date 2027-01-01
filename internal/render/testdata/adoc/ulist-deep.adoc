@@ -1,0 +1,8 @@
+// doc: `* item`
+* Dock
+** Bay 2
+*** Rack C
+**** Shelf 4
+***** Bin 12
+****** Slot A
+* Yard

@@ -1,0 +1,4 @@
+// doc: `+text+`, `++text++`, `+++html+++`, `pass:[…]`
+:dock: Bay 2
+
+Write +{dock}+ and pass:[{dock}] and ++{dock}++ to show the reference; {dock} is the value.

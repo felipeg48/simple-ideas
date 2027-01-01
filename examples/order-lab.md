@@ -2,6 +2,7 @@
 type: lab
 title: Trace an Order Through the Hand-offs
 author: Ada Lindqvist · Operations
+email: ada@northwind.example
 date: Northwind Logistics · hands-on lab
 theme: studio
 accent: "#3657d6"

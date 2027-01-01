@@ -175,6 +175,15 @@ func TestAdocForms(t *testing.T) {
 		{"hard break", "Hard +\nbreak.", []string{"Hard<br>\nbreak."}},
 		{"role paragraph", "[.lead]\nA lead paragraph.", []string{`<div class="paragraph lead">`}},
 		{"literal", "....\nliteral  spaced\n....", []string{"    literal  spaced"}},
+		// #74, #78
+		{"deep ordered list", ". a\n.. b\n... c\n.... d\n..... e", []string{`<ol class="loweralpha" type="a">`, `<ol class="lowerroman" type="i">`, `<ol class="upperalpha" type="A">`, `<ol class="upperroman" type="I">`, "e"}},
+		{"nested toc", ":toc:\n\n== A\n\n=== A1\n\n== B", []string{"<li><a href=\"#_a\">A</a>\n<ul class=\"sectlevel2\">\n<li><a href=\"#_a1\">A1</a></li>\n</ul>\n</li>\n<li><a href=\"#_b\">B</a></li>\n</ul>"}},
+		{"stem block wrapper", "[latexmath]\n++++\nx^2\n++++", []string{"<div class=\"stemblock\">\n\n$$\nx^2\n$$\n\n</div>"}},
+		{"literal block", ".Label\n....\nDOCK 2\n....", []string{`<div class="literalblock"><div class="title">Label</div><div class="content"><pre>DOCK 2</pre></div></div>`}},
+		{"author email", "= T\nAda Reyes <ada@example.com>\n\nx", []string{"author: Ada Reyes\nemail: ada@example.com"}},
+		{"attributes before the title", ":type: article\n= T\n\nx", []string{"title: T", "type: article"}},
+		{"passthroughs keep references", ":x: V\n\n+{x}+ pass:[{x}] ++{x}++ pass:a[{x}] {x}", []string{`\{x\} {x} \{x\} V V`}},
+		{"index terms", "((shown)) indexterm:[hidden] indexterm2:[also]", []string{"((shown)) (((hidden))) ((also))"}},
 		{"notes cues", "== N\n\nNotes: Say this. [CLICK] Then [BROWSER Shop: http://localhost:8080/a_b].", []string{"Notes: Say this. [CLICK] Then [BROWSER Shop: http://localhost:8080/a_b]."}},
 	} {
 		md := adocToMarkdown(tc.in)

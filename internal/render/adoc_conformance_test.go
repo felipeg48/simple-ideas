@@ -251,7 +251,7 @@ func skeleton(s string) string {
 		if strings.Contains(cls, " title ") || strings.Contains(cls, " si-callout-title ") || strings.Contains(cls, " si-code-title ") {
 			c = "title"
 		}
-		if strings.Contains(cls, " admonitionblock ") { // its table only lays out the label and the text
+		if strings.Contains(cls, " admonitionblock ") || strings.Contains(cls, " si-callout ") { // its table only lays out the label and the text; an admonition, in a list item too
 			c = "text"
 		}
 		if tag == "td" && inAdm() {

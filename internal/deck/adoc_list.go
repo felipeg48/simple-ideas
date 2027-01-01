@@ -46,7 +46,7 @@ func (c *adocConv) itemMarker(t string, inList bool) (kind, marker, text, term s
 	if m := adocULRE.FindStringSubmatch(t); m != nil && (m[2] != "" || m[1] != "-") {
 		return "ul", m[1], m[2], "", 0, true
 	}
-	if m := adocOLRE.FindStringSubmatch(t); m != nil && !strings.HasPrefix(trim, "...") {
+	if m := adocOLRE.FindStringSubmatch(t); m != nil {
 		mk := m[1]
 		switch {
 		case strings.HasPrefix(mk, "."):
@@ -55,8 +55,14 @@ func (c *adocConv) itemMarker(t string, inList bool) (kind, marker, text, term s
 			n, _ := strconv.Atoi(strings.TrimSuffix(mk, "."))
 			return "ol", "1.", m[2], "", n, true
 		case inList && len(mk) == 2 && mk[1] == '.':
+			if mk[0] >= 'A' && mk[0] <= 'Z' {
+				return "ol", "A.", m[2], "", 0, true
+			}
 			return "ol", "a.", m[2], "", 0, true
 		case inList && strings.HasSuffix(mk, ")"):
+			if mk[0] >= 'A' && mk[0] <= 'Z' {
+				return "ol", "I)", m[2], "", 0, true
+			}
 			return "ol", "i)", m[2], "", 0, true
 		}
 	}
@@ -228,6 +234,9 @@ func markdownList(l *alist) bool {
 	if l.kind != "ul" && l.kind != "ol" {
 		return false
 	}
+	if l.kind == "ol" && l.marker != "." && l.marker != "1." { // .. a. i) …: numbered in their own style
+		return false
+	}
 	b := l.ba
 	if b.id != "" || len(b.roles) > 0 || b.title != "" || b.opts["reversed"] || b.style != "" && b.style != "arabic" {
 		return false
@@ -284,6 +293,29 @@ func listingPart(lines []aline) bool {
 		}
 	}
 	return false
+}
+
+// olStyle is an ordered list's numbering: its style, else the one
+// Asciidoctor gives its marker (. arabic, .. loweralpha, ... lowerroman,
+// .... upperalpha, ..... upperroman, deeper arabic again).
+func olStyle(l *alist) string {
+	if l.ba.style != "" {
+		return l.ba.style
+	}
+	switch l.marker {
+	case "a.":
+		return "loweralpha"
+	case "A.":
+		return "upperalpha"
+	case "i)":
+		return "lowerroman"
+	case "I)":
+		return "upperroman"
+	}
+	if n := len(l.marker); n >= 2 && n <= 5 && strings.Trim(l.marker, ".") == "" {
+		return []string{"loweralpha", "lowerroman", "upperalpha", "upperroman"}[n-2]
+	}
+	return "arabic"
 }
 
 var olTypes = map[string]string{"arabic": "1", "decimal": "1", "loweralpha": "a", "upperalpha": "A", "lowerroman": "i", "upperroman": "I", "lowergreek": "1"}
@@ -352,9 +384,7 @@ func (c *adocConv) emitList(l *alist, prefix string, depth int) {
 		attrs := ""
 		if l.kind == "ol" {
 			tag = "ol"
-			if style == "" {
-				style = "arabic"
-			}
+			style = olStyle(l)
 			if t, ok := olTypes[style]; ok && t != "1" {
 				attrs += ` type="` + t + `"`
 			}

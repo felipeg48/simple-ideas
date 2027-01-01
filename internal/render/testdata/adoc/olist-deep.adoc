@@ -1,0 +1,8 @@
+// doc: `. item`
+. Receive
+.. Scan the pallet
+... Read the label
+.... Check the weight
+..... Log the scale
+...... Sign the sheet
+. Store

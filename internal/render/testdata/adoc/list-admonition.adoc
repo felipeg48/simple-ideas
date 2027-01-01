@@ -1,0 +1,15 @@
+// doc: `+` between an item and a block
+* Weigh the crate
++
+NOTE: The scale drifts in the cold.
+
+* Seal the crate
++
+[TIP]
+====
+Tape the corners first.
+====
+
+. Load the van
++
+WARNING: Mind the ramp.

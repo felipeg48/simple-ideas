@@ -1,0 +1,3 @@
+// doc: `indexterm:[…]`, `((term))`, `(((term)))`
+The ((idempotency key)) makes a retry safe.(((payment, retry)))
+A crate waits at the dock indexterm:[dock, waiting] and the indexterm2:[manifest] lists it.

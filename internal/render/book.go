@@ -102,20 +102,40 @@ func indexTerms(h, rel, chapterLoc string, labels map[string]string, n *int) (st
 		}
 		return `<span class="si-term" id="` + id + `">` + html.EscapeString(vis) + `</span>`
 	}
+	out.WriteString(eachIndexTerm(h, labels, &loc, add))
+	return out.String(), entries
+}
+
+// plainIndexTerms is a page outside a book: ((term)) is the term, as
+// written, and (((term))) is dropped, as Asciidoctor shows them.
+func plainIndexTerms(h string) string {
+	if !strings.Contains(h, "((") {
+		return h
+	}
+	loc := ""
+	return eachIndexTerm(h, nil, &loc, func(raw string, shown bool) string {
+		if !shown {
+			return ""
+		}
+		return raw
+	})
+}
+
+// eachIndexTerm calls add for every index term in the text of h.
+func eachIndexTerm(h string, labels map[string]string, loc *string, add func(string, bool) string) string {
 	// raw blocks (style, script, pre, …) are copied whole: their text is not
 	// HTML, and a `<` in CSS or JS must not be read as a tag
-	out.WriteString(outsideScripts(h, func(seg string) string {
+	return outsideScripts(h, func(seg string) string {
 		var o strings.Builder
 		last := 0
 		for _, m := range rawBlockRE.FindAllStringIndex(seg, -1) {
-			o.WriteString(termsInHTML(seg[last:m[0]], labels, &loc, add))
+			o.WriteString(termsInHTML(seg[last:m[0]], labels, loc, add))
 			o.WriteString(seg[m[0]:m[1]])
 			last = m[1]
 		}
-		o.WriteString(termsInHTML(seg[last:], labels, &loc, add))
+		o.WriteString(termsInHTML(seg[last:], labels, loc, add))
 		return o.String()
-	}))
-	return out.String(), entries
+	})
 }
 
 // outsideScripts applies fn to the parts of h outside <style> and <script>
