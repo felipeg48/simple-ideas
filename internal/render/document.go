@@ -115,7 +115,7 @@ func (dr *deckRenderer) docBody(s *deck.Slide, sl slugger, title *string) (strin
 		for _, ps := range [][]deck.Problem{dr.problems[np:], dr.warnings[nw:]} {
 			for i := range ps {
 				if n := refLine(lines, ps[i].Msg); n > 0 || ps[i].Line == 0 { // else problemAt set the exact line
-					ps[i].Line = s.Line + n
+					ps[i].Line = s.BodyLine(n)
 				}
 			}
 		}

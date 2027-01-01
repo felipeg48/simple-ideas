@@ -272,6 +272,43 @@ var (
 	hrefRE      = regexp.MustCompile(`<a\b[^>]*\shref="([^"]+)"`)
 )
 
+// linkSource finds where a page's source (the page, then its includes)
+// writes the link to path#frag (path: the built page, x.html, "" for the page
+// itself): its file, line and the link as written there (x.adoc, x.md, or
+// <<frag>>). Not found: the page, no line, and def.
+func linkSource(p GuidePage, path, frag, def string) (string, int, string) {
+	pat := ""
+	if path != "" {
+		pat = `(?:^|[^\w./-])(` + regexp.QuoteMeta(strings.TrimSuffix(path, ".html")) + `(?:\.md|\.adoc|\.asciidoc|\.html)?`
+		if frag != "" {
+			pat += `#` + regexp.QuoteMeta(frag)
+		}
+		pat += `)(?:[^\w#.-]|$)`
+	} else {
+		pat = `(#` + regexp.QuoteMeta(frag) + `|<<` + regexp.QuoteMeta(frag) + `(?:,[^>]*)?>>)(?:[^\w.-]|$)`
+	}
+	re, err := regexp.Compile(pat)
+	if err != nil {
+		return p.File, 0, def
+	}
+	files := []string{p.File}
+	if p.Deck != nil {
+		files = append(files, p.Deck.Includes...)
+	}
+	for _, f := range files {
+		raw, err := os.ReadFile(f)
+		if err != nil {
+			continue
+		}
+		for i, l := range strings.Split(string(raw), "\n") {
+			if m := re.FindStringSubmatch(l); m != nil {
+				return f, i + 1, m[1]
+			}
+		}
+	}
+	return p.File, 0, def
+}
+
 // checkGuideLinks finds links between the pages of a guide that point at a
 // missing page or a missing #anchor. Links that leave the guide folder, and
 // links to other files (images, PDFs, outside URLs), are not checked here.
@@ -322,9 +359,11 @@ func checkGuideLinks(pages []GuidePage, skip []string) []deck.Problem {
 			set, ok := ids[target]
 			switch {
 			case !ok:
-				out = append(out, deck.Problem{File: deck.Rel(p.File), Msg: fmt.Sprintf("link to %s: no such page in the guide", strings.TrimSuffix(path, ".html")+".md")})
+				file, line, written := linkSource(p, path, "", strings.TrimSuffix(path, ".html")+".md")
+				out = append(out, deck.Problem{File: deck.Rel(file), Line: line, Msg: fmt.Sprintf("link to %s: no such page in the guide", written)})
 			case frag != "" && !set[frag] && !(decks[target] && slideHashRE.MatchString(frag)):
-				out = append(out, deck.Problem{File: deck.Rel(p.File), Msg: fmt.Sprintf("link to %s#%s: no such anchor on that page", strings.TrimSuffix(target, ".html")+".md", frag)})
+				file, line, written := linkSource(p, path, frag, strings.TrimSuffix(target, ".html")+".md#"+frag)
+				out = append(out, deck.Problem{File: deck.Rel(file), Line: line, Msg: fmt.Sprintf("link to %s: no such anchor on that page", written)})
 			}
 		}
 	}

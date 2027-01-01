@@ -333,6 +333,15 @@ type Slide struct {
 	Dir           string // directory of the source file: base for relative paths
 	File          string // source file
 	Line          int    // line of the slide's first line in File
+	Lines         []int  // the source line in File of every Body line (AsciiDoc and includes skip lines)
+}
+
+// BodyLine is the source line of Body line i (0-based).
+func (s *Slide) BodyLine(i int) int {
+	if i >= 0 && i < len(s.Lines) && s.Lines[i] > 0 {
+		return s.Lines[i]
+	}
+	return s.Line + i
 }
 
 // Voice is one speaker's part of a slide in a deck with `speakers:`: what
@@ -389,6 +398,8 @@ type Deck struct {
 	Status    *Status       // a status board (type: status), parsed
 	Script    []ScriptBlock // screenplay and playscript: semantic blocks for reading and print
 	Includes  []string      // the files <!-- include: --> spliced in (Markdown and code), in order
+
+	adoc *adocShared // what the deck's AsciiDoc files share (ids, xrefs); nil without any
 }
 
 // Types are the accepted values of the `type` front matter key.
@@ -426,9 +437,11 @@ func (d *Deck) buildLab(lines []srcLine) {
 	}
 	var s *Slide
 	var text []string
+	var nos []int
 	flush := func() {
 		if s != nil {
 			s.Body = strings.Join(text, "\n")
+			s.Lines = nos
 			d.Slides = append(d.Slides, s)
 		}
 	}
@@ -443,9 +456,10 @@ func (d *Deck) buildLab(lines []srcLine) {
 		adoc := strings.HasSuffix(strings.ToLower(l.file), ".adoc") || strings.HasSuffix(strings.ToLower(l.file), ".asciidoc")
 		if i == 0 || l.file != prev.file || (l.no != prev.no+1 && l.no != prev.no && !(adoc && l.no > prev.no)) {
 			flush()
-			s, text = &Slide{Kind: KindDocument, File: l.file, Line: l.no, Dir: filepath.Dir(l.file)}, nil
+			s, text, nos = &Slide{Kind: KindDocument, File: l.file, Line: l.no, Dir: filepath.Dir(l.file)}, nil, nil
 		}
 		text = append(text, l.text)
+		nos = append(nos, l.no)
 		if ft.inFence(l.text) {
 			continue
 		}
@@ -591,11 +605,13 @@ func ParseSource(path, text string, def Meta) (*Deck, error) {
 	var lineFrom []int                        // AsciiDoc: the source line of each Markdown line
 	var adocWarns []Problem
 	var adocAttrs map[string]string
+	var sh *adocShared
 	if ext := strings.ToLower(filepath.Ext(abs)); ext == ".adoc" || ext == ".asciidoc" {
-		r := adocConvert(src, abs, nil, (&Deck{Meta: def}).IsDoc()) // AsciiDoc decks feed the same Markdown pipeline
+		sh = newAdocShared()
+		r := adocConvertIn(src, abs, nil, (&Deck{Meta: def}).IsDoc(), sh, 0) // AsciiDoc decks feed the same Markdown pipeline
 		src, lineFrom, adocWarns, adocAttrs = r.md, r.from, r.warns, r.attrs
 	}
-	d := &Deck{Path: abs, Name: strings.TrimSuffix(filepath.Base(abs), filepath.Ext(abs)), Meta: def, adocAttrs: adocAttrs}
+	d := &Deck{Path: abs, Name: strings.TrimSuffix(filepath.Base(abs), filepath.Ext(abs)), Meta: def, adocAttrs: adocAttrs, adoc: sh}
 	for _, w := range adocWarns {
 		d.Warnings = append(d.Warnings, Problem{File: rel(abs), Line: w.Line, Msg: w.Msg})
 	}
@@ -613,6 +629,7 @@ func ParseSource(path, text string, def Meta) (*Deck, error) {
 		out = append(out, srcLine{abs, sourceLine(lineFrom, start+i+1), t})
 	}
 	out = d.expandIncludes(abs, out, []string{abs})
+	d.resolveAdocXrefs(out)
 	if d.IsTimeline() {
 		d.buildTimeline(out)
 	} else if d.IsInfographic() {
@@ -1180,6 +1197,11 @@ func (d *Deck) expandIncludes(file string, lines []srcLine, stack []string) []sr
 			out = append(out, srcLine{l.file, l.no, ""})
 			continue
 		}
+		off := 0 // an AsciiDoc part's leveloffset= (its include line's and the includer's :leveloffset:)
+		if m := adocOffsetRE.FindStringSubmatch(val); m != nil {
+			val = strings.TrimSpace(val[:len(val)-len(m[0])])
+			off, _ = strconv.Atoi(m[1])
+		}
 		target := filepath.Join(filepath.Dir(l.file), val)
 		if contains(stack, target) {
 			chain := make([]string, 0, len(stack)+1)
@@ -1200,7 +1222,10 @@ func (d *Deck) expandIncludes(file string, lines []srcLine, stack []string) []sr
 		rawStr := string(raw)
 		var lineFrom []int
 		if ext := strings.ToLower(filepath.Ext(target)); ext == ".adoc" || ext == ".asciidoc" {
-			r := adocConvert(rawStr, target, d.adocAttrs, d.IsDoc()) // included AsciiDoc is converted too, with the including file's attributes
+			if d.adoc == nil {
+				d.adoc = newAdocShared()
+			}
+			r := adocConvertIn(rawStr, target, d.adocAttrs, d.IsDoc(), d.adoc, off) // included AsciiDoc is converted too, with the including file's attributes
 			rawStr, lineFrom = r.md, r.from
 			for _, w := range r.warns {
 				d.Warnings = append(d.Warnings, Problem{File: rel(target), Line: w.Line, Msg: w.Msg})
@@ -1223,6 +1248,27 @@ func (d *Deck) expandIncludes(file string, lines []srcLine, stack []string) []sr
 		out = append(out, srcLine{l.file, l.no, sep})
 	}
 	return out
+}
+
+var adocOffsetRE = regexp.MustCompile(`\s+leveloffset=(-?\d+)\s*$`)
+
+// resolveAdocXrefs writes the links of the AsciiDoc xrefs in the expanded
+// lines, against every anchor of the document (includer and includes), and
+// reports the ones that name nothing at their own file and line.
+func (d *Deck) resolveAdocXrefs(lines []srcLine) {
+	if d.adoc == nil {
+		return
+	}
+	seen := map[adocXref]bool{}
+	for i := range lines {
+		lines[i].text = d.adoc.resolve(lines[i].text, func(x adocXref) {
+			x.text, x.plain = "", false
+			if !seen[x] {
+				seen[x] = true
+				d.Warnings = append(d.Warnings, Problem{File: rel(x.file), Line: x.line, Msg: fmt.Sprintf("AsciiDoc: xref to %q: no anchor or section has that id", x.id)})
+			}
+		})
+	}
 }
 
 func contains(list []string, s string) bool {
@@ -1288,6 +1334,7 @@ func trimBlank(c []srcLine) []srcLine {
 func (d *Deck) buildSlide(c []srcLine, first bool) *Slide {
 	s := &Slide{Kind: KindContent, File: c[0].file, Line: c[0].no, Dir: filepath.Dir(c[0].file)}
 	var body, notes, points []string
+	var nos []int // the source line of every body line
 	// directives may come before the heading
 	for len(c) > 0 {
 		t := c[0].text
@@ -1300,7 +1347,7 @@ func (d *Deck) buildSlide(c []srcLine, first bool) *Slide {
 			break
 		}
 		if !d.slideDirective(s, c[0], name, val) {
-			body = append(body, t)
+			body, nos = append(body, t), append(nos, c[0].no)
 		}
 		c = c[1:]
 	}
@@ -1349,7 +1396,7 @@ func (d *Deck) buildSlide(c []srcLine, first bool) *Slide {
 			continue
 		}
 		if ft.inFence(l.text) {
-			body = append(body, l.text)
+			body, nos = append(body, l.text), append(nos, l.no)
 			continue
 		}
 		if label(l) {
@@ -1362,9 +1409,13 @@ func (d *Deck) buildSlide(c []srcLine, first bool) *Slide {
 		} else if h1RE.MatchString(l.text) && !strings.HasPrefix(strings.TrimSpace(l.text), "##") {
 			d.problem(l.file, l.no, "a second `# H1` inside a slide; separate slides with `---`")
 		}
-		body = append(body, l.text)
+		body, nos = append(body, l.text), append(nos, l.no)
+	}
+	for len(body) > 0 && strings.TrimSpace(body[0]) == "" { // as TrimSpace below, line by line
+		body, nos = body[1:], nos[1:]
 	}
 	s.Body = strings.TrimSpace(strings.Join(body, "\n"))
+	s.Lines = nos[:min(len(nos), strings.Count(s.Body, "\n")+1)]
 	for _, b := range blocks {
 		if !b.points {
 			d.checkMinuteCue(b)

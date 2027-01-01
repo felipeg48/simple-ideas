@@ -128,7 +128,7 @@ func isPlugin(name string) bool {
 func (dr *deckRenderer) problemAt(sc *slideCtx, n ast.Node, src []byte, format string, a ...any) {
 	p := dr.at(sc, format, a...)
 	if dr.doc && sc != nil && n.Lines().Len() > 0 {
-		p.Line += bytes.Count(src[:n.Lines().At(0).Start], []byte("\n"))
+		p.Line = sc.s.BodyLine(bytes.Count(src[:n.Lines().At(0).Start], []byte("\n")))
 	}
 	dr.problems = append(dr.problems, p)
 }

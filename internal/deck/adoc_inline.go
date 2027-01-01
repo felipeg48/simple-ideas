@@ -269,6 +269,19 @@ func (in *adocInl) code(body string) string {
 	return ticks + pad + body + pad + ticks
 }
 
+// replaceAt is ReplaceAllStringFunc with the byte offset of each match.
+func replaceAt(re *regexp.Regexp, s string, f func(m string, at int) string) string {
+	var b strings.Builder
+	last := 0
+	for _, ix := range re.FindAllStringIndex(s, -1) {
+		b.WriteString(s[last:ix[0]])
+		b.WriteString(f(s[ix[0]:ix[1]], ix[0]))
+		last = ix[1]
+	}
+	b.WriteString(s[last:])
+	return b.String()
+}
+
 func replaceGroups(re *regexp.Regexp, s string, f func(g []string) string) string {
 	// run until stable: constrained patterns share their boundary characters
 	for k := 0; k < 4; k++ {
@@ -501,7 +514,7 @@ func (in *adocInl) macros(s string) string {
 		if g[2] != "" {
 			label = g[2]
 		}
-		c.refText(g[1], "["+label+"]")
+		c.defineID(g[1], "["+label+"]", in.line)
 		return in.hold(`<a id="` + html.EscapeString(g[1]) + `"></a>[` + html.EscapeString(label) + `]`)
 	})
 	s = adocAnchorRE.ReplaceAllStringFunc(s, func(m string) string {
@@ -517,34 +530,27 @@ func (in *adocInl) macros(s string) string {
 		return in.hold(`<a id="` + html.EscapeString(id) + `"></a>`)
 	})
 	// xrefs
-	xref := func(target, text string) string {
-		href, label := c.xrefTarget(target, in.line)
-		if text == "" {
-			label = c.xrefLabel(target, label)
-		} else {
-			label = (&adocInl{c: c, line: in.line, plain: in.plain}).run(text)
+	xref := func(target, text string, line int) string {
+		label := ""
+		if text != "" {
+			label = (&adocInl{c: c, line: line, plain: in.plain}).run(text)
 		}
-		if in.plain {
-			return in.hold(`<a href="` + html.EscapeString(href) + `">` + label + `</a>`)
-		}
-		if label == "" {
-			return in.hold("[](" + mdURL(href) + ")")
-		}
-		return in.hold("[" + label + "](" + mdURL(href) + ")")
+		return in.hold(c.xrefLink(target, label, in.plain, line))
 	}
-	s = adocXrefRE.ReplaceAllStringFunc(s, func(m string) string {
+	lineAt := func(s string, at int) int { return in.line + strings.Count(s[:at], "\n") } // the xref's own line in a paragraph
+	s = replaceAt(adocXrefRE, s, func(m string, at int) string {
 		g := adocXrefRE.FindStringSubmatch(m)
 		if g[1] != "" {
 			return m[1:]
 		}
-		return xref(strings.TrimSpace(html.UnescapeString(g[2])), html.UnescapeString(g[3]))
+		return xref(strings.TrimSpace(html.UnescapeString(g[2])), html.UnescapeString(g[3]), lineAt(s, at))
 	})
-	s = adocXrefMacroRE.ReplaceAllStringFunc(s, func(m string) string {
+	s = replaceAt(adocXrefMacroRE, s, func(m string, at int) string {
 		g := adocXrefMacroRE.FindStringSubmatch(m)
 		if g[1] != "" {
 			return m[1:]
 		}
-		return xref(html.UnescapeString(g[2]), html.UnescapeString(unesc(g[3])))
+		return xref(html.UnescapeString(g[2]), html.UnescapeString(unesc(g[3])), lineAt(s, at))
 	})
 	// images
 	s = adocImgMacroRE.ReplaceAllStringFunc(s, func(m string) string {

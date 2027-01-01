@@ -1,0 +1,11 @@
+// doc: `[%collapsible]`
+.Show the answer
+[%collapsible]
+====
+Forty-two.
+====
+
+[%collapsible%open]
+====
+Shown.
+====

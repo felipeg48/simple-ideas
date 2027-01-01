@@ -1,0 +1,8 @@
+// doc: `[NOTE.role]`
+[NOTE.lead]
+A note with a role.
+
+[TIP.aside]
+====
+A tip block with a role.
+====

@@ -22,13 +22,16 @@ from the theme. Examples are example blocks, sidebars, verses, tables with
 widths or spans, horizontal lists and the table of contents. A stylesheet
 written for Asciidoctor still finds these blocks.
 
-`si check` reports what the converter could not read, with the `.adoc` line:
-an undefined attribute, an xref to an id that does not exist, a duplicate id, a
-short table row, an unknown block macro, or math that does not parse. It
-also names what it keeps as plain text or does not apply: a block or list
-style it does not know, an inline macro such as `foo:bar[]`, the
-`:leveloffset:`, `:doctype:`, `:hide-uri-scheme:` and `:showtitle:`
-attributes, and the `leveloffset` and `indent` options of `include::`.
+`si check` reports what the converter could not read, with the `.adoc` file
+and the line of the construct itself (the image, the include, the xref), in an
+included part too: an undefined attribute, an xref to an id that does not
+exist in the whole document (the including file and its parts), a duplicate id,
+a short table row, an unknown block macro, or math that does not parse. In a
+guide, book or site, a link to a page or an anchor that does not exist is
+reported at its line, as written (`two.adoc#nope`). It also names what it keeps
+as plain text or does not apply: a block or list style it does not know, an
+inline macro such as `foo:bar[]`, the `:doctype:`, `:hide-uri-scheme:` and
+`:showtitle:` attributes, and the `indent` option of `include::`.
 The native app's catalog lists everything below, each entry with where it
 applies (the header, a block attribute line, the start of a line, inline,
 inside a table) and a link to the Asciidoctor documentation.
@@ -59,13 +62,15 @@ si `---` front matter block, and si passes it through unchanged.
 | AsciiDoc | What it does |
 |---|---|
 | `:name: value`, `:name!:` | sets or unsets an attribute, in document order (an entry in the body applies from that line on) |
-| `{name}` | the attribute's value; an undefined one stays as written and `si check` warns |
+| `{name}` | the attribute's value; an undefined one stays as written and `si check` warns (not inside `stem:[…]`, `pass:[…]` or a `+…+` passthrough, which keep it as written) |
 | `{counter:fig}`, `{counter2:fig}`, `{fig}` | counters: number, letter, or a start value with `{counter:fig:A}` |
 | `{empty}`, `{sp}`, `{nbsp}`, `{zwsp}`, `{amp}`, `{lt}`, `{gt}`, `{quot}`, `{apos}`, `{plus}`, `{brvbar}`, `{vbar}`, `{caret}`, `{backtick}`, `{tilde}`, `{startsb}`, `{endsb}`, `{deg}` … | the built-in character attributes |
 | `{docdir}`, `{docfile}`, `{docname}`, `{localdate}`, `{localtime}`, `{localyear}` | the file and the date |
 | `ifdef::a[]`, `ifdef::a,b[]` (any), `ifdef::a+b[]` (all), `ifndef::…[]`, `endif::[]` | conditional lines, nested; the one-line form `ifdef::a[text]` too |
 | `ifeval::[{v} > 1]` | compares numbers or quoted strings with `==`, `!=`, `<`, `<=`, `>`, `>=`; no code runs |
-| `include::part.adoc[]` | si's `<!-- include: part.adoc -->`: paths relative to the including file, cycles refused, the part converted with the including file's attributes |
+| `include::part.adoc[]` | si's `<!-- include: part.adoc -->`: paths relative to the including file, cycles refused, the part converted with the including file's attributes; a section id a part repeats gets `_2`, `_3` in document order, and xrefs reach anchors anywhere in the document |
+| `include::part.adoc[leveloffset=+1]`, `:leveloffset: +1` … `:leveloffset!:` | the part's sections one level down (`= Part` becomes `== Part`); absolute (`2`) or relative (`+1`, `-1`) |
+| `include::extra.adoc[opts=optional]` | skipped with no problem when the file is missing; without `optional` a missing include is an error |
 | `include::App.java[lines=5..10;14]`, `[tag=setup]`, `[tags=a;b]` | inside a listing: those lines, or the lines between `// tag::setup[]` and `// end::setup[]` |
 | `//` line, `////` block | comments, dropped |
 
@@ -76,7 +81,7 @@ si `---` front matter block, and si passes it through unchanged.
 | `== Section` | a new slide in a deck (`---` and `## Section`), a heading in a document |
 | `=== Sub` … `====== Sub` | `###` … `######` headings |
 | `[[id]]`, `[#id]`, `[#id.role]` before a section | that id, and the role as a class: `## Section {#id .role}` |
-| no id given | Asciidoctor's id: `_` + the title in lower case, words joined by `_` (`== Step 1: Reset` is `#_step_1_reset`); `:idprefix:`, `:idseparator:` and `:sectids!:` change it |
+| no id given | Asciidoctor's id: `_` + the title in lower case, words joined by `_` (`== Step 1: Reset` is `#_step_1_reset`, `== A -- B` is `#_ab`: replacements are made first); `:idprefix:`, `:idseparator:` and `:sectids!:` change it from the line where they are set (with `:sectids!:` si still gives the heading a plain id for its contents entry) |
 | `:sectnums:`, `:sectnumlevels: 2` | numbered titles (`1.`, `1.1.`) |
 | `[appendix]` | `Appendix A: Title` (`:appendix-caption:`) |
 | `[discrete]` | a heading that is not a section (no slide, not in the contents) |
@@ -96,8 +101,9 @@ gets an id when you give it one.
 | `....` or an indented paragraph | plain preformatted text |
 | `[quote, Ada Reyes, Warehouse lead]` + `____` | a `>` quote; with an attribution, the quote block with its attribution line |
 | `[verse, …]` + `____` | a verse block: lines kept, attribution below |
-| `NOTE:` / `TIP:` / `IMPORTANT:` / `WARNING:` / `CAUTION:` or `[NOTE]` + `====` | si's alerts, `> [!NOTE]` |
+| `NOTE:` / `TIP:` / `IMPORTANT:` / `WARNING:` / `CAUTION:` or `[NOTE]` + `====` | si's alerts, `> [!NOTE]`; `[NOTE.role]` puts the alert in a `<div>` with that class |
 | `====` | an example block; `.Title` numbers it `Example 1.` |
+| `[%collapsible]` + `====` | a `<details>` block, its `.Title` the summary (`Details` without one); `[%collapsible%open]` starts open |
 | `****` | a sidebar |
 | `--` | an open block (its role, if any, on a `<div>`) |
 | `++++` | raw HTML, passed through |
@@ -155,6 +161,7 @@ is short of cells is a `si check` warning.
 | `+text+`, `++text++`, `+++html+++`, `pass:[…]` | passthroughs: the text as written, the last two as raw HTML |
 | `https://example.com[label]`, `link:page.html[label]`, `<https://…>`, a bare URL, `mailto:a@b.c[mail]`, an email address | links; `label^` or `window=_blank` opens a new tab |
 | `<<id>>`, `<<id,text>>`, `xref:other.adoc#id[text]` | links to the section (named by its title or `reftext`), or to the other page |
+| `<<Section Title>>`, `<<missing>>`, `xref:other.adoc#id[]` | an xref by a section's title reaches it; one that names nothing reads `[missing]` (and `si check` warns); one to another page with no text takes that section's `reftext` or title there, else the page's name |
 | `[[id]]`, `anchor:id[]`, `[[[ref]]]` | anchors and bibliography entries; an id may hold Unicode letters, as in Asciidoctor (`[[début]]`, `<<début>>`) |
 | `footnote:[text]`, `footnote:id[text]`, `footnote:id[]` | si's footnotes, numbered, listed at the end of the slide or page |
 | `image:icon.svg[Icon,20]` | an inline image; with no alt text, Asciidoctor's alt from the file name, and `image:icon.svg[""]` for none |

@@ -91,8 +91,34 @@ func (p *adocPre) set(m []string) {
 	}
 	v := m[4]
 	v = strings.TrimSuffix(v, " +") // a value continued on the next line keeps going (joined by the caller)
-	p.attrs[name] = p.subst(v, 0)
+	v = p.subst(v, 0)
+	if name == "leveloffset" { // +1 and -1 are relative to the current offset
+		v = adocLevelOffset(p.attrs["leveloffset"], v)
+	}
+	p.attrs[name] = v
 }
+
+// adocLevelOffset is the leveloffset after v (2, +1 or -1) is applied to cur.
+func adocLevelOffset(cur, v string) string {
+	v = strings.TrimSpace(v)
+	n, err := strconv.Atoi(strings.TrimPrefix(v, "+"))
+	if err != nil {
+		return cur
+	}
+	if strings.HasPrefix(v, "+") || strings.HasPrefix(v, "-") {
+		c, _ := strconv.Atoi(cur)
+		n += c
+	}
+	return strconv.Itoa(n)
+}
+
+// adocLiveAttrs act from the line where they are set (section ids and
+// levels), not on the whole document: the preprocessor leaves a marker line
+// (tokAttr + the entry) where one is set, and the block parser applies it
+// when it gets there.
+var adocLiveAttrs = map[string]bool{"idprefix": true, "idseparator": true, "sectids": true, "leveloffset": true}
+
+const tokAttr = "\uE005"
 
 // subst replaces {name} references (built-ins, counters) in s; an
 // undefined one stays as written and is reported.
@@ -133,6 +159,28 @@ func (p *adocPre) subst(s string, line int) string {
 		}
 		return ref
 	})
+}
+
+// adocNoAttrsRE: inline content Asciidoctor gives no attribute
+// substitution: stem, latexmath and asciimath macros, pass:[] (without
+// subs), and +++, ++ and + passthroughs.
+var adocNoAttrsRE = regexp.MustCompile(`(?:stem|latexmath|asciimath|pass):\[(?:\\\]|[^\]])*\]|\+\+\+.+?\+\+\+|\+\+.+?\+\+|(?:^|[^\w+])\+[^\s+](?:[^+]*[^\s+])?\+(?:$|[^\w+])`)
+
+// substText is subst for a body line: what is passed through keeps its
+// {name} references as written, with no warning.
+func (p *adocPre) substText(s string, line int) string {
+	if !strings.Contains(s, "{") {
+		return s
+	}
+	var b strings.Builder
+	last := 0
+	for _, ix := range adocNoAttrsRE.FindAllStringIndex(s, -1) {
+		b.WriteString(p.subst(s[last:ix[0]], line))
+		b.WriteString(s[ix[0]:ix[1]])
+		last = ix[1]
+	}
+	b.WriteString(p.subst(s[last:], line))
+	return b.String()
 }
 
 // counter steps a {counter:name[:start]}: numbers, or letters from a letter.
@@ -360,12 +408,15 @@ func (p *adocPre) lines(src []string, n0 int) []aline {
 			}
 			m[4] = v
 			p.entry(m, n)
+			if adocLiveAttrs[strings.ToLower(m[2])] {
+				out = append(out, aline{tokAttr + ":" + m[1] + m[2] + m[3] + ": " + v, n})
+			}
 			continue // an attribute entry is not content (prevBlank stays: entries may follow each other)
 		}
 		if strings.HasPrefix(t, "[") && strings.HasSuffix(t, "]") && strings.Contains(t, "subs=") && strings.Contains(t, "attributes") {
 			pendingSubs = true
 		}
-		out = append(out, aline{p.subst(line, n), n})
+		out = append(out, aline{p.substText(line, n), n})
 		prevBlank = strings.TrimSpace(t) == ""
 	}
 	if len(stack) > 0 {
@@ -382,6 +433,9 @@ func (p *adocPre) include(target, attrs string, n int) []aline {
 		path = filepath.Join(p.dir, filepath.FromSlash(path))
 	}
 	raw, err := os.ReadFile(path)
+	if err != nil && adocOptional(attrs) {
+		return nil
+	}
 	if err != nil {
 		p.warn(n, "AsciiDoc: include::%s[] in a listing: %v", target, err)
 		return []aline{{fmt.Sprintf("include::%s[%s]", target, attrs), n}}
@@ -442,6 +496,21 @@ func (p *adocPre) include(target, attrs string, n int) []aline {
 		out = append(out, aline{l, n})
 	}
 	return out
+}
+
+// adocOptional reports an include's opts=optional.
+func adocOptional(attrs string) bool {
+	for _, a := range splitQuoted(attrs) {
+		k, v, _ := strings.Cut(strings.TrimSpace(a), "=")
+		if k == "opts" || k == "options" {
+			for _, o := range strings.Split(strings.Trim(v, `"`), ",") {
+				if strings.TrimSpace(o) == "optional" {
+					return true
+				}
+			}
+		}
+	}
+	return false
 }
 
 var adocTagRE = regexp.MustCompile(`\b(tag|end)::([\w-]+)\[\]`)

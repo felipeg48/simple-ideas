@@ -37,6 +37,12 @@ func TestAdocConformance(t *testing.T) {
 		}
 	}
 	dir := t.TempDir()
+	incs, _ := filepath.Glob("testdata/adoc/inc/*.adoc") // the parts fixtures include
+	os.MkdirAll(filepath.Join(dir, "inc"), 0o755)
+	for _, f := range incs {
+		b, _ := os.ReadFile(f)
+		os.WriteFile(filepath.Join(dir, "inc", filepath.Base(f)), b, 0o644)
+	}
 	pass := 0
 	var fails []string
 	for _, f := range files {
