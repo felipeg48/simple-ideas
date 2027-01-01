@@ -1,8 +1,10 @@
 package render
 
 import (
+	"bytes"
 	"encoding/json"
 	"html"
+	"path"
 	"regexp"
 	"strings"
 
@@ -69,7 +71,7 @@ func sectionSnippets(body string) map[string]string {
 		if j := strings.Index(seg, "</h"); j >= 0 {
 			seg = seg[j:]
 		}
-		t := strings.TrimSpace(spaceRE.ReplaceAllString(html.UnescapeString(stripRE.ReplaceAllString(seg, " ")), " "))
+		t := strings.TrimSpace(oneSpace(html.UnescapeString(stripTags(seg))))
 		t = strings.TrimPrefix(t, "#")
 		if r := []rune(strings.TrimSpace(t)); len(r) > 220 {
 			t = string(r[:220]) + "…"
@@ -96,32 +98,70 @@ func fillGuideSearch(g *deck.Guide, pages []GuidePage, terms []ixEntry) {
 		}
 		all = append(all, pd)
 	}
+	// a page's items differ from another's only by its folder (the links)
+	// and by leaving itself out: they are encoded once per folder and page,
+	// not once per pair of pages
+	type encoded struct {
+		pages []string // per page of all, its items
+		terms string
+	}
+	byDir := map[string]*encoded{}
+	enc := func(items []searchItem) string {
+		if len(items) == 0 {
+			return ""
+		}
+		b, _ := json.Marshal(items)
+		return strings.ReplaceAll(string(b[1:len(b)-1]), "</", `<\/`)
+	}
 	for i := range pages {
 		p := &pages[i]
-		if !strings.Contains(string(p.Result.HTML), searchSlot) {
+		if !bytes.Contains(p.Result.HTML, []byte(searchSlot)) {
 			continue
 		}
-		var items []searchItem
-		for _, o := range all {
-			if o.rel == p.Rel || o.rel == "book.html" {
-				continue
+		dir := path.Dir(p.Rel)
+		e := byDir[dir]
+		if e == nil {
+			e = &encoded{}
+			for _, o := range all {
+				href := relHref(p.Rel, o.rel)
+				items := []searchItem{{Href: href, Title: o.title, Kind: "page"}}
+				for _, s := range o.secs {
+					s.Href = href + s.Href
+					items = append(items, s)
+				}
+				e.pages = append(e.pages, enc(items))
 			}
-			href := relHref(p.Rel, o.rel)
-			items = append(items, searchItem{Href: href, Title: o.title, Kind: "page"})
-			for _, s := range o.secs {
-				s.Href = href + s.Href
-				items = append(items, s)
+			var items []searchItem
+			for _, t := range terms {
+				rel, frag, _ := strings.Cut(t.href, "#")
+				label := t.term
+				if t.sub != "" {
+					label += ", " + t.sub
+				}
+				items = append(items, searchItem{Href: relHref(p.Rel, rel) + "#" + frag, Title: label, Page: t.loc, Kind: "term"})
+			}
+			e.terms = enc(items)
+			byDir[dir] = e
+		}
+		var data strings.Builder
+		data.WriteByte('[')
+		add := func(s string) {
+			if s == "" {
+				return
+			}
+			if data.Len() > 1 {
+				data.WriteByte(',')
+			}
+			data.WriteString(s)
+		}
+		for k, o := range all {
+			if o.rel != p.Rel && o.rel != "book.html" {
+				add(e.pages[k])
 			}
 		}
-		for _, t := range terms {
-			rel, frag, _ := strings.Cut(t.href, "#")
-			label := t.term
-			if t.sub != "" {
-				label += ", " + t.sub
-			}
-			items = append(items, searchItem{Href: relHref(p.Rel, rel) + "#" + frag, Title: label, Page: t.loc, Kind: "term"})
-		}
-		fillSearchSlot(p, items)
+		add(e.terms)
+		data.WriteByte(']')
+		p.Result.HTML = bytes.Replace(p.Result.HTML, []byte(searchSlot), []byte(data.String()), 1)
 	}
 }
 

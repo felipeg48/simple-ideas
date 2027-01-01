@@ -236,7 +236,7 @@ func factsOf(d *deck.Deck, res Result, rel, loc string, book bool) *pageFacts {
 // link checks read).
 func outsideText(h string) string {
 	var b strings.Builder
-	outsideScripts(h, func(seg string) string { b.WriteString(seg + "\n"); return "" })
+	scriptParts(h, func(seg string) { b.WriteString(seg); b.WriteByte('\n') }, func(string) {})
 	return b.String()
 }
 
